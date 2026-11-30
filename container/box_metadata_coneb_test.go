@@ -283,3 +283,33 @@ func TestExtractMetadata_BoundaryIsBoxLabel(t *testing.T) {
 		t.Fatal("an image with no ai.opencharly.box label must NOT be recognized as an opencharly image")
 	}
 }
+
+// TestExtractMetadata_VolumeSharing proves the volume label's `sharing` survives the label →
+// VolumeMount decode, and that a shared entry's resolved name carries the image-box shared
+// prefix. The decode used to drop Sharing, so every shared volume reached the deploy as an
+// exclusive one (measured live: `charly-<deploy>-shared-cache` instead of
+// `charly-shared-<box>-shared-cache`).
+func TestExtractMetadata_VolumeSharing(t *testing.T) {
+	orig := InspectLabels
+	defer func() { InspectLabels = orig }()
+	InspectLabels = func(engine, imageRef string) (map[string]string, error) {
+		return map[string]string{
+			spec.LabelVersion: "2026.001.0000",
+			spec.LabelBox:     "app",
+			spec.LabelVolume:  `[{"name":"models","path":"/models","sharing":"shared"},{"name":"data","path":"/data"}]`,
+		}, nil
+	}
+	meta, err := ExtractMetadata("podman", "app")
+	if err != nil {
+		t.Fatalf("extract: %v", err)
+	}
+	if len(meta.Volume) != 2 {
+		t.Fatalf("volumes = %d, want 2", len(meta.Volume))
+	}
+	if got := meta.Volume[0]; got.VolumeName != "charly-shared-app-models" || got.ContainerPath != "/models" || got.Sharing != "shared" {
+		t.Errorf("shared volume = %+v, want the shared name + sharing", got)
+	}
+	if got := meta.Volume[1]; got.VolumeName != "charly-app-data" || got.ContainerPath != "/data" || got.Sharing != "" {
+		t.Errorf("exclusive volume = %+v, want the box name + no sharing", got)
+	}
+}
