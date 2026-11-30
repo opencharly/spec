@@ -108,11 +108,12 @@ func ExtractMetadata(engine, imageRef string) (*spec.BoxMetadata, error) {
 			return nil, fmt.Errorf("parsing %s: %w", spec.LabelVolume, err)
 		}
 		for _, lv := range labelVols {
-			// The resolved name follows the volume's SCOPE: an exclusive volume is namespaced by
-			// the deploy key at config time (`charly-<deploy>-<name>`), a shared volume by the
-			// image box — one implementation of that name, spec/volname (D-VOL-3). Both start
-			// from the label's authored name.
-			name := "charly-" + meta.Box + "-" + lv.Name
+			// The label's resolved name follows the volume's SCOPE, and every arm is spec/volname's
+			// ONE implementation (D-VOL-3): an exclusive volume carries the image box's scope
+			// (`charly-<box>-<name>`), a shared volume the reserved shared namespace. The deploy
+			// may scope an exclusive volume again by deploy key at config time; both start from the
+			// label's authored name.
+			name := volname.BoxVolumeName(meta.Box, lv.Name)
 			if lv.Sharing == "shared" {
 				name = volname.SharedVolumeName(meta.Box, lv.Name)
 			}

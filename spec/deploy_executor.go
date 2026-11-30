@@ -297,9 +297,9 @@ func (o EmitOpts) ContextOrDefault() context.Context {
 
 // EmitOptsFromResolveTargetAdd rebuilds the FINAL resolved EmitOpts for the resolve-target-add
 // seam from the plugin-sent gate flags + the re-derived parent executor (K-wave 2 cone R2 bank D
-// thin — the seam's inline construction moved here). ParentExec/Path are the two live/local pieces
-// filled host-side; DryRun never reaches the seam (a dry-run prints plugin-side and returns), so
-// it is absent from the request and left false.
+// thin — the seam's inline construction moved here). ParentExec/ParentNode/Path are the live/local
+// pieces filled host-side (ParentNode from the wire-safe ancestor copies); DryRun never reaches the
+// seam (a dry-run prints plugin-side and returns), so it is absent from the request and left false.
 func EmitOptsFromResolveTargetAdd(req DeployResolveTargetAddRequest, parentExec DeployExecutor) EmitOpts {
 	return EmitOpts{
 		AllowRepoChanges:     req.AllowRepoChanges,
@@ -312,6 +312,24 @@ func EmitOptsFromResolveTargetAdd(req DeployResolveTargetAddRequest, parentExec 
 		BuilderImageOverride: req.BuilderImage,
 		DevLocalPkg:          req.DevLocalPkg,
 		ParentExec:           parentExec,
+		ParentNode:           immediateParentNode(req.AncestorNodes),
 		Path:                 req.Path,
 	}
+}
+
+// immediateParentNode is the DeployNode directly above this target in the ancestor chain — the
+// node whose local volume placements the nested overlay prep projects onto the parent image's
+// label (D-VOL-1/D-VOL-2). The plugin cannot send a live node; the host's wire-safe ancestor
+// copies are the form it can carry, so the final EmitOpts is completed here, beside ParentExec.
+func immediateParentNode(ancestors []DeployNode) *DeployNode {
+	if len(ancestors) == 0 {
+		return nil
+	}
+	parent := ancestors[len(ancestors)-1]
+	// Deep-copy the slice header's backing too: a reader that projects the parent's placements
+	// must not observe a later mutation of the request's slice.
+	if parent.Volume != nil {
+		parent.Volume = append([]DeployVolume(nil), parent.Volume...)
+	}
+	return &parent
 }

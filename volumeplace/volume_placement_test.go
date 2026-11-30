@@ -20,8 +20,8 @@ func TestIndexPlacements(t *testing.T) {
 		{Name: "stray", Type: "bind", Host: "/srv/stray"},
 	}
 
-	t.Run("authored-name pairing, every label indexed in order", func(t *testing.T) {
-		got := IndexPlacements(labels, placements, AuthoredVolumeName)
+	t.Run("identity policy pairs, every label indexed in order", func(t *testing.T) {
+		got := IndexPlacements(labels, placements, func(lv spec.VolumeMount) string { return lv.VolumeName })
 		if len(got) != 3 {
 			t.Fatalf("got %d entries, want 3 (one per label): %+v", len(got), got)
 		}
@@ -36,6 +36,20 @@ func TestIndexPlacements(t *testing.T) {
 		}
 	})
 
+	t.Run("the label's box scope is stripped", func(t *testing.T) {
+		prefixed := []spec.VolumeMount{
+			{VolumeName: "charly-check-pod-project", ContainerPath: "/workspace"},
+		}
+		got := IndexPlacements(prefixed, placements, AuthoredLabelName("check-pod"))
+		if len(got) != 1 || !got[0].Found || got[0].Placement.Name != "project" {
+			t.Fatalf("got %+v, want the project placement", got)
+		}
+		// Another box's label is NOT ours: the policy strips only this image box's scope.
+		if got := IndexPlacements(prefixed, placements, AuthoredLabelName("other-box")); got[0].Found {
+			t.Errorf("a foreign box's label paired: %+v", got[0])
+		}
+	})
+
 	t.Run("caller naming policy strips the deploy prefix", func(t *testing.T) {
 		prefixed := []spec.VolumeMount{
 			{VolumeName: "charly-parent-abc-project", ContainerPath: "/workspace"},
@@ -45,18 +59,13 @@ func TestIndexPlacements(t *testing.T) {
 		if len(got) != 1 || !got[0].Found || got[0].Placement.Name != "project" {
 			t.Fatalf("got %+v, want the project placement", got)
 		}
-		// The authored-name policy deliberately does NOT strip, so a prefixed label is
-		// unpaired: the naming policy is the caller's, the pairing rule is this one.
-		if got := IndexPlacements(prefixed, placements, AuthoredVolumeName); len(got) != 1 || got[0].Found {
-			t.Errorf("authored policy paired a prefixed label: %+v", got)
-		}
 	})
 
 	t.Run("empty inputs", func(t *testing.T) {
-		if got := IndexPlacements(nil, placements, AuthoredVolumeName); len(got) != 0 {
+		if got := IndexPlacements(nil, placements, AuthoredLabelName("box")); len(got) != 0 {
 			t.Errorf("nil labels indexed: %+v", got)
 		}
-		got := IndexPlacements(labels, nil, AuthoredVolumeName)
+		got := IndexPlacements(labels, nil, AuthoredLabelName("box"))
 		if len(got) != len(labels) {
 			t.Fatalf("got %d entries, want %d", len(got), len(labels))
 		}
@@ -96,11 +105,12 @@ func TestExplicitHostPath(t *testing.T) {
 }
 
 func TestParentVolumesFrom(t *testing.T) {
+	// The labels carry the realized, image-box-scoped names the decoder writes.
 	labels := []spec.VolumeMount{
-		{VolumeName: "project", ContainerPath: "/workspace"},
-		{VolumeName: "secret", ContainerPath: "/secret"},
-		{VolumeName: "default-bind", ContainerPath: "/default"},
-		{VolumeName: "cache", ContainerPath: "/cache"},
+		{VolumeName: "charly-box-project", ContainerPath: "/workspace"},
+		{VolumeName: "charly-box-secret", ContainerPath: "/secret"},
+		{VolumeName: "charly-box-default-bind", ContainerPath: "/default"},
+		{VolumeName: "charly-box-cache", ContainerPath: "/cache"},
 	}
 	placements := []spec.DeployVolume{
 		{Name: "project", Type: "bind", Host: "/srv/project"},
@@ -109,7 +119,7 @@ func TestParentVolumesFrom(t *testing.T) {
 		{Name: "cache", Type: "volume"},
 	}
 
-	got := ParentVolumesFrom(labels, placements)
+	got := ParentVolumesFrom(labels, placements, "box")
 	want := []spec.ParentVolume{
 		{Host: "/srv/project", ContainerPath: "/workspace"},
 		{Host: "/srv/secret/plain", ContainerPath: "/secret"},
@@ -118,11 +128,15 @@ func TestParentVolumesFrom(t *testing.T) {
 		t.Errorf("ParentVolumesFrom = %+v, want %+v", got, want)
 	}
 
+	// A prefix written by ANOTHER box does not pair (the strip is box-scoped).
+	if got := ParentVolumesFrom(labels, placements, "other-box"); len(got) != 0 {
+		t.Errorf("foreign box labels paired: %+v", got)
+	}
 	// A placement with no label (or a label with no placement) contributes nothing.
-	if got := ParentVolumesFrom(nil, placements); len(got) != 0 {
+	if got := ParentVolumesFrom(nil, placements, "box"); len(got) != 0 {
 		t.Errorf("no labels produced %+v", got)
 	}
-	if got := ParentVolumesFrom(labels, nil); len(got) != 0 {
+	if got := ParentVolumesFrom(labels, nil, "box"); len(got) != 0 {
 		t.Errorf("no placements produced %+v", got)
 	}
 }
