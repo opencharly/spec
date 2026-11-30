@@ -71,7 +71,13 @@ To keep it warm, declare a volume over the cache home the app already uses rathe
 volume:
   - name: cache
     path: "~/.cache"           # `~/`, `~` or `$HOME`; NOT the braced `${HOME}`
+    sharing: shared            # one store per image box — every deployment of it mounts this cache
 ```
+
+A model/cache store is exactly what `sharing: shared` is for: one directory per image box,
+concurrent-safe content, no re-download per deployment. Per-instance writable state (a database,
+an index) stays `exclusive` (the default). The deploy entry only PLACES the volume (its backing
+`type` and `host`); it never restates the path or the sharing.
 
 A candy volume path is expanded by `sdk/deploykit.expandVolumeHome`
 (`deploykit/volume_collect.go:51`), which resolves `~/`, `~` and `$HOME` from the image home and
