@@ -19,6 +19,8 @@ package schema
 #VolumeMount: {
 	volume_name?:    string @go(VolumeName)
 	container_path?: string @go(ContainerPath)
+	// sharing is the candy's contract: "" means exclusive.
+	sharing?: string @go(Sharing)
 }
 
 // #LabeledDescription — one origin's plan-shaped self-description (MARSHALED into
@@ -43,10 +45,12 @@ package schema
 	deploy?: [...#LabeledDescription] @go(Deploy)
 }
 
-// #LabelVolumeEntry — a volume in the ai.opencharly.volume label (name+path both required).
+// #LabelVolumeEntry — a volume in the ai.opencharly.volume label (name+path required).
+// `sharing` is omitempty: an exclusive volume keeps the pre-sharing byte-identical label.
 #LabelVolumeEntry: {
 	name!: string @go(Name)
 	path!: string @go(Path)
+	sharing?: string @go(Sharing)
 }
 
 // #LabelRouteEntry — a traefik route in ai.opencharly.route (host+port both required).

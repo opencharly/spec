@@ -390,6 +390,9 @@ package schema
 #CandyVolume: {
 	name: string & =~"^[a-z0-9]+(-[a-z0-9]+)*$"
 	path: string & !=""
+	// sharing: exclusive (default) is one stored directory per deployment instance;
+	// shared is one stored directory per box, mounted by every deployment of it (DESIGN D-VOL-1).
+	sharing?: or(_volumeSharingWord)
 }
 
 // AliasYAML — for a CANDY alias `command` is REQUIRED (validateAliases); the
@@ -739,7 +742,9 @@ _candyServiceTypeWord: [for w, _ in _candyServiceType {w}]
 }
 
 // #ResolvedCandyVolume — one entry of a candy's `volume:` list, post-default.
+// `sharing` empty means exclusive for data written before the field existed.
 #ResolvedCandyVolume: {
 	name: string @go(Name)
 	path: string @go(Path)
+	sharing?: string @go(Sharing)
 }

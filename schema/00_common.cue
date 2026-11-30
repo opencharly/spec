@@ -460,3 +460,6 @@ _opVerbWord: [for w, _ in _opVerb {w}]
 // #CacheMount.sharing
 _sharing: {locked: {}, shared: {}, private: {}} @vocab(spec)
 _sharingWord: [for w, _ in _sharing {w}]
+// #CandyVolume.sharing — NOT `_sharing`, which is #CacheMount's BuildKit mode.
+_volumeSharing: {exclusive: {}, shared: {}} @vocab(spec)
+_volumeSharingWord: [for w, _ in _volumeSharing {w}]
