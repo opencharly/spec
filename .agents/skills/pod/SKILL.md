@@ -15,6 +15,32 @@ A `pod` entity declares a co-scheduled set of containers and the volumes / netwo
 
 A host/remote deploy MUST use the `host:` FIELD on a `local:` (or `pod:`) deploy (`local: {from: <template>, host: <user@machine>}`) — there is NO `host:` venue KIND. `group:` here is the targetless deploy group — a set of member resources with no own workload.
 
+### Volumes — the layer declares, the deploy places
+
+A volume's container `path` and its `sharing` are declared by the LAYER (the candy/box
+`volume: {path, sharing}`); the deploy node's `volume:` only PLACES a volume the layer declares:
+
+```yaml
+app:                                # deploy node
+  pod:
+    image: app
+    volume:
+      - name: models                # must be declared by the layer
+        type: bind                  # volume | bind | encrypted
+        host: /srv/models           # where the bytes live on this machine
+```
+
+The local entry never restates the path or the sharing and never adds a volume. `sharing:
+exclusive` (the default) is one stored directory per realized deployment, keyed by the deploy
+key; `sharing: shared` is ONE store per image box, mounted by every deployment of that box
+(`charly-shared-<image-box>-<name>`). A database data directory is always `exclusive`; a cache or
+model store is what `shared` is for. Encryption is the local backing choice (`type: encrypted`),
+orthogonal to sharing — an encrypted store can be shared.
+
+`<base>/<instance>` is one instance: it gets its OWN exclusive volumes and mounts the box's shared
+ones. `charly volume list` marks shared rows `(shared)`; `volume reset --shared` refuses while a
+sibling deployment of the box is configured.
+
 Schema sources (read these for the canonical truth):
 
 - `plugin-substrate`'s own CUE module (`candy/plugin-substrate/schema/pod.cue`) — `#Pod`, the AUTHORED `kind: pod` body, and `#PodValue`, the closed value def a `pod:` body is gated against. The plugin that serves the kind owns the body (opencharly/spec#304 unit 3) and declares `InputDef: "#PodValue"`, so the host resolves the gate def from the declaration instead of this module's map.
