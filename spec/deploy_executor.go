@@ -326,5 +326,10 @@ func immediateParentNode(ancestors []DeployNode) *DeployNode {
 		return nil
 	}
 	parent := ancestors[len(ancestors)-1]
+	// Deep-copy the slice header's backing too: a reader that projects the parent's placements
+	// must not observe a later mutation of the request's slice.
+	if parent.Volume != nil {
+		parent.Volume = append([]DeployVolume(nil), parent.Volume...)
+	}
 	return &parent
 }

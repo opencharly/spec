@@ -24,10 +24,15 @@ func TestEmitOptsFromResolveTargetAdd_ParentNode(t *testing.T) {
 	if len(got.ParentNode.Volume) != 1 || got.ParentNode.Volume[0].Host != "/srv/project" {
 		t.Errorf("ParentNode volumes = %+v, want the parent's project placement", got.ParentNode.Volume)
 	}
-	// The carried node must be the ancestor COPY, not an alias into the request's slice.
+	// The carried node must be a COPY — scalar fields and the Volume slice's backing both,
+	// because the reader projects the placements.
 	req.AncestorNodes[1].Image = "mutated"
+	req.AncestorNodes[1].Volume[0].Host = "/mutated"
 	if got.ParentNode.Image != "parent" {
-		t.Errorf("ParentNode aliases the request slice: now %q", got.ParentNode.Image)
+		t.Errorf("ParentNode.Image aliases the request slice: now %q", got.ParentNode.Image)
+	}
+	if got.ParentNode.Volume[0].Host != "/srv/project" {
+		t.Errorf("ParentNode.Volume aliases the request slice: now %q", got.ParentNode.Volume[0].Host)
 	}
 
 	if got := EmitOptsFromResolveTargetAdd(DeployResolveTargetAddRequest{}, nil); got.ParentNode != nil {
