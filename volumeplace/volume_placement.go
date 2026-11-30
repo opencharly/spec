@@ -5,6 +5,7 @@ import (
 
 	"github.com/opencharly/spec/hostenv"
 	"github.com/opencharly/spec/spec"
+	"github.com/opencharly/spec/volname"
 )
 
 // volume_placement.go — the ONE implementation of how a declared volume's label entry pairs
@@ -13,7 +14,8 @@ import (
 //
 //   - sdk/deploykit (the deploy-time resolver) derives each label's placement key from the
 //     normalized deploy name, so a from-box deploy's prefixed label still pairs;
-//   - charly's overlay prep pairs by the AUTHORED (bare) name its own image label carries.
+//   - charly's overlay prep strips the image label's own box scope (`charly-<box>-<name>`),
+//     recovering the authored name the local placement uses (AuthoredLabelName).
 //
 // Each caller keeps only its loop over the index; no caller re-implements the rule.
 
@@ -63,11 +65,12 @@ func ExplicitHostPath(dv spec.DeployVolume) (string, bool) {
 
 // ParentVolumesFrom returns the (host path, container path) pairs a nested deploy's overlay
 // build needs, for the placements that name an explicit host: the label supplies the container
-// path (the layer owns it, D-VOL-1) and the placement the host path (D-VOL-2). It pairs by the
-// authored name, which is what an image built from this tree's own label carries.
-func ParentVolumesFrom(labelVolumes []spec.VolumeMount, deployVolumes []spec.DeployVolume) []spec.ParentVolume {
+// path (the layer owns it, D-VOL-1) and the placement the host path (D-VOL-2). The label carries
+// the realized, image-box-scoped name (`charly-<box>-<name>`), so the pairing key strips that
+// scope (AuthoredLabelName) to reach the name the operator wrote in the local placement.
+func ParentVolumesFrom(labelVolumes []spec.VolumeMount, deployVolumes []spec.DeployVolume, imageBox string) []spec.ParentVolume {
 	var out []spec.ParentVolume
-	for _, p := range IndexPlacements(labelVolumes, deployVolumes, AuthoredVolumeName) {
+	for _, p := range IndexPlacements(labelVolumes, deployVolumes, AuthoredLabelName(imageBox)) {
 		if !p.Found {
 			continue
 		}
@@ -78,5 +81,8 @@ func ParentVolumesFrom(labelVolumes []spec.VolumeMount, deployVolumes []spec.Dep
 	return out
 }
 
-// AuthoredVolumeName is the identity key: the name the label was written with.
-func AuthoredVolumeName(lv spec.VolumeMount) string { return lv.VolumeName }
+// AuthoredLabelName is the label-side naming policy: it recovers the authored volume name from
+// the image label's realized name by stripping the image box's scope (volname's rule).
+func AuthoredLabelName(imageBox string) func(spec.VolumeMount) string {
+	return func(lv spec.VolumeMount) string { return volname.BareBoxVolumeName(lv.VolumeName, imageBox) }
+}

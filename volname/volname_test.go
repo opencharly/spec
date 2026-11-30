@@ -14,6 +14,27 @@ func TestSharedVolumeName(t *testing.T) {
 	}
 }
 
+func TestBoxVolumeName(t *testing.T) {
+	if got := BoxVolumeName("check-pod", "project"); got != "charly-check-pod-project" {
+		t.Errorf("BoxVolumeName = %q", got)
+	}
+	if got := BoxVolumePrefix("check-pod"); got != "charly-check-pod-" {
+		t.Errorf("BoxVolumePrefix = %q", got)
+	}
+	cases := map[string]string{
+		"charly-check-pod-project":  "project",
+		"charly-check-pod-storage":  "storage",
+		"charly-other-box-project":  "charly-other-box-project", // another box's name is not ours
+		"project":                   "project",
+		"charly-shared-check-pod-c": "charly-shared-check-pod-c", // the shared namespace is its own rule
+	}
+	for name, want := range cases {
+		if got := BareBoxVolumeName(name, "check-pod"); got != want {
+			t.Errorf("BareBoxVolumeName(%q) = %q, want %q", name, got, want)
+		}
+	}
+}
+
 func TestIsSharedVolumeName(t *testing.T) {
 	cases := map[string]bool{
 		SharedVolumeName("check-pod", "cache"): true,
