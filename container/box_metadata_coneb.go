@@ -25,6 +25,7 @@ import (
 
 	"github.com/opencharly/spec/proc"
 	"github.com/opencharly/spec/spec"
+	"github.com/opencharly/spec/volname"
 )
 
 // InspectLabels reads OCI labels from a local image via engine inspect.
@@ -109,10 +110,11 @@ func ExtractMetadata(engine, imageRef string) (*spec.BoxMetadata, error) {
 		for _, lv := range labelVols {
 			// The resolved name follows the volume's SCOPE: an exclusive volume is namespaced by
 			// the deploy key at config time (`charly-<deploy>-<name>`), a shared volume by the
-			// image box (`charly-shared-<box>-<name>`). Both start from the label's authored name.
+			// image box — one implementation of that name, spec/volname (D-VOL-3). Both start
+			// from the label's authored name.
 			name := "charly-" + meta.Box + "-" + lv.Name
 			if lv.Sharing == "shared" {
-				name = "charly-shared-" + meta.Box + "-" + lv.Name
+				name = volname.SharedVolumeName(meta.Box, lv.Name)
 			}
 			meta.Volume = append(meta.Volume, spec.VolumeMount{
 				VolumeName:    name,
