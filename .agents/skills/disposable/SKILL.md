@@ -110,6 +110,25 @@ Specifically:
 The implication arrow is one-way. Disposable resources are not
 necessarily ephemeral; ephemeral resources are always disposable.
 
+## The shared axis — `requires_shared` (a POD's GPU claim)
+
+A pod that needs a GPU declares `requires_shared: [nvidia-gpu]`. Never
+`requires_exclusive`. The shared claim is REFCOUNTED: the arbiter flips the
+IOMMU group vfio → nvidia+CDI at the FIRST claimant and back only when the LAST
+releases, so any number of pods run concurrently on the card (subject to VRAM).
+Two pods never contend; they share the same nvidia+CDI binding.
+
+```yaml
+# CLAIMANT (pod) — shares the card with every other requires_shared claimant:
+requires_shared: [nvidia-gpu]
+```
+
+`requires_exclusive` (the next section) is for a resource only ONE deployment
+can bind — the canonical case is a VM that takes the GPU through VFIO. A pod
+must not declare it: CDI injection is additive and shareable, and an exclusive
+claim would needlessly stop every other pod holder. A pod bed that declares
+`requires_exclusive:` is an R1 defect; change it to `requires_shared: [nvidia-gpu]`.
+
 ## The resource-arbitration axis — `preemptible` + `requires_exclusive`
 
 A physical host resource can sometimes be held by only ONE deployment at a
@@ -129,7 +148,7 @@ preemptible:
   stop: shutdown                     # graceful shutdown (default & only) — frees a VFIO device
   restore: always                    # always (default) | on-success
 
-# CLAIMANT — a deploy/check bed that needs sole use of the resource while it runs:
+# CLAIMANT (VM) — a VM that needs sole use of the resource while it runs:
 requires_exclusive: [nvidia-gpu]
 ```
 
@@ -155,8 +174,10 @@ resource; it does NOT gate preemption of a declared holder.
 
 **The token is a name, not a mechanism.** `nvidia-gpu` is an operator-chosen
 label for the physical resource, deliberately decoupled from HOW each side
-reaches it (a VM via a PCI hostdev, a pod via `--device`/CDI). The arbiter does
-pure set-intersection on tokens, so the same token unifies pod-vs-VM contention.
+reaches it (a VM via a PCI hostdev under `requires_exclusive:`, a pod via
+`--device`/CDI under `requires_shared:`). The arbiter does pure set-intersection
+on tokens, so the same token lets a VM's exclusive claim and a pod's shared
+claim arbitrate against the same holders.
 
 **Auto-allocation (the token → hardware bridge).** A token may ALSO carry a
 hardware selector in the embedded `resource:` vocabulary — `resource: {nvidia-gpu: {gpu:
