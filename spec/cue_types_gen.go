@@ -3361,9 +3361,11 @@ type OverlayBuildReply struct {
 	// block.
 	OverlayCandySecurity map[string]*Security `yaml:"overlay_candy_security,omitempty" json:"overlay_candy_security,omitempty"`
 
-	// parent_volumes carries the PARENT deploy node's bind-mount volumes for a
-	// NESTED pod-in-pod overlay build.
-	ParentVolumes []DeployVolume `yaml:"parent_volumes,omitempty" json:"parent_volumes,omitempty"`
+	// parent_volumes carries the PARENT deploy node's bind mounts for a NESTED pod-in-pod
+	// overlay build: each entry pairs the parent's host directory with the container path the
+	// box declares for it, so the overlay build translates a host build-context path into the
+	// parent venue's view.
+	ParentVolumes []ParentVolume `yaml:"parent_volumes,omitempty" json:"parent_volumes,omitempty"`
 }
 
 // #InstallPlanView is the JSON-roundtrippable wire VIEW of an InstallPlan.
@@ -3594,18 +3596,11 @@ type LocalPkg struct {
 	DownloadTemplate string `yaml:"download_template,omitempty" json:"download_template,omitempty"`
 }
 
-// A deployment's local placement of a volume its box declares (DESIGN D-VOL-2): the local
-// backing and the host location. It carries no container path and no sharing; the box owns both.
-type DeployVolume struct {
-	Name string `yaml:"name,omitempty" json:"name"`
+// #ParentVolume — one parent bind mount the nested-pod path translation matches on.
+type ParentVolume struct {
+	Host string `yaml:"host,omitempty" json:"host"`
 
-	Type string `yaml:"type,omitempty" json:"type,omitempty"`
-
-	Host string `yaml:"host,omitempty" json:"host,omitempty"`
-
-	DataSeeded bool `yaml:"data_seeded,omitempty" json:"data_seeded,omitempty"`
-
-	DataSource string `yaml:"data_source,omitempty" json:"data_source,omitempty"`
+	ContainerPath string `yaml:"container_path,omitempty" json:"container_path"`
 }
 
 // #BuilderCollectInput is the OpCollectContext params: the host-supplied
@@ -5770,6 +5765,20 @@ type DeploySecret struct {
 	Name string `yaml:"name,omitempty" json:"name"`
 
 	Source string `yaml:"source,omitempty" json:"source,omitempty"`
+}
+
+// A deployment's local placement of a volume its box declares (DESIGN D-VOL-2): the local
+// backing and the host location. It carries no container path and no sharing; the box owns both.
+type DeployVolume struct {
+	Name string `yaml:"name,omitempty" json:"name"`
+
+	Type string `yaml:"type,omitempty" json:"type,omitempty"`
+
+	Host string `yaml:"host,omitempty" json:"host,omitempty"`
+
+	DataSeeded bool `yaml:"data_seeded,omitempty" json:"data_seeded,omitempty"`
+
+	DataSource string `yaml:"data_source,omitempty" json:"data_source,omitempty"`
 }
 
 type Iterate struct {

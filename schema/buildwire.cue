@@ -182,9 +182,17 @@ package schema
 	// block.
 	overlay_candy_security?: {[string]: #Security} @go(OverlayCandySecurity,type=map[string]*Security)
 
-	// parent_volumes carries the PARENT deploy node's bind-mount volumes for a
-	// NESTED pod-in-pod overlay build.
-	parent_volumes?: [...#DeployVolume] @go(ParentVolumes)
+	// parent_volumes carries the PARENT deploy node's bind mounts for a NESTED pod-in-pod
+	// overlay build: each entry pairs the parent's host directory with the container path the
+	// box declares for it, so the overlay build translates a host build-context path into the
+	// parent venue's view.
+	parent_volumes?: [...#ParentVolume] @go(ParentVolumes)
+}
+
+// #ParentVolume — one parent bind mount the nested-pod path translation matches on.
+#ParentVolume: {
+	host!:           string & =~"^/"
+	container_path!: string & =~"^/" @go(ContainerPath)
 }
 
 // #BuilderCollectInput is the OpCollectContext params: the host-supplied
