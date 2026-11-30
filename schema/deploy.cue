@@ -567,11 +567,12 @@ package schema
 	...
 } @go(-)
 
+// A deployment's local placement of a volume its box declares (DESIGN D-VOL-2): the local
+// backing and the host location. It carries no container path and no sharing; the box owns both.
 #DeployVolume: {
 	name:         string & !=""
 	type?:        or(_deployVolumeTypeWord)
 	host?:        string & !=""
-	path?:        string & =~"^/"
 	data_seeded?: bool          @go(DataSeeded)
 	data_source?: string & !="" @go(DataSource)
 }

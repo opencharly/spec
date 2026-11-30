@@ -146,6 +146,7 @@ package schema
 #ResolvedVolumeMount: {
 	volume_name?:    string @go(VolumeName)
 	container_path?: string @go(ContainerPath)
+	sharing?:        string @go(Sharing)
 }
 
 // #CandyView — the resolved candy GRAPH node a consumer reads: identity + dep-graph + provides +

@@ -1286,6 +1286,9 @@ type VolumeMount struct {
 	VolumeName string `yaml:"volume_name,omitempty" json:"volume_name,omitempty"`
 
 	ContainerPath string `yaml:"container_path,omitempty" json:"container_path,omitempty"`
+
+	// sharing is the candy's contract: "" means exclusive.
+	Sharing string `yaml:"sharing,omitempty" json:"sharing,omitempty"`
 }
 
 // #LabeledDescription — one origin's plan-shaped self-description (MARSHALED into
@@ -1315,11 +1318,14 @@ type LabelDescriptionSet struct {
 	Deploy []LabeledDescription `yaml:"deploy,omitempty" json:"deploy,omitempty"`
 }
 
-// #LabelVolumeEntry — a volume in the ai.opencharly.volume label (name+path both required).
+// #LabelVolumeEntry — a volume in the ai.opencharly.volume label (name+path required).
+// `sharing` is omitempty: an exclusive volume keeps the pre-sharing byte-identical label.
 type LabelVolumeEntry struct {
 	Name string `yaml:"name,omitempty" json:"name"`
 
 	Path string `yaml:"path,omitempty" json:"path"`
+
+	Sharing string `yaml:"sharing,omitempty" json:"sharing,omitempty"`
 }
 
 // #LabelRouteEntry — a traefik route in ai.opencharly.route (host+port both required).
@@ -2482,6 +2488,8 @@ type ResolvedVolumeMount struct {
 	VolumeName string `yaml:"volume_name,omitempty" json:"volume_name,omitempty"`
 
 	ContainerPath string `yaml:"container_path,omitempty" json:"container_path,omitempty"`
+
+	Sharing string `yaml:"sharing,omitempty" json:"sharing,omitempty"`
 }
 
 // #AggregatedCandyCapsView — the box-level aggregated candy capability surface the build RENDER reads
@@ -3586,14 +3594,14 @@ type LocalPkg struct {
 	DownloadTemplate string `yaml:"download_template,omitempty" json:"download_template,omitempty"`
 }
 
+// A deployment's local placement of a volume its box declares (DESIGN D-VOL-2): the local
+// backing and the host location. It carries no container path and no sharing; the box owns both.
 type DeployVolume struct {
 	Name string `yaml:"name,omitempty" json:"name"`
 
 	Type string `yaml:"type,omitempty" json:"type,omitempty"`
 
 	Host string `yaml:"host,omitempty" json:"host,omitempty"`
-
-	Path string `yaml:"path,omitempty" json:"path,omitempty"`
 
 	DataSeeded bool `yaml:"data_seeded,omitempty" json:"data_seeded,omitempty"`
 
@@ -4262,6 +4270,10 @@ type CandyVolume struct {
 	Name string `yaml:"name,omitempty" json:"name"`
 
 	Path string `yaml:"path,omitempty" json:"path"`
+
+	// sharing: exclusive (default) is one stored directory per deployment instance;
+	// shared is one stored directory per box, mounted by every deployment of it (DESIGN D-VOL-1).
+	Sharing string `yaml:"sharing,omitempty" json:"sharing,omitempty"`
 }
 
 // AliasYAML — for a CANDY alias `command` is REQUIRED (validateAliases); the
@@ -4452,10 +4464,13 @@ type ResolvedCandyAlias struct {
 }
 
 // #ResolvedCandyVolume — one entry of a candy's `volume:` list, post-default.
+// `sharing` empty means exclusive for data written before the field existed.
 type ResolvedCandyVolume struct {
 	Name string `yaml:"name,omitempty" json:"name"`
 
 	Path string `yaml:"path,omitempty" json:"path"`
+
+	Sharing string `yaml:"sharing,omitempty" json:"sharing,omitempty"`
 }
 
 // capability.cue — the authored capability-ask surface (§8, §9), PORTED from DESIGN.cue, not
