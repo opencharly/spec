@@ -203,6 +203,57 @@ func (m *Matcher) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// UnmarshalYAML accepts the SAME forms UnmarshalJSON does — the canonical
+// `{op: ..., value: ...}` mapping, an operator-map (`{equals: X}`), a bare
+// scalar (`PONG` → equals), and `null` / empty (→ the zero matcher) — so an
+// authored #Matcher decoded through yaml.v3 keeps its operator and value.
+// Without it, yaml.v3 decoded only the struct's `op`/`value` field names and
+// silently dropped the authored operator-map, so e.g. #Answer.expect
+// (D-FLOW-3) arrived zero with no error.
+func (m *Matcher) UnmarshalYAML(value *yaml.Node) error {
+	if value.Kind == yaml.AliasNode && value.Alias != nil {
+		value = value.Alias
+	}
+	switch value.Kind {
+	case 0:
+		return nil
+	case yaml.ScalarNode:
+		if value.Tag == "!!null" {
+			return nil
+		}
+		var v any
+		if err := value.Decode(&v); err != nil {
+			return err
+		}
+		m.Op = "equals"
+		m.Value = v
+		return nil
+	case yaml.MappingNode:
+		var tmp struct {
+			Op    string `yaml:"op"`
+			Value any    `yaml:"value"`
+		}
+		if err := value.Decode(&tmp); err == nil && tmp.Op != "" {
+			m.Op = tmp.Op
+			m.Value = tmp.Value
+			return nil
+		}
+		var raw map[string]any
+		if err := value.Decode(&raw); err != nil {
+			return err
+		}
+		if len(raw) != 1 {
+			return fmt.Errorf("matcher map must have exactly one operator key, got %d", len(raw))
+		}
+		for k, v := range raw {
+			m.Op = k
+			m.Value = v
+		}
+		return nil
+	}
+	return fmt.Errorf("unexpected YAML node type for matcher")
+}
+
 // MatcherList lets users write scalar/single-map shorthand where a list of
 // Matchers is expected. `stdout: PONG` and `stdout: [PONG]` decode identically.
 type MatcherList []Matcher
