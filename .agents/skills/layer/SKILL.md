@@ -892,9 +892,14 @@ my-app:
     volume:
       - name: data
         path: "~/.myapp"
+      - name: cache
+        path: "~/.cache/myapp"
+        sharing: shared
 ```
 
 Names must match `^[a-z0-9]+(-[a-z0-9]+)*$`. Docker/podman volume names become `charly-<image>-<name>`. Collected across the full image base chain; first declaration wins.
+
+`sharing:` chooses the store's scope (D-VOL-1, D-VOL-2, D-CANDY-8): `exclusive` (the DEFAULT) is one stored directory per realized deployment instance; `shared` is one stored directory per BOX, mounted by every deployment of that box. Sharing is orthogonal to backing — an encrypted store can be shared, as one box-scoped store. The image label carries the resolved volume list including `sharing`, so a pulled artifact keeps the contract; a deployment receives the resolved list and cannot add a volume the box does not declare.
 
 ## Security Declaration
 
