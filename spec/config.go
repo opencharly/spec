@@ -196,10 +196,22 @@ func (c *Config) ResolveBoxRef(ref string) (BoxConfig, *Config, bool) {
 // namespace. ensure-image's build-fallback needs it because it only has the basename of a full
 // registry ref (e.g. `arch-builder` extracted from `ghcr.io/opencharly/arch-builder:<tag>`) and
 // must find that the box lives under the `charly` namespace to build it locally.
+//
+// The namespace graph can be CYCLIC: an import back-edge reaches an already-projected *Config again
+// (projectConfigCached reuses it). The walk therefore visits each *Config at most once, so an
+// absent leaf terminates instead of recursing until the stack overflows (opencharly/spec#470).
 func (c *Config) FindBoxByLeaf(leaf string) (string, bool) {
 	if leaf == "" {
 		return "", false
 	}
+	return c.findBoxByLeaf(leaf, map[*Config]bool{})
+}
+
+func (c *Config) findBoxByLeaf(leaf string, visited map[*Config]bool) (string, bool) {
+	if c == nil || visited[c] {
+		return "", false
+	}
+	visited[c] = true
 	if _, ok := c.Box[leaf]; ok {
 		return leaf, true
 	}
@@ -209,7 +221,7 @@ func (c *Config) FindBoxByLeaf(leaf string) (string, bool) {
 	}
 	sort.Strings(aliases)
 	for _, ns := range aliases {
-		if q, ok := c.Namespaces[ns].FindBoxByLeaf(leaf); ok {
+		if q, ok := c.Namespaces[ns].findBoxByLeaf(leaf, visited); ok {
 			return ns + "." + q, true
 		}
 	}

@@ -105,6 +105,31 @@ func TestConfig_FindBoxByLeaf(t *testing.T) {
 	}
 }
 
+// An import back-edge makes the namespace graph cyclic (projectConfigCached reuses the cached
+// *Config, so two namespaces can reach each other). The leaf walk must terminate on a cycle and
+// still find a box that is reachable through it (opencharly/spec#470: a missing external base
+// sent ensure-image's fallback into this walk with an absent leaf and the process died of a stack
+// overflow).
+func TestConfig_FindBoxByLeaf_TerminatesOnNamespaceCycle(t *testing.T) {
+	a := &Config{}
+	b := &Config{}
+	a.SetBox("cachyos", BoxConfig{})
+	b.SetBox("whisper", BoxConfig{})
+	a.Namespaces = map[string]*Config{"pw": b}
+	b.Namespaces = map[string]*Config{"cachy": a}
+	root := &Config{Namespaces: map[string]*Config{"cachy": a}}
+
+	if _, ok := root.FindBoxByLeaf("archlinux"); ok {
+		t.Error("FindBoxByLeaf(archlinux) should be false on a cyclic tree with no such box")
+	}
+	if got, ok := root.FindBoxByLeaf("whisper"); !ok || got != "cachy.pw.whisper" {
+		t.Errorf("FindBoxByLeaf(whisper) = %q,%v; want cachy.pw.whisper,true (reached through the cycle)", got, ok)
+	}
+	if got, ok := root.FindBoxByLeaf("cachyos"); !ok || got != "cachy.cachyos" {
+		t.Errorf("FindBoxByLeaf(cachyos) = %q,%v; want cachy.cachyos,true", got, ok)
+	}
+}
+
 func TestConfig_WalkBaseChain_StopsAtNamespaceBoundary(t *testing.T) {
 	sub := &Config{}
 	sub.SetBox("widget", BoxConfig{})
