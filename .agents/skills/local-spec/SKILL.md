@@ -95,7 +95,7 @@ image is present in local podman storage (LocalImageExists →
 resolve via `cfg.Images`). Operators who never run `charly check run`
 never pay the image-fetch cost. See `/charly-check:check` "Image
 preflight" and `candy/plugin-check/preflight_images.go` (the check-run
-preflight arm, K-wave 2 cone C7 — the former `charly/check_image_preflight.go`
+preflight arm, K-wave 2 cone R4 — the former `charly/check_image_preflight.go`
 is DELETED).
 
 This invariant — "deploy fetches NOTHING speculative" — is codified

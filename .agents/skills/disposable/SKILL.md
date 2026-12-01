@@ -127,7 +127,7 @@ requires_shared: [nvidia-gpu]
 can bind — the canonical case is a VM that takes the GPU through VFIO. A pod
 must not declare it: CDI injection is additive and shareable, and an exclusive
 claim would needlessly stop every other pod holder. A pod bed that declares
-`requires_exclusive:` is an C1 defect; change it to `requires_shared: [nvidia-gpu]`.
+`requires_exclusive:` is a C1 defect; change it to `requires_shared: [nvidia-gpu]`.
 
 ## The resource-arbitration axis — `preemptible` + `requires_exclusive`
 
@@ -309,7 +309,7 @@ Flags (authoritative list: `charly update --help`):
 - `--seed` / `--no-seed` / `--force-seed` / `--data-from <image>` —
   bind-backed-volume data-sync control.
 
-## What counts as an C11 run (and what does not)
+## What counts as a C11 run (and what does not)
 
 C11 means the cutover's new/changed code path executes live against a fresh rebuild of a `disposable: true` target — real subprocess invocation, real container build, real deploy probes, with pasteable runtime output. The fraud clauses (a `--dry-run` or a rebuild alone doesn't count, task-editing fraud is forbidden, the gate is chosen by change class, scope-shrinking flags need per-turn authorization) are the project rulebook C11's own text; the change-class matrix and flag catalog are owned by `/charly-check:check` ("C11 gate by change class", "Flag discipline") — see there for the full detail.
 

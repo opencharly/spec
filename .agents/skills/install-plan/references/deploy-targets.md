@@ -116,7 +116,7 @@ see `spec/exec/venue_descriptor.go` above for the promoted `DescriptorFromExecut
 
 **What stays core-resident BY DESIGN, wrapping the dispatch rather than living inside it** (Unit-6
 design Q1–Q4, verified against the actual call graph, not assumed):
-- **The arbiter bracket is fully PLUGIN-SIDE now** (K-wave 2 cone C4 bank E — the
+- **The arbiter bracket is fully PLUGIN-SIDE now** (K-wave 2 cone R2 bank E — the
   `charly/host_build_arbiter_bracket.go` F10 host-builders are DELETED): `candy/plugin-fleet/
   deploy_target.go`'s `handleLifecycleSimple` wires the acquire/release as
   `InvokeProvider("verb","arbiter",OpRun)` calls (arbiterBracketAcquire/arbiterBracketRelease) into
