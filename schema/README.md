@@ -128,7 +128,7 @@ depends on `wire-gen` (which in turn depends on `bootstrap-protoc`):
 
 Each plugin's OWN `params/cue_types_gen.go` is generated from its own
 `candy/plugin-*/schema/*.cue` in the plugin's OWN repository, via the SAME
-`schemaparams` pipeline (R3) — including a schema that imports
+`schemaparams` pipeline (C5) — including a schema that imports
 `github.com/opencharly/spec/schema`, which resolves through the same offline
 compose and emits the type through the Go package that owns it
 (`github.com/opencharly/spec/spec`). The former superproject

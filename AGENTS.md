@@ -48,7 +48,7 @@ contract for it and read the row that governs the area.
   exactly this shape: the schema moved and the prose did not. Add the `DESIGN.md` row for a new
   field before (or in the same cutover as) the CUE that projects it, never after.
 
-## Load these skills first (R0)
+## Load these skills first (C0)
 
 - `/charly-internals:go` — the SDD operationalization: the schema→generated-code
   pipeline map, the schema-change recipe, and the generation-coverage state.
