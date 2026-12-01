@@ -14,7 +14,7 @@ later wins when both set it).
 
 ## Why this exists
 
-Live-deploy verification (the project rulebook R1, R10, and Risk Driven Development (`AGENTS.md`)) is
+Live-deploy verification (the project rulebook C1, C11, and Risk Driven Development (`AGENTS.md`)) is
 mandatory — and it's much easier to carry out aggressively when you can freely `destroy →
 rebuild → retest` a target without asking the user for permission
 every time. But autonomous destroy is only safe on resources whose
@@ -127,7 +127,7 @@ requires_shared: [nvidia-gpu]
 can bind — the canonical case is a VM that takes the GPU through VFIO. A pod
 must not declare it: CDI injection is additive and shareable, and an exclusive
 claim would needlessly stop every other pod holder. A pod bed that declares
-`requires_exclusive:` is an R1 defect; change it to `requires_shared: [nvidia-gpu]`.
+`requires_exclusive:` is a C1 defect; change it to `requires_shared: [nvidia-gpu]`.
 
 ## The resource-arbitration axis — `preemptible` + `requires_exclusive`
 
@@ -235,7 +235,7 @@ inspection); recover it with `charly preempt restore`.
 
 **Orthogonal to disposable/ephemeral — no derivation.** `preemptible` neither
 implies nor is implied by any other axis. A deploy may legitimately be BOTH
-preemptible (the arbiter stops it) AND disposable (R10 may rebuild it); a test
+preemptible (the arbiter stops it) AND disposable (C11 may rebuild it); a test
 holder is often both. Stopping a holder is graceful + reversible (disk + state
 preserved) — the OPPOSITE of `disposable`'s destroy authorization. Enforced by
 `spec/spec/charly_methods.go` (`Deploy.IsPreemptible()` is independent of `Deploy.IsDisposable()`).
@@ -282,7 +282,7 @@ proceeds. Sequence: destroy → rebuild → restart, ending in the shared
 config change — a newly-added layer or nested pod — takes effect on the
 rebuilt target). `disposable: true` stays load-bearing as the
 authorization for the **UNATTENDED autonomous** destroy + rebuild (the project rulebook
-R10) and the check-runner's unattended fresh rebuild — NOT as an
+C11) and the check-runner's unattended fresh rebuild — NOT as an
 `charly update` capability check. You may `charly update` a non-disposable
 target directly — that is an attended action you authorize explicitly, never
 the unattended autonomy the flag grants.
@@ -309,9 +309,9 @@ Flags (authoritative list: `charly update --help`):
 - `--seed` / `--no-seed` / `--force-seed` / `--data-from <image>` —
   bind-backed-volume data-sync control.
 
-## What counts as an R10 run (and what does not)
+## What counts as a C11 run (and what does not)
 
-R10 means the cutover's new/changed code path executes live against a fresh rebuild of a `disposable: true` target — real subprocess invocation, real container build, real deploy probes, with pasteable runtime output. The fraud clauses (a `--dry-run` or a rebuild alone doesn't count, task-editing fraud is forbidden, the gate is chosen by change class, scope-shrinking flags need per-turn authorization) are the project rulebook R10's own text; the change-class matrix and flag catalog are owned by `/charly-check:check` ("R10 gate by change class", "Flag discipline") — see there for the full detail.
+C11 means the cutover's new/changed code path executes live against a fresh rebuild of a `disposable: true` target — real subprocess invocation, real container build, real deploy probes, with pasteable runtime output. The fraud clauses (a `--dry-run` or a rebuild alone doesn't count, task-editing fraud is forbidden, the gate is chosen by change class, scope-shrinking flags need per-turn authorization) are the project rulebook C11's own text; the change-class matrix and flag catalog are owned by `/charly-check:check` ("C11 gate by change class", "Flag discipline") — see there for the full detail.
 
 What this skill uniquely adds: the exploratory-vs-acceptance distinction. Mid-flight runs against a target that still carries transitional/legacy code are encouraged and unlimited — they de-risk the work, they never authorize the commit. Only the final acceptance run, against the transitional-free final code, on a `disposable: true` target, counts toward the gate.
 
@@ -411,7 +411,7 @@ on shared hosts.
 
 ## Cross-references
 
-- the project rulebook — R10 "Verify on a `disposable: true` target; prove
+- the project rulebook — C11 "Verify on a `disposable: true` target; prove
   it on a fresh rebuild", plus the "Candyboxing", "Disposable-Only
   Autonomy", and "Risk Driven Development (RDD)" sections. `disposable: true`
   is the lifecycle boundary of the candybox — the wall that makes a
@@ -435,7 +435,7 @@ on shared hosts.
   unattended).
 - Authoring / editing `disposable:` or `lifecycle:` fields in
   vm.yml or charly.yml.
-- Running live verification on a rebuildable target (the project rulebook R10).
+- Running live verification on a rebuildable target (the project rulebook C11).
 - Adding a feature that checks disposability (must use
   `IsDisposable()` / `IsDisposableFields()`, never derive from
   lifecycle).
