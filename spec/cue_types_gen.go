@@ -6207,6 +6207,10 @@ type SaveDeployStateInput struct {
 
 	Tunnel *TunnelYAML `yaml:"tunnel,omitempty" json:"tunnel,omitempty"`
 
+	// publish: the deployment's authored publication overrides (D-PUB-1), persisted like volume and
+	// env; nil leaves the entry's publish untouched. The realized side is publication (below).
+	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
+
 	// secret_names lists env var names declared as secret_accepts / secret_requires on the image;
 	// saveDeployState defensively strips any matching KEY=VAL entries from both the input Env and
 	// the existing persisted entry before writing.

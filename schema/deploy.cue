@@ -988,6 +988,9 @@ package schema
 	volume?: [...#DeployVolume] @go(Volume)
 	sidecar?: {[string]: bytes} @go(Sidecar,type=map[string]RawBody)
 	tunnel?: #Tunnel @go(Tunnel,type=*TunnelYAML)
+	// publish: the deployment's authored publication overrides (D-PUB-1), persisted like volume and
+	// env; nil leaves the entry's publish untouched. The realized side is publication (below).
+	publish?: {[string]: #Publication} @go(Publish,type=map[string]Publication)
 
 	// secret_names lists env var names declared as secret_accepts / secret_requires on the image;
 	// saveDeployState defensively strips any matching KEY=VAL entries from both the input Env and
