@@ -871,7 +871,7 @@ The script is charly-owned — written by the candy, never downloaded from an up
 
 - `/charly-infrastructure:postgresql` — canonical `use_packaged:` entry with drop-in overrides
 - `/charly-ollama:ollama` — single custom entry (common shape)
-- `/charly-hermes:hermes` — custom entry with complex env and ordering
+- `/charly-hermes:hermes-layer` — custom entry with complex env and ordering
 - `/charly-coder:sshd` — mixed (packaged + custom) within one candy
 - `/charly-infrastructure:virtualization` — mixed entries + per-entry `distro:` filter: modular virtqemud/virtnetworkd on Fedora/Arch vs monolithic libvirtd on Debian/Ubuntu (canonical polymorphism example)
 - `/charly-infrastructure:traefik` — multiple custom entries for a multi-service candy

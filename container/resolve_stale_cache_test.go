@@ -14,7 +14,7 @@ import (
 // check A, build B, check B. Checking A repopulates the cache from a snapshot taken BEFORE
 // B was tagged, so checking B — a separate process, and a cache HIT — could not see its own
 // freshly built image and the bed died with `image "<box>:<tag>" is not available locally`.
-// Observed deterministically on consecutive runs of check-punktfunk-fleet: the passing
+// Observed deterministically on consecutive runs of a two-member group bed: the passing
 // member logged a cache miss, the failing one logged none.
 //
 // A stale HIT is harmless (it names an image that exists); a stale MISS is not. So a miss
@@ -28,11 +28,11 @@ func TestResolveLocalImage_RetriesOnStaleCacheMiss(t *testing.T) {
 	}()
 	LocalImageExists = func(engine, ref string) bool { return true }
 
-	const ref = "ghcr.io/opencharly/punktfunk-host:check-punktfunk-fleet-2026.242.1217"
+	const ref = "ghcr.io/opencharly/group-host:check-group-fleet-2026.242.1217"
 	fresh := []LocalImageInfo{{
 		ID:     "sha256:deadbeef",
 		Names:  []string{ref},
-		Labels: map[string]string{spec.LabelBox: "punktfunk-host", spec.LabelVersion: "2026.242.1217"},
+		Labels: map[string]string{spec.LabelBox: "group-host", spec.LabelVersion: "2026.242.1217"},
 	}}
 
 	calls := 0
@@ -44,7 +44,7 @@ func TestResolveLocalImage_RetriesOnStaleCacheMiss(t *testing.T) {
 		return fresh, nil // reality
 	}
 
-	got, err := ResolveLocalImage("podman", "punktfunk-host:check-punktfunk-fleet-2026.242.1217")
+	got, err := ResolveLocalImage("podman", "group-host:check-group-fleet-2026.242.1217")
 	if err != nil {
 		t.Fatalf("a stale-cache miss must be re-checked against a fresh list, got: %v", err)
 	}
@@ -89,18 +89,18 @@ func TestResolveLocalImage_CacheHitDoesNotRefetch(t *testing.T) {
 	}()
 	LocalImageExists = func(engine, ref string) bool { return true }
 
-	const ref = "ghcr.io/opencharly/punktfunk-client:check-punktfunk-fleet-2026.242.1217"
+	const ref = "ghcr.io/opencharly/group-client:check-group-fleet-2026.242.1217"
 	calls := 0
 	ListLocalImages = func(engine string) ([]LocalImageInfo, error) {
 		calls++
 		return []LocalImageInfo{{
 			ID:     "sha256:cafe",
 			Names:  []string{ref},
-			Labels: map[string]string{spec.LabelBox: "punktfunk-client", spec.LabelVersion: "2026.242.1217"},
+			Labels: map[string]string{spec.LabelBox: "group-client", spec.LabelVersion: "2026.242.1217"},
 		}}, nil
 	}
 
-	if _, err := ResolveLocalImage("podman", "punktfunk-client:check-punktfunk-fleet-2026.242.1217"); err != nil {
+	if _, err := ResolveLocalImage("podman", "group-client:check-group-fleet-2026.242.1217"); err != nil {
 		t.Fatalf("resolve: %v", err)
 	}
 	if calls != 1 {
