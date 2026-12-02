@@ -720,9 +720,11 @@ type StoreKeyWire struct {
 // StoreValueWire is the Go shape of #StoreValue: the `get` output, the entry keyed by its store.
 type StoreValueWire struct {
 	Content Base64 `yaml:"content,omitempty" json:"content,omitempty"`
-	State   Opaque `yaml:"state,omitempty" json:"state,omitempty"`
-	Secret  Base64 `yaml:"secret,omitempty" json:"secret,omitempty"`
-	Config  Opaque `yaml:"config,omitempty" json:"config,omitempty"`
+	// State and Config are POINTERS so an empty record (`{}`) is still a present arm: a plain map
+	// with omitempty drops an empty value on encode, and the decoder then sees no arm at all.
+	State  *Opaque `yaml:"state,omitempty" json:"state,omitempty"`
+	Secret Base64  `yaml:"secret,omitempty" json:"secret,omitempty"`
+	Config *Opaque `yaml:"config,omitempty" json:"config,omitempty"`
 }
 
 // PutInputWire is the Go shape of #PutInput: a put names its store by the value it writes, and
@@ -730,8 +732,9 @@ type StoreValueWire struct {
 // it (`put: false`, D-STORE-2).
 type PutInputWire struct {
 	Content Base64 `yaml:"content,omitempty" json:"content,omitempty"`
-	State   Opaque `yaml:"state,omitempty" json:"state,omitempty"`
-	Secret  Base64 `yaml:"secret,omitempty" json:"secret,omitempty"`
+	// State is a POINTER so an empty record (`{}`) is still a present arm (see StoreValueWire).
+	State  *Opaque `yaml:"state,omitempty" json:"state,omitempty"`
+	Secret Base64  `yaml:"secret,omitempty" json:"secret,omitempty"`
 	// Key is the entry's key for a non-addressed store: a #StateKey (an object) for `state`, a #Name
 	// (a string) for `secret`. Its shape is chosen by which value arm is set, so it is untyped here;
 	// the #PutInput def validates it.
