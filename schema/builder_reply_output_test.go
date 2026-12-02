@@ -2,12 +2,6 @@ package schema_test
 
 import (
 	"testing"
-
-	"cuelang.org/go/cue"
-	"cuelang.org/go/cue/cuecontext"
-
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
 )
 
 // builder_reply_output_test.go — DESIGN §4.4 says there is NO version negotiation: a plugin built
@@ -64,27 +58,4 @@ func TestBuilderResolveReplyRejectsAnUnknownOutput(t *testing.T) {
 	if err := unify(t, "#BuilderResolveReply", `{output: "binary", copy_binary: "x"}`); err == nil {
 		t.Fatal("#BuilderResolveReply accepted an unknown `output` value")
 	}
-}
-
-// unifyConcrete is unify() for a value that must be COMPLETE: a required field is enforced only on
-// a concrete value, which is exactly how a received message is judged (D-PROTO-6).
-func unifyConcrete(t *testing.T, def, doc string) error {
-	t.Helper()
-	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
-	v := cuecontext.New().CompileString(src)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
-	d := v.LookupPath(cue.ParsePath(def))
-	if !d.Exists() {
-		t.Fatalf("%s is not defined in the shipped schema", def)
-	}
-	u := d.Unify(v.Context().CompileString(doc))
-	if u.Err() != nil {
-		return u.Err()
-	}
-	return u.Validate(cue.Concrete(true))
 }

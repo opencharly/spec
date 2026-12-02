@@ -436,6 +436,9 @@ const (
 	ExecutorService_InvokeProvider_FullMethodName   = "/charlyplugin.ExecutorService/InvokeProvider"
 	ExecutorService_HostBuild_FullMethodName        = "/charlyplugin.ExecutorService/HostBuild"
 	ExecutorService_DescribeProvider_FullMethodName = "/charlyplugin.ExecutorService/DescribeProvider"
+	ExecutorService_Get_FullMethodName              = "/charlyplugin.ExecutorService/Get"
+	ExecutorService_Put_FullMethodName              = "/charlyplugin.ExecutorService/Put"
+	ExecutorService_StateCommit_FullMethodName      = "/charlyplugin.ExecutorService/StateCommit"
 )
 
 // ExecutorServiceClient is the client API for ExecutorService service.
@@ -463,6 +466,12 @@ type ExecutorServiceClient interface {
 	HostBuild(ctx context.Context, in *HostBuildRequest, opts ...grpc.CallOption) (*HostBuildReply, error)
 	// K5-A item 2: the host resolves another provider by (class,word) and returns its CACHED capability metadata (today: StepContract) — no Invoke, no live Describe round-trip. The metadata twin of InvokeProvider (dispatch) and HostBuild (host-side build).
 	DescribeProvider(ctx context.Context, in *DescribeProviderRequest, opts ...grpc.CallOption) (*DescribeProviderReply, error)
+	// the host `get` (DESIGN §4.6, M8, D-PROTO-13): one method reaches every store a plugin may use — content, state, secret, config — named by the #StoreKey it carries.
+	Get(ctx context.Context, in *StoreGetRequest, opts ...grpc.CallOption) (*StoreGetReply, error)
+	// the host `put` (DESIGN §4.6, M8): writes one value to the store it names and returns its digest.
+	Put(ctx context.Context, in *StorePutRequest, opts ...grpc.CallOption) (*StorePutReply, error)
+	// the host `state_commit` (DESIGN §4.6, D-DEP-5): the transaction `put` cannot be — a deployment's state records replaced together under the deployment lock (D-DEP-4), refused as Aborted when the caller's revision is stale.
+	StateCommit(ctx context.Context, in *StateCommitRequest, opts ...grpc.CallOption) (*Empty, error)
 }
 
 type executorServiceClient struct {
@@ -581,6 +590,33 @@ func (c *executorServiceClient) DescribeProvider(ctx context.Context, in *Descri
 	return out, nil
 }
 
+func (c *executorServiceClient) Get(ctx context.Context, in *StoreGetRequest, opts ...grpc.CallOption) (*StoreGetReply, error) {
+	out := new(StoreGetReply)
+	err := c.cc.Invoke(ctx, ExecutorService_Get_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *executorServiceClient) Put(ctx context.Context, in *StorePutRequest, opts ...grpc.CallOption) (*StorePutReply, error) {
+	out := new(StorePutReply)
+	err := c.cc.Invoke(ctx, ExecutorService_Put_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *executorServiceClient) StateCommit(ctx context.Context, in *StateCommitRequest, opts ...grpc.CallOption) (*Empty, error) {
+	out := new(Empty)
+	err := c.cc.Invoke(ctx, ExecutorService_StateCommit_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ExecutorServiceServer is the server API for ExecutorService service.
 // All implementations must embed UnimplementedExecutorServiceServer
 // for forward compatibility
@@ -606,6 +642,12 @@ type ExecutorServiceServer interface {
 	HostBuild(context.Context, *HostBuildRequest) (*HostBuildReply, error)
 	// K5-A item 2: the host resolves another provider by (class,word) and returns its CACHED capability metadata (today: StepContract) — no Invoke, no live Describe round-trip. The metadata twin of InvokeProvider (dispatch) and HostBuild (host-side build).
 	DescribeProvider(context.Context, *DescribeProviderRequest) (*DescribeProviderReply, error)
+	// the host `get` (DESIGN §4.6, M8, D-PROTO-13): one method reaches every store a plugin may use — content, state, secret, config — named by the #StoreKey it carries.
+	Get(context.Context, *StoreGetRequest) (*StoreGetReply, error)
+	// the host `put` (DESIGN §4.6, M8): writes one value to the store it names and returns its digest.
+	Put(context.Context, *StorePutRequest) (*StorePutReply, error)
+	// the host `state_commit` (DESIGN §4.6, D-DEP-5): the transaction `put` cannot be — a deployment's state records replaced together under the deployment lock (D-DEP-4), refused as Aborted when the caller's revision is stale.
+	StateCommit(context.Context, *StateCommitRequest) (*Empty, error)
 	mustEmbedUnimplementedExecutorServiceServer()
 }
 
@@ -648,6 +690,15 @@ func (UnimplementedExecutorServiceServer) HostBuild(context.Context, *HostBuildR
 }
 func (UnimplementedExecutorServiceServer) DescribeProvider(context.Context, *DescribeProviderRequest) (*DescribeProviderReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DescribeProvider not implemented")
+}
+func (UnimplementedExecutorServiceServer) Get(context.Context, *StoreGetRequest) (*StoreGetReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Get not implemented")
+}
+func (UnimplementedExecutorServiceServer) Put(context.Context, *StorePutRequest) (*StorePutReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Put not implemented")
+}
+func (UnimplementedExecutorServiceServer) StateCommit(context.Context, *StateCommitRequest) (*Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StateCommit not implemented")
 }
 func (UnimplementedExecutorServiceServer) mustEmbedUnimplementedExecutorServiceServer() {}
 
@@ -878,6 +929,60 @@ func _ExecutorService_DescribeProvider_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ExecutorService_Get_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StoreGetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ExecutorServiceServer).Get(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ExecutorService_Get_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ExecutorServiceServer).Get(ctx, req.(*StoreGetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ExecutorService_Put_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StorePutRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ExecutorServiceServer).Put(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ExecutorService_Put_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ExecutorServiceServer).Put(ctx, req.(*StorePutRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ExecutorService_StateCommit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StateCommitRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ExecutorServiceServer).StateCommit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ExecutorService_StateCommit_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ExecutorServiceServer).StateCommit(ctx, req.(*StateCommitRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ExecutorService_ServiceDesc is the grpc.ServiceDesc for ExecutorService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -932,6 +1037,18 @@ var ExecutorService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DescribeProvider",
 			Handler:    _ExecutorService_DescribeProvider_Handler,
+		},
+		{
+			MethodName: "Get",
+			Handler:    _ExecutorService_Get_Handler,
+		},
+		{
+			MethodName: "Put",
+			Handler:    _ExecutorService_Put_Handler,
+		},
+		{
+			MethodName: "StateCommit",
+			Handler:    _ExecutorService_StateCommit_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

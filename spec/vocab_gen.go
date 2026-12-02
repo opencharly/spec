@@ -33,6 +33,7 @@ var PipelineClassRoutes = map[string]string{
 	"refs":          "implicit — import:/@github… refs in the generated charly.yml resolve through it",
 	"step":          "plan: — the run:/check:/agent-run:/agent-check:/include: intents, with every #Op modifier",
 	"terminal":      "charly: [shell|tui, …] reaches the terminal providers",
+	"type":          "implicit — core binds a capability type at realize (DESIGN §8.3) for the needs, uses and provides of the entities: a workflow deploys; no step invokes bind directly",
 	"verb":          "plan: — a `<word>: <input>` step (single-step sugar is plan: with one step)",
 	"workflow":      "the engine plugin: from INSIDE a workflow, a `workflow:` sub-workflow step reaches another engine; the front-end reaches this class host-side via InvokeProvider(\"workflow\", <engine>, …)",
 }
@@ -52,6 +53,7 @@ var ProviderClasses = []string{
 	"refs",
 	"agent-runtime",
 	"terminal",
+	"type",
 }
 
 // DocDirectives is the reserved document directives (#NodeDoc top-level keys).
@@ -278,7 +280,7 @@ var AuthoringVerbs = []string{
 	"write",
 }
 
-// KindValueDefs is the word→#<Kind>Value CUE-def map the host uses to closedness-gate a substrate/candy node's authored VALUE (validateKindValueCUE). DERIVED from the #<X>Value defs themselves (every one except the shared #DeployValue disjunct), so a new value-gated kind needs no hand-maintained map.
+// KindValueDefs is the word→#<Kind>Value CUE-def map the host uses to closedness-gate a substrate/candy node's authored VALUE (validateKindValueCUE). READ from the #KindValueDefs table (node.cue; never from the def name alone: DESIGN's host protocol names #StoreValue), so a new value-gated kind is one table row.
 var KindValueDefs = map[string]string{
 	"candy": "#CandyValue",
 }

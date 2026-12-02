@@ -697,3 +697,43 @@ func (p PublicationPort) MarshalYAML() (any, error) {
 	}
 	return nil, nil
 }
+
+// ── the host service's keyed alternatives (schema/store.cue) ──
+//
+// #StoreKey, #StoreValue and #PutInput are each a disjunction of one-key structs
+// (`{content!: …} | {state!: …} | …`), so each gets ONE struct here with one optional field per
+// `_store` row, named by its def's @go(…,type=…). Which ONE field is set is the CUE def's job: the
+// JSON a plugin sends is validated against #StoreKey / #StoreValue / #PutInput, which admit exactly
+// one store per message. A row added to `_store` without its field here fails
+// TestStoreWireCoversEveryStore.
+
+// StoreKeyWire is the Go shape of #StoreKey: the `get` input, naming one store by its key.
+type StoreKeyWire struct {
+	Content Digest    `yaml:"content,omitempty" json:"content,omitempty"`
+	State   *StateKey `yaml:"state,omitempty" json:"state,omitempty"`
+	Secret  Name      `yaml:"secret,omitempty" json:"secret,omitempty"`
+	// Config is the caller's own configuration section; its key is the empty struct (DESIGN.cue:1423),
+	// so presence is the whole key.
+	Config *struct{} `yaml:"config,omitempty" json:"config,omitempty"`
+}
+
+// StoreValueWire is the Go shape of #StoreValue: the `get` output, the entry keyed by its store.
+type StoreValueWire struct {
+	Content Base64 `yaml:"content,omitempty" json:"content,omitempty"`
+	State   Opaque `yaml:"state,omitempty" json:"state,omitempty"`
+	Secret  Base64 `yaml:"secret,omitempty" json:"secret,omitempty"`
+	Config  Opaque `yaml:"config,omitempty" json:"config,omitempty"`
+}
+
+// PutInputWire is the Go shape of #PutInput: a put names its store by the value it writes, and
+// carries the key unless the store is content-addressed. `config` has no arm: a plugin never writes
+// it (`put: false`, D-STORE-2).
+type PutInputWire struct {
+	Content Base64 `yaml:"content,omitempty" json:"content,omitempty"`
+	State   Opaque `yaml:"state,omitempty" json:"state,omitempty"`
+	Secret  Base64 `yaml:"secret,omitempty" json:"secret,omitempty"`
+	// Key is the entry's key for a non-addressed store: a #StateKey (an object) for `state`, a #Name
+	// (a string) for `secret`. Its shape is chosen by which value arm is set, so it is untyped here;
+	// the #PutInput def validates it.
+	Key any `yaml:"key,omitempty" json:"key,omitempty"`
+}
