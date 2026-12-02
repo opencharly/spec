@@ -46,17 +46,26 @@ package schema
 	// `_capability` rows that give #Need and #Use, so the three cannot drift.
 	//
 	// THE LEGACY MAPS ARE A BOUNDED WINDOW, NOT A SECOND SURFACE. env_provide / mcp_provide /
-	// agent_provide predate this key; they stay accepted only until the 170 authored sites listed
-	// on spec#368 have migrated, and the `_|_` below refuses any manifest that authors both, so
-	// the duplication cannot GROW while it shrinks. Delete the legacy keys when that count is 0.
+	// agent_provide predate this key; they stay accepted only until the authored sites listed on
+	// spec#368 have migrated, and the guards below refuse any manifest that provides ONE capability
+	// through both, so the duplication cannot GROW while it shrinks. Delete the legacy keys when
+	// that count is 0.
 	provide?: #Provide @go(Provide,optional=nillable)
 
-	// D-CAP-2/R2: one provide surface. A node may migrate from a legacy map to `provide:`, but it
-	// may not hold both — a manifest that does is a schema error naming the two.
-	if provide != _|_ && (env_provide != _|_ || mcp_provide != _|_ || agent_provide != _|_) {
-		// The field NAME is the message: CUE reports it in the conflict, so the author sees the rule
-		// and the issue that closes the window rather than a bare `_|_ literal`.
-		"author either provide: or a legacy provide map, never both (spec#368)": string & 1
+	// D-CAP-2/C4: one provide surface PER CAPABILITY ROW. A guard pairs a legacy map with the
+	// `provide:` row that carries the same capability, so a node may hold a legacy map beside a
+	// `provide:` that provides something ELSE (a `port:` list's `provide.endpoint` rows beside
+	// `env_provide`) — that is not a duplicate. The pairs follow the capability table
+	// (schema/capability.cue): `env_provide` is `provide.env`; `mcp_provide` is a `provide.endpoint`
+	// entry with `protocol: "mcp"`; `agent_provide` has no `provide` row, so nothing duplicates it.
+	// The field NAME is the message: CUE reports it in the conflict, so the author sees the rule and
+	// the issue that closes the window rather than a bare `_|_` literal.
+	let _mcpEndpoints = [if provide != _|_ if provide.endpoint != _|_ for _, e in provide.endpoint if e.protocol != _|_ if e.protocol == "mcp" {e}]
+	if provide != _|_ if provide.env != _|_ && env_provide != _|_ {
+		"author provide.env or env_provide for an env capability, never both (spec#368)": string & 1
+	}
+	if mcp_provide != _|_ && len(_mcpEndpoints) > 0 {
+		"author an mcp provide.endpoint or mcp_provide, never both (spec#368)": string & 1
 	}
 	// bake_plugin — the OUT-OF-TREE plugin candies whose pre-built provider binary
 	// this candy BAKES into every composing image at /usr/lib/charly/plugins/, so a
