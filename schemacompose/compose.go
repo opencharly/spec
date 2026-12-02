@@ -39,9 +39,11 @@ package schemacompose
 //
 // THREE measured constraints decide the shape (sdk#490, measured live):
 //   - the loader requires a dependency's source FS to implement `module.OSRootFS`, because
-//     it maps an imported package to an absolute directory; an in-memory-only dep is
-//     impossible, so spec's module is MATERIALIZED at a real path (a fixed, content-named
-//     temp root — never the host tree) and served from there;
+//     it maps an imported package to an absolute directory; that directory need only be a
+//     NAME, since the loader reads every file through load.Config.Overlay before the disk,
+//     so spec's module is served from memory at the fixed virtual root specModuleRoot, with
+//     its bytes in the overlay (opencharly/spec#496: a tree materialized on disk is shared
+//     host state another uid can make unreadable);
 //   - `Registry.Fetch` is called with the MAJOR-SUFFIXED path (`github.com/opencharly/spec@v0`),
 //     so the registry matches on the base path;
 //   - the wire carries no module declaration (the proto has no field for one), so the host
@@ -52,15 +54,12 @@ package schemacompose
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
-	"sort"
 	"sync"
+	"testing/fstest"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/build"
@@ -87,6 +86,13 @@ const (
 	// parent directories), and a FIXED path — never a temp dir — keeps every CUE diagnostic
 	// deterministic and free of machine-specific paths.
 	pluginModuleRoot = "/opencharly/plugin-schema"
+
+	// specModuleRoot is the VIRTUAL root the spec CUE module is served at, the same way:
+	// its files reach the loader through load.Config.Overlay and nothing is written to or
+	// read from the host filesystem. A materialized tree in a host directory is exactly what
+	// let a tree another uid created first (0700, e.g. a root image-build step) make every
+	// later compose — and charly's startup — fail (opencharly/spec#496).
+	specModuleRoot = "/opencharly/spec-module"
 
 	// pluginModuleFile is where CUE's loader requires a module declaration relative to the
 	// module root, and the path a plugin's embedded FS carries it at when it ships one.
@@ -183,7 +189,7 @@ func composeServedBody(ctx *cue.Context, body, pkg string, decl []byte) (*Instan
 	if ctx == nil {
 		ctx = cuecontext.New()
 	}
-	loc, err := specModuleLoc()
+	spec, err := specModuleSource()
 	if err != nil {
 		return nil, err
 	}
@@ -194,10 +200,13 @@ func composeServedBody(ctx *cue.Context, body, pkg string, decl []byte) (*Instan
 		filepath.Join(pluginModuleRoot, filepath.FromSlash(pluginModuleFile)): load.FromBytes(decl),
 		filepath.Join(pluginModuleRoot, pluginSchemaDir, "plugin.cue"):        load.FromBytes([]byte("package " + pkg + "\n\n" + body)),
 	}
+	for rel, data := range spec.files {
+		overlay[filepath.Join(specModuleRoot, rel)] = load.FromBytes(data)
+	}
 	instances := load.Instances([]string{"./" + pluginSchemaDir}, &load.Config{
 		Dir:      pluginModuleRoot,
 		Overlay:  overlay,
-		Registry: specRegistry{loc: loc},
+		Registry: specRegistry{loc: spec.loc},
 	})
 	if len(instances) != 1 {
 		return nil, fmt.Errorf("composing ./%s from a plugin module produced %d instances, want 1", pluginSchemaDir, len(instances))
@@ -298,7 +307,7 @@ type specRegistry struct {
 	loc module.SourceLoc
 }
 
-// Fetch returns spec's materialized source. It matches on the BASE path because the loader
+// Fetch returns spec's in-memory source. It matches on the BASE path because the loader
 // asks with the major-suffixed path (`github.com/opencharly/spec@v0`).
 func (r specRegistry) Fetch(_ context.Context, m module.Version) (module.SourceLoc, error) {
 	if m.BasePath() != specModulePath {
@@ -322,42 +331,54 @@ func (r specRegistry) ModuleVersions(_ context.Context, mpath string) ([]string,
 	return nil, fmt.Errorf("no version index for CUE module %q: the compose serves exactly one version of %s", mpath, specModulePath)
 }
 
-// specModuleLoc is the materialized location of the spec CUE module, built at most once per
-// process and shared by every compose.
-var specModuleLoc = sync.OnceValues(materializeSpecModule)
-
-// materializeSpecModule writes the spec CUE module — the `schema` package source and the
-// `cue.mod/module.cue` declaration — to a real directory and returns it as a module source
-// location.
-//
-// It MUST touch the filesystem: the loader maps an imported package to an absolute
-// directory and therefore requires the dependency's FS to implement `module.OSRootFS` (an
-// in-memory-only dep is refused), and the module is assembled from the two embedded trees
-// the spec Go module ships rather than from any host checkout.
-//
-// The directory is CONTENT-NAMED (a digest of the embedded tree), so it is stable across
-// processes and machines running the same build, every path in a diagnostic is
-// deterministic, and a stale copy from an older spec can never be read: a changed tree has
-// a different name. It is written once, through a private temp directory renamed into
-// place, so two processes racing on it cannot observe a half-written module.
-func materializeSpecModule() (module.SourceLoc, error) {
-	files, digest, err := specModuleFiles()
-	if err != nil {
-		return module.SourceLoc{}, err
-	}
-	dir := filepath.Join(os.TempDir(), "opencharly-spec-cue-module-"+digest)
-	if err := writeModuleTree(dir, files); err != nil {
-		return module.SourceLoc{}, err
-	}
-	return module.SourceLoc{FS: module.OSDirFS(dir), Dir: "."}, nil
+// specModule is the spec CUE module as the loader sees it: its files (paths relative to the
+// module root), and the source location the offline registry returns for it.
+type specModule struct {
+	files map[string][]byte
+	loc   module.SourceLoc
 }
 
-// specModuleFiles reads the embedded spec module into memory and hashes it. Both trees are
+// specModuleSource is the spec CUE module, assembled at most once per process and shared by
+// every compose.
+var specModuleSource = sync.OnceValues(newSpecModule)
+
+// newSpecModule assembles the spec CUE module — the `schema` package source and the
+// `cue.mod/module.cue` declaration — from the two embedded trees the spec Go module ships,
+// never from any host checkout, and serves it at the virtual specModuleRoot.
+//
+// The loader maps an imported package to an absolute directory, so the module FS implements
+// `module.OSRootFS`; it names specModuleRoot, and the files under that root are put into the
+// compose's overlay, which the loader consults before the disk. Nothing touches the host
+// filesystem: there is no shared directory, no permission or ownership to collide on, no
+// leftover tree, and every path in a diagnostic is the same fixed root on every machine.
+func newSpecModule() (specModule, error) {
+	files, err := specModuleFiles()
+	if err != nil {
+		return specModule{}, err
+	}
+	mapFS := fstest.MapFS{}
+	for rel, data := range files {
+		mapFS[filepath.ToSlash(rel)] = &fstest.MapFile{Data: data, Mode: 0o444}
+	}
+	return specModule{files: files, loc: module.SourceLoc{FS: virtualRootFS{FS: mapFS, root: specModuleRoot}, Dir: "."}}, nil
+}
+
+// virtualRootFS is an in-memory module FS that reports a fixed virtual OS root, so the
+// loader can name its packages; the bytes behind that root are served by the overlay.
+type virtualRootFS struct {
+	fs.FS
+	root string
+}
+
+// OSRoot implements module.OSRootFS.
+func (v virtualRootFS) OSRoot() string { return v.root }
+
+// specModuleFiles reads the embedded spec module into memory, keyed by its path relative to
+// the module root. Both trees are
 // WALKED rather than named file by file, so a file added to either side is carried without
 // an edit here.
-func specModuleFiles() (map[string][]byte, string, error) {
+func specModuleFiles() (map[string][]byte, error) {
 	files := map[string][]byte{}
-	paths := make([]string, 0, 300)
 	collect := func(fsys fs.FS, dir string) error {
 		return fs.WalkDir(fsys, ".", func(p string, d fs.DirEntry, err error) error {
 			if err != nil {
@@ -372,70 +393,14 @@ func specModuleFiles() (map[string][]byte, string, error) {
 			}
 			rel := filepath.Join(dir, filepath.FromSlash(p))
 			files[rel] = data
-			paths = append(paths, rel)
 			return nil
 		})
 	}
 	if err := collect(specmodule.FS, "."); err != nil {
-		return nil, "", fmt.Errorf("reading the embedded spec CUE module declaration: %w", err)
+		return nil, fmt.Errorf("reading the embedded spec CUE module declaration: %w", err)
 	}
 	if err := collect(schema.FS, pluginSchemaDir); err != nil {
-		return nil, "", fmt.Errorf("reading the embedded spec schema: %w", err)
+		return nil, fmt.Errorf("reading the embedded spec schema: %w", err)
 	}
-	sort.Strings(paths)
-	h := sha256.New()
-	for _, p := range paths {
-		// A length-prefixed path and a length-prefixed body: no two trees can hash alike by
-		// moving a byte across the path/body boundary.
-		fmt.Fprintf(h, "%d:%s\n", len(p), p)
-		fmt.Fprintf(h, "%d:", len(files[p]))
-		h.Write(files[p])
-	}
-	return files, hex.EncodeToString(h.Sum(nil))[:16], nil
-}
-
-// writeModuleTree ensures dir holds exactly files. A directory that already holds the same
-// names is reused untouched; a fresh tree is written beside it and renamed into place, so a
-// concurrent compose sees either no directory or a complete one.
-func writeModuleTree(dir string, files map[string][]byte) error {
-	if moduleTreeComplete(dir, files) {
-		return nil
-	}
-	parent := filepath.Dir(dir)
-	if err := os.MkdirAll(parent, 0o755); err != nil {
-		return fmt.Errorf("materializing the spec CUE module: %w", err)
-	}
-	tmp, err := os.MkdirTemp(parent, ".spec-module-")
-	if err != nil {
-		return fmt.Errorf("materializing the spec CUE module: %w", err)
-	}
-	defer func() { _ = os.RemoveAll(tmp) }()
-	for rel, data := range files {
-		dst := filepath.Join(tmp, rel)
-		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-			return fmt.Errorf("materializing the spec CUE module: %w", err)
-		}
-		if err := os.WriteFile(dst, data, 0o644); err != nil {
-			return fmt.Errorf("materializing the spec CUE module: %w", err)
-		}
-	}
-	if err := os.Rename(tmp, dir); err != nil {
-		// Another process won the race and its tree is the same content-named tree; use it.
-		if moduleTreeComplete(dir, files) {
-			return nil
-		}
-		return fmt.Errorf("materializing the spec CUE module at %s: %w", dir, err)
-	}
-	return nil
-}
-
-// moduleTreeComplete reports whether dir already holds every file, with the same bytes.
-func moduleTreeComplete(dir string, files map[string][]byte) bool {
-	for rel, data := range files {
-		got, err := os.ReadFile(filepath.Join(dir, rel))
-		if err != nil || string(got) != string(data) {
-			return false
-		}
-	}
-	return true
+	return files, nil
 }

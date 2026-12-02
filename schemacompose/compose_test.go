@@ -286,7 +286,7 @@ language: {
 	}
 }
 
-// TestServedSchemaIsDeterministic proves the materialized spec module and the compose
+// TestServedSchemaIsDeterministic proves the served spec module and the compose
 // are stable: the same input composes to the same value on repeated calls, and a broken
 // schema still reports the failure (the compose is not silently tolerant).
 func TestServedSchemaIsDeterministic(t *testing.T) {
@@ -339,7 +339,7 @@ deps: {
 	}
 }
 
-// TestServedSchemaConcurrent proves the materialized spec module and the compose are
+// TestServedSchemaConcurrent proves the served spec module and the compose are
 // safe under concurrent use: the host composes every unit of a plugin set, and a compose of
 // the same schema must never depend on another compose's timing. Run with -race, this is the
 // arm that catches a shared file-system or loader cache.
