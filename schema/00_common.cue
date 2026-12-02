@@ -310,16 +310,18 @@ _ipcModeWord: [for w, _ in _ipcMode {w}]
 // endpoint's name in a deployment's `publish:`. A number pins the host port, `auto` leases a
 // free one at every realization, and an absent port is derived from the deployment's identity
 // within the local document's `port_range` (D-PUB-3). The Go field is the hand union
-// PublicationPort (spec/union_types.go): gengotypes degrades the int|"auto" disjunction to any.
+// *PublicationPort (spec/union_types.go): gengotypes degrades the int|"auto" disjunction to any,
+// and nil is the derived form, so an absent port stays absent when the node is written back.
 #Publication: {
-	port?:   (int & >0 & <=65535) | "auto" @go(Port,type=PublicationPort)
+	port?:   (int & >0 & <=65535) | "auto" @go(Port,type=*PublicationPort)
 	address: *"127.0.0.1" | (string & !="")
 }
 
-// The host ports derived and `auto` publications are leased from (D-PUB-3).
+// The host ports derived and `auto` publications are leased from (D-PUB-3): the local
+// document's `port_range` (DeployConfig.PortRange), an inclusive range.
 #PortRange: {
 	from!: int & >0 & <=65535 @go(,type=int)
-	to!:   int & >0 & <=65535 @go(,type=int)
+	to!:   int & >=from & <=65535 @go(,type=int)
 }
 
 // A realized publication (D-PUB-3, D-DEP-5): what a deployment's endpoint was published on,

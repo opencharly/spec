@@ -141,6 +141,10 @@ package schema
 	dns?:        string & !="" @go(DNS)
 	// publish: the host side of each provided endpoint this deployment publishes (D-PUB-1).
 	publish?: {[string]: #Publication} @go(Publish,type=map[string]Publication)
+	// publication: the realized host side of each published endpoint (D-PUB-3) — one record per
+	// deployment, whatever its kind (a vm's `ssh` among them). charly-written state, never
+	// authored, and never written into a document (D-DOC-4).
+	publication?: {[string]: #PublicationRecord} @go(Publication,type=map[string]PublicationRecord)
 	// resolved_image: the concrete image ref the pod deploy's add_candy: overlay
 	// build produced (`<deploy-key>-overlay:<hash>`), persisted by PrepareVenue so
 	// config/start deploy EXACTLY that overlay (carrying the add_candy layers)
@@ -449,9 +453,6 @@ package schema
 	instance_id?:                string
 	disk_path?:                  string
 	seed_iso?:                   string
-	// publication: the realized host side of each endpoint this VM publishes, `ssh` among them
-	// (D-PUB-3), recorded here so a re-add reuses it; never written into a document (D-DOC-4).
-	publication?: {[string]: #PublicationRecord}
 	ssh_user?:                   string
 	backend?:                    #VmBackend // "auto" persisted pre-resolution (the vm deploy lifecycle hook); krun is a resolved/selected backend
 	cloud_init_rendered_digest?: string
@@ -490,9 +491,6 @@ package schema
 	// boot_kind is the source arm that produced boot_ref (container_disk |
 	// data_volume | pvc | clone).
 	boot_kind?: string
-	// publication: the managed `virtctl port-forward` LOCAL host side of each endpoint the guest
-	// publishes, `ssh` among them (D-PUB-3), persisted so a re-add reuses it.
-	publication?: {[string]: #PublicationRecord}
 	ssh_user?: string
 	// snapshot is the VirtualMachineSnapshot ledger (names + refcounts) for
 	// teardown refcounting — the key matches the Go yaml/json tag (hand_state_types.go
@@ -1010,6 +1008,9 @@ package schema
 	// resolved_image is the concrete overlay image ref produced by a pod deploy's add_candy: overlay
 	// build, persisted by PrepareVenue so config/start deploy EXACTLY that overlay.
 	resolved_image?: string @go(ResolvedImage)
+
+	// publication is the deployment's realized publications (D-PUB-3), written whenever non-nil.
+	publication?: {[string]: #PublicationRecord} @go(Publication,type=map[string]PublicationRecord)
 
 	// engine is the deploy node's authored container-engine selector, carried through the
 	// PrepareVenue state patch so the per-host entry remembers the engine the deploy was added

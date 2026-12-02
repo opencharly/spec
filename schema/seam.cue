@@ -1544,7 +1544,9 @@ package schema
 	entity!: string @go(Entity) // the kind:vm ENTITY = disk/spec source (node.From-resolved)
 	vm?:     #ResolvedVm @go(VM,optional=nillable) // the resolved vm value envelope (uf.VM[entity] via the plugin)
 	ssh_user!:        string @go(SSHUser)        // resolveVmSshUser(spec)
-	ssh_port!:        int    @go(SSHPort,type=int) // deploykit.ResolveVmSshPort(spec, domainIdentity) — per-deploy auto-alloc + persisted-port idempotency
+	// publication: the deployment's realized publications (D-PUB-3), `ssh` among them — resolved
+	// by the host's one publication resolver and reused from state across re-adds.
+	publication!: {[string]: #PublicationRecord} @go(Publication,type=map[string]PublicationRecord)
 	alias!:           string @go(Alias)          // VmSshAlias(domainIdentity) = charly-<deploy>
 	ssh_key_path!:    string @go(SSHKeyPath)     // <stateDir>/id_ed25519
 	known_hosts_path!: string @go(KnownHostsPath) // <stateDir>/known_hosts

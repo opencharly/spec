@@ -240,14 +240,16 @@ type PhaseTemplates struct {
 // endpoint's name in a deployment's `publish:`. A number pins the host port, `auto` leases a
 // free one at every realization, and an absent port is derived from the deployment's identity
 // within the local document's `port_range` (D-PUB-3). The Go field is the hand union
-// PublicationPort (spec/union_types.go): gengotypes degrades the int|"auto" disjunction to any.
+// *PublicationPort (spec/union_types.go): gengotypes degrades the int|"auto" disjunction to any,
+// and nil is the derived form, so an absent port stays absent when the node is written back.
 type Publication struct {
-	Port PublicationPort `yaml:"port,omitempty" json:"port,omitempty"`
+	Port *PublicationPort `yaml:"port,omitempty" json:"port,omitempty"`
 
 	Address string `yaml:"address,omitempty" json:"address"`
 }
 
-// The host ports derived and `auto` publications are leased from (D-PUB-3).
+// The host ports derived and `auto` publications are leased from (D-PUB-3): the local
+// document's `port_range` (DeployConfig.PortRange), an inclusive range.
 type PortRange struct {
 	From int `yaml:"from,omitempty" json:"from"`
 
@@ -5545,6 +5547,11 @@ type Deploy struct {
 	// publish: the host side of each provided endpoint this deployment publishes (D-PUB-1).
 	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
 
+	// publication: the realized host side of each published endpoint (D-PUB-3) — one record per
+	// deployment, whatever its kind (a vm's `ssh` among them). charly-written state, never
+	// authored, and never written into a document (D-DOC-4).
+	Publication map[string]PublicationRecord `yaml:"publication,omitempty" json:"publication,omitempty"`
+
 	// resolved_image: the concrete image ref the pod deploy's add_candy: overlay
 	// build produced (`<deploy-key>-overlay:<hash>`), persisted by PrepareVenue so
 	// config/start deploy EXACTLY that overlay (carrying the add_candy layers)
@@ -6223,6 +6230,9 @@ type SaveDeployStateInput struct {
 	// resolved_image is the concrete overlay image ref produced by a pod deploy's add_candy: overlay
 	// build, persisted by PrepareVenue so config/start deploy EXACTLY that overlay.
 	ResolvedImage string `yaml:"resolved_image,omitempty" json:"resolved_image,omitempty"`
+
+	// publication is the deployment's realized publications (D-PUB-3), written whenever non-nil.
+	Publication map[string]PublicationRecord `yaml:"publication,omitempty" json:"publication,omitempty"`
 
 	// engine is the deploy node's authored container-engine selector, carried through the
 	// PrepareVenue state patch so the per-host entry remembers the engine the deploy was added
@@ -10709,7 +10719,9 @@ type LifecyclePrepareInput struct {
 
 	SSHUser string `yaml:"ssh_user,omitempty" json:"ssh_user"`
 
-	SSHPort int `yaml:"ssh_port,omitempty" json:"ssh_port"`
+	// publication: the deployment's realized publications (D-PUB-3), `ssh` among them — resolved
+	// by the host's one publication resolver and reused from state across re-adds.
+	Publication map[string]PublicationRecord `yaml:"publication,omitempty" json:"publication"`
 
 	Alias string `yaml:"alias,omitempty" json:"alias"`
 

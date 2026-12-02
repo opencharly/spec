@@ -116,7 +116,8 @@ type CandyReader interface {
 	HasMCPAccepts() bool
 	HasMCPProvides() bool
 	HasMCPRequires() bool
-	HasPorts() bool
+	// Endpoint is the candy's provided endpoints (`provide: {endpoint: …}`, D-CAP-8), by name.
+	Endpoint() map[string]Endpoint
 	HasSecretAccepts() bool
 	HasSecretRequires() bool
 

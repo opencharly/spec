@@ -2,6 +2,7 @@ package spec
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"gopkg.in/yaml.v3"
@@ -67,10 +68,10 @@ func TestPublicationPort_Forms(t *testing.T) {
 	if err := yaml.Unmarshal([]byte("publish:\n  web: {port: 41235}\n  api: {port: auto}\n  ssh: {}\n"), &d); err != nil {
 		t.Fatalf("yaml: %v", err)
 	}
-	if p := d.Publish["web"].Port; p.Pinned != 41235 || p.Auto || p.IsDerived() {
+	if p := d.Publish["web"].Port; p == nil || p.Pinned != 41235 || p.Auto || p.IsDerived() {
 		t.Errorf("web: got %+v, want pinned 41235", p)
 	}
-	if p := d.Publish["api"].Port; !p.Auto || p.IsDerived() {
+	if p := d.Publish["api"].Port; p == nil || !p.Auto || p.IsDerived() {
 		t.Errorf("api: got %+v, want auto", p)
 	}
 	if p := d.Publish["ssh"].Port; !p.IsDerived() {
@@ -91,5 +92,60 @@ func TestPublicationPort_Forms(t *testing.T) {
 	}
 	if b, _ := json.Marshal(PublicationPort{Auto: true}); string(b) != `"auto"` {
 		t.Errorf("marshal auto: %s", b)
+	}
+}
+
+// A derived publication (no port) round-trips in both encodings and stays absent: it is never
+// written back as `port: null`, and an explicit null decodes as derived.
+func TestPublicationPort_DerivedRoundTrip(t *testing.T) {
+	in := Deploy{Publish: map[string]Publication{"web": {Address: "127.0.0.1"}, "api": {Address: "127.0.0.1", Port: &PublicationPort{Auto: true}}}}
+	js, err := json.Marshal(in)
+	if err != nil {
+		t.Fatalf("json marshal: %v", err)
+	}
+	if strings.Contains(string(js), "null") {
+		t.Fatalf("json emits null for a derived port: %s", js)
+	}
+	var back Deploy
+	if err := json.Unmarshal(js, &back); err != nil {
+		t.Fatalf("json round-trip: %v (%s)", err, js)
+	}
+	if !back.Publish["web"].Port.IsDerived() || !back.Publish["api"].Port.Auto {
+		t.Fatalf("json round-trip: got %+v", back.Publish)
+	}
+	ys, err := yaml.Marshal(in)
+	if err != nil {
+		t.Fatalf("yaml marshal: %v", err)
+	}
+	if strings.Contains(string(ys), "null") || strings.Contains(string(ys), "port: {}") {
+		t.Fatalf("yaml emits a derived port: %s", ys)
+	}
+	var yback Deploy
+	if err := yaml.Unmarshal(ys, &yback); err != nil || !yback.Publish["web"].Port.IsDerived() || !yback.Publish["api"].Port.Auto {
+		t.Fatalf("yaml round-trip: got %+v %v (%s)", yback.Publish, err, ys)
+	}
+	var pj Publication
+	if err := json.Unmarshal([]byte(`{"port":null,"address":"127.0.0.1"}`), &pj); err != nil || !pj.Port.IsDerived() {
+		t.Fatalf("json explicit null: got %+v %v", pj, err)
+	}
+	var py Publication
+	if err := yaml.Unmarshal([]byte("port: null\naddress: 127.0.0.1\n"), &py); err != nil || !py.Port.IsDerived() {
+		t.Fatalf("yaml explicit null: got %+v %v", py, err)
+	}
+}
+
+// The local document's port_range decodes onto DeployConfig and refuses out-of-order bounds.
+func TestDeployConfigPortRange(t *testing.T) {
+	var dc DeployConfig
+	if err := yaml.Unmarshal([]byte("deploy: {}\nport_range: {from: 40000, to: 49999}\n"), &dc); err != nil {
+		t.Fatalf("yaml: %v", err)
+	}
+	if dc.PortRange == nil || *dc.PortRange != (PortRange{From: 40000, To: 49999}) || dc.PortRange.Validate() != nil {
+		t.Fatalf("got %+v", dc.PortRange)
+	}
+	for _, bad := range []PortRange{{From: 50000, To: 40000}, {From: 0, To: 10}, {From: 1, To: 70000}} {
+		if bad.Validate() == nil {
+			t.Errorf("%+v: want an error", bad)
+		}
 	}
 }

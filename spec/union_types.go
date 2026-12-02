@@ -625,16 +625,18 @@ type PreemptibleConfig struct {
 // PublicationPort — #Publication.port (DESIGN D-PUB-1, D-PUB-3).
 // ---------------------------------------------------------------------------
 
-// PublicationPort is the host side of one publication: a pinned port number, `auto` (a free
-// port leased at every realization), or neither (the zero value: a port derived from the
-// deployment's identity within the local document's port_range).
+// PublicationPort is the host side of one publication: a pinned port number or `auto` (a free
+// port leased at every realization). #Publication.port is a *PublicationPort, and nil is the
+// derived form (a port derived from the deployment's identity within the local document's
+// port_range), so a derived publication is omitted when written back, never emitted as null.
 type PublicationPort struct {
 	Pinned int  // a pinned host port; 0 when not pinned
 	Auto   bool // `auto`
 }
 
-// IsDerived reports whether the publication names no port, so one is derived (D-PUB-3).
-func (p PublicationPort) IsDerived() bool { return p.Pinned == 0 && !p.Auto }
+// IsDerived reports whether the publication names no port, so one is derived (D-PUB-3). It is
+// nil-safe: a nil port is the derived form.
+func (p *PublicationPort) IsDerived() bool { return p == nil || (p.Pinned == 0 && !p.Auto) }
 
 func (p *PublicationPort) set(raw string) error {
 	if raw == "auto" {
@@ -650,6 +652,10 @@ func (p *PublicationPort) set(raw string) error {
 }
 
 func (p *PublicationPort) UnmarshalYAML(value *yaml.Node) error {
+	if value.Kind == yaml.ScalarNode && value.Tag == "!!null" {
+		*p = PublicationPort{}
+		return nil
+	}
 	if value.Kind != yaml.ScalarNode {
 		return fmt.Errorf("publish port: want a port number or `auto`")
 	}
@@ -657,6 +663,10 @@ func (p *PublicationPort) UnmarshalYAML(value *yaml.Node) error {
 }
 
 func (p *PublicationPort) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		*p = PublicationPort{}
+		return nil
+	}
 	var s string
 	if err := json.Unmarshal(b, &s); err == nil {
 		return p.set(s)

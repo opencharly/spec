@@ -7,7 +7,7 @@
 //     is @go(-)'d and the faithful struct (+ its nested state
 //     sub-types) is mirrored HERE. Kept in lockstep with the CUE def
 //     (schema/deploy.cue #VmDeployState) — every field here has a matching
-//     CUE field (e.g. Publication ⇄ publication, the realized publication record).
+//     CUE field (e.g. SSHUser ⇄ ssh_user).
 //
 // Ported from the package-main param structs (the source of truth); keep in
 // lockstep until WF-B repoints package main onto this package. STANDALONE — no
@@ -17,19 +17,16 @@ package spec
 // VmDeployState is the runtime state the vm lifecycle hook's PrepareVenue writes on first apply.
 // Source: charly/deploy.go VmDeployState.
 type VmDeployState struct {
-	InstanceID string `yaml:"instance_id,omitempty" json:"instance_id,omitempty"`
-	DiskPath   string `yaml:"disk_path,omitempty" json:"disk_path,omitempty"`
-	SeedIso    string `yaml:"seed_iso,omitempty" json:"seed_iso,omitempty"`
-	// Publication is the realized host side of each endpoint the VM publishes, `ssh` among them
-	// (D-PUB-3), persisted so the allocation is reused across create→deploy-add.
-	Publication             map[string]PublicationRecord `yaml:"publication,omitempty" json:"publication,omitempty"`
-	SSHUser                 string                       `yaml:"ssh_user,omitempty" json:"ssh_user,omitempty"`
-	Backend                 string                       `yaml:"backend,omitempty" json:"backend,omitempty"`
-	KeyInjectionResolved    *VmKeyInjectionResolved      `yaml:"key_injection_resolved,omitempty" json:"key_injection_resolved,omitempty"`
-	CharlyInstallStrategy   string                       `yaml:"charly_install_strategy,omitempty" json:"charly_install_strategy,omitempty"`
-	CloudInitRenderedDigest string                       `yaml:"cloud_init_rendered_digest,omitempty" json:"cloud_init_rendered_digest,omitempty"`
-	Snapshots               []VmSnapshotState            `yaml:"snapshot,omitempty" json:"snapshot,omitempty"`
-	Ephemeral               *EphemeralRuntime            `yaml:"ephemeral,omitempty" json:"ephemeral,omitempty"`
+	InstanceID              string                  `yaml:"instance_id,omitempty" json:"instance_id,omitempty"`
+	DiskPath                string                  `yaml:"disk_path,omitempty" json:"disk_path,omitempty"`
+	SeedIso                 string                  `yaml:"seed_iso,omitempty" json:"seed_iso,omitempty"`
+	SSHUser                 string                  `yaml:"ssh_user,omitempty" json:"ssh_user,omitempty"`
+	Backend                 string                  `yaml:"backend,omitempty" json:"backend,omitempty"`
+	KeyInjectionResolved    *VmKeyInjectionResolved `yaml:"key_injection_resolved,omitempty" json:"key_injection_resolved,omitempty"`
+	CharlyInstallStrategy   string                  `yaml:"charly_install_strategy,omitempty" json:"charly_install_strategy,omitempty"`
+	CloudInitRenderedDigest string                  `yaml:"cloud_init_rendered_digest,omitempty" json:"cloud_init_rendered_digest,omitempty"`
+	Snapshots               []VmSnapshotState       `yaml:"snapshot,omitempty" json:"snapshot,omitempty"`
+	Ephemeral               *EphemeralRuntime       `yaml:"ephemeral,omitempty" json:"ephemeral,omitempty"`
 }
 
 // VmKeyInjectionResolved is the effective key-injection state. Source:
@@ -97,10 +94,7 @@ type KubeVirtDeployState struct {
 	// BootKind is the source arm that produced BootRef (container_disk |
 	// data_volume | pvc | clone).
 	BootKind string `yaml:"boot_kind,omitempty" json:"boot_kind,omitempty"`
-	// Publication is the managed `virtctl port-forward` LOCAL host side of each endpoint the guest
-	// publishes, `ssh` among them (D-PUB-3), persisted so a re-add reuses it.
-	Publication map[string]PublicationRecord `yaml:"publication,omitempty" json:"publication,omitempty"`
-	SSHUser     string                       `yaml:"ssh_user,omitempty" json:"ssh_user,omitempty"`
+	SSHUser  string `yaml:"ssh_user,omitempty" json:"ssh_user,omitempty"`
 	// Snapshots is the VirtualMachineSnapshot ledger (names + refcounts) for
 	// teardown refcounting.
 	Snapshots []KubeVirtDeploySnapshot `yaml:"snapshot,omitempty" json:"snapshot,omitempty"`
