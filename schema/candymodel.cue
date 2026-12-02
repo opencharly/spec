@@ -171,6 +171,9 @@ package schema
 	use?:  #CandyUse @go(Use,optional=nillable)
 	capability?: #CandyCapability @go(Capability,optional=nillable)
 	secret?: [...#CandySecret] @go(Secret)
+	// endpoint: the endpoints the candy provides (its `provide: {endpoint: …}`, D-CAP-8), as the
+	// named #Endpoint the box view, the label and the publication resolver share (D-PUB-1).
+	endpoint?: {[string]: #Endpoint} @go(Endpoint,type=map[string]Endpoint)
 	// bake_plugin: the FINAL bare-string form (post remote-sibling qualification — see
 	// spec.CandyRefs, the hand-written pipeline-state type carrying the rich pre-qualification
 	// form). generate.go's emitBakedPlugins reads this to COPY the plugin's pre-built provider

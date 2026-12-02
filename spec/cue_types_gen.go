@@ -2827,6 +2827,10 @@ type CandyModel struct {
 
 	Secret []CandySecret `yaml:"secret,omitempty" json:"secret,omitempty"`
 
+	// endpoint: the endpoints the candy provides (its `provide: {endpoint: …}`, D-CAP-8), as the
+	// named #Endpoint the box view, the label and the publication resolver share (D-PUB-1).
+	Endpoint map[string]Endpoint `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
+
 	// bake_plugin: the FINAL bare-string form (post remote-sibling qualification — see
 	// spec.CandyRefs, the hand-written pipeline-state type carrying the rich pre-qualification
 	// form). generate.go's emitBakedPlugins reads this to COPY the plugin's pre-built provider
