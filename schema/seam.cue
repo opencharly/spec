@@ -468,7 +468,9 @@ package schema
 #PodStartOpts: {
 	env?:            [...string] @go(Env)
 	env_file?:       string      @go(EnvFile)
-	port?:           [...string] @go(Port)
+	// publish: the `--publish <endpoint>=<port|auto>[@<address>]` CLI layer over the deployment's
+	// `publish:` (D-DEF-3 layer 1, D-PUB-1), parsed by kit.ParsePublishFlags.
+	publish?: {[string]: #Publication} @go(Publish,type=map[string]Publication)
 	volume_flag?:    [...string] @go(VolumeFlag)
 	bind?:           [...string] @go(Bind)
 	no_auto_detect?: bool        @go(NoAutoDetect)
@@ -1025,7 +1027,9 @@ package schema
 	build?:           bool   @go(Build)
 	env?: [...string] @go(Env)
 	env_file?:        string @go(EnvFile)
-	port?: [...string] @go(Port)
+	// publish: the `--publish <endpoint>=<port|auto>[@<address>]` CLI layer over the deployment's
+	// `publish:` (D-DEF-3 layer 1, D-PUB-1), parsed by kit.ParsePublishFlags.
+	publish?: {[string]: #Publication} @go(Publish,type=map[string]Publication)
 	volume_flag?: [...string] @go(VolumeFlag)
 	bind?: [...string] @go(Bind)
 	no_autodetect?:   bool @go(NoAutoDetect)
@@ -1108,7 +1112,9 @@ package schema
 	clean?:            bool   @go(Clean)
 	env_file?:         string @go(EnvFile)
 	instance?:         string @go(Instance)
-	port?: [...string] @go(Port)
+	// publish: the `--publish <endpoint>=<port|auto>[@<address>]` CLI layer over the deployment's
+	// `publish:` (D-DEF-3 layer 1, D-PUB-1), parsed by kit.ParsePublishFlags.
+	publish?: {[string]: #Publication} @go(Publish,type=map[string]Publication)
 	keep_mounted?:     bool   @go(KeepMounted)
 	password?:         string @go(Password)
 	refresh_secret?: [...string] @go(RefreshSecret)
