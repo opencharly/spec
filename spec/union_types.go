@@ -353,12 +353,10 @@ type VmSource struct {
 	Installer *VmInstaller `yaml:"installer,omitempty" json:"installer,omitempty"`
 }
 
-// VmSsh is the guest SSH access config (port XOR port_auto is a Go cross-field
-// rule). KeyInjection references the generated VmKeyInjection.
+// VmSsh is the guest SSH access config; the host port ssh is reached on is the `ssh` endpoint's
+// publication (D-PUB-1). KeyInjection references the generated VmKeyInjection.
 type VmSsh struct {
 	User         string          `yaml:"user,omitempty" json:"user,omitempty"`
-	Port         int             `yaml:"port,omitempty" json:"port,omitempty"`
-	PortAuto     bool            `yaml:"port_auto,omitempty" json:"port_auto,omitempty"`
 	KeySource    string          `yaml:"key_source,omitempty" json:"key_source,omitempty"`
 	KeyInjection *VmKeyInjection `yaml:"key_injection,omitempty" json:"key_injection,omitempty"`
 }
@@ -621,4 +619,81 @@ type PreemptibleConfig struct {
 	Holds   []string `yaml:"holds,omitempty" json:"holds,omitempty"`
 	Stop    string   `yaml:"stop,omitempty" json:"stop,omitempty"`
 	Restore string   `yaml:"restore,omitempty" json:"restore,omitempty"`
+}
+
+// ---------------------------------------------------------------------------
+// PublicationPort — #Publication.port (DESIGN D-PUB-1, D-PUB-3).
+// ---------------------------------------------------------------------------
+
+// PublicationPort is the host side of one publication: a pinned port number or `auto` (a free
+// port leased at every realization). #Publication.port is a *PublicationPort, and nil is the
+// derived form (a port derived from the deployment's identity within the local document's
+// port_range), so a derived publication is omitted when written back, never emitted as null.
+type PublicationPort struct {
+	Pinned int  // a pinned host port; 0 when not pinned
+	Auto   bool // `auto`
+}
+
+// IsDerived reports whether the publication names no port, so one is derived (D-PUB-3). It is
+// nil-safe: a nil port is the derived form.
+func (p *PublicationPort) IsDerived() bool { return p == nil || (p.Pinned == 0 && !p.Auto) }
+
+func (p *PublicationPort) set(raw string) error {
+	if raw == "auto" {
+		*p = PublicationPort{Auto: true}
+		return nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n <= 0 || n > 65535 {
+		return fmt.Errorf("publish port %q: want a port number or `auto`", raw)
+	}
+	*p = PublicationPort{Pinned: n}
+	return nil
+}
+
+func (p *PublicationPort) UnmarshalYAML(value *yaml.Node) error {
+	if value.Kind == yaml.ScalarNode && value.Tag == "!!null" {
+		*p = PublicationPort{}
+		return nil
+	}
+	if value.Kind != yaml.ScalarNode {
+		return fmt.Errorf("publish port: want a port number or `auto`")
+	}
+	return p.set(value.Value)
+}
+
+func (p *PublicationPort) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		*p = PublicationPort{}
+		return nil
+	}
+	var s string
+	if err := json.Unmarshal(b, &s); err == nil {
+		return p.set(s)
+	}
+	var n int
+	if err := json.Unmarshal(b, &n); err != nil {
+		return fmt.Errorf("publish port: want a port number or `auto`")
+	}
+	return p.set(strconv.Itoa(n))
+}
+
+func (p PublicationPort) MarshalJSON() ([]byte, error) {
+	switch {
+	case p.Auto:
+		return json.Marshal("auto")
+	case p.Pinned > 0:
+		return json.Marshal(p.Pinned)
+	}
+	return []byte("null"), nil
+}
+
+func (p PublicationPort) MarshalYAML() (any, error) {
+	switch {
+	case p.Auto:
+		return "auto", nil
+	case p.Pinned > 0:
+		return p.Pinned, nil
+	}
+	return nil, nil
 }

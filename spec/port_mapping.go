@@ -13,8 +13,8 @@ import (
 // re-export forwarders (`type ParsedPortMapping = spec.ParsedPortMapping`, `var
 // ParsePortMapping = spec.ParsePortMapping`, …) so its own host-coupled port helpers
 // (ParseHostPort / CheckPortAvailability / AllocateAutoPorts / …) + the deploy candies compile
-// unchanged. Distinct from PortSpec (the candy `port:` AUTHORING type in hand_state_types.go):
-// this is the podman host↔container MAPPING string parse result.
+// unchanged. It is the engine's host↔container MAPPING string parse result — the realized
+// `-p` form a publication is rendered to, never an authored shape (D-PUB-1).
 
 // ParsedPortMapping describes the four possible shapes podman accepts:
 //

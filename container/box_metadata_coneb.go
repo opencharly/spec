@@ -94,10 +94,10 @@ func ExtractMetadata(engine, imageRef string) (*spec.BoxMetadata, error) {
 		meta.GID = gid
 	}
 
-	// Ports
-	if v := labels[spec.LabelPort]; v != "" {
-		if err := json.Unmarshal([]byte(v), &meta.Port); err != nil {
-			return nil, fmt.Errorf("parsing %s: %w", spec.LabelPort, err)
+	// Endpoints: the box's provided endpoints, its definition only (D-CAP-8, D-PUB-1).
+	if v := labels[spec.LabelEndpoint]; v != "" {
+		if err := json.Unmarshal([]byte(v), &meta.Endpoint); err != nil {
+			return nil, fmt.Errorf("parsing %s: %w", spec.LabelEndpoint, err)
 		}
 	}
 
@@ -222,17 +222,6 @@ func ExtractMetadata(engine, imageRef string) (*spec.BoxMetadata, error) {
 		if err := json.Unmarshal([]byte(v), &meta.PathAppend); err != nil {
 			return nil, fmt.Errorf("parsing %s: %w", spec.LabelPathAppend, err)
 		}
-	}
-
-	// Port protocols
-	if v := labels[spec.LabelPortProto]; v != "" {
-		var protos map[string]string
-		if err := json.Unmarshal([]byte(v), &protos); err != nil {
-			return nil, fmt.Errorf("parsing %s: %w", spec.LabelPortProto, err)
-		}
-		// PortProto is now string-keyed (spec reshape, P2B) — the JSON label wire was always a
-		// string-keyed object, so this is a direct copy (the former map[int]string + Atoi is gone).
-		meta.PortProto = protos
 	}
 
 	// Port relay

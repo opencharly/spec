@@ -1,6 +1,9 @@
 package spec
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"fmt"
+)
 
 // deploy_config.go — SPIKE: DeployConfig relocated from sdk/deploykit/deploy_state.go
 // (#55 value-type relocation spike, cluster 2). Every field already resolved to a
@@ -37,6 +40,18 @@ type DeployConfig struct {
 	// machine-scoped store ceiling D-STORE-7's sweep honours. nil means "unset", and
 	// the plugin's own fallback applies — this type carries no default.
 	Clean *CleanSection `yaml:"clean,omitempty" json:"clean,omitempty"`
+	// PortRange is the local document's `port_range` (DESIGN D-PUB-3): where derived and `auto`
+	// publications are leased from. nil means unset.
+	PortRange *PortRange `yaml:"port_range,omitempty" json:"port_range,omitempty"`
+}
+
+// Validate reports a port range whose bounds are out of order or out of the port space; the
+// CUE def (#PortRange) refuses the same at load.
+func (r PortRange) Validate() error {
+	if r.From <= 0 || r.To > 65535 || r.To < r.From {
+		return fmt.Errorf("port_range %d-%d: want 1 <= from <= to <= 65535", r.From, r.To)
+	}
+	return nil
 }
 
 // Lookup returns the DeployNode for (deployName, instance), or

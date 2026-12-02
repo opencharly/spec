@@ -79,9 +79,9 @@ package schema
 
 	candy?: [...#CandyRef]
 
-	// A box declares NO port: — published ports are inherited from the candy chain
-	// (CollectBoxPorts) and host mappings are auto-allocated at deploy. A residual
-	// box `port:` is rejected by CUE closedness (an unknown field).
+	// A box declares NO port: — its endpoints are inherited from the candy chain
+	// (`provide: endpoint`), and a deployment publishes them by name (D-PUB-1). A
+	// residual box `port:` is rejected by CUE closedness (an unknown field).
 
 	user?:        string & !=""
 	uid?:         int & >=0 @go(UID,type=*int)

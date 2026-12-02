@@ -223,7 +223,7 @@ invariant — there is no Go VM validator. Key checks:
 - `firmware:` ∈ {`bios` (default), `uefi-insecure`, `uefi-secure`}; `uefi-secure` ⇒
   `machine ≠ i440fx` AND requires an explicit `libvirt.features.smm: true`.
 - `network.mode:` ∈ {`user` (default), `bridge`, `nat`, `network`}; `bridge` ⇒ `bridge:` set.
-- `ssh.port` ⊕ `ssh.port_auto` (mutually exclusive); `ssh.key_source:` ∈ {`auto`,
+- the host port a guest's ssh is reached on is the `ssh` endpoint's publication (`publish:` on the deploy, DESIGN D-PUB-1), recorded in the VM's deploy state `publication:`; `ssh.key_source:` ∈ {`auto`,
   `generate`, `none`} or an absolute path; `ssh.key_injection.{smbios,cloud_init}` ∈
   {`auto`, `enabled`, `disabled`}.
 - the `#LibvirtDomain` subtree is modeled + closed in the same schema (enums/ranges/
