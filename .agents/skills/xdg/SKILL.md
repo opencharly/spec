@@ -13,6 +13,8 @@ For configuration or data lookup, use `Search(root, rel)` with a relative name c
 
 A valid Charly root override names the complete directory. For example, if `CHARLY_DATA_HOME=/srv/charly-data`, `DataDir()` returns `/srv/charly-data`. If only `XDG_DATA_HOME=/srv/data` is set, it returns `/srv/data/charly`. For cache, `CHARLY_CACHE_HOME` precedes the compatibility override `CHARLY_CACHE_DIR`. The separate `CHARLY_REPO_CACHE` override moves only the remote repository directory.
 
+A host path a document writes (D-STORE-13) is absolute, `~/`-relative, or relative to a root token. The tokens `$CHARLY_CONFIG_HOME`, `$CHARLY_DATA_HOME`, `$CHARLY_STATE_HOME`, `$CHARLY_CACHE_HOME` and `$CHARLY_RUNTIME_DIR` stand for the complete charly root `Dir` returns, so `$CHARLY_DATA_HOME/volume/models` follows the same overrides as charly's own trees. `$XDG_*` names another application's base directory. `hostenv.ExpandHostHome` is the one function that expands them, matching a token only as a whole name (`${NAME}`, or `$NAME` before `/` or the end).
+
 Exercise changed callers with temporary roots and assert the actual artifact path. For configuration and data discovery, populate competing entries and verify that the user entry wins. The resolver's implementation and precedence tests live together in the spec module's `storeroot/` package.
 
 ## Inside a pod

@@ -148,3 +148,35 @@ func TestResolvePathsAbsoluteDataNeedsNoHome(t *testing.T) {
 		t.Errorf("ExpandHostHome without $HOME = %q, want %q", got, want)
 	}
 }
+
+// D-STORE-13: charly's own root tokens expand to the COMPLETE charly root storeroot resolves, follow a
+// CHARLY_*_HOME override and an XDG relocation alike, and match only as a whole name.
+func TestExpandHostHomeCharlyRootTokens(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	setXDG(t)
+	t.Setenv("CHARLY_DATA_HOME", "/override/data")
+	t.Setenv("CHARLY_CONFIG_HOME", "")
+	t.Setenv("CHARLY_STATE_HOME", "")
+	t.Setenv("CHARLY_CACHE_HOME", "")
+	t.Setenv("CHARLY_CACHE_DIR", "")
+	t.Setenv("CHARLY_RUNTIME_DIR", "")
+
+	tests := map[string]string{
+		"$CHARLY_DATA_HOME/volume/models":   "/override/data/volume/models", // a complete-root override wins
+		"${CHARLY_DATA_HOME}/volume/models": "/override/data/volume/models",
+		"$CHARLY_DATA_HOME":                 "/override/data",
+		"$CHARLY_CONFIG_HOME/charly.yml":    "/xdg/config/charly/charly.yml", // follows the XDG base
+		"$CHARLY_STATE_HOME/check":          "/xdg/state/charly/check",
+		"$CHARLY_CACHE_HOME/review":         "/xdg/cache/charly/review",
+		"$CHARLY_RUNTIME_DIR/volume/x":      "/xdg/run/charly/volume/x",
+		"$CHARLY_DATA_HOMEX/a":              "$CHARLY_DATA_HOMEX/a", // not a whole token name
+		"$HOMEDIR/a":                        "$HOMEDIR/a",
+		"/srv/models":                       "/srv/models",
+	}
+	for in, want := range tests {
+		if got := ExpandHostHome(in); got != want {
+			t.Errorf("ExpandHostHome(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

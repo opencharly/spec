@@ -398,12 +398,17 @@ func ResolveVolumesPath(envVal, cfgVal string) string {
 	return filepath.Join(bases.Data, "charly", "volumes")
 }
 
-// ExpandHostHome expands `~`, `$HOME`/`${HOME}` and every XDG base directory variable
-// in a path: `$XDG_DATA_HOME`, `$XDG_CONFIG_HOME`, `$XDG_CACHE_HOME`,
-// `$XDG_STATE_HOME` and `$XDG_RUNTIME_DIR`. The bases come from `storeroot.XDG` — the
-// ONE XDG resolution in the module (D-STORE-1) — so an operator-authored
-// `$XDG_DATA_HOME/charly/models/<server>` volume host moves with a relocated data base
-// at `charly config` time, and never disagrees with charly's own roots.
+// ExpandHostHome expands a host path a document writes (DESIGN D-STORE-13): `~`, `$HOME`/`${HOME}`,
+// charly's own root tokens — `$CHARLY_CONFIG_HOME`, `$CHARLY_DATA_HOME`, `$CHARLY_STATE_HOME`,
+// `$CHARLY_CACHE_HOME`, `$CHARLY_RUNTIME_DIR`, each the COMPLETE charly root `storeroot.Dir` resolves, so a
+// `CHARLY_*_HOME` or `XDG_*` relocation moves the path with charly's own tree — and every XDG base
+// directory variable (`$XDG_DATA_HOME`, `$XDG_CONFIG_HOME`, `$XDG_CACHE_HOME`, `$XDG_STATE_HOME`,
+// `$XDG_RUNTIME_DIR`), for another application's directory. Both come from `spec/storeroot`, the ONE
+// resolver in the module (D-STORE-1).
+//
+// A token matches only as a whole name — `${NAME}` anywhere, or `$NAME` followed by `/` or the end — so
+// `$CHARLY_DATA_HOMEX` is left literal. A token whose root does not resolve to an absolute path is left
+// literal too, so the caller rejects a relative path instead of writing one into a bind.
 func ExpandHostHome(path string) string {
 	home, err := os.UserHomeDir()
 	if err == nil {
@@ -412,27 +417,64 @@ func ExpandHostHome(path string) string {
 		} else if strings.HasPrefix(path, "~/") {
 			path = home + path[1:]
 		}
-		path = strings.ReplaceAll(path, "${HOME}", home)
-		path = strings.ReplaceAll(path, "$HOME", home)
+		path = expandToken(path, "HOME", home)
 	}
+	for _, t := range hostPathTokens() {
+		if filepath.IsAbs(t.value) {
+			path = expandToken(path, t.name, t.value)
+		}
+	}
+	return path
+}
+
+// hostPathToken is one variable a host path may name, and the absolute directory it stands for.
+type hostPathToken struct{ name, value string }
+
+// hostPathTokens is the ONE table of root tokens D-STORE-13 admits. A root that fails to resolve
+// yields an empty value, which ExpandHostHome leaves literal.
+func hostPathTokens() []hostPathToken {
 	bases, _ := storeroot.XDG()
-	for _, v := range []struct{ name, value string }{
+	charly := func(r storeroot.Root) string {
+		d, err := storeroot.Dir(r)
+		if err != nil {
+			return ""
+		}
+		return d
+	}
+	return []hostPathToken{
+		{"CHARLY_CONFIG_HOME", charly(storeroot.RootConfig)},
+		{"CHARLY_DATA_HOME", charly(storeroot.RootData)},
+		{"CHARLY_STATE_HOME", charly(storeroot.RootState)},
+		{"CHARLY_CACHE_HOME", charly(storeroot.RootCache)},
+		{"CHARLY_RUNTIME_DIR", charly(storeroot.RootRuntime)},
 		{"XDG_DATA_HOME", bases.Data},
 		{"XDG_CONFIG_HOME", bases.Config},
 		{"XDG_CACHE_HOME", bases.Cache},
 		{"XDG_STATE_HOME", bases.State},
 		{"XDG_RUNTIME_DIR", bases.Runtime},
-	} {
-		// An unresolved base is a RELATIVE fallback (the variable was unset or invalid and
-		// $HOME was unavailable). Substituting it would write a relative path into a
-		// container bind, so the token is left literal for the caller to reject.
-		if !filepath.IsAbs(v.value) {
-			continue
-		}
-		path = strings.ReplaceAll(path, "${"+v.name+"}", v.value)
-		path = strings.ReplaceAll(path, "$"+v.name, v.value)
 	}
-	return path
+}
+
+// expandToken replaces `${name}` anywhere, and `$name` where it ends the path or a `/` follows it.
+func expandToken(path, name, value string) string {
+	path = strings.ReplaceAll(path, "${"+name+"}", value)
+	bare := "$" + name
+	var b strings.Builder
+	for {
+		i := strings.Index(path, bare)
+		if i < 0 {
+			b.WriteString(path)
+			return b.String()
+		}
+		end := i + len(bare)
+		if end == len(path) || path[end] == '/' {
+			b.WriteString(path[:i])
+			b.WriteString(value)
+		} else {
+			b.WriteString(path[:end])
+		}
+		path = path[end:]
+	}
 }
 
 func ResolveAutoEnable(envVal string, cfgVal *bool) bool {
