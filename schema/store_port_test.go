@@ -7,7 +7,7 @@ package schema_test
 //
 //   - the `_store` ROW SET is DESIGN.cue's (content, state, secret, config), checked through the
 //     contract's behaviour: #StoreKey accepts each row's key arm and refuses a foreign store word.
-//   - the HAND-WRITTEN Go wire structs (spec/store_types.go) carry exactly one field per row, so a row
+//   - the HAND-WRITTEN Go wire structs (spec/union_types.go, the store section) carry exactly one field per row, so a row
 //     added to `_store` without its Go arm fails here rather than decoding to nothing.
 //   - #PutInput has NO `config` arm (D-STORE-2: a plugin never writes its configuration) and requires
 //     a `key` for the non-addressed stores only (content is addressed by its digest).
@@ -101,7 +101,7 @@ func TestStateCommitAndBindingState(t *testing.T) {
 	}
 }
 
-// TestStoreWireCoversEveryStore is the control the header of spec/store_types.go names: the Go wire
+// TestStoreWireCoversEveryStore is the control spec/union_types.go's store section names: the Go wire
 // structs carry exactly the `_store` rows (StoreKeyWire, StoreValueWire), and PutInputWire exactly the
 // rows a plugin may put plus the key.
 func TestStoreWireCoversEveryStore(t *testing.T) {

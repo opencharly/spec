@@ -20,9 +20,6 @@ package schema
 // #Base64 — binary data on the JSON wire (D-GEN-6). DESIGN.cue:67, byte for byte.
 #Base64: =~"^[A-Za-z0-9+/]*={0,2}$"
 
-// #Done — the empty output of a method that returns nothing but its success. DESIGN.cue:1220.
-#Done: {}
-
 #StoreRow: {
 	key!:      _
 	value!:    _

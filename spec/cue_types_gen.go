@@ -11508,10 +11508,6 @@ type SubstrateStatusReply struct {
 // #Base64 — binary data on the JSON wire (D-GEN-6). DESIGN.cue:67, byte for byte.
 type Base64 string
 
-// #Done — the empty output of a method that returns nothing but its success. DESIGN.cue:1220.
-type Done struct {
-}
-
 type StoreKey StoreKeyWire
 
 type StoreValue StoreValueWire
