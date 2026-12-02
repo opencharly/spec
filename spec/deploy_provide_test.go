@@ -11,11 +11,11 @@ import (
 // the replacement for the retired vm `network.port_forwards`.
 func TestDeployProvidesAndPublishesAnEndpoint(t *testing.T) {
 	var d Deploy
-	src := "provide:\n  endpoint:\n    k8s-api: {port: 6443, transport: tcp, protocol: https}\npublish:\n  k8s-api: {port: auto}\n"
+	src := "provide:\n  endpoint:\n    k8s-api: {port: 6443, transport: tcp, protocol: http}\npublish:\n  k8s-api: {port: auto}\n"
 	if err := yaml.Unmarshal([]byte(src), &d); err != nil {
 		t.Fatalf("yaml: %v", err)
 	}
-	if d.Provide == nil || d.Provide.Endpoint["k8s-api"].Port != 6443 || d.Provide.Endpoint["k8s-api"].Transport != "tcp" || d.Provide.Endpoint["k8s-api"].Protocol != "https" {
+	if d.Provide == nil || d.Provide.Endpoint["k8s-api"].Port != 6443 || d.Provide.Endpoint["k8s-api"].Transport != "tcp" || d.Provide.Endpoint["k8s-api"].Protocol != "http" {
 		t.Fatalf("provide.endpoint not carried: %+v", d.Provide)
 	}
 	if p := d.Publish["k8s-api"].Port; p == nil || !p.Auto {
