@@ -9567,7 +9567,9 @@ type PodStartOpts struct {
 
 	EnvFile string `yaml:"env_file,omitempty" json:"env_file,omitempty"`
 
-	Port []string `yaml:"port,omitempty" json:"port,omitempty"`
+	// publish: the `--publish <endpoint>=<port|auto>[@<address>]` CLI layer over the deployment's
+	// `publish:` (D-DEF-3 layer 1, D-PUB-1), parsed by kit.ParsePublishFlags.
+	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
 
 	VolumeFlag []string `yaml:"volume_flag,omitempty" json:"volume_flag,omitempty"`
 
@@ -10183,7 +10185,9 @@ type PodStartPayload struct {
 
 	EnvFile string `yaml:"env_file,omitempty" json:"env_file,omitempty"`
 
-	Port []string `yaml:"port,omitempty" json:"port,omitempty"`
+	// publish: the `--publish <endpoint>=<port|auto>[@<address>]` CLI layer over the deployment's
+	// `publish:` (D-DEF-3 layer 1, D-PUB-1), parsed by kit.ParsePublishFlags.
+	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
 
 	VolumeFlag []string `yaml:"volume_flag,omitempty" json:"volume_flag,omitempty"`
 
@@ -10288,7 +10292,9 @@ type PodConfigSetupRequest struct {
 
 	Instance string `yaml:"instance,omitempty" json:"instance,omitempty"`
 
-	Port []string `yaml:"port,omitempty" json:"port,omitempty"`
+	// publish: the `--publish <endpoint>=<port|auto>[@<address>]` CLI layer over the deployment's
+	// `publish:` (D-DEF-3 layer 1, D-PUB-1), parsed by kit.ParsePublishFlags.
+	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
 
 	KeepMounted bool `yaml:"keep_mounted,omitempty" json:"keep_mounted,omitempty"`
 
