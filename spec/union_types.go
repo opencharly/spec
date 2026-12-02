@@ -732,10 +732,8 @@ type PutInputWire struct {
 	Content Base64 `yaml:"content,omitempty" json:"content,omitempty"`
 	State   Opaque `yaml:"state,omitempty" json:"state,omitempty"`
 	Secret  Base64 `yaml:"secret,omitempty" json:"secret,omitempty"`
-	// Key is the entry's key for a non-addressed store: a #StateKey for `state`, a #Name for
-	// `secret`. It is raw JSON because its shape is chosen by which value arm is set.
-	Key PutKey `yaml:"key,omitempty" json:"key,omitempty"`
+	// Key is the entry's key for a non-addressed store: a #StateKey (an object) for `state`, a #Name
+	// (a string) for `secret`. Its shape is chosen by which value arm is set, so it is untyped here;
+	// the #PutInput def validates it.
+	Key any `yaml:"key,omitempty" json:"key,omitempty"`
 }
-
-// PutKey is the key of a non-addressed put: a #StateKey (object) or a #Name (string).
-type PutKey = any

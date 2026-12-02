@@ -95,10 +95,6 @@ func TestStateCommitAndBindingState(t *testing.T) {
 			t.Errorf("#BindingState accepted %s: %s", name, doc)
 		}
 	}
-	name := compileShipped(t).LookupPath(cue.ParsePath("#BindingStateName"))
-	if s, err := name.String(); err != nil || s != "binding" {
-		t.Errorf("#BindingStateName = %q (%v), want \"binding\"", s, err)
-	}
 }
 
 // TestStoreWireCoversEveryStore is the control spec/union_types.go's store section names: the Go wire

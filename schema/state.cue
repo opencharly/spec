@@ -19,9 +19,6 @@ package schema
 // a capability type has exactly one owner (D-CAP-2), reached through the registry as `type:<word>`,
 // so `unbind` routes by the type key alone. Core never inspects `binding` (S10).
 
-// #BindingStateName — the state record name the binding state is written under.
-#BindingStateName: "binding" @go(-)
-
 // #BindingEntry — one realized binding: the chosen provide and the owner's handle.
 #BindingEntry: {
 	provided_by!: #Ref
