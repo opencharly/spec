@@ -201,13 +201,14 @@ package schema
 	section?:    string & !=""
 	priority?:   string & !=""
 	// depend — the OS packages core itself needs, per charly package format
-	// (deb/rpm/pac/apk). A plugin's packages never appear here: they enter a
+	// (the build-format words rpm/deb/pac/apk; any other key is rejected). A plugin's packages never appear here: they enter a
 	// variant's package through the plugins the variant lists (D-CANDY-6).
-	depend?: {[string]: [...(string & !="")]} @go(Depend,type=map[string][]string)
+	depend?: {[or(_buildFormatWord)]: [...(string & !="")]} @go(Depend,type=map[string][]string)
 	// variant — one package of the family per entry (D-CANDY-6). The variant keyed
 	// by `name` is the package of that name; every other variant `<v>` is the
-	// package `<name>-<v>`. No variant may be named `default` (D-DEF-4).
-	variant?: {[string]: #PackagingVariant} @go(Variant,type=map[string]*PackagingVariant)
+	// package `<name>-<v>`. No variant may be named `default` (D-DEF-4): the key is
+	// rejected.
+	variant?: {[!="default"]: #PackagingVariant} @go(Variant,type=map[string]*PackagingVariant)
 	// formats — per-format (nFPM name) metadata that is not a dependency.
 	formats?: {[string]: #PackagingFormat} @go(Formats,type=map[string]*PackagingFormat)
 	// systemd — non-autostarting systemd units shipped in the package (system + user

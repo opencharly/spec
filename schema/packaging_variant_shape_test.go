@@ -8,7 +8,9 @@ import (
 // The packaging variant shape follows DESIGN.cue #Packaging (opencharly/opencharly#1408,
 // D-CANDY-6): `depend` (core's packages per package format) and `variant: {[name]: {plugin,
 // depend}}` on the section; the retired spellings — `variants`, `plugins`,
-// `formats.<fmt>.depends` and `default_variant` (D-NAME-1, D-DEF-1) — are rejected.
+// `formats.<fmt>.depends` and `default_variant` (D-NAME-1, D-DEF-1) — are rejected,
+// as are a variant named `default` (D-DEF-4) and a `depend` key that is not a
+// package format.
 
 const packagingHead = `{name: "charly", description: "charly", maintainer: "m <m@example.org>", `
 
@@ -32,6 +34,10 @@ func TestPackagingRejectsTheRetiredSpellings(t *testing.T) {
 		"plugins":               packagingHead + `variant: {charly: {description: "d", plugins: ["plugin-doctor"]}}}`,
 		"formats.<fmt>.depends": packagingHead + `formats: {deb: {depends: ["git"]}}}`,
 		"default_variant":       packagingHead + `formats: {deb: {default_variant: "charly"}}}`,
+		// D-DEF-4: `default` is reserved, so no variant may take it as its name.
+		"variant named default": packagingHead + `variant: {default: {description: "d"}}}`,
+		// depend is keyed by the charly package formats only, never an nFPM name.
+		"depend keyed archlinux": packagingHead + `depend: {archlinux: ["git"]}}`,
 	}
 	for name, body := range cases {
 		err := defShape(t, "#Packaging", body)

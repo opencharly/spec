@@ -2862,13 +2862,14 @@ type Packaging struct {
 	Priority string `yaml:"priority,omitempty" json:"priority,omitempty"`
 
 	// depend — the OS packages core itself needs, per charly package format
-	// (deb/rpm/pac/apk). A plugin's packages never appear here: they enter a
+	// (the build-format words rpm/deb/pac/apk; any other key is rejected). A plugin's packages never appear here: they enter a
 	// variant's package through the plugins the variant lists (D-CANDY-6).
 	Depend map[string][]string `yaml:"depend,omitempty" json:"depend,omitempty"`
 
 	// variant — one package of the family per entry (D-CANDY-6). The variant keyed
 	// by `name` is the package of that name; every other variant `<v>` is the
-	// package `<name>-<v>`. No variant may be named `default` (D-DEF-4).
+	// package `<name>-<v>`. No variant may be named `default` (D-DEF-4): the key is
+	// rejected.
 	Variant map[string]*PackagingVariant `yaml:"variant,omitempty" json:"variant,omitempty"`
 
 	// formats — per-format (nFPM name) metadata that is not a dependency.
