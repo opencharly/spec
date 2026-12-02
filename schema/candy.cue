@@ -7,7 +7,7 @@ package schema
 // Every key in candyKnownFields is modeled.
 // Shared defs (#Step/#Security/#Shell/#EntityRef/#CandyRef/#PackageItem/
 // #DistroPackages) come from 00_common.cue. Source of truth: charly/layers.go
-// CandyYAML + its sub-types (PortSpec, VolumeYAML, AliasYAML, ExtractYAML,
+// CandyYAML + its sub-types (VolumeYAML, AliasYAML, ExtractYAML,
 // DataYAML, RouteYAML, EnvDependency, MCPServerYAML, SecretYAML, HooksConfig,
 // CandyArtifact, CandyCapabilities, LocalPkgMap, ServiceEntry).
 
@@ -127,11 +127,8 @@ package schema
 	packaging?: #Packaging @go(Packaging,optional=nillable)
 
 	// --- networking / routing ---
-	// PortSpec: a plain int OR a "proto:port" string (proto ∈ http/https/tcp/…);
-	// the Go normalizer canonicalizes either form to the {port, protocol}
-	// PortSpec struct, so the Go field is []PortSpec (gengotypes degrades the
-	// scalar|string disjunction element to `any`).
-	port?: [...(int & >0 & <=65535 | string & =~"^[a-z+-]+:[0-9]+$")] @go(Port,type=[]PortSpec)
+	// A candy's ports are its provided endpoints (`provide: {endpoint: …}`, D-CAP-8); a
+	// deployment publishes them by name (D-PUB-1).
 	port_relay?: [...(int & >0 & <=65535)] @go(PortRelay,type=[]int)
 	route?: #CandyRoute @go(Route,optional=nillable)
 

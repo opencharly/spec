@@ -1,13 +1,13 @@
 // Scalar collapses for the CUE-single-source cutover (WF-B THE REPOINT).
 //
 // CUE validates these named scalars (CalVer/EntityRef/CandyRef pattern strings,
-// VmSize/Size/PortPin/Duration patterns, the 11 live-verb method enums, the
+// VmSize/Size/Duration patterns, the 11 live-verb method enums, the
 // build-format/-type enums) at load — so the Go side gains nothing from a
 // DISTINCT named string type, and package-main code uses plain string/[]string
 // throughout. The matching CUE defs are `@go(-)` (no generated named type); the
 // referencing fields keep the def name, which these Go ALIASES resolve to the
 // builtin. An alias (not a defined type) is load-bearing: `&op.Cdp` is a
-// `*string`, `[]PortPin` IS `[]string`, and an untyped/string assignment to a
+// `*string`, `[]VmSize` IS `[]string`, and an untyped/string assignment to a
 // CalVer/EntityRef field just works — exactly the charly drop-in semantics.
 //
 // MECHANISM (RDD finding, mirrors spec/charly_names.go): `cue exp gengotypes`
@@ -27,7 +27,6 @@ type (
 	CalVer    = string
 	EntityRef = string
 	CandyRef  = string
-	PortPin   = string
 	VmSize    = string
 	Size      = string
 	EnvVar    = string

@@ -110,8 +110,6 @@ type CandyReader interface {
 	EnvProvides() map[string]string
 	MCPProvide() []CandyMCPProvide
 	Secret() []CandySecret
-	Port() ([]string, error)
-	PortSpecs() []PortSpec
 	HasEnvAccepts() bool
 	HasEnvProvides() bool
 	HasEnvRequires() bool

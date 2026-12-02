@@ -162,9 +162,8 @@ package schema
 
 // #BoxMetadata — the OCI-label metadata hub. NEVER whole-marshaled (ExtractMetadata builds it
 // field-by-field), so its own tags are wire-irrelevant. Deploy-only fields (Tunnel/DNS/
-// Engine) are fed by MergeDeployOntoMetadata, never baked. PortProto RESHAPED
-// map[int]string → map[string]string (the WIRE was always string-keyed; the int-key was an
-// ExtractMetadata-internal convenience — resolveProto + ExtractMetadata rewired to match).
+// Engine) are fed by MergeDeployOntoMetadata, never baked. Its `endpoint` map is the box's
+// definition only; where a deployment publishes an endpoint is the deployment's (D-PUB-1).
 #BoxMetadata: {
 	box?:      string @go(Box)
 	version?:  string @go(Version)
@@ -174,7 +173,9 @@ package schema
 	gid?:      int    @go(GID,type=int)
 	user?:     string @go(User)
 	home?:     string @go(Home)
-	port?: [...string] @go(Port)
+	// endpoint: the endpoints the box provides (D-CAP-8), its definition only; where a
+	// deployment publishes them is the deployment's (D-PUB-1).
+	endpoint?: {[string]: #Endpoint} @go(Endpoint,type=map[string]Endpoint)
 	volume?: [...#VolumeMount] @go(Volume)
 	alias?: [...#CollectedAlias] @go(Alias)
 	security?: #Security @go(Security)
@@ -191,7 +192,6 @@ package schema
 	env_candy?: {[string]: string} @go(EnvCandy)
 	path_append?: [...string] @go(PathAppend)
 	engine?: string @go(Engine)
-	port_proto?: {[string]: string} @go(PortProto)
 	port_relay?: [...int] @go(PortRelay,type=[]int)
 	skills?: [...#LabelSkillEntry] @go(Skills,type=[]LabelSkillEntry)
 	status?: string @go(Status)
@@ -259,8 +259,7 @@ package schema
 	builder?: {[string]: string} @go(Builder)
 	build?: [...string] @go(Build) // builder-provide capabilities
 	// JSON labels (omitted when empty). env is the image-level env MAP (the label wire form).
-	port?: [...string] @go(Port)
-	port_proto?: {[string]: string} @go(PortProto)
+	endpoint?: {[string]: #Endpoint} @go(Endpoint,type=map[string]Endpoint)
 	volume?: [...#LabelVolumeEntry] @go(Volume)
 	alias?: [...#CollectedAlias] @go(Alias)
 	security?: #Security @go(Security)

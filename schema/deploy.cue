@@ -5,7 +5,7 @@ package schema
 // bed (disposable:true + usually iterate:/plan:). #Deploy is the base node;
 // #Check narrows it to the bed invariants. CLOSED. Shared defs REFERENCED, not
 // redefined (R3): #Step/#Op/#Security/#InstallOpts/#Duration/
-// #EntityRef/#PortPin/#VmSize/#Sidecar/#ShellSpec live in 00_common.cue / sidecar.cue.
+// #EntityRef/#Publication/#VmSize/#Sidecar/#ShellSpec live in 00_common.cue / sidecar.cue.
 
 // #DeployTraits is a SUBSTRATE kind's DECLARED deploy behaviour (P9): a substrate plugin
 // advertises it per word over Describe (ProvidedCapability.deploy_traits), and kit.StampDescent
@@ -139,14 +139,14 @@ package schema
 
 	tunnel?:     #Tunnel       @go(Tunnel,type=*TunnelYAML)
 	dns?:        string & !="" @go(DNS)
-	port?: [...#PortPin]
-	resolved_port?: [...#PortPin] @go(ResolvedPort)
+	// publish: the host side of each provided endpoint this deployment publishes (D-PUB-1).
+	publish?: {[string]: #Publication} @go(Publish,type=map[string]Publication)
 	// resolved_image: the concrete image ref the pod deploy's add_candy: overlay
 	// build produced (`<deploy-key>-overlay:<hash>`), persisted by PrepareVenue so
 	// config/start deploy EXACTLY that overlay (carrying the add_candy layers)
 	// instead of re-resolving the base image: short-name by a CalVer sort that the
 	// overlay alias can lose to the base on a same-minute build. charly-written
-	// state (like resolved_port), never authored; empty for a plain pod.
+	// state, never authored; empty for a plain pod.
 	resolved_image?: string & !="" @go(ResolvedImage)
 	env?: {PATH?: _|_, [string]: #StrVal} @go(Env,type=map[string]string)
 	env_file?: string & !="" @go(EnvFile)
@@ -175,7 +175,7 @@ package schema
 	// field happens to be empty (that emptiness is ALSO produced by an unrelated overlay write —
 	// e.g. the port-resolution block — that never touched volumes at all, so key-existence alone
 	// cannot distinguish "checked, found nothing" from "not checked yet"). charly-written state
-	// (like resolved_port/resolved_image), never authored.
+	// (like resolved_image), never authored.
 	volume_project_checked?: bool @go(VolumeProjectChecked)
 	// The Go type is OPAQUE (map[string]json.RawMessage): CUE still validates each
 	// per-deploy sidecar override against #Sidecar, but the kernel stores it as
@@ -449,16 +449,13 @@ package schema
 	instance_id?:                string
 	disk_path?:                  string
 	seed_iso?:                   string
-	ssh_port?:                   int
+	// publication: the realized host side of each endpoint this VM publishes, `ssh` among them
+	// (D-PUB-3), recorded here so a re-add reuses it; never written into a document (D-DOC-4).
+	publication?: {[string]: #PublicationRecord}
 	ssh_user?:                   string
 	backend?:                    #VmBackend // "auto" persisted pre-resolution (the vm deploy lifecycle hook); krun is a resolved/selected backend
 	cloud_init_rendered_digest?: string
 	charly_install_strategy?:    or(_charlyInstallStrategyWord)
-	// port_forwards persists the auto-allocated host ports for `auto:<guest>`
-	// network.port_forwards entries (guest-port → allocated host port), so the
-	// allocation is reused across the vm-create → deploy-add sequence — the
-	// sibling of ssh_port. Validation-only (the Go type is hand-mirrored, @go(-)).
-	port_forwards?: {[string]: int}
 	// key_injection_resolved is the effective per-channel key-injection state written by the
 	// vm lifecycle hook; the Go mirror is spec.VmKeyInjectionResolved.
 	key_injection_resolved?: #VmKeyInjectionResolved
@@ -493,9 +490,9 @@ package schema
 	// boot_kind is the source arm that produced boot_ref (container_disk |
 	// data_volume | pvc | clone).
 	boot_kind?: string
-	// ssh_port is the managed `virtctl port-forward` LOCAL host port the deploy
-	// SSHes through (auto-allocated, persisted so a re-add reuses it).
-	ssh_port?: int
+	// publication: the managed `virtctl port-forward` LOCAL host side of each endpoint the guest
+	// publishes, `ssh` among them (D-PUB-3), persisted so a re-add reuses it.
+	publication?: {[string]: #PublicationRecord}
 	ssh_user?: string
 	// snapshot is the VirtualMachineSnapshot ledger (names + refcounts) for
 	// teardown refcounting — the key matches the Go yaml/json tag (hand_state_types.go
@@ -985,11 +982,6 @@ package schema
 // (#55 K4 — no host seam carries it across the wire anymore; the fields are ephemeral
 // in-operation, never persisted as-is — the node-form marshal writes only the resulting entry).
 #SaveDeployStateInput: {
-	ports?: [...string] @go(Ports)
-	// set_ports gates whether Ports is written to charly.yml at all: `charly config <name>` (no
-	// --port flags) and `charly update <name>` must not silently overwrite operator port overrides
-	// with image-label defaults.
-	set_ports?: bool @go(SetPorts)
 	env?: {[string]: string} @go(Env)
 	clean_env?: bool   @go(CleanEnv) // true = replace env map; false = merge (upsert by key)
 	env_file?:  string @go(EnvFile)

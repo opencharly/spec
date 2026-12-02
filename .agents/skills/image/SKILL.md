@@ -482,16 +482,10 @@ See `/charly-vm:vms-catalog` for the full VmSpec schema, `/charly-vm:vm` for the
 
 ## Ports — inherited from candies, auto-allocated at deploy
 
-**Boxes do NOT declare ports.** A box's published ports are inherited from EVERY candy in its base chain — the candy that runs a service declares the container port (the candy body's `port:` list), and `CollectBoxPorts` (`sdk/deploykit/ports_collect.go`, over the shared `boxCandyChain` walk in `sdk/kit/ports.go`) collects the full set. The same set feeds both the `ai.opencharly.port` OCI label and the Containerfile `EXPOSE` directives, so they can never diverge. A residual box-level `port:` is a hard load error pointing at `charly migrate`.
+**A box's endpoints come from its candies.** The candy that runs a service declares the endpoint it serves (`provide: {endpoint: {<name>: {port, protocol, …}}}`, DESIGN D-CAP-8), and every box composing it inherits it. The same set feeds the `ai.opencharly.endpoint` OCI label and the Containerfile `EXPOSE` directives, so they cannot diverge.
 
-```bash
-charly box inspect sway-browser-vnc --format ports
-# 22     (sshd)         3000  (selkies)      6080 (vnc)
-# 9222   (chrome-cdp)   9224  (chrome-devtools-mcp)
-# — all inherited from the candy chain; the box declares no `port:`
-```
 
-**Host mappings are auto-allocated on `127.0.0.1` at deploy.** At `charly config`, every inherited container port without an explicit deploy pin gets a freshly-allocated free loopback host port (`ResolveDeployPorts`), persisted as `resolved_port:` and stable across `charly update`. A deploy/bed `port:` entry is a PIN (`host:container`) for specific container ports — the rest still auto-allocate. `charly status` shows the live mapping; check probes resolve it via `${HOST_PORT:N}`. See `/charly-core:deploy` and `/charly-check:check`.
+**A deployment publishes the box's endpoints by name** (DESIGN D-PUB-1): `publish: {<endpoint>: {port: N | auto, address}}`, `address` `127.0.0.1` by default. A number pins the host port, `auto` leases a free one at every realization, and an entry without a port derives a stable one from the deployment's identity within the local document's `port_range` (D-PUB-3). The realized ports are state (`publication`), never written back into a document. See `/charly-core:deploy` and `/charly-check:check`.
 
 ## OCI Labels
 
@@ -500,14 +494,13 @@ Every image `charly` builds carries a set of `ai.opencharly.*` OCI labels embedd
 | Label | Contents |
 |---|---|
 | `ai.opencharly.volume` | Volume declarations from the layer chain |
-| `ai.opencharly.port` | Published container ports, **inherited from the candy chain** (`CollectBoxPorts`) — bare container ports; host mappings are auto-allocated at deploy |
+| `ai.opencharly.endpoint` | The box's endpoints by name (`provide: endpoint`, inherited from the candy chain) — its definition only; publishing them is the deployment's |
 | `ai.opencharly.security` | `cap_add`, `devices`, `security_opt`, `mounts`, resource caps |
 | `ai.opencharly.env` | Runtime env keys |
 | `ai.opencharly.env_provide` | Cross-container env provides (resolved at deploy time) |
 | `ai.opencharly.env_require` | Declared env contracts (used for `charly config` hard-fail checks) |
 | `ai.opencharly.env_accept` | Opt-in allowlist for provides filtering |
 | `ai.opencharly.mcp_provide` | Cross-container MCP server provides |
-| `ai.opencharly.port_proto` | Port protocol annotations (non-default only) |
 | `ai.opencharly.platform.distro` | Distro identity (e.g. `["arch"]`) — first match picks bootstrap/format templates |
 | `ai.opencharly.platform.format` | Package formats installed (`pac`, `rpm`, `deb`, `pixi`, `aur`, …) |
 | `ai.opencharly.builder.use` | Consumer-side routing map: format → builder-image name |

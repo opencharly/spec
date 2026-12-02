@@ -64,11 +64,9 @@ The VM surface parallels the `candy:` image surface: one YAML entry per entity, 
       mode: user | bridge | nat | network
       bridge: br0                          # only when mode=bridge
       mac: "52:54:…"                       # optional pin; default stable-from-name
-      port_forwards: ["8080:80", "auto:6443"] # "<host>:<guest>", additive to SSH forward; host may be `auto` → free host port auto-allocated at vm-create + persisted in vm_state (the sibling of ssh.port_auto; use it so concurrent beds sharing one entity never collide)
     # SSH + key injection:
     ssh:
       user: arch | root | …                # defaults: cloud_image→"charly", bootc→"root"
-      port: 2222                           # host port → guest :22
       key_source: auto | generate | none | /abs/path.pub
       key_injection:
         smbios: auto | enabled | disabled
@@ -299,7 +297,7 @@ Load-time errors raised by the closed `#Vm` CUE schema (`spec/schema/vm.cue`, se
 - `cloud_image` requires `url:`; `bootc` requires the `box:` source field resolving to a `candy:` image entry (carrying `base:`/`from:`); `clone` requires `from_vm:`+`from_snapshot:`; `imported` requires `libvirt_name:`+`disk_path:`+`disk_format:`; `bootstrap` requires `builder:`+`distro:`.
 - `firmware:` must be one of `bios`, `uefi-insecure`, `uefi-secure`; `uefi-secure` additionally requires an explicit `libvirt.features.smm: true`.
 - `network.mode:` must be one of `user`, `bridge`, `nat`, `network`.
-- `ssh.key_source:` must parse as `auto`, `generate`, `none`, or an absolute path; `ssh.port` and `ssh.port_auto` are mutually exclusive.
+- `ssh.key_source:` must parse as `auto`, `generate`, `none`, or an absolute path. A VM's host ports — ssh's among them — are its deploy's `publish:` entries (DESIGN D-PUB-1): a pinned port, `auto`, or none to derive a stable one; the realized ports are the deploy state's `publication:`.
 - `ssh.key_injection.smbios` / `.cloud_init` must be one of `auto`, `enabled`, `disabled`.
 - the `libvirt:` subtree is modeled + closed by `#LibvirtDomain` in the same schema — unknown keys and bad enums fail fast.
 

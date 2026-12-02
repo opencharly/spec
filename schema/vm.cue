@@ -10,7 +10,7 @@ package schema
 // libvirt map[string]string Go field as `{[string]: string}`.
 //
 // Cross-rules (CUE-owned): firmware:uefi-secure ⇒ machine≠i440fx,
-// ssh.port ⊕ ssh.port_auto, cpu.mode:custom ⇒ model required, hostdev pci ⇒ hex
+// cpu.mode:custom ⇒ model required, hostdev pci ⇒ hex
 // source domain/bus/slot/function. Shared #Step from 00_common.cue (R3).
 
 // #VmBackendName — the CLOSED VM-backend PROVIDER vocabulary, with no
@@ -282,11 +282,6 @@ package schema
 	mode:    *"user" | or(_vmNetworkModeWord)
 	bridge?: string
 	mac?:    string @go(MAC)
-	// Each entry is "<host>:<guest>". The host side may be a fixed port OR the
-	// literal `auto` sentinel (matching the pod `port: [auto]` word) — `auto`
-	// auto-allocates a free host port at vm-create (persisted in vm_state,
-	// reused across the create→deploy-add sequence), the sibling of ssh.port_auto.
-	port_forwards?: [...(string & =~"^(auto|[0-9]{1,5}):[0-9]{1,5}$")] @go(PortForwards)
 	if mode == "bridge" {
 		bridge: string & !=""
 	}
@@ -294,14 +289,9 @@ package schema
 
 #VmSsh: {
 							user?:          string
-							port?:          int & >=0 & <=65535
-							port_auto?:     bool
 							key_source?:    *"auto" | "generate" | "none" | (string & =~"^/")
 							key_injection?: #VmKeyInjection
-							// port and port_auto are mutually exclusive (PortAuto && Port>0 was the
-							// error): port_auto is false/absent OR port is ≤0/absent. The
-							// disjunction keeps the struct CLOSED — an embedded matchN would open it.
-} & ({port_auto?: false} | {port?: int & <=0}) @go(-) // gengotypes: hand VmSsh (spec/union_types.go)
+} @go(-) // gengotypes: hand VmSsh (spec/union_types.go); the guest's ssh port is published like any endpoint (D-PUB-1)
 
 #VmKeyInjection: {
 	smbios?:     or(_smbiosWord) @go(SMBIOS)

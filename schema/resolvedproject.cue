@@ -62,10 +62,10 @@ package schema
 	full_tag?:         string @go(FullTag)
 
 	// box-AGGREGATES — the cross-candy effective values `charly box inspect --format
-	// ports|volumes|aliases|engine` prints (the host projector runs CollectBoxPorts /
+	// endpoints|volumes|aliases|engine` prints (the host projector runs CollectBoxEndpoints /
 	// CollectBoxVolume / CollectBoxAlias / ResolveBoxEngine into these). engine is the raw
 	// resolver result ("" → the command body renders "(global default)").
-	ports?: [...string] @go(Ports)
+	endpoints?: {[string]: #Endpoint} @go(Endpoints,type=map[string]Endpoint)
 	volumes?: [...#ResolvedVolumeMount] @go(Volumes)
 	// aliases — the box view's alias list as OPAQUE BYTES: the authored #CandyAlias is about to move
 	// into the plugin that owns the candy body, and this view stops importing it (I1/D-SCH-7). The
@@ -187,7 +187,7 @@ package schema
 	mcp_provide?: [...#CandyMCPProvide] @go(MCPProvide)
 	agent_provide?: [...#AgentRuntimeCapability] @go(AgentProvide)
 	terminal_profiles?: {[string]: #TerminalProfile} @go(TerminalProfiles,type=map[string]TerminalProfile)
-	port?: [...int] @go(Ports)
+	endpoint?: {[string]: #Endpoint} @go(Endpoints,type=map[string]Endpoint)
 	service_name?: [...string] @go(ServiceNames)
 
 	// per-candy list-subcommand sources: `charly box list routes|volumes|aliases|services`.

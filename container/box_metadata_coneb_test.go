@@ -137,7 +137,7 @@ func TestExtractMetadata_SingularLabels(t *testing.T) {
 		return map[string]string{
 			"ai.opencharly.version":     "2026.155.1801",
 			"ai.opencharly.box":         "demo",
-			"ai.opencharly.port":        `["8080:8080"]`,
+			"ai.opencharly.endpoint":    `{"web":{"port":8080,"protocol":"http"}}`,
 			"ai.opencharly.service":     string(svcBlob),
 			"ai.opencharly.env_provide": string(envBlob),
 		}, nil
@@ -147,8 +147,8 @@ func TestExtractMetadata_SingularLabels(t *testing.T) {
 	if err != nil {
 		t.Fatalf("extract: %v", err)
 	}
-	if len(meta.Port) != 1 || meta.Port[0] != "8080:8080" {
-		t.Errorf("singular ai.opencharly.port → meta.Port: got %+v", meta.Port)
+	if ep, ok := meta.Endpoint["web"]; !ok || ep.Port != 8080 || ep.Protocol != "http" {
+		t.Errorf("ai.opencharly.endpoint → meta.Endpoint: got %+v", meta.Endpoint)
 	}
 	if len(meta.Service) != 1 || meta.Service[0].Name != "web" {
 		t.Errorf("singular ai.opencharly.service → meta.Service: got %+v", meta.Service)
@@ -162,7 +162,7 @@ func TestExtractMetadata_SingularLabels(t *testing.T) {
 // wire string. A regression to plural fails the suite — the contract guard.
 func TestLabelConstantsAreSingular(t *testing.T) {
 	pairs := []struct{ got, want string }{
-		{spec.LabelPort, "ai.opencharly.port"},
+		{spec.LabelEndpoint, "ai.opencharly.endpoint"},
 		{spec.LabelVolume, "ai.opencharly.volume"},
 		{spec.LabelAlias, "ai.opencharly.alias"},
 		{spec.LabelHook, "ai.opencharly.hook"},
@@ -171,7 +171,6 @@ func TestLabelConstantsAreSingular(t *testing.T) {
 		{spec.LabelService, "ai.opencharly.service"},
 		{spec.LabelSkill, "ai.opencharly.skill"},
 		{spec.LabelEnvCandy, "ai.opencharly.env_candy"},
-		{spec.LabelPortProto, "ai.opencharly.port_proto"},
 		{spec.LabelCandyVersion, "ai.opencharly.candy_version"},
 		{spec.LabelPlatformFormat, "ai.opencharly.platform.format"},
 		{spec.LabelBuilderUse, "ai.opencharly.builder.use"},

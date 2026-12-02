@@ -3,9 +3,8 @@ package schema_test
 // hand_state_lockstep_test.go — the control for spec/hand_state_types.go, whose header claims
 // "every field here has a matching CUE field".
 //
-// That file exists because `cue exp gengotypes` cannot express two shapes faithfully: `PortSpec`
-// (an int|"proto:port" disjunction that degrades to `any`) and `#VmDeployState` (an open `...`
-// record that degrades to `map[string]any`, so the CUE def is `@go(-)`'d and the concrete Go
+// That file exists because `cue exp gengotypes` cannot express `#VmDeployState` faithfully (an open
+// `...` record that degrades to `map[string]any`, so the CUE def is `@go(-)`'d and the concrete Go
 // struct is mirrored by hand). A hand mirror is a promise; this test is the promise's control —
 // it fails the moment either side gains a field the other does not have.
 

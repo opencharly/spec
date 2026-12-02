@@ -236,6 +236,34 @@ type PhaseTemplates struct {
 	Host string `yaml:"host,omitempty" json:"host,omitempty"`
 }
 
+// A publication (DESIGN D-PUB-1): the host side of one provided endpoint, keyed by the
+// endpoint's name in a deployment's `publish:`. A number pins the host port, `auto` leases a
+// free one at every realization, and an absent port is derived from the deployment's identity
+// within the local document's `port_range` (D-PUB-3). The Go field is the hand union
+// PublicationPort (spec/union_types.go): gengotypes degrades the int|"auto" disjunction to any.
+type Publication struct {
+	Port PublicationPort `yaml:"port,omitempty" json:"port,omitempty"`
+
+	Address string `yaml:"address,omitempty" json:"address"`
+}
+
+// The host ports derived and `auto` publications are leased from (D-PUB-3).
+type PortRange struct {
+	From int `yaml:"from,omitempty" json:"from"`
+
+	To int `yaml:"to,omitempty" json:"to"`
+}
+
+// A realized publication (D-PUB-3, D-DEP-5): what a deployment's endpoint was published on,
+// recorded in STATE, never written back into a document (D-DOC-4).
+type PublicationRecord struct {
+	Address string `yaml:"address,omitempty" json:"address"`
+
+	Port int `yaml:"port,omitempty" json:"port"`
+
+	Mode string `yaml:"mode,omitempty" json:"mode"`
+}
+
 // An env entry: KEY=VALUE (value may be empty / contain =).
 // A YAML scalar Go decodes into a string (map[string]string / string field):
 // yaml.v3 coerces an unquoted int/bool/float to its literal text, so an
@@ -1487,9 +1515,8 @@ type LabelSkillReference struct {
 
 // #BoxMetadata — the OCI-label metadata hub. NEVER whole-marshaled (ExtractMetadata builds it
 // field-by-field), so its own tags are wire-irrelevant. Deploy-only fields (Tunnel/DNS/
-// Engine) are fed by MergeDeployOntoMetadata, never baked. PortProto RESHAPED
-// map[int]string → map[string]string (the WIRE was always string-keyed; the int-key was an
-// ExtractMetadata-internal convenience — resolveProto + ExtractMetadata rewired to match).
+// Engine) are fed by MergeDeployOntoMetadata, never baked. Its `endpoint` map is the box's
+// definition only; where a deployment publishes an endpoint is the deployment's (D-PUB-1).
 type BoxMetadata struct {
 	Box string `yaml:"box,omitempty" json:"box,omitempty"`
 
@@ -1507,7 +1534,9 @@ type BoxMetadata struct {
 
 	Home string `yaml:"home,omitempty" json:"home,omitempty"`
 
-	Port []string `yaml:"port,omitempty" json:"port,omitempty"`
+	// endpoint: the endpoints the box provides (D-CAP-8), its definition only; where a
+	// deployment publishes them is the deployment's (D-PUB-1).
+	Endpoint map[string]Endpoint `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
 
 	Volume []VolumeMount `yaml:"volume,omitempty" json:"volume,omitempty"`
 
@@ -1540,8 +1569,6 @@ type BoxMetadata struct {
 	PathAppend []string `yaml:"path_append,omitempty" json:"path_append,omitempty"`
 
 	Engine string `yaml:"engine,omitempty" json:"engine,omitempty"`
-
-	PortProto map[string]string `yaml:"port_proto,omitempty" json:"port_proto,omitempty"`
 
 	PortRelay []int `yaml:"port_relay,omitempty" json:"port_relay,omitempty"`
 
@@ -1686,9 +1713,7 @@ type BakedLabelSet struct {
 	Build []string `yaml:"build,omitempty" json:"build,omitempty"`
 
 	// JSON labels (omitted when empty). env is the image-level env MAP (the label wire form).
-	Port []string `yaml:"port,omitempty" json:"port,omitempty"`
-
-	PortProto map[string]string `yaml:"port_proto,omitempty" json:"port_proto,omitempty"`
+	Endpoint map[string]Endpoint `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
 
 	Volume []LabelVolumeEntry `yaml:"volume,omitempty" json:"volume,omitempty"`
 
@@ -2403,10 +2428,10 @@ type ResolvedBoxView struct {
 	FullTag string `yaml:"full_tag,omitempty" json:"full_tag,omitempty"`
 
 	// box-AGGREGATES — the cross-candy effective values `charly box inspect --format
-	// ports|volumes|aliases|engine` prints (the host projector runs CollectBoxPorts /
+	// endpoints|volumes|aliases|engine` prints (the host projector runs CollectBoxEndpoints /
 	// CollectBoxVolume / CollectBoxAlias / ResolveBoxEngine into these). engine is the raw
 	// resolver result ("" → the command body renders "(global default)").
-	Ports []string `yaml:"ports,omitempty" json:"ports,omitempty"`
+	Endpoints map[string]Endpoint `yaml:"endpoints,omitempty" json:"endpoints,omitempty"`
 
 	Volumes []ResolvedVolumeMount `yaml:"volumes,omitempty" json:"volumes,omitempty"`
 
@@ -2574,7 +2599,7 @@ type CandyView struct {
 
 	TerminalProfiles map[string]TerminalProfile `yaml:"terminal_profiles,omitempty" json:"terminal_profiles,omitempty"`
 
-	Ports []int64 `yaml:"port,omitempty" json:"port,omitempty"`
+	Endpoints map[string]Endpoint `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
 
 	ServiceNames []string `yaml:"service_name,omitempty" json:"service_name,omitempty"`
 
@@ -2801,10 +2826,6 @@ type CandyModel struct {
 	Capability *CandyCapability `yaml:"capability,omitempty" json:"capability,omitempty"`
 
 	Secret []CandySecret `yaml:"secret,omitempty" json:"secret,omitempty"`
-
-	// port mirrors candy.cue's own union shape exactly (a plain int OR a "proto:port" string,
-	// normalized Go-side to PortSpec — there is no reusable #PortSpec def, per candy.cue's own note).
-	Port []PortSpec `yaml:"port,omitempty" json:"port,omitempty"`
 
 	// bake_plugin: the FINAL bare-string form (post remote-sibling qualification — see
 	// spec.CandyRefs, the hand-written pipeline-state type carrying the rich pre-qualification
@@ -3895,12 +3916,8 @@ type Candy struct {
 	Packaging *Packaging `yaml:"packaging,omitempty" json:"packaging,omitempty"`
 
 	// --- networking / routing ---
-	// PortSpec: a plain int OR a "proto:port" string (proto ∈ http/https/tcp/…);
-	// the Go normalizer canonicalizes either form to the {port, protocol}
-	// PortSpec struct, so the Go field is []PortSpec (gengotypes degrades the
-	// scalar|string disjunction element to `any`).
-	Port []PortSpec `yaml:"port,omitempty" json:"port,omitempty"`
-
+	// A candy's ports are its provided endpoints (`provide: {endpoint: …}`, D-CAP-8); a
+	// deployment publishes them by name (D-PUB-1).
 	PortRelay []int `yaml:"port_relay,omitempty" json:"port_relay,omitempty"`
 
 	Route *CandyRoute `yaml:"route,omitempty" json:"route,omitempty"`
@@ -5521,16 +5538,15 @@ type Deploy struct {
 
 	DNS string `yaml:"dns,omitempty" json:"dns,omitempty"`
 
-	Port []PortPin `yaml:"port,omitempty" json:"port,omitempty"`
-
-	ResolvedPort []PortPin `yaml:"resolved_port,omitempty" json:"resolved_port,omitempty"`
+	// publish: the host side of each provided endpoint this deployment publishes (D-PUB-1).
+	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
 
 	// resolved_image: the concrete image ref the pod deploy's add_candy: overlay
 	// build produced (`<deploy-key>-overlay:<hash>`), persisted by PrepareVenue so
 	// config/start deploy EXACTLY that overlay (carrying the add_candy layers)
 	// instead of re-resolving the base image: short-name by a CalVer sort that the
 	// overlay alias can lose to the base on a same-minute build. charly-written
-	// state (like resolved_port), never authored; empty for a plain pod.
+	// state, never authored; empty for a plain pod.
 	ResolvedImage string `yaml:"resolved_image,omitempty" json:"resolved_image,omitempty"`
 
 	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
@@ -5570,7 +5586,7 @@ type Deploy struct {
 	// field happens to be empty (that emptiness is ALSO produced by an unrelated overlay write —
 	// e.g. the port-resolution block — that never touched volumes at all, so key-existence alone
 	// cannot distinguish "checked, found nothing" from "not checked yet"). charly-written state
-	// (like resolved_port/resolved_image), never authored.
+	// (like resolved_image), never authored.
 	VolumeProjectChecked bool `yaml:"volume_project_checked,omitempty" json:"volume_project_checked,omitempty"`
 
 	// The Go type is OPAQUE (map[string]json.RawMessage): CUE still validates each
@@ -6164,13 +6180,6 @@ type OCIEmitStepParams struct {
 // (#55 K4 — no host seam carries it across the wire anymore; the fields are ephemeral
 // in-operation, never persisted as-is — the node-form marshal writes only the resulting entry).
 type SaveDeployStateInput struct {
-	Ports []string `yaml:"ports,omitempty" json:"ports,omitempty"`
-
-	// set_ports gates whether Ports is written to charly.yml at all: `charly config <name>` (no
-	// --port flags) and `charly update <name>` must not silently overwrite operator port overrides
-	// with image-label defaults.
-	SetPorts bool `yaml:"set_ports,omitempty" json:"set_ports,omitempty"`
-
 	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
 
 	CleanEnv bool `yaml:"clean_env,omitempty" json:"clean_env,omitempty"`
@@ -10775,12 +10784,6 @@ type VmNetwork struct {
 	Bridge string `yaml:"bridge,omitempty" json:"bridge,omitempty"`
 
 	MAC string `yaml:"mac,omitempty" json:"mac,omitempty"`
-
-	// Each entry is "<host>:<guest>". The host side may be a fixed port OR the
-	// literal `auto` sentinel (matching the pod `port: [auto]` word) — `auto`
-	// auto-allocates a free host port at vm-create (persisted in vm_state,
-	// reused across the create→deploy-add sequence), the sibling of ssh.port_auto.
-	PortForwards []string `yaml:"port_forwards,omitempty" json:"port_forwards,omitempty"`
 }
 
 // ---------------------------------------------------------------------------
