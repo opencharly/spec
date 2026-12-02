@@ -172,6 +172,8 @@ message InvokeReply {
 // the marshalled #BindInput — `need`, `provided_by`, `deployment`, all three from schema/bind.cue (spec#352). Carried as JSON in bytes, exactly as InvokeRequest carries params_json.
 message BindRequest {
   bytes input_json = 1;
+  // the go-plugin broker id the host serves ExecutorService on for this call (as InvokeRequest.executor_broker_id): the type owner reaches the host's get/put/state_commit and the deployment's venue through it while it delivers the binding (DESIGN §4.6, D-PROTO-12); 0 = none
+  uint32 executor_broker_id = 2;
 }
 
 // the marshalled #BindOutput — `binding`, the HANDLE the type owner mints for this pairing, opaque to core and the only thing a later `unbind` can name. ONE field, mirroring InvokeReply: a failure crosses as the gRPC status, never as a reply field.
@@ -182,6 +184,8 @@ message BindReply {
 // the marshalled #UnbindInput — the binding handle the owner minted at bind. JSON in bytes, like every other domain payload on this wire.
 message UnbindRequest {
   bytes input_json = 1;
+  // the go-plugin broker id the host serves ExecutorService on for this call (as InvokeRequest.executor_broker_id): the type owner reaches the host's get/put/state_commit and the deployment's venue through it while it removes what it delivered (DESIGN §4.6, D-PROTO-12); 0 = none
+  uint32 executor_broker_id = 2;
 }
 
 // the marshalled #StoreKey (schema/store.cue, DESIGN.cue:1425) — the host `get` input: exactly one store, by its key. JSON in bytes, like every domain payload on this wire.

@@ -134,3 +134,38 @@ func TestBindFailureCrossesAsTheStatus(t *testing.T) {
 		t.Fatalf("the failure crossed with code %v, want FailedPrecondition — the status must survive the handler", got)
 	}
 }
+
+// brokerServer records the broker id each call carried, so the test can read it back.
+type brokerServer struct {
+	pb.UnimplementedProviderServer
+	bindBroker, unbindBroker uint32
+}
+
+func (s *brokerServer) Bind(_ context.Context, in *pb.BindRequest) (*pb.BindReply, error) {
+	s.bindBroker = in.GetExecutorBrokerId()
+	out, _ := json.Marshal(spec.BindOutput{Binding: spec.Opaque{}})
+	return &pb.BindReply{OutputJson: out}, nil
+}
+
+func (s *brokerServer) Unbind(_ context.Context, in *pb.UnbindRequest) (*pb.Empty, error) {
+	s.unbindBroker = in.GetExecutorBrokerId()
+	return &pb.Empty{}, nil
+}
+
+// TestBindCarriesTheHostBroker proves a type owner can reach the host while it binds and
+// unbinds: the broker id the host serves ExecutorService on (get/put/state_commit, the venue)
+// crosses on both requests, exactly as InvokeRequest.executor_broker_id does for an op.
+func TestBindCarriesTheHostBroker(t *testing.T) {
+	srv := &brokerServer{}
+	client := pb.NewProviderClient(dialBufconn(t, func(gs *grpc.Server) { pb.RegisterProviderServer(gs, srv) }))
+	ctx := context.Background()
+	if _, err := client.Bind(ctx, &pb.BindRequest{InputJson: mustJSON(t, goodBindInput()), ExecutorBrokerId: 7}); err != nil {
+		t.Fatalf("Bind: %v", err)
+	}
+	if _, err := client.Unbind(ctx, &pb.UnbindRequest{InputJson: []byte(`{"binding":{}}`), ExecutorBrokerId: 9}); err != nil {
+		t.Fatalf("Unbind: %v", err)
+	}
+	if srv.bindBroker != 7 || srv.unbindBroker != 9 {
+		t.Fatalf("the owner saw broker ids bind=%d unbind=%d, want 7 and 9", srv.bindBroker, srv.unbindBroker)
+	}
+}
