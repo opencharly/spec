@@ -15,6 +15,13 @@ import (
 // literal (not prefixed) so a test can spell the whole deploy node.
 func deployShape(t *testing.T, body string) error {
 	t.Helper()
+	return defShape(t, "#Deploy", body)
+}
+
+// defShape compiles the shipped schema and unifies the named definition with the
+// given authored body, returning whether it satisfies the schema.
+func defShape(t *testing.T, defName, body string) error {
+	t.Helper()
 	schemaSrc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
 	if err != nil {
 		t.Fatalf("concatenating the shipped schema: %v", err)
@@ -24,9 +31,9 @@ func deployShape(t *testing.T, body string) error {
 	if v.Err() != nil {
 		t.Fatalf("the shipped schema does not compile: %v", v.Err())
 	}
-	def := v.LookupPath(cue.ParsePath("#Deploy"))
+	def := v.LookupPath(cue.ParsePath(defName))
 	if !def.Exists() {
-		t.Fatal("#Deploy is not defined in the shipped schema")
+		t.Fatalf("%s is not defined in the shipped schema", defName)
 	}
 	unified := def.Unify(ctx.CompileString(body))
 	if unified.Err() != nil {
@@ -72,13 +79,13 @@ func TestDeploySecurityCpusStillLive(t *testing.T) {
 
 // TestDeployRejectsVariants pins the deletion of the never-implemented
 // `variants:`/`#VmVariant` surface: it was added in #86 with no reader ever.
-// The reader sweep (executed against the default branches) finds NO reader:
-// `GetVariants` appears nowhere in spec or charly, `git log -S 'func
-// GetVariants'` is empty across BOTH repos' entire history, and the only
-// `Variants`/`VmVariant` hits are (a) spec's generated field/type declarations
-// and (b) charly's LIVE `packaging:` feature (`pkg.Variants`), neither of which
-// reads this deploy surface. A future reintroduction must fail this test until
-// it ships a real reader.
+// The reader sweep run at the deletion (against the default branches) found NO
+// reader: `GetVariants` appeared nowhere in spec or charly, `git log -S 'func
+// GetVariants'` was empty across BOTH repos' entire history, and the only
+// `Variants`/`VmVariant` hits were spec's generated declarations and charly's
+// `packaging:` feature (whose field has since become `Variant`, opencharly/spec#485),
+// neither of which read this deploy surface. A future reintroduction must fail
+// this test until it ships a real reader.
 func TestDeployRejectsVariants(t *testing.T) {
 	// An EMPTY variant body is deliberate: the pre-cutover schema accepts
 	// `variants: {small: {}}` (the map and its #VmVariant are valid), so this

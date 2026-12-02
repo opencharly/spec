@@ -186,11 +186,12 @@ package schema
 // Candy sub-shapes (#Candy-prefixed to avoid cross-kind collisions). Each CLOSED.
 // ---------------------------------------------------------------------------
 
-// #Packaging — the native-package metadata section (candy `packaging:`): the
-// common fields (name/description/maintainer/…) + a `variants:` map (named
-// plugin-set variants → `charly-<variant>` packages) + a per-format map
-// (`formats.<fmt>`: deps + the format's default variant). CLOSED. The per-format
-// keys use the nFPM format names (deb/rpm/apk/archlinux/ipk/msix).
+// #Packaging — the native-package metadata section (candy `packaging:`), DESIGN
+// D-CANDY-6: the common fields (name/description/maintainer/…), what core itself
+// needs per package format (`depend`, keyed by the charly package formats
+// deb/rpm/pac/apk), one `variant` per package of the family, and a per-format map
+// (`formats.<fmt>`, keyed by the nFPM format names) for the format-only metadata.
+// CLOSED.
 #Packaging: {
 	name:        string & !=""
 	description: string & !=""
@@ -199,11 +200,16 @@ package schema
 	license?:    string & !=""
 	section?:    string & !=""
 	priority?:   string & !=""
-	// variants — the named plugin-set variants. The format's `default_variant`
-	// (or the variant named "default" when unset) packages as the plain `charly`
-	// package; every other named variant packages as `charly-<variant>`.
-	variants?: {[string]: #PackagingVariant} @go(Variants,type=map[string]*PackagingVariant)
-	// formats — per-format (nFPM name) dependency + default-variant metadata.
+	// depend — the OS packages core itself needs, per charly package format
+	// (the build-format words rpm/deb/pac/apk; any other key is rejected). A plugin's packages never appear here: they enter a
+	// variant's package through the plugins the variant lists (D-CANDY-6).
+	depend?: {[or(_buildFormatWord)]: [...(string & !="")]} @go(Depend,type=map[string][]string)
+	// variant — one package of the family per entry (D-CANDY-6). The variant keyed
+	// by `name` is the package of that name; every other variant `<v>` is the
+	// package `<name>-<v>`. No variant may be named `default` (D-DEF-4): the key is
+	// rejected.
+	variant?: {[!="default"]: #PackagingVariant} @go(Variant,type=map[string]*PackagingVariant)
+	// formats — per-format (nFPM name) metadata that is not a dependency.
 	formats?: {[string]: #PackagingFormat} @go(Formats,type=map[string]*PackagingFormat)
 	// systemd — non-autostarting systemd units shipped in the package (system + user
 	// scope). Rendered to /usr/lib/systemd/{system,user}/<name>.service. NEVER enabled
@@ -211,25 +217,25 @@ package schema
 	systemd?: [...#PackagingSystemdUnit] @go(Systemd,type=[]*PackagingSystemdUnit)
 }
 
-// #PackagingVariant — one named plugin-set variant.
+// #PackagingVariant — one package of the family (D-CANDY-6). Its dependencies are
+// the format's `depend` plus the union of the `package:` of every plugin either
+// list names, never a transcribed list.
 #PackagingVariant: {
 	description: string & !=""
-	// plugins — the default-plugin words this variant ships at
-	// /usr/lib/charly/plugins/ (a subset of the released plugin tarball).
-	plugins: [...(string & !="")]
+	// plugin — the plugin words this variant ships at /usr/lib/charly/plugins/.
+	plugin?: [...(string & !="")] @go(Plugin)
+	// depend — plugin words whose packages this variant needs without shipping the
+	// plugin (a plugin compiled into core).
+	depend?: [...(string & !="")] @go(Depend)
 }
 
 // #PackagingFormat — per-format (nFPM name) packaging metadata.
 #PackagingFormat: {
-	depends?:    [...(string & !="")]
 	// optdepends — the Arch `optdepend = <pkg>: <desc>` map (nFPM does not emit
 	// optdepends; sdk/packagekit post-processes the .pkg.tar.zst to inject them).
 	optdepends?: {[string]: string} @go(OptDepends,type=map[string]string)
 	recommends?: [...(string & !="")]
 	suggests?:   [...(string & !="")]
-	// default_variant — the variant name packaged as the plain `charly` package
-	// for this format (defaults to "default" when unset).
-	default_variant?: string & !="" @go(DefaultVariant)
 	// publisher — the msix Publisher display name (msix-specific).
 	publisher?: string & !="" @go(Publisher)
 	// properties — the msix Properties (msix-specific).
