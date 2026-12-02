@@ -415,6 +415,12 @@ protocol: {
 					"type":   "bytes"
 					"number": 1
 				},
+				{
+					"name":   "executor_broker_id"
+					"type":   "uint32"
+					"number": 2
+					"doc":    "the go-plugin broker id the host serves ExecutorService on for this call (as InvokeRequest.executor_broker_id): the type owner reaches the host's get/put/state_commit and the deployment's venue through it while it delivers the binding (DESIGN §4.6, D-PROTO-12); 0 = none"
+				},
 			]
 		},
 		{
@@ -436,6 +442,12 @@ protocol: {
 					"name":   "input_json"
 					"type":   "bytes"
 					"number": 1
+				},
+				{
+					"name":   "executor_broker_id"
+					"type":   "uint32"
+					"number": 2
+					"doc":    "the go-plugin broker id the host serves ExecutorService on for this call (as InvokeRequest.executor_broker_id): the type owner reaches the host's get/put/state_commit and the deployment's venue through it while it removes what it delivered (DESIGN §4.6, D-PROTO-12); 0 = none"
 				},
 			]
 		},
