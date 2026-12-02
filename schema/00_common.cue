@@ -313,7 +313,7 @@ _ipcModeWord: [for w, _ in _ipcMode {w}]
 // *PublicationPort (spec/union_types.go): gengotypes degrades the int|"auto" disjunction to any,
 // and nil is the derived form, so an absent port stays absent when the node is written back.
 #Publication: {
-	port?:   (int & >0 & <=65535) | "auto" @go(Port,type=*PublicationPort)
+	port?:   #Port | "auto" @go(Port,type=*PublicationPort)
 	address: *"127.0.0.1" | (string & !="")
 }
 
@@ -324,12 +324,21 @@ _ipcModeWord: [for w, _ in _ipcMode {w}]
 	to!:   int & >=from & <=65535 @go(,type=int)
 }
 
+// How a realized publication got its host port (D-PUB-3): pinned by its number, derived from the
+// deployment's identity, or leased by `auto`.
+_publicationMode: {
+	pinned:  {}
+	derived: {}
+	auto:    {}
+} @vocab(spec)
+_publicationModeWord: [for w, _ in _publicationMode {w}]
+
 // A realized publication (D-PUB-3, D-DEP-5): what a deployment's endpoint was published on,
 // recorded in STATE, never written back into a document (D-DOC-4).
 #PublicationRecord: {
 	address!: string & !=""
 	port!:    int & >0 & <=65535 @go(,type=int)
-	mode!:    "pinned" | "derived" | "auto"
+	mode!:    or(_publicationModeWord)
 }
 
 // A memory/disk size, e.g. "2G", "8192M", "6.5Gi".
