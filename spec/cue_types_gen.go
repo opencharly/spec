@@ -9572,7 +9572,9 @@ type PodStartOpts struct {
 
 	EnvFile string `yaml:"env_file,omitempty" json:"env_file,omitempty"`
 
-	Port []string `yaml:"port,omitempty" json:"port,omitempty"`
+	// publish: the `--publish <endpoint>=<port|auto>[@<address>]` CLI layer over the deployment's
+	// `publish:` (D-DEF-3 layer 1, D-PUB-1), parsed by kit.ParsePublishFlags.
+	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
 
 	VolumeFlag []string `yaml:"volume_flag,omitempty" json:"volume_flag,omitempty"`
 
@@ -10188,7 +10190,9 @@ type PodStartPayload struct {
 
 	EnvFile string `yaml:"env_file,omitempty" json:"env_file,omitempty"`
 
-	Port []string `yaml:"port,omitempty" json:"port,omitempty"`
+	// publish: the `--publish <endpoint>=<port|auto>[@<address>]` CLI layer over the deployment's
+	// `publish:` (D-DEF-3 layer 1, D-PUB-1), parsed by kit.ParsePublishFlags.
+	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
 
 	VolumeFlag []string `yaml:"volume_flag,omitempty" json:"volume_flag,omitempty"`
 
@@ -10293,7 +10297,9 @@ type PodConfigSetupRequest struct {
 
 	Instance string `yaml:"instance,omitempty" json:"instance,omitempty"`
 
-	Port []string `yaml:"port,omitempty" json:"port,omitempty"`
+	// publish: the `--publish <endpoint>=<port|auto>[@<address>]` CLI layer over the deployment's
+	// `publish:` (D-DEF-3 layer 1, D-PUB-1), parsed by kit.ParsePublishFlags.
+	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
 
 	KeepMounted bool `yaml:"keep_mounted,omitempty" json:"keep_mounted,omitempty"`
 
@@ -11349,6 +11355,16 @@ type Answer struct {
 
 type Stage StageAlt
 
+// #BindingEntry — one realized binding: the chosen provide and the owner's handle.
+type BindingEntry struct {
+	Provided_by Ref `yaml:"provided_by,omitempty" json:"provided_by"`
+
+	Binding Opaque `yaml:"binding,omitempty" json:"binding"`
+}
+
+// #BindingState — a deployment's binding record: capability type → need/use name → entry.
+type BindingState map[string]map[string]BindingEntry
+
 // #PortMapping — one published port's structured runtime mapping (host IP/port ->
 // container port/proto). Surfaces on #DeploymentStatus so renderers + host probes
 // consume it without re-parsing.
@@ -11498,6 +11514,44 @@ type SubstrateStatusReply struct {
 	Rows []DeploymentStatus `yaml:"rows,omitempty" json:"rows,omitempty"`
 
 	Single DeploymentStatus `yaml:"single,omitempty" json:"single,omitempty"`
+}
+
+// #Base64 — binary data on the JSON wire (D-GEN-6). DESIGN.cue:67, byte for byte.
+type Base64 string
+
+type StoreKey StoreKeyWire
+
+type StoreValue StoreValueWire
+
+type PutInput PutInputWire
+
+// #StateKey — a state entry is named by the deployment it belongs to and the record's name.
+// DESIGN.cue:1433.
+type StateKey struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Name Name `yaml:"name,omitempty" json:"name"`
+}
+
+// #PutOutput — every put returns the digest of the value it wrote. DESIGN.cue:1447.
+type PutOutput struct {
+	Digest Digest `yaml:"digest,omitempty" json:"digest"`
+}
+
+// #StateCommitInput — the transaction `put` cannot be: a deployment's records replaced together,
+// guarded by the revision the caller read (D-DEP-4, D-DEP-5). DESIGN.cue:1453-1454.
+type StateCommitInput struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Revision Digest `yaml:"revision,omitempty" json:"revision"`
+
+	Record []StateRecord `yaml:"record,omitempty" json:"record"`
+}
+
+type StateRecord struct {
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Value map[string]any/* CUE top */ `yaml:"value,omitempty" json:"value"`
 }
 
 // #ResolvedLocal is the resolve-to-envelope form of a `local:` template — a

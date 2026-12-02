@@ -4,10 +4,6 @@ import (
 	"testing"
 
 	"cuelang.org/go/cue"
-	"cuelang.org/go/cue/cuecontext"
-
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
 )
 
 // builder_manager_unified_test.go — the schema half of the unified builder mechanism
@@ -15,26 +11,25 @@ import (
 // distro format, and every builder word the build vocabulary defines is a member of
 // #BuildType. Each case below fails on the pre-change schema.
 
-func unify(t *testing.T, def, doc string) error {
+func unify(t *testing.T, def, doc string) error { return unifyWith(t, def, doc, false) }
+
+// unifyConcrete is unify() for a value that must be COMPLETE: a required field is enforced only on
+// a concrete value, which is exactly how a received message is judged (D-PROTO-6). A negative case
+// about a missing required field must use this one — under unify it passes whatever the schema says.
+func unifyConcrete(t *testing.T, def, doc string) error { return unifyWith(t, def, doc, true) }
+
+func unifyWith(t *testing.T, def, doc string, concrete bool) error {
 	t.Helper()
-	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
-	ctx := cuecontext.New()
-	v := ctx.CompileString(src)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
+	v := compileShipped(t)
 	d := v.LookupPath(cue.ParsePath(def))
 	if !d.Exists() {
 		t.Fatalf("%s is not defined in the shipped schema", def)
 	}
-	u := d.Unify(ctx.CompileString(doc))
+	u := d.Unify(v.Context().CompileString(doc))
 	if u.Err() != nil {
 		return u.Err()
 	}
-	return u.Validate(cue.Concrete(false))
+	return u.Validate(cue.Concrete(concrete))
 }
 
 // `aur` is a manager, so a box's build: list no longer accepts it: a declared aur package needs a
