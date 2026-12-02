@@ -844,10 +844,12 @@ func (x *InvokeReply) GetResultJson() []byte {
 
 // the marshalled #BindInput — `need`, `provided_by`, `deployment`, all three from schema/bind.cue (spec#352). Carried as JSON in bytes, exactly as InvokeRequest carries params_json.
 type BindRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InputJson     []byte                 `protobuf:"bytes,1,opt,name=input_json,json=inputJson,proto3" json:"input_json,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	InputJson []byte                 `protobuf:"bytes,1,opt,name=input_json,json=inputJson,proto3" json:"input_json,omitempty"`
+	// the go-plugin broker id the host serves ExecutorService on for this call (as InvokeRequest.executor_broker_id): the type owner reaches the host's get/put/state_commit and the deployment's venue through it while it delivers the binding (DESIGN §4.6, D-PROTO-12); 0 = none
+	ExecutorBrokerId uint32 `protobuf:"varint,2,opt,name=executor_broker_id,json=executorBrokerId,proto3" json:"executor_broker_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *BindRequest) Reset() {
@@ -885,6 +887,13 @@ func (x *BindRequest) GetInputJson() []byte {
 		return x.InputJson
 	}
 	return nil
+}
+
+func (x *BindRequest) GetExecutorBrokerId() uint32 {
+	if x != nil {
+		return x.ExecutorBrokerId
+	}
+	return 0
 }
 
 // the marshalled #BindOutput — `binding`, the HANDLE the type owner mints for this pairing, opaque to core and the only thing a later `unbind` can name. ONE field, mirroring InvokeReply: a failure crosses as the gRPC status, never as a reply field.
@@ -934,10 +943,12 @@ func (x *BindReply) GetOutputJson() []byte {
 
 // the marshalled #UnbindInput — the binding handle the owner minted at bind. JSON in bytes, like every other domain payload on this wire.
 type UnbindRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InputJson     []byte                 `protobuf:"bytes,1,opt,name=input_json,json=inputJson,proto3" json:"input_json,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	InputJson []byte                 `protobuf:"bytes,1,opt,name=input_json,json=inputJson,proto3" json:"input_json,omitempty"`
+	// the go-plugin broker id the host serves ExecutorService on for this call (as InvokeRequest.executor_broker_id): the type owner reaches the host's get/put/state_commit and the deployment's venue through it while it removes what it delivered (DESIGN §4.6, D-PROTO-12); 0 = none
+	ExecutorBrokerId uint32 `protobuf:"varint,2,opt,name=executor_broker_id,json=executorBrokerId,proto3" json:"executor_broker_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *UnbindRequest) Reset() {
@@ -975,6 +986,13 @@ func (x *UnbindRequest) GetInputJson() []byte {
 		return x.InputJson
 	}
 	return nil
+}
+
+func (x *UnbindRequest) GetExecutorBrokerId() uint32 {
+	if x != nil {
+		return x.ExecutorBrokerId
+	}
+	return 0
 }
 
 // the marshalled #StoreKey (schema/store.cue, DESIGN.cue:1425) — the host `get` input: exactly one store, by its key. JSON in bytes, like every domain payload on this wire.
@@ -3001,16 +3019,18 @@ const file_plugin_proto_rawDesc = "" +
 	"\x0ecommand_parent\x18\a \x01(\tR\rcommandParent\".\n" +
 	"\vInvokeReply\x12\x1f\n" +
 	"\vresult_json\x18\x01 \x01(\fR\n" +
-	"resultJson\",\n" +
+	"resultJson\"Z\n" +
 	"\vBindRequest\x12\x1d\n" +
 	"\n" +
-	"input_json\x18\x01 \x01(\fR\tinputJson\",\n" +
+	"input_json\x18\x01 \x01(\fR\tinputJson\x12,\n" +
+	"\x12executor_broker_id\x18\x02 \x01(\rR\x10executorBrokerId\",\n" +
 	"\tBindReply\x12\x1f\n" +
 	"\voutput_json\x18\x01 \x01(\fR\n" +
-	"outputJson\".\n" +
+	"outputJson\"\\\n" +
 	"\rUnbindRequest\x12\x1d\n" +
 	"\n" +
-	"input_json\x18\x01 \x01(\fR\tinputJson\"0\n" +
+	"input_json\x18\x01 \x01(\fR\tinputJson\x12,\n" +
+	"\x12executor_broker_id\x18\x02 \x01(\rR\x10executorBrokerId\"0\n" +
 	"\x0fStoreGetRequest\x12\x1d\n" +
 	"\n" +
 	"input_json\x18\x01 \x01(\fR\tinputJson\"0\n" +
