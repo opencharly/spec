@@ -151,26 +151,31 @@ func TestHostStoreMethodsRoundTrip(t *testing.T) {
 }
 
 // TestAnEmptyStateArmSurvivesTheWire: an empty record (`{}`) is a real value — a deployment with no
-// bindings — so its arm must survive encoding. A plain map with omitempty drops it, and the decoder
+// bindings, or an empty config section — so its arm must survive encoding. A plain map with omitempty drops it, and the decoder
 // then sees no arm; the pointer arm keeps it present.
 func TestAnEmptyStateArmSurvivesTheWire(t *testing.T) {
 	empty := spec.Opaque{}
-	for name, v := range map[string]any{
-		"#PutInput":   spec.PutInputWire{State: &empty, Key: spec.StateKey{Identity: "comfyui", Name: "binding"}},
-		"#StoreValue": spec.StoreValueWire{State: &empty},
+	for _, c := range []struct {
+		name, arm string
+		v         any
+	}{
+		{"#PutInput state", "state", spec.PutInputWire{State: &empty, Key: spec.StateKey{Identity: "comfyui", Name: "binding"}}},
+		{"#StoreValue state", "state", spec.StoreValueWire{State: &empty}},
+		{"#StoreValue config", "config", spec.StoreValueWire{Config: &empty}},
 	} {
-		b, err := json.Marshal(v)
+		b, err := json.Marshal(c.v)
 		if err != nil {
-			t.Fatalf("%s: encode: %v", name, err)
+			t.Fatalf("%s: encode: %v", c.name, err)
 		}
-		var back struct {
-			State *spec.Opaque `json:"state"`
-		}
+		var back map[string]json.RawMessage
 		if err := json.Unmarshal(b, &back); err != nil {
-			t.Fatalf("%s: decode: %v", name, err)
+			t.Fatalf("%s: decode: %v", c.name, err)
 		}
-		if back.State == nil {
-			t.Errorf("%s: the empty state arm was dropped on the wire: %s", name, b)
+		if got, ok := back[c.arm]; !ok || string(got) != "{}" {
+			t.Errorf("%s: the empty %s arm was dropped on the wire: %s", c.name, c.arm, b)
+		}
+		if len(back) != map[bool]int{true: 2, false: 1}[c.name == "#PutInput state"] {
+			t.Errorf("%s: want exactly the one value arm (plus key for a put), got %s", c.name, b)
 		}
 	}
 }
