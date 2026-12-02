@@ -5544,6 +5544,11 @@ type Deploy struct {
 
 	DNS string `yaml:"dns,omitempty" json:"dns,omitempty"`
 
+	// provide: what this deployment provides beyond its box (D-CAP-3, DESIGN #DeploymentFields) —
+	// a vm's endpoints among them, since a vm composes no candy chain to inherit them from. Its
+	// `endpoint` entries are published by name like the box's (D-PUB-1).
+	Provide *Provide `yaml:"provide,omitempty" json:"provide,omitempty"`
+
 	// publish: the host side of each provided endpoint this deployment publishes (D-PUB-1).
 	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
 
