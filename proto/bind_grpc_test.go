@@ -61,9 +61,16 @@ func (s *bindServer) Unbind(_ context.Context, _ *pb.UnbindRequest) (*pb.Empty, 
 // dialBindServer starts the stub on a bufconn listener and returns a client for it.
 func dialBindServer(t *testing.T, srv *bindServer) pb.ProviderClient {
 	t.Helper()
+	return pb.NewProviderClient(dialBufconn(t, func(gs *grpc.Server) { pb.RegisterProviderServer(gs, srv) }))
+}
+
+// dialBufconn serves whatever `register` registers on an in-process bufconn listener and returns a
+// connection to it — the ONE dialer every method-surface test in this package uses.
+func dialBufconn(t *testing.T, register func(*grpc.Server)) *grpc.ClientConn {
+	t.Helper()
 	lis := bufconn.Listen(1 << 20)
 	gs := grpc.NewServer()
-	pb.RegisterProviderServer(gs, srv)
+	register(gs)
 	go func() { _ = gs.Serve(lis) }()
 	t.Cleanup(gs.Stop)
 
@@ -80,7 +87,7 @@ func dialBindServer(t *testing.T, srv *bindServer) pb.ProviderClient {
 		t.Fatalf("dial the in-process server: %v", err)
 	}
 	t.Cleanup(func() { _ = conn.Close() })
-	return pb.NewProviderClient(conn)
+	return conn
 }
 
 // TestBindOverARealConnection is the method-surface proof: the call runs, and the REPLY is read.

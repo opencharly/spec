@@ -184,6 +184,31 @@ message UnbindRequest {
   bytes input_json = 1;
 }
 
+// the marshalled #StoreKey (schema/store.cue, DESIGN.cue:1425) — the host `get` input: exactly one store, by its key. JSON in bytes, like every domain payload on this wire.
+message StoreGetRequest {
+  bytes input_json = 1;
+}
+
+// the marshalled #StoreValue — the entry, keyed by its store. A missing entry crosses as gRPC NotFound, never as an empty value.
+message StoreGetReply {
+  bytes output_json = 1;
+}
+
+// the marshalled #PutInput (DESIGN.cue:1429-1432, D-PROTO-13) — the value, keyed by its store, with its key unless the store is content-addressed. `config` has no put arm (D-STORE-2).
+message StorePutRequest {
+  bytes input_json = 1;
+}
+
+// the marshalled #PutOutput — the digest of the value written.
+message StorePutReply {
+  bytes output_json = 1;
+}
+
+// the marshalled #StateCommitInput (DESIGN.cue:1453) — a deployment's state records replaced together, guarded by the revision the caller read (D-DEP-4, D-DEP-5). A stale revision crosses as gRPC Aborted.
+message StateCommitRequest {
+  bytes input_json = 1;
+}
+
 // one streamed result frame (single-shot sends one)
 message Frame {
   bytes result_json = 1;
@@ -458,7 +483,7 @@ service Provider {
 // service on the go-plugin GRPCBroker, passes its broker id in
 // InvokeRequest.executor_broker_id, and the plugin dials that id to run ops against the
 // real venue. Built-in providers use the typed DeployExecutor directly (no wire).
-// RunSystem/RunUser/Venue are the deploy/step/builder legs (fire-a-script, error-only);
+// Get/Put/StateCommit are DESIGN §4.6's host `get`/`put`/`state_commit` (M8, D-DEP-5): one get and one put reach every store a plugin may use, and state_commit replaces a deployment's state records under its lock — the store a `bind` handle is recorded in (D-CAP-4, opencharly/spec#370). RunSystem/RunUser/Venue are the deploy/step/builder legs (fire-a-script, error-only);
 // PutFile is the deploy/step file-PLACEMENT leg — an out-of-process deploy/step plugin
 // that EXECUTES an InstallPlan's steps pushes file content (units, env.d, the charly
 // binary, builder artifacts) onto the venue, the kit.Executor.PutFile surface made
@@ -511,6 +536,12 @@ service ExecutorService {
   rpc HostBuild(HostBuildRequest) returns (HostBuildReply);
   // K5-A item 2: the host resolves another provider by (class,word) and returns its CACHED capability metadata (today: StepContract) — no Invoke, no live Describe round-trip. The metadata twin of InvokeProvider (dispatch) and HostBuild (host-side build).
   rpc DescribeProvider(DescribeProviderRequest) returns (DescribeProviderReply);
+  // the host `get` (DESIGN §4.6, M8, D-PROTO-13): one method reaches every store a plugin may use — content, state, secret, config — named by the #StoreKey it carries.
+  rpc Get(StoreGetRequest) returns (StoreGetReply);
+  // the host `put` (DESIGN §4.6, M8): writes one value to the store it names and returns its digest.
+  rpc Put(StorePutRequest) returns (StorePutReply);
+  // the host `state_commit` (DESIGN §4.6, D-DEP-5): the transaction `put` cannot be — a deployment's state records replaced together under the deployment lock (D-DEP-4), refused as Aborted when the caller's revision is stale.
+  rpc StateCommit(StateCommitRequest) returns (Empty);
 }
 
 // CheckContextService is the host-served reverse channel (F2) for the HOST-COUPLED

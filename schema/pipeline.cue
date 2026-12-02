@@ -44,4 +44,5 @@ package schema
 	"refs":          "implicit — import:/@github… refs in the generated charly.yml resolve through it"
 	"agent-runtime": "plan: — the agent-run:/agent-check: intents"
 	"terminal":      "charly: [shell|tui, …] reaches the terminal providers"
+	"type":          "implicit — core binds a capability type at realize (DESIGN §8.3) for the needs, uses and provides of the entities: a workflow deploys; no step invokes bind directly"
 } @go(-)

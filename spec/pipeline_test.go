@@ -98,7 +98,7 @@ func TestPipelineClassCoverage(t *testing.T) {
 
 // TestKindAndClassVocabulariesAreDisjoint pins the KIND-vs-CLASS split structurally.
 //
-// KindValueDefs is DERIVED from the `#<X>Value` def names, and each of those defs is the
+// KindValueDefs is READ from the `#KindValueDefs` vocabulary table, and each def it names is the
 // host-side value gate for an AUTHORABLE ENTITY KIND — a word some plugin serves as
 // `kind: <word>`. ProviderClasses is a DISPATCH vocabulary: the faces a plugin can be
 // invoked through. The two are different axes of the same plugin, and a word that appears
@@ -123,5 +123,18 @@ func TestKindAndClassVocabulariesAreDisjoint(t *testing.T) {
 					"a word in both makes `kind: %s` gateable against a def for a kind no plugin serves", kind, kind, kind)
 			}
 		}
+	}
+}
+
+// TestKindValueDefsAreDeclaredNotNamed pins the producer-side fix for the incident class above: the
+// map is read from the `#KindValueDefs` table (node.cue), never derived from the `#<X>Value` NAME. DESIGN.cue's
+// host protocol names `#StoreValue` (the `get` output, §4.6); under name-only derivation it registered
+// a kind called "store". This fails if the derivation regresses to the name.
+func TestKindValueDefsAreDeclaredNotNamed(t *testing.T) {
+	if _, ok := KindValueDefs["store"]; ok {
+		t.Errorf("KindValueDefs registers %q — #StoreValue is a host-protocol shape, not a kind value gate; the generator is deriving from the def name instead of reading #KindValueDefs", "store")
+	}
+	if def := KindValueDefs["candy"]; def != "#CandyValue" {
+		t.Errorf("KindValueDefs[candy] = %q, want #CandyValue (the one row of #KindValueDefs)", def)
 	}
 }

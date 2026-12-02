@@ -45,9 +45,7 @@ import (
 	"fmt"
 	"go/format"
 	"os"
-	"regexp"
 	"sort"
-	"strings"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
@@ -350,29 +348,36 @@ func nodeDiscriminators(schema cue.Value) ([]string, error) {
 	return sortedKeys(seen), nil
 }
 
-// kindValueDefs derives the word→value-def map the host uses to closedness-gate a
-// substrate/candy node's authored VALUE (validateKindValueCUE). It is DERIVED from
-// the #<Kind>Value defs themselves — the single source (clause D of the kernel/plugin
-// boundary law): every top-level `#<X>Value` definition EXCEPT the shared #DeployValue
-// disjunct. The word is strings.ToLower(X): #KubevirtValue→kubevirt, #KubernetesValue→kubernetes,
-// #CandyValue→candy. Adding a value-gated kind (a new #<Kind>Value def) needs no
-// hand-maintained map.
+// kindValueDefs reads the word→value-def map the host uses to closedness-gate a
+// substrate/candy node's authored VALUE (validateKindValueCUE) from the `#KindValueDefs`
+// table (node.cue) — the single source (clause D of the kernel/plugin boundary law). Adding a
+// value-gated kind is one row there. Each row must name a def that exists in the schema; a row
+// naming a missing def fails generation rather than gating against nothing.
+//
+// It is never derived from the `#<X>Value` def NAME: DESIGN.cue's host protocol names #StoreValue,
+// which a name-only derivation registered as a kind called "store".
 func kindValueDefs(schema cue.Value) (map[string]string, error) {
-	it, err := schema.Fields(cue.Definitions(true))
-	if err != nil {
-		return nil, fmt.Errorf("iterate schema defs: %w", err)
+	table := schema.LookupPath(cue.ParsePath("#KindValueDefs"))
+	if !table.Exists() {
+		return nil, fmt.Errorf("#KindValueDefs not found — the host value gate would be empty")
 	}
-	re := regexp.MustCompile(`^#?([A-Za-z0-9]+)Value$`)
+	it, err := table.Fields()
+	if err != nil {
+		return nil, fmt.Errorf("iterate #KindValueDefs: %w", err)
+	}
 	out := map[string]string{}
 	for it.Next() {
-		m := re.FindStringSubmatch(it.Selector().String())
-		if m == nil || m[1] == "Deploy" {
-			continue // no match, or the shared authored-deploy disjunct (#DeployValue)
+		def, err := it.Value().String()
+		if err != nil {
+			return nil, fmt.Errorf("#KindValueDefs.%s: %w", it.Selector().Unquoted(), err)
 		}
-		out[strings.ToLower(m[1])] = "#" + m[1] + "Value"
+		if v := schema.LookupPath(cue.ParsePath(def)); !v.Exists() {
+			return nil, fmt.Errorf("#KindValueDefs.%s names %s, which the schema does not define", it.Selector().Unquoted(), def)
+		}
+		out[it.Selector().Unquoted()] = def
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("no #<Kind>Value defs found — the host value gate would be empty")
+		return nil, fmt.Errorf("#KindValueDefs is empty — the host value gate would be empty")
 	}
 	return out, nil
 }
@@ -561,7 +566,7 @@ func renderVocab(s vocabSets) string {
 	writeStrSlice(&b, "OpFields", "every #Op verb/modifier field name (the flat Op vocabulary).", s.opFields)
 	writeStrSlice(&b, "OpVerbs", "the verb DISCRIMINATOR vocabulary (#OpVerb) — the exactly-one-set verb subset of #Op fields (Op.Kind() + the VerbCatalog dispatch table gate against it).", s.opVerbs)
 	writeStrSlice(&b, "AuthoringVerbs", "the AUTHORABLE #Op field vocabulary (#Op fields minus the never-authored origin/venue/intent_do/plugin/plugin_input/command).", s.authoringVerbs)
-	writeStrMap(&b, "KindValueDefs", "the word→#<Kind>Value CUE-def map the host uses to closedness-gate a substrate/candy node's authored VALUE (validateKindValueCUE). DERIVED from the #<X>Value defs themselves (every one except the shared #DeployValue disjunct), so a new value-gated kind needs no hand-maintained map.", s.kindValueDefs)
+	writeStrMap(&b, "KindValueDefs", "the word→#<Kind>Value CUE-def map the host uses to closedness-gate a substrate/candy node's authored VALUE (validateKindValueCUE). READ from the #KindValueDefs table (node.cue; never from the def name alone: DESIGN's host protocol names #StoreValue), so a new value-gated kind is one table row.", s.kindValueDefs)
 	writeStrSlice(&b, "EngineNames", "the CLOSED container-engine vocabulary (#EngineName) — podman/docker/containerd. The authored candy.engine/deploy.engine union and IsEngineName derive from it; EngineBinary/EngineCapabilityFor answer from the capability table keyed by these same words. Adding an engine is one edit to #EngineName plus one table row, then charly task cue-gen.", s.engineNames)
 	writeStrMap(&b, "EngineBinaries", "the engine WORD → CLI BINARY mapping (#EngineBinaries) — containerd is driven through nerdctl, so the engine word is not the binary. container.engineCapabilities and exec's jump read this ONE table; it lives in the contract module so neither package needs to import the other.", s.engineBinaries)
 	writeStrSlice(&b, "EngineRunModes", "the CLOSED engine run-mode vocabulary (#EngineRunMode) — quadlet/systemd-unit/direct. IsRunMode and ValidateRunMode derive from it; the per-engine mode mapping is container.EngineCapabilityFor.", s.engineRunModes)
