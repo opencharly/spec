@@ -77,6 +77,15 @@ package schema
 // candyIsImage + buildCandy (core, unchanged) and folds plugin-candy's echo into uf.Box/uf.Candy.
 #Image:      #Box & ({base: string & !=""} | {from: string & !=""})
 #CandyValue: (*#Candy | #Image) @go(-)
+
+// #KindValueDefs — the value-gated kinds: each kind word whose authored VALUE the host
+// closedness-gates (validateKindValueCUE), mapped to the def that gates it. schemagen extracts it
+// into spec.KindValueDefs (the #PipelineClassRoutes precedent — a @go(-) def extracted into a Go
+// table) and refuses a row naming a def that does not exist. It is written out rather than derived
+// from the `#<X>Value` def NAME because the suffix is not reserved for kinds: DESIGN.cue's host
+// protocol names #StoreValue (the `get` output, §4.6), which a name-only derivation registered as a
+// kind called "store" (the #WorkflowValue incident's class).
+#KindValueDefs: {candy: "#CandyValue"} @go(-)
 // EVERY authoring kind is externalized to a plugin unit — the build-vocabulary kinds
 // (`distro:`/`builder:`/`init:`/`resource:`), the AI-CLI grader `agent:`, the sidecar
 // `sidecar:`, the substrate kinds
