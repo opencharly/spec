@@ -640,7 +640,7 @@ package schema
 // set could never be reached for any undeclared class. The pattern owns SYNTAX; the
 // Go rule owns the VOCABULARY. This list stays the ONE source for the Go side, and it
 // is kept in step with that rule by the tests that cover it - not by a regex.
-#ProviderClassNames: ["kind", "deploy", "verb", "step", "build", "builder", "command", "engine", "workflow", "loader", "refs", "agent-runtime", "terminal"] @go(-)
+#ProviderClassNames: ["kind", "deploy", "verb", "step", "build", "builder", "command", "engine", "workflow", "loader", "refs", "agent-runtime", "terminal", "type"] @go(-)
 
 // #ProviderClassPattern — the class segment is STRUCTURAL: any well-formed
 // lowercase-hyphenated class. It deliberately accepts a class #ProviderClassNames
