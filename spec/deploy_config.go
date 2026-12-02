@@ -45,6 +45,20 @@ type DeployConfig struct {
 	PortRange *PortRange `yaml:"port_range,omitempty" json:"port_range,omitempty"`
 }
 
+// DefaultPortRange is DESIGN.cue's `_defaultPortRange` (D-PUB-3): the `port_range` derived and
+// `auto` publications are leased from where the local document sets none — the schema default, the
+// last step of D-DEF-3.
+var DefaultPortRange = PortRange{From: 40000, To: 49999}
+
+// EffectivePortRange is the local document's `port_range`, or DefaultPortRange where it sets none.
+// Safe on a nil receiver.
+func (dc *DeployConfig) EffectivePortRange() PortRange {
+	if dc != nil && dc.PortRange != nil {
+		return *dc.PortRange
+	}
+	return DefaultPortRange
+}
+
 // Validate reports a port range whose bounds are out of order or out of the port space; the
 // CUE def (#PortRange) refuses the same at load.
 func (r PortRange) Validate() error {
