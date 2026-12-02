@@ -3849,9 +3849,10 @@ type Candy struct {
 	// `_capability` rows that give #Need and #Use, so the three cannot drift.
 	//
 	// THE LEGACY MAPS ARE A BOUNDED WINDOW, NOT A SECOND SURFACE. env_provide / mcp_provide /
-	// agent_provide predate this key; they stay accepted only until the 170 authored sites listed
-	// on spec#368 have migrated, and the `_|_` below refuses any manifest that authors both, so
-	// the duplication cannot GROW while it shrinks. Delete the legacy keys when that count is 0.
+	// agent_provide predate this key; they stay accepted only until the authored sites listed on
+	// spec#368 have migrated, and the guards below refuse any manifest that provides ONE capability
+	// through both, so the duplication cannot GROW while it shrinks. Delete the legacy keys when
+	// that count is 0.
 	Provide *Provide `yaml:"provide,omitempty" json:"provide,omitempty"`
 
 	// bake_plugin — the OUT-OF-TREE plugin candies whose pre-built provider binary
