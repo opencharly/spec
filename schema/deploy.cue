@@ -139,6 +139,10 @@ package schema
 
 	tunnel?:     #Tunnel       @go(Tunnel,type=*TunnelYAML)
 	dns?:        string & !="" @go(DNS)
+	// provide: what this deployment provides beyond its box (D-CAP-3, DESIGN #DeploymentFields) —
+	// a vm's endpoints among them, since a vm composes no candy chain to inherit them from. Its
+	// `endpoint` entries are published by name like the box's (D-PUB-1).
+	provide?: #Provide @go(Provide,optional=nillable)
 	// publish: the host side of each provided endpoint this deployment publishes (D-PUB-1).
 	publish?: {[string]: #Publication} @go(Publish,type=map[string]Publication)
 	// publication: the realized host side of each published endpoint (D-PUB-3) — one record per
