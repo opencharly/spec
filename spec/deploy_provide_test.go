@@ -15,7 +15,7 @@ func TestDeployProvidesAndPublishesAnEndpoint(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(src), &d); err != nil {
 		t.Fatalf("yaml: %v", err)
 	}
-	if d.Provide == nil || d.Provide.Endpoint["k8s-api"].Port != 6443 || d.Provide.Endpoint["k8s-api"].Protocol != "https" {
+	if d.Provide == nil || d.Provide.Endpoint["k8s-api"].Port != 6443 || d.Provide.Endpoint["k8s-api"].Transport != "tcp" || d.Provide.Endpoint["k8s-api"].Protocol != "https" {
 		t.Fatalf("provide.endpoint not carried: %+v", d.Provide)
 	}
 	if p := d.Publish["k8s-api"].Port; p == nil || !p.Auto {
