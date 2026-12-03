@@ -145,13 +145,9 @@ package schema
 	exec_start_pre?: [...string] @go(ExecStartPre)
 	exec_start_post?: [...string] @go(ExecStartPost)
 
-	// Portable lifecycle fields, carried verbatim from the entry. Each is honoured
-	// by at least two inits; an init whose template does not reference one simply
-	// ignores it, exactly as supervisord already ignores wanted_by/before.
+	// Portable lifecycle field, carried verbatim from the entry and honoured by
+	// both inits. An init-specific directive rides in unit_options below.
 	type?: string @go(Type)
-	requires?: [...string] @go(Requires)
-	restart_sec?:  string @go(RestartSec)
-	watchdog_sec?: string @go(WatchdogSec)
 
 	// unit_options — init-specific directives, keyed init-name -> directive -> value.
 	// A template reads only its OWN key, so this stays ONE field on the shared

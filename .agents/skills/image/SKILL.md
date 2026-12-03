@@ -141,7 +141,7 @@ Each verb below is also auto-exposed as an MCP tool (`box.new.project`, `box.new
 | Append a candy to a box | `charly box add-candy <image> <layer>` |
 | Remove a candy from a box | `charly box rm-candy <image> <layer>` |
 | Edit a value in `candy/<name>/charly.yml` | `charly candy set <name> <dotpath> <yaml-value>` |
-| Append rpm/deb/pac/aur/apk packages to a candy | `charly candy add-rpm <name> <pkg…>` (and `add-deb`, `add-pac`, `add-aur`, `add-apk`) |
+| Append rpm/deb/pac/aur packages to a candy | `charly candy add-rpm <name> <pkg…>` (and `add-deb`, `add-pac`, `add-aur`) |
 | Write any file under the project root | `charly box write <rel-path> [--content X \| --from-stdin]` |
 | Read any file under the project root | `charly box cat <rel-path>` |
 
@@ -209,7 +209,7 @@ Every setting resolves through: **image -> base image (where inherited) -> hardc
 | `platform` | `["linux/amd64", "linux/arm64"]` | Target architectures |
 | `tag` | `"auto"` | Image tag. `"auto"` for CalVer |
 | `distro` | `[]` | Distro identity tags in priority order: `["fedora:43", fedora]`. For packages: first matching section wins (override). For plan steps: additive. Inherited from base image |
-| `build` | `["rpm"]` | OS package formats: `[rpm]`, `[pac]`. ALL formats installed in order. Valid: rpm, deb, pac, apk (a build-time manager such as aur is a builder, routed by `builder:`, never a format). Inherited from base image |
+| `build` | `["rpm"]` | OS package formats: `[rpm]`, `[pac]`. ALL formats installed in order. Valid: rpm, deb, pac (a build-time manager such as aur is a builder, routed by `builder:`, never a format). Inherited from base image |
 | `candy` | `[]` | Candy composition list (image-specific, not inherited) |
 | `user` | `"user"` | Username for non-root operations. See `user_policy:` — may be overridden at resolve time when adopt mode fires |
 | `uid` | `1000` | User ID (may be overridden by `base_user:` under adopt) |
@@ -247,7 +247,7 @@ Builder images provide build tools (pixi, npm, cargo, yay) for multi-stage build
 
 - **`builder:`** on images — map of build type → builder image name. Inherited: image → base image → the distro's builder → `{}`. The keys (`pixi`, `npm`, `cargo`, `aur`, `mise`) match entries in the embedded `builder:` vocabulary — intentionally the same word, because both maps key on the same slot.
 - **`produce:`** on builder images — list declaring what the builder can build. Not inherited.
-- **`build:`** — OS package formats (`rpm`, `deb`, `pac`, `apk`). ALL formats installed in order. Inherited from base image. Default: `[rpm]`. A build-time manager (aur, npm, pixi, cargo, mise) is never a format: it runs when a candy needs it on the image, routed by `builder:`.
+- **`build:`** — OS package formats (`rpm`, `deb`, `pac`). ALL formats installed in order. Inherited from base image. Default: `[rpm]`. A build-time manager (aur, npm, pixi, cargo, mise) is never a format: it runs when a candy needs it on the image, routed by `builder:`.
 - **`distro:`** — distro identity tags in priority order (`["fedora:43", fedora]`). First matching section overrides packages. Inherited from base image.
 
 ```yaml

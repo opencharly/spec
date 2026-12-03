@@ -29,14 +29,14 @@ package schema
 // ── the package model #Os and #Source share ──────────────────────────────────
 
 // _packageManager — the package managers charly drives. S3 vocabulary table.
-_packageManager: {dnf: {}, apt: {}, pacman: {}, apk: {}, zypper: {}} @vocab(spec)
+_packageManager: {dnf: {}, apt: {}, pacman: {}, zypper: {}} @vocab(spec)
 _packageManagerWord: [for w, _ in _packageManager {w}]
 
 // #OsPackage is a plain package name; #ManagerLocator names the manager explicitly for
 // a package the os's own manager does not carry. Two arms, because the second form is
 // the escape hatch and must be visibly different from the first.
 #OsPackage: =~"^[^: ]+$"
-#ManagerLocator: =~"^(dnf|apt|pacman|apk|zypper):[^ ]+$"
+#ManagerLocator: =~"^(dnf|apt|pacman|zypper):[^ ]+$"
 #Package: #OsPackage | #ManagerLocator
 
 // ── the download model #Source's remote origins share (D-SRC-1) ──────────────
@@ -70,7 +70,7 @@ _firmwareWord: [for w, _ in _firmware {w}]
 #OsFormat: {validate?: [...#Text], local_package?: [...#Package]}
 
 // #OsBootstrapper — the from-scratch tool, by the family that ships it.
-#OsBootstrapper: {pacstrap?: #Text, debootstrap?: #Text, alpine?: #Text}
+#OsBootstrapper: {pacstrap?: #Text, debootstrap?: #Text}
 
 // #OsDiskLayout — the partitions an installer of this os creates.
 #OsDiskLayout: {efi?: #AbsPath, root?: #AbsPath, swap?: #AbsPath}

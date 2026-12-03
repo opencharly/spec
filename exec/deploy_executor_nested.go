@@ -471,8 +471,8 @@ func (n *NestedExecutor) GetFile(ctx context.Context, remotePath string, asRoot 
 // verb that consults DISPLAY / WAYLAND_DISPLAY.
 //
 // Shell selection across bases: the nested shell is chosen AT RUN TIME inside
-// the target rather than hardcoded to bash, because busybox bases (Alpine)
-// ship no bash at all — `podman exec <alpine> bash` fails before the script is
+// the target rather than hardcoded to bash, because busybox bases ship no
+// bash at all — `podman exec <busybox-base> bash` fails before the script is
 // ever read, with the OCI runtime's "attempted to invoke a command that was
 // not found" (exit 127), which reads as an infra failure rather than a missing
 // interpreter. `sh` is the one interpreter guaranteed present on every base, so

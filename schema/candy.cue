@@ -198,7 +198,7 @@ package schema
 // #Packaging — the native-package metadata section (candy `packaging:`), DESIGN
 // D-CANDY-6: the common fields (name/description/maintainer/…), what core itself
 // needs per package format (`depend`, keyed by the charly package formats
-// deb/rpm/pac/apk), one `variant` per package of the family, and a per-format map
+// deb/rpm/pac), one `variant` per package of the family, and a per-format map
 // (`formats.<fmt>`, keyed by the nFPM format names) for the format-only metadata.
 // CLOSED.
 #Packaging: {
@@ -210,7 +210,7 @@ package schema
 	section?:    string & !=""
 	priority?:   string & !=""
 	// depend — the OS packages core itself needs, per charly package format
-	// (the build-format words rpm/deb/pac/apk; any other key is rejected). A plugin's packages never appear here: they enter a
+	// (the build-format words rpm/deb/pac; any other key is rejected). A plugin's packages never appear here: they enter a
 	// variant's package through the plugins the variant lists (D-CANDY-6).
 	depend?: {[or(_buildFormatWord)]: [...(string & !="")]} @go(Depend,type=map[string][]string)
 	// variant — one package of the family per entry (D-CANDY-6). The variant keyed
@@ -322,24 +322,15 @@ package schema
 	priority?:     int           @go(,type=int)
 
 	// ---- Portable lifecycle fields -------------------------------------------
-	// Every field below is expressible by at least TWO of the three init systems.
-	// That is the admission rule: a field only one init can honour belongs in
-	// unit_options: instead, where it is named as that init's own.
+	// Every field below is expressible by BOTH init systems, systemd and
+	// supervisord. That is the admission rule: a field only one init can honour
+	// belongs in unit_options: instead, where it is named as that init's own — a
+	// hard dependency is unit_options.systemd.Requires, a restart delay
+	// unit_options.systemd.RestartSec, a liveness deadline
+	// unit_options.systemd.WatchdogSec.
 	//
-	// type — systemd Type=; supervisord approximates oneshot with startsecs=0;
-	// OpenRC distinguishes forking via command_background.
+	// type — systemd Type=; supervisord approximates oneshot with startsecs=0.
 	type?: or(_candyServiceTypeWord) @go(Type)
-	// requires — a HARD dependency, distinct from after:'s ordering. systemd
-	// Requires=; OpenRC depend(){ need … }, which its template already emits for
-	// localmount. supervisord has no equivalent and ignores it.
-	requires?: [...(string & !="")] @go(Requires)
-	// restart_sec — delay before a restart. systemd RestartSec=; OpenRC
-	// --respawn-delay. Accepts "5s" or a bare 5 (Go-coerced; the Go field is string,
-	// matching stop_timeout's shape).
-	restart_sec?: (string & !="") | int @go(RestartSec,type=string)
-	// watchdog_sec — liveness deadline. systemd WatchdogSec=; OpenRC
-	// --healthcheck-timer. Requires type: notify on systemd to be meaningful.
-	watchdog_sec?: (string & !="") | int @go(WatchdogSec,type=string)
 
 	// unit_options — the ONE escape hatch for init-specific directives, keyed
 	// init-name -> directive -> value.
@@ -348,8 +339,8 @@ package schema
 	// knob. That struct is a kind-AGNOSTIC envelope rendered by every init's
 	// template; putting NotifyAccess, Slice, KillMode, RuntimeDirectory and a
 	// hardening block into it would make it systemd's typed shape wearing a generic
-	// name — the leak the boundary law names. With this map, a FOURTH init needs no
-	// schema change, exactly as the openrc init entity needed no Go change.
+	// name — the leak the boundary law names. With this map, a third init needs no
+	// schema change.
 	//
 	// A value may be a scalar or a list; a list emits the directive once per element,
 	// which is what systemd expects for repeatable directives such as
@@ -367,7 +358,7 @@ package schema
 	// loop has and a declared one cannot.
 	//
 	// Each init lowers this natively — systemd ExecStartPre=, supervisord a
-	// rendered pre-exec ahead of the command, OpenRC start_pre() — so the wait is
+	// rendered pre-exec ahead of the command — so the wait is
 	// SUPERVISED: a timeout fails the unit and surfaces in its status, instead of a
 	// wrapper exiting non-zero and looking like a crash.
 	wait_for?: #ServiceWaitFor @go(WaitFor,optional=nillable)

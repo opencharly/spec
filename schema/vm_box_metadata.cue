@@ -32,7 +32,7 @@ package schema
 	ssh_user?: string @go(SSHUser)
 	// firmware — the guest firmware mode the box boots under.
 	firmware?: or(_vmBoxMetadataFirmwareWord) @go(Firmware)
-	// init — the guest init system (systemd | openrc).
+	// init — the guest init system (systemd).
 	init?: string @go(Init)
 	// charly_install — how the charly guest agent gets in: auto | scp | skip.
 	charly_install?: string @go(CharlyInstall)

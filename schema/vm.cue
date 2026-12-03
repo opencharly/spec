@@ -77,8 +77,8 @@ package schema
 		// package NAME (openssh vs openssh-server), its package MANAGER
 		// (pacman -S --needed vs the `packages:` key) and its sshd UNIT name
 		// (sshd vs ssh) — three renderings that cannot be guessed from anything
-		// else in the spec. It was optional, with the renderer inferring "arch"
-		// or "alpine" from base_user and otherwise defaulting to Arch/Fedora
+		// else in the spec. It was optional, with the renderer inferring the
+		// distro from base_user and otherwise defaulting to Arch/Fedora
 		// conventions; a Debian-family image that omitted it was rendered
 		// `openssh` + `enable --now sshd` and booted with sshd masked and
 		// unreachable. Requiring it makes the omission a validation error at

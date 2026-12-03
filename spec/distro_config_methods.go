@@ -56,10 +56,6 @@ func (dc *DistroConfig) ResolveInherits(def *ResolvedDistro, maxDepth int) *Reso
 	if debootstrap == nil {
 		debootstrap = resolved.Debootstrap
 	}
-	alpineBootstrap := def.AlpineBootstrap
-	if alpineBootstrap == nil {
-		alpineBootstrap = resolved.AlpineBootstrap
-	}
 	bootloader := def.Bootloader
 	if bootloader == nil {
 		bootloader = resolved.Bootloader
@@ -91,19 +87,18 @@ func (dc *DistroConfig) ResolveInherits(def *ResolvedDistro, maxDepth int) *Reso
 			formats = resolved.Format
 		}
 		merged := &ResolvedDistro{
-			Inherits:        def.Inherits,
-			Version:         version,
-			Bootstrap:       def.Bootstrap,
-			Workarounds:     def.Workarounds,
-			Format:          formats,
-			BaseUser:        baseUser,
-			Pacstrap:        pacstrap,
-			Debootstrap:     debootstrap,
-			AlpineBootstrap: alpineBootstrap,
-			Bootloader:      bootloader,
-			DiskLayout:      diskLayout,
-			Installer:       installer,
-			Dnf:             dnf,
+			Inherits:    def.Inherits,
+			Version:     version,
+			Bootstrap:   def.Bootstrap,
+			Workarounds: def.Workarounds,
+			Format:      formats,
+			BaseUser:    baseUser,
+			Pacstrap:    pacstrap,
+			Debootstrap: debootstrap,
+			Bootloader:  bootloader,
+			DiskLayout:  diskLayout,
+			Installer:   installer,
+			Dnf:         dnf,
 			// InheritPackages is the CHILD's own declaration, never the parent's: it says
 			// "expand my distro tag chain through my parent", which is a statement about
 			// this node. Dropping it silently disabled package inheritance for every
@@ -131,7 +126,6 @@ func (dc *DistroConfig) ResolveInherits(def *ResolvedDistro, maxDepth int) *Reso
 		BaseUser:        baseUser,
 		Pacstrap:        pacstrap,
 		Debootstrap:     debootstrap,
-		AlpineBootstrap: alpineBootstrap,
 		Bootloader:      bootloader,
 		DiskLayout:      diskLayout,
 		Installer:       installer,

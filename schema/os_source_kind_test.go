@@ -45,15 +45,6 @@ func TestOSKindClosedness(t *testing.T) {
 			}`,
 		},
 		{
-			"an alpine os on openrc, no version",
-			`{
-				description: "Alpine"
-				family: "alpine"
-				package_manager: "apk"
-				init: {system: "openrc", container: "openrc"}
-			}`,
-		},
-		{
 			"a bootstrap-capable arch os",
 			`{
 				description: "Arch"
@@ -93,6 +84,16 @@ func TestOSKindClosedness(t *testing.T) {
 			"a package_manager that is not in the vocabulary",
 			`{description: "d", family: "fedora", package_manager: "emerge", init: {system: "systemd", container: "systemd"}}`,
 			"_packageManager is the closed set charly drives",
+		},
+		{
+			"the apk package manager",
+			`{description: "d", family: "fedora", package_manager: "apk", init: {system: "systemd", container: "systemd"}}`,
+			"Alpine is dropped (opencharly/opencharly#1414): apk is no longer a package manager charly drives",
+		},
+		{
+			"the alpine bootstrapper",
+			`{description: "d", family: "fedora", package_manager: "dnf", init: {system: "systemd", container: "systemd"}, bootstrapper: {alpine: "apk"}}`,
+			"Alpine is dropped (opencharly/opencharly#1414): #OsBootstrapper names pacstrap and debootstrap only",
 		},
 		{
 			"an init role outside _initRole",

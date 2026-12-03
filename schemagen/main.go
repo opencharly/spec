@@ -180,10 +180,6 @@ func writeVocab(dir, out string) error {
 	if err != nil {
 		return err
 	}
-	distroInits, err := distroTrait(schema, "init", true)
-	if err != nil {
-		return err
-	}
 	// ovmf_family is OPTIONAL on #DistroTrait, so ids that declare none are absent
 	// from the table rather than an error — that absence IS the all-families fallback.
 	distroOvmfFamilies, err := distroTrait(schema, "ovmf_family", false)
@@ -272,7 +268,6 @@ func writeVocab(dir, out string) error {
 		distroIDs:           distroIDs,
 		distroFormats:       distroFormats,
 		distroSSHUnits:      distroSSHUnits,
-		distroInits:         distroInits,
 		distroOvmfFamilies:  distroOvmfFamilies,
 		directives:          directives,
 		stepKeywords:        stepKeywords,
@@ -525,7 +520,6 @@ type vocabSets struct {
 	distroIDs           []string
 	distroFormats       map[string]string
 	distroSSHUnits      map[string]string
-	distroInits         map[string]string
 	distroOvmfFamilies  map[string]string
 	directives          []string
 	stepKeywords        []string
@@ -559,7 +553,6 @@ func renderVocab(s vocabSets) string {
 	writeStrSlice(&b, "DistroIDs", "the CLOSED guest-distro id vocabulary, derived from #Distros' own keys (schema/distro_vocab.cue).", s.distroIDs)
 	writeStrMap(&b, "DistroFormats", "each distro id's native package format (#Distros[id].format). The SINGLE table — hostenv.FormatForDistroID reads it; there is no hand-written Go copy.", s.distroFormats)
 	writeStrMap(&b, "DistroSSHUnits", "each distro id's OpenSSH service name (#Distros[id].ssh_unit) — `ssh` on Debian-family, `sshd` elsewhere. Replaces a hardcoded Go switch.", s.distroSSHUnits)
-	writeStrMap(&b, "DistroInits", "each distro id's guest init system (#Distros[id].init) — systemd or openrc. Replaces `if distro == \"alpine\"` branches.", s.distroInits)
 	writeStrMap(&b, "DistroOvmfFamilies", "each distro id's OVMF firmware family (#Distros[id].ovmf_family), for the ids that declare one. Replaces the hand-maintained ovmf_distro_aliases: map that was kept in two byte-identical copies. An id with no entry keeps the all-families fallback.", s.distroOvmfFamilies)
 	writeStrSlice(&b, "StepKeywords", "the plan-step intent keywords (#Step arms minus #Op fields).", s.stepKeywords)
 	writeStrSlice(&b, "ContextWords", "the plan-step execution contexts (#Context).", s.contexts)
@@ -614,11 +607,11 @@ func writeStrMap(b *bytes.Buffer, name, doc string, m map[string]string) {
 // each of its traits come from ONE CUE struct rather than parallel hand-written tables.
 // distroTrait collects one #DistroTrait field across every distro id.
 //
-// required distinguishes the two kinds of trait the vocabulary has. format, ssh_unit
-// and init are declared by EVERY id, so a missing one is a vocabulary bug and fails
+// required distinguishes the two kinds of trait the vocabulary has. format and
+// ssh_unit are declared by EVERY id, so a missing one is a vocabulary bug and fails
 // generation. ovmf_family is optional, and its ABSENCE is meaningful: an id with no
 // family stays on the all-families OVMF fallback rather than being pinned to a layout
-// nobody verified. Erroring there would force a guess for archarm and alpine.
+// nobody verified. Erroring there would force a guess for archarm.
 func distroTrait(schema cue.Value, field string, required bool) (map[string]string, error) {
 	distros := schema.LookupPath(cue.ParsePath("#Distros"))
 	if err := distros.Err(); err != nil {

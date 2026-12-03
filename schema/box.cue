@@ -96,9 +96,8 @@ package schema
 	// init — pin the box's init system instead of letting composition auto-detect it.
 	// Every value here must be an init the build vocabulary actually defines
 	// (charly.yml's `init:` entities): a word the vocabulary knows but this enum
-	// omits is unselectable, which is what kept `openrc` out of reach despite being
-	// a first-class init with its own service_template, management commands and
-	// unit_path_template.
+	// omits is unselectable, and a word this enum lists that no `init:` entity
+	// defines is a choice nothing can render.
 	init?:       or(_boxInitWord)
 	data_image?: bool @go(DataImage)
 	bootc?:      bool // image is bootc-bootable (for `charly vm build` → qcow2)
@@ -135,7 +134,7 @@ package schema
 // `<definition><Field>` when it is not; the comment above it names its site.
 
 // #BuildFormat
-_buildFormat: {rpm: {}, deb: {}, pac: {}, apk: {}} @vocab(spec)
+_buildFormat: {rpm: {}, deb: {}, pac: {}} @vocab(spec)
 _buildFormatWord: [for w, _ in _buildFormat {w}]
 // #BuildType
 _buildType: {pixi: {}, npm: {}, cargo: {}, aur: {}, mise: {}} @vocab(spec)
@@ -144,7 +143,7 @@ _buildTypeWord: [for w, _ in _buildType {w}]
 _userPolicy: {auto: {}, adopt: {}, create: {}} @vocab(spec)
 _userPolicyWord: [for w, _ in _userPolicy {w}]
 // #Box.init
-_boxInit: {supervisord: {}, systemd: {}, "systemd-container": {}, openrc: {}} @vocab(spec)
+_boxInit: {supervisord: {}, systemd: {}, "systemd-container": {}} @vocab(spec)
 _boxInitWord: [for w, _ in _boxInit {w}]
 // #Box.check_level
 _checkLevel: {noagent: {}, none: {}, build: {}, agent: {}} @vocab(spec)

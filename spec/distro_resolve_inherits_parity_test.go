@@ -44,7 +44,6 @@ func TestResolveInherits_CarriesEveryField(t *testing.T) {
 		BaseUser:        &BaseUser{Name: "user", UID: 1000, GID: 1000, Home: "/home/user"},
 		Pacstrap:        &Pacstrap{BasePackages: []string{"base"}},
 		Debootstrap:     &Debootstrap{Suite: "trixie"},
-		AlpineBootstrap: &AlpineBootstrap{MirrorURL: "https://dl-cdn.alpinelinux.org/alpine"},
 		Bootloader:      &Bootloader{InstallTemplate: "echo install"},
 		DiskLayout:      &DiskLayout{EspMountPoint: "/boot"},
 		Installer:       &DistroInstaller{VolumeID: "cidata"},
@@ -93,16 +92,15 @@ func TestResolveInherits_CarriesEveryField_InheritedBootstrapBranch(t *testing.T
 		InheritPackages: true,
 		Version:         "child-version",
 		// No Bootstrap — this is what selects the second branch.
-		Format:          map[string]*Format{"pac": {}},
-		BaseUser:        &BaseUser{Name: "user", UID: 1000, GID: 1000, Home: "/home/user"},
-		Pacstrap:        &Pacstrap{BasePackages: []string{"base"}},
-		Debootstrap:     &Debootstrap{Suite: "trixie"},
-		AlpineBootstrap: &AlpineBootstrap{MirrorURL: "https://dl-cdn.alpinelinux.org/alpine"},
-		Bootloader:      &Bootloader{InstallTemplate: "echo install"},
-		DiskLayout:      &DiskLayout{EspMountPoint: "/boot"},
-		Installer:       &DistroInstaller{VolumeID: "cidata"},
-		Dnf:             &Dnf{MaxParallelDownloads: 8, Fastestmirror: true},
-		Raw:             json.RawMessage(`{"authored":"body"}`),
+		Format:      map[string]*Format{"pac": {}},
+		BaseUser:    &BaseUser{Name: "user", UID: 1000, GID: 1000, Home: "/home/user"},
+		Pacstrap:    &Pacstrap{BasePackages: []string{"base"}},
+		Debootstrap: &Debootstrap{Suite: "trixie"},
+		Bootloader:  &Bootloader{InstallTemplate: "echo install"},
+		DiskLayout:  &DiskLayout{EspMountPoint: "/boot"},
+		Installer:   &DistroInstaller{VolumeID: "cidata"},
+		Dnf:         &Dnf{MaxParallelDownloads: 8, Fastestmirror: true},
+		Raw:         json.RawMessage(`{"authored":"body"}`),
 	}
 
 	dc := &DistroConfig{Distro: map[string]*ResolvedDistro{"parent": parent}}

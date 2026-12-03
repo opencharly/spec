@@ -16,7 +16,6 @@ package schema
 	base_user?:        #BaseUser @go(BaseUser,optional=nillable)
 	pacstrap?:         #Pacstrap @go(Pacstrap,optional=nillable)
 	debootstrap?:      #Debootstrap @go(Debootstrap,optional=nillable)
-	alpine_bootstrap?: #AlpineBootstrap @go(AlpineBootstrap,optional=nillable)
 	bootloader?:       #Bootloader @go(Bootloader,optional=nillable)
 	disk_layout?:      #DiskLayout @go(DiskLayout,optional=nillable)
 	dnf?:              #Dnf @go(Dnf,optional=nillable)
@@ -86,9 +85,6 @@ package schema
 	url:         string & =~"^https?://" @go(URL)
 	suite?:      string
 	components?: string
-}
-#AlpineBootstrap: {
-	mirror_url?: string & =~"^https?://" @go(MirrorURL)
 }
 #Bootloader: {
 	install_template?:   string @go(InstallTemplate)
@@ -166,7 +162,6 @@ package schema
 	base_user?:        #BaseUser        @go(BaseUser,optional=nillable)
 	pacstrap?:         #Pacstrap        @go(Pacstrap,optional=nillable)
 	debootstrap?:      #Debootstrap     @go(Debootstrap,optional=nillable)
-	alpine_bootstrap?: #AlpineBootstrap @go(AlpineBootstrap,optional=nillable)
 	bootloader?:       #Bootloader      @go(Bootloader,optional=nillable)
 	disk_layout?:      #DiskLayout      @go(DiskLayout,optional=nillable)
 	dnf?:              #Dnf             @go(Dnf,optional=nillable)
