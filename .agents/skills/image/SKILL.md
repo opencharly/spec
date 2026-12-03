@@ -198,7 +198,7 @@ my-app:
 
 ## Inheritance Chain
 
-Every setting resolves through: **image -> base image (where inherited) -> hardcoded fallback** (first non-null wins). A document's `default:` carries only the node form and `image_registry` (D-DEF-2); it never defaults a box field.
+Every setting resolves through: **image -> base image (where inherited) -> hardcoded fallback** (first non-null wins). A document's `default:` carries only the node form and `image_registry` (D-DEF-2); it never defaults a box field. A box has no registry of its own: it is published as `<image_registry>/<name>:<tag>` under its document's effective `default.image_registry`, and with none it is not published (D-CANDY-10).
 
 | Field | Default | Description |
 |-------|---------|-------------|
@@ -208,7 +208,6 @@ Every setting resolves through: **image -> base image (where inherited) -> hardc
 | `bootc` | `false` | Adds `bootc container lint`, enables disk image builds |
 | `platform` | `["linux/amd64", "linux/arm64"]` | Target architectures |
 | `tag` | `"auto"` | Image tag. `"auto"` for CalVer |
-| `registry` | `""` | Container registry prefix |
 | `distro` | `[]` | Distro identity tags in priority order: `["fedora:43", fedora]`. For packages: first matching section wins (override). For plan steps: additive. Inherited from base image |
 | `build` | `["rpm"]` | OS package formats: `[rpm]`, `[pac]`. ALL formats installed in order. Valid: rpm, deb, pac, apk (a build-time manager such as aur is a builder, routed by `builder:`, never a format). Inherited from base image |
 | `candy` | `[]` | Candy composition list (image-specific, not inherited) |
@@ -231,6 +230,16 @@ Every setting resolves through: **image -> base image (where inherited) -> hardc
 | `network` | `string` | Container network mode (default: shared `charly` network; set `host` for host networking) |
 
 VM-related fields (`vm`, `libvirt`) are not valid on `candy:` image entries — the loader rejects them. VMs are declared as `kind: vm` entities in `vm.yml` — see `/charly-vm:vms-catalog` for authoring. `bootc: true` stays on a `candy:` image entry (marks the image as a bootable container); a separate `kind: vm` entity with `source.kind: bootc` references it. A config still carrying the removed on-image `vm:`/`libvirt:` fields predates the schema floor and must be re-authored (see `/charly-build:migrate`).
+
+## Withdrawn box fields
+
+A field with no DESIGN form is absent from the closed `#Box`, so authoring it is `field not
+allowed`. Its name is recorded in `retired/identifiers.json` with the replacement that carries its
+meaning, and the retired-name guard (`TestNoWithdrawnIdentifierInTheContract`) keeps it out of the
+contract. When the replacement lives on another type, the entry writes it as `<Type>.<name>`, and
+the registry's own rule (`TestTheRegistryIsWellFormed`) checks that type carries it: a box's
+`registry` is `DocumentDefault.image_registry` (D-CANDY-10). A name that is legal on other types is
+scoped to its type with `"type": "Box"`.
 
 ## Builder and Builds
 

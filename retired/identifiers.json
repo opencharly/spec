@@ -113,6 +113,13 @@
       "why": "a boolean beside `default` restates the default's presence (DESIGN D-DEF-1)"
     },
     {
+      "kind": "field",
+      "name": "Registry",
+      "type": "Box",
+      "replacedBy": "DocumentDefault.ImageRegistry",
+      "why": "a box is published under its document's effective `default.image_registry` (DESIGN D-CANDY-10): nothing else names where a box is published, so a box's own registry has no form"
+    },
+    {
       "kind": "config-key",
       "name": "stage_parallelism",
       "replacedBy": "action_concurrency",
@@ -135,6 +142,13 @@
       "name": "keep_check_runs",
       "replacedBy": "retention",
       "why": "moved from a repository's `defaults:` block to the local document's `section: {operations: {retention: …}}` (DESIGN D-STORE-16)"
+    },
+    {
+      "kind": "config-key",
+      "name": "registry",
+      "type": "Box",
+      "replacedBy": "DocumentDefault.image_registry",
+      "why": "the yaml key of a box's own registry, scoped to #Box because `registry` is a legal key on other types: a box is published under its document's `default.image_registry` (DESIGN D-CANDY-10)"
     },
     {
       "kind": "config-key",

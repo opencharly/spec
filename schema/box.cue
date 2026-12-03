@@ -66,8 +66,7 @@ package schema
 	bootstrap_builder_image?: string & !="" @go(BootstrapBuilderImage)
 
 	platform?: [...(string & =~"^[a-z][a-z0-9]*/[a-z0-9]+")] @go(Platforms)
-	tag?:      string & !=""
-	registry?: string & !=""
+	tag?: string & !=""
 
 	distro?: [...(string & !="")]
 	// BuildFormats: a scalar OR a list on the wire (#BuildFormats UnmarshalYAML

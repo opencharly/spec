@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -95,7 +96,22 @@ func TestTheRegistryIsWellFormed(t *testing.T) {
 // be a path across types (`engine.run`), which no single type carries, so it
 // is not judged here. The wire spellings ride on the same renames, and their
 // replacements are owned by the repos that read them.
+//
+// A replacement can live on another type than the withdrawn name's own (a
+// box's registry is its document's `default.image_registry`): it is then
+// qualified with the type that carries it, `<Type>.<name>`, and that type is
+// judged.
 func replacementLanded(id Identifier, types map[string]TypeFields) error {
+	if owner, name, moved := movedReplacement(id.ReplacedBy, types); moved {
+		names := types[owner].Fields
+		if id.Kind == KindConfigKey {
+			names = types[owner].Keys
+		}
+		if !carries(names, name) {
+			return fmt.Errorf("the withdrawn %s names the replacement %q, which %s does not carry", id, id.ReplacedBy, owner)
+		}
+		return nil
+	}
 	switch id.Kind {
 	case KindField:
 		if id.Scoped() {
@@ -118,6 +134,20 @@ func replacementLanded(id Identifier, types map[string]TypeFields) error {
 	return nil
 }
 
+// movedReplacement splits a replacement qualified with the type that carries
+// it, `<Type>.<name>`, when that type is one the contract declares. A dotted
+// path across types (`engine.run`) names no declared type and is not a move.
+func movedReplacement(replacedBy string, types map[string]TypeFields) (owner, name string, moved bool) {
+	owner, name, found := strings.Cut(replacedBy, ".")
+	if !found || name == "" {
+		return "", "", false
+	}
+	if _, declared := types[owner]; !declared {
+		return "", "", false
+	}
+	return owner, name, true
+}
+
 // The replacement rule can FAIL. A rule that cannot fail proves nothing, and
 // the rule is what tells a landed rename from a rename that never arrived.
 func TestTheReplacementRuleCanFail(t *testing.T) {
@@ -135,6 +165,25 @@ func TestTheReplacementRuleCanFail(t *testing.T) {
 	neverLandedKey := Identifier{Kind: KindConfigKey, Name: "selector", Type: "EngineConfig", ReplacedBy: "runner"}
 	if err := replacementLanded(neverLandedKey, types); err == nil {
 		t.Error("the rule must reject a scoped configuration key whose replacement key is not carried")
+	}
+
+	// A replacement qualified with another type is judged on that type.
+	types["Document"] = TypeFields{Fields: []string{"Target"}, Keys: []string{"target"}}
+	moved := Identifier{Kind: KindField, Name: "Target", Type: "EngineConfig", ReplacedBy: "Document.Target"}
+	if err := replacementLanded(moved, types); err != nil {
+		t.Errorf("the rule must accept a replacement qualified with the type that carries it: %v", err)
+	}
+	movedKey := Identifier{Kind: KindConfigKey, Name: "target", Type: "EngineConfig", ReplacedBy: "Document.target"}
+	if err := replacementLanded(movedKey, types); err != nil {
+		t.Errorf("the rule must accept a configuration key qualified with the type that carries it: %v", err)
+	}
+	movedNowhere := Identifier{Kind: KindField, Name: "Target", Type: "EngineConfig", ReplacedBy: "Document.Targett"}
+	if err := replacementLanded(movedNowhere, types); err == nil {
+		t.Error("the rule must reject a qualified replacement the named type does not carry")
+	}
+	movedKeyAsField := Identifier{Kind: KindConfigKey, Name: "target", Type: "EngineConfig", ReplacedBy: "Document.Target"}
+	if err := replacementLanded(movedKeyAsField, types); err == nil {
+		t.Error("the rule must judge a qualified configuration key against the type's KEYS, not its fields")
 	}
 }
 
