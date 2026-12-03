@@ -35,7 +35,7 @@ import "list"
 #Name:        =~"^[a-z][a-z0-9]*(-[a-z0-9]+)*$" // D-NEST-4: a user name, never `--`
 #EnvName:     =~"^[A-Za-z_][A-Za-z0-9_]*$"
 #Port:        int & >0 & <65536
-#Hostname:    =~"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$"
+#Hostname:    =~"^\(_hostPattern)$" // the one host grammar, shared with #ImageRegistry (default.cue)
 #InitNeutral: string & !~"%[a-zA-Z(]" // D-CANDY-3
 #TextSet:     [...#Text] & list.UniqueItems()
 #NativeRow:   {native?: #Text}
