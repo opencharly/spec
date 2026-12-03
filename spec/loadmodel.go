@@ -36,8 +36,12 @@ type UnifiedFile struct {
 	// child import). See ImportList (load_directives.go).
 	Import   ImportList     `yaml:"import,omitempty" json:"import,omitempty"`
 	Discover DiscoverConfig `yaml:"discover,omitempty" json:"discover,omitempty"`
-	// Defaults carries the `defaults:` block (BoxConfig-shaped inheritance defaults).
-	Defaults BoxConfig `yaml:"defaults,omitempty" json:"defaults,omitempty"`
+	// Default is the document's `default:` (#DocumentDefault, DESIGN §14.5, D-DEF-2): the node form
+	// plus image_registry (D-CANDY-10). A box's own fields are never defaulted.
+	Default *DocumentDefault `yaml:"default,omitempty" json:"default,omitempty"`
+	// Section is each plugin's own section of the LOCAL document (#DocumentSection, D-STORE-2):
+	// the build plugin's (D-STORE-15) and the operations plugin's (D-STORE-16).
+	Section *DocumentSection `yaml:"section,omitempty" json:"section,omitempty"`
 	// Box is the generic kind-keyed IMAGE map (P6): name → opaque marshaled BoxConfig.
 	Box BoxMap `yaml:"box,omitempty" json:"box,omitempty"`
 	// Candy is the generic kind-keyed LAYER map: name → opaque marshaled InlineCandy.
@@ -404,10 +408,11 @@ func (uf *UnifiedFile) projectConfigCached(cache map[*UnifiedFile]*Config) *Conf
 		images = BoxMap{}
 	}
 	c := &Config{
-		Defaults: uf.Defaults,
-		Box:      images,
-		Local:    uf.Local(),
-		Sidecar:  uf.PluginKinds["sidecar"], // opaque bodies; candy/plugin-sidecar resolves them
+		Default: uf.Default,
+		Section: uf.Section,
+		Box:     images,
+		Local:   uf.Local(),
+		Sidecar: uf.PluginKinds["sidecar"], // opaque bodies; candy/plugin-sidecar resolves them
 		// Every plugin kind's opaque bodies, by kind word — what a content kind is asked about
 		// (ops.OpContent). The kernel never reads them.
 		PluginKinds: uf.PluginKinds,

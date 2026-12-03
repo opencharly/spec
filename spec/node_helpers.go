@@ -43,7 +43,7 @@ const (
 	// DocShapeEmpty — a scalar-null / empty mapping document (nothing to load).
 	DocShapeEmpty DocShape = iota
 	// DocShapeNode — the unified name-first node-form: reserved document
-	// directives (version/import/discover/defaults/repo/provides) plus a flat
+	// directives (version/import/discover/default/section/repo/provides) plus a flat
 	// map of arbitrary-name entity nodes (each `<name>: {<discriminator>: …}`),
 	// and NO top-level kind-map key. The ONE authoring surface; a legacy
 	// kind-keyed / root-shape document is hard-rejected downstream (the host's

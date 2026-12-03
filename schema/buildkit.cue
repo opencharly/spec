@@ -1,10 +1,10 @@
 package schema
 
-// #Buildkit — the buildkitd daemon settings a project authors under `defaults.buildkit:`.
+// #Buildkit — the build daemon's settings: the `daemon:` of the local document's
+// `section: {build: …}` (#BuildSection, DESIGN D-STORE-15).
 //
-// The daemon is PROJECT-wide: one buildkitd serves every box a build composes, so the
-// drive reads this from `defaults.buildkit` (a box-level value is documented as ignored
-// rather than silently merged).
+// The daemon is MACHINE-wide: one buildkitd serves every box a build composes, so its
+// settings are the machine's, never a project's (D-DOC-2).
 //
 // Every field is optional. An empty value selects the daemon's own default, EXCEPT the GC
 // budget: the drive always writes an explicit budget (100 GB by default), because
@@ -18,7 +18,7 @@ package schema
 	process_mode?: string @go(ProcessMode)
 	// max_parallelism bounds the stages of ONE build that run concurrently
 	// (`[worker.oci] max-parallelism`). 0/absent = the daemon's own default; the
-	// drive resolves `defaults.stage_parallelism` in when this is absent.
+	// drive resolves the section's `action_concurrency` in when this is absent.
 	max_parallelism?: int & >=0 @go(MaxParallelism)
 	// snapshotter pins the worker's snapshotter ("overlayfs" or "native"); empty =
 	// the daemon's own "auto" resolution.

@@ -46,8 +46,8 @@ package schema
 	platform?:         string @go(Platform)
 	cache?:            string @go(Cache)
 	no_cache?:         bool   @go(NoCache)
-	jobs?:             int    @go(Jobs)
-	stage_parallelism?: int   @go(StageParallelism)
+	concurrency?:        int  @go(Concurrency)        // the --concurrency override of section.build.concurrency
+	action_concurrency?: int  @go(ActionConcurrency)  // the --action-concurrency override of section.build.action_concurrency
 	generate_only?:    bool   @go(GenerateOnly)
 }
 
@@ -82,9 +82,9 @@ package schema
 // consumes. Order is the filtered SEQUENTIAL build order (non-empty for a
 // `charly box build <name…>` selection); Levels is the level-PARALLEL order (the
 // full build) — exactly one is set, mirroring buildImages' two branches. Boxes
-// carries the per-image descriptors keyed by Name. Jobs/StageParallelism/Cache are the
-// resolved build tunables (from Config.Defaults + flags/env). KeepImages rides
-// back for the host-side retention post-step. Written is the generate-only
+// carries the per-image descriptors keyed by Name. Concurrency/ActionConcurrency/Cache are
+// the resolved build tunables (from the local document's section.build + flags/env, DESIGN
+// D-STORE-15). Retention rides back for the host-side retention post-step (D-STORE-16). Written is the generate-only
 // result (the emitted Containerfile paths). Error carries a build FAILURE (the
 // reply-error convention; the RPC itself succeeds).
 // The layer-merge seam types (#MergeRequest / #MergeReply) live in schema/oci.cue
@@ -99,13 +99,13 @@ package schema
 	order?: [...string] @go(Order)
 	levels?: [...[...string]] @go(Levels)
 	boxes?: [...#BuildResolveBox] @go(Boxes)
-	jobs?:              int @go(Jobs)
-	stage_parallelism?: int @go(StageParallelism)
-	cache?:             string @go(Cache)
-	keep_images?: int @go(KeepImages)
-	// buildkit carries the project's authored daemon settings (defaults.buildkit) so
-	// the drive renders them into buildkitd.toml. See schema/buildkit.cue.
-	buildkit?: #Buildkit @go(Buildkit,optional=nillable)
+	concurrency?:        int @go(Concurrency)
+	action_concurrency?: int @go(ActionConcurrency)
+	cache?:              string @go(Cache)
+	retention?:          #Retention @go(Retention,optional=nillable)
+	// daemon carries the machine's build-daemon settings (section.build.daemon) so the
+	// drive renders them into buildkitd.toml. See schema/buildkit.cue.
+	daemon?: #Buildkit @go(Daemon,optional=nillable)
 
 	written?: [...string] @go(Written)
 	// resolved_project — the full resolved-project envelope with build-render

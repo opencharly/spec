@@ -16,7 +16,7 @@ package schema
 
 // #LoadedDoc — one parsed document of a namespace's flattened file tree (root file OR a flat
 // import), in merge order. `directives` is the RAW reserved-directive mapping bytes
-// (version/repo/defaults/provides/discover) the host yaml-decodes into a sub *UnifiedFile before
+// (version/repo/default/section/provides/discover) the host yaml-decodes into a sub *UnifiedFile before
 // merging (import is consumed by the walk); `project` is the document's decomposed entity nodes;
 // `srcDir` anchors the document's discover paths + labels diagnostics.
 #LoadedDoc: {

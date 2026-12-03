@@ -87,8 +87,8 @@ func kongValueToCLIArg(value *kong.Value, flagName string, required bool) spec.C
 		return arg
 	}
 	arg.Type = cliJSONType(value.Target.Kind())
-	if value.HasDefault && value.Default != "" {
-		arg.HasDefault, arg.Default = true, value.Default
+	if value.HasDefault && value.Default != "" { // kong's own flag; a present `default` is the whole answer (D-DEF-1)
+		arg.Default = value.Default
 	}
 	return arg
 }

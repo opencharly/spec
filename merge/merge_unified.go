@@ -60,8 +60,16 @@ func MergeUnified(dst, src *spec.UnifiedFile, srcDir string) {
 	if dst.Provides == nil && src.Provides != nil {
 		dst.Provides = src.Provides
 	}
-	// Defaults: dst wins per-field if set.
-	mergeBoxConfig(&dst.Defaults, &src.Defaults)
+	// The document's `default:` and the local document's `section:` are each ONE value of the
+	// project, root-wins as a whole like `provides:` — never a per-field merge, so no hand-kept field
+	// list can drop a field (the opencharly/charly#1306 defect class). Resolving a node's fields along
+	// the defaults chain is core's linker's job (DESIGN D-DEF-3), not this merge's.
+	if dst.Default == nil && src.Default != nil {
+		dst.Default = src.Default
+	}
+	if dst.Section == nil && src.Section != nil {
+		dst.Section = src.Section
+	}
 }
 
 // mergeRawTemplateMap root-wins merges an OPAQUE substrate-template map (local
@@ -96,92 +104,5 @@ func mergeDeployMaps(dst *map[string]spec.DeployNode, src map[string]spec.Deploy
 		if _, exists := (*dst)[k]; !exists {
 			(*dst)[k] = v
 		}
-	}
-}
-
-// mergeBoxConfig preserves dst's already-set fields and fills only the
-// zero-valued ones from src. Used for merging Defaults blocks from includes.
-// mergeBoxConfig merges the `defaults:` block field by field, dst-wins.
-//
-// ⚑ This is a HAND-MAINTAINED field list: a new BoxConfig field must be added here or the
-// merge silently DROPS it, which is exactly opencharly/charly#1306 — `defaults.buildkit`
-// validated, then vanished before the build drive read it, because only this list decides
-// what survives the walk→materialize merge. Add the field AND an arm to
-// TestMergeUnified_Carries<Field> with every new BoxConfig field.
-func mergeBoxConfig(dst, src *spec.BoxConfig) {
-	if src == nil || dst == nil {
-		return
-	}
-	if dst.Base == "" {
-		dst.Base = src.Base
-	}
-	if dst.Tag == "" {
-		dst.Tag = src.Tag
-	}
-	if dst.Registry == "" {
-		dst.Registry = src.Registry
-	}
-	if len(dst.Platforms) == 0 {
-		dst.Platforms = src.Platforms
-	}
-	if len(dst.Distro) == 0 {
-		dst.Distro = src.Distro
-	}
-	if len(dst.Build) == 0 {
-		dst.Build = src.Build
-	}
-	if len(dst.Candy) == 0 {
-		dst.Candy = src.Candy
-	}
-	if dst.User == "" {
-		dst.User = src.User
-	}
-	if dst.UID == nil {
-		dst.UID = src.UID
-	}
-	if dst.GID == nil {
-		dst.GID = src.GID
-	}
-	if dst.UserPolicy == "" {
-		dst.UserPolicy = src.UserPolicy
-	}
-	if dst.Merge == nil {
-		dst.Merge = src.Merge
-	}
-	if len(dst.Builder) == 0 {
-		dst.Builder = src.Builder
-	}
-	if dst.Init == "" {
-		dst.Init = src.Init
-	}
-	// Build-speed tunables (defaults: block) — carried through the same
-	// per-field "dst wins if set" merge as the rest of BoxConfig.
-	if dst.Jobs == nil {
-		dst.Jobs = src.Jobs
-	}
-	if dst.StageParallelism == nil {
-		dst.StageParallelism = src.StageParallelism
-	}
-	if dst.StageParallelismCap == nil {
-		dst.StageParallelismCap = src.StageParallelismCap
-	}
-	if len(dst.ContextIgnore) == 0 {
-		dst.ContextIgnore = src.ContextIgnore
-	}
-	if dst.Cache == "" {
-		dst.Cache = src.Cache
-	}
-	if dst.KeepImages == nil {
-		dst.KeepImages = src.KeepImages
-	}
-	if dst.KeepCheckRuns == nil {
-		dst.KeepCheckRuns = src.KeepCheckRuns
-	}
-	// defaults.buildkit — the project's buildkitd daemon settings. MISSING from this list
-	// until now, so a project that authored the block had it silently dropped by the
-	// walk→materialize merge and the build drive saw `Defaults.Buildkit == nil`
-	// (opencharly/charly#1306): the surface validated and then did nothing.
-	if dst.Buildkit == nil {
-		dst.Buildkit = src.Buildkit
 	}
 }

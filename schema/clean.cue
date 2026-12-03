@@ -30,8 +30,8 @@ package schema
 //
 // store_budget is D-STORE-7's ceiling: how much a named store may occupy before the
 // sweep keeps only what state references. It is a property of the MACHINE that holds
-// the store, which is why it lives in the per-host configuration and not in a
-// project's `defaults:` block: a project file is shared, a host's disk is not.
+// the store, which is why it lives in the per-host configuration and never in a
+// project's document: a project file is shared, a host's disk is not.
 #CleanSection: {
 	store_budget?: #StoreBudget @go(StoreBudget, optional=nillable)
 }
@@ -51,7 +51,7 @@ package schema
 
 // #RetentionRequest is the verb:retention request. dir is the project directory
 // (os.Getwd()) — always present, never empty. keep=0 means "use the resolved
-// defaults"; invalidate (non-empty) runs ONLY the targeted image-tag invalidation.
+// retention"; invalidate (non-empty) runs ONLY the targeted image-tag invalidation.
 // deep runs the store-wide untagged/dangling-image purge category (`charly clean
 // --deep`) — unlike images (which only ever touches charly-labeled tags/dangling
 // ids), deep removes EVERY untagged image in local storage, including unlabeled
@@ -62,12 +62,9 @@ package schema
 // ONLY (the historic charly/retention.go pruneAfterBuild scope) — deliberately
 // NOT the fuller images category (which also sweeps dangling images + buildah
 // staging), so a build's own post-step behavior is unchanged by this relocation.
-// keep_images/keep_check_runs are the caller's PRE-RESOLVED defaults.keep_images/
-// keep_check_runs (0 = disabled) — this engine never reads charly.yml itself; a
-// core caller (already running LoadConfig in-process) resolves these directly, a
-// plugin caller resolves them PLUGIN-SIDE via the shared
-// sdk/loaderkit.ResolveRetentionDefaultsViaExecutor (K-wave 2 cone R6 — the former
-// "retention-defaults" HostBuild seam is DELETED).
+// retention is the caller's PRE-RESOLVED retention: the local document's
+// `section: {operations: {retention: …}}` (#OperationsSection, DESIGN D-STORE-16; an
+// absent count disables that category). This engine never reads a document itself.
 // keep (the CLI --keep override) wins over both when > 0.
 #RetentionRequest: {
 	dir!:             string @go(Dir)
@@ -79,8 +76,7 @@ package schema
 	list?:            bool   @go(List)
 	build_prune?:     bool   @go(BuildPrune)
 	keep?:            int    @go(Keep, type=int)
-	keep_images?:     int    @go(KeepImages, type=int)
-	keep_check_runs?: int    @go(KeepCheckRuns, type=int)
+	retention?:       #Retention @go(Retention,optional=nillable)
 	invalidate?:      string @go(Invalidate)
 }
 
@@ -135,7 +131,6 @@ package schema
 	cache_stores?: [...#CacheStoreInfo] @go(CacheStores)
 	tag_groups?: [...#TagInfo] @go(TagGroups)
 
-	keep_images?:     int    @go(KeepImages, type=int)
-	keep_check_runs?: int    @go(KeepCheckRuns, type=int)
+	retention?:       #Retention @go(Retention,optional=nillable)
 	error?:           string @go(Error)
 }

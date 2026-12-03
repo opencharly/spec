@@ -16,7 +16,7 @@ package schema
 	git?: #GitCache @go(Git)
 }
 
-// #GitCache is the git metadata cache: latest tags and default branches. Each entry
+// #GitCache is the git metadata cache: latest tags and HEAD branches. Each entry
 // records the value and when it was resolved (RFC3339), so the TTL policy can decide
 // freshness.
 //
@@ -32,7 +32,7 @@ package schema
 #GitCache: {
 	bypass?:          bool                   @go(Bypass)
 	latest_tags?:      {[string]: #GitCacheEntry} @go(LatestTags)
-	default_branches?: {[string]: #GitCacheEntry} @go(DefaultBranches)
+	head_branch?:      {[string]: #GitCacheEntry} @go(HeadBranch) // each repository's HEAD branch, git's "default branch" (D-DEF-1, D-NAME-3)
 }
 
 // #GitCacheEntry is one cached git answer: the value plus the resolution time.

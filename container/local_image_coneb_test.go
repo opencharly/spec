@@ -15,7 +15,7 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
-// TestParseLocalImagesJSON_DedupByID covers the root fix for the keep_images
+// TestParseLocalImagesJSON_DedupByID covers the root fix for the retention.image
 // over-removal bug: podman emits ONE ROW PER TAG (each row's Names already lists
 // every tag on that id), so the parser must collapse rows to ONE entry per
 // distinct image id with the tag refs merged — not N near-identical entries.

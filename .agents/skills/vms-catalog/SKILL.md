@@ -66,7 +66,7 @@ The VM surface parallels the `candy:` image surface: one YAML entry per entity, 
       mac: "52:54:…"                       # optional pin; default stable-from-name
     # SSH + key injection:
     ssh:
-      user: arch | root | …                # defaults: cloud_image→"charly", bootc→"root"
+      user: arch | root | …                # absent: cloud_image→"charly", bootc→"root"
       key_source: auto | generate | none | /abs/path.pub
       key_injection:
         smbios: auto | enabled | disabled

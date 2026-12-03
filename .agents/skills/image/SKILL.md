@@ -154,20 +154,14 @@ Each verb below is also auto-exposed as an MCP tool (`box.new.project`, `box.new
 ## charly.yml Structure
 
 ```yaml
-defaults:
-  registry: ghcr.io/opencharly
-  tag: auto                    # CalVer: YYYY.DDD.HHMM
-  platform:
-    - linux/amd64
-    - linux/arm64
-  build: [rpm]
-  builder:                     # build type → builder image
-    pixi: fedora-builder
-    npm: fedora-builder
-    cargo: fedora-builder
-  merge:
-    auto: false
-    max_mb: 128
+default:
+  image_registry: ghcr.io/opencharly   # where this repository's boxes are published (D-CANDY-10)
+
+# A box's own fields (tag, platform, build, builder, merge, …) are never defaulted
+# (D-DEF-2): each box states them, or composes a shared base box (`from:`/`base:`)
+# or candy (`require:`) that carries them. How a MACHINE builds — concurrency,
+# action_concurrency, cache, context_ignore, the build daemon — is its local
+# document's `section: {build: …}`, and retention is `section: {operations: …}`.
 
 # Every image is a compact name-first node: the single `candy:` kind key (an
 # image carries `base:`/`from:`) holds the COMPLETE body — scalars, the
@@ -204,7 +198,7 @@ my-app:
 
 ## Inheritance Chain
 
-Every setting resolves through: **image -> defaults -> hardcoded fallback** (first non-null wins).
+Every setting resolves through: **image -> base image (where inherited) -> hardcoded fallback** (first non-null wins). A document's `default:` carries only the node form and `image_registry` (D-DEF-2); it never defaults a box field.
 
 | Field | Default | Description |
 |-------|---------|-------------|
@@ -229,9 +223,9 @@ Every setting resolves through: **image -> defaults -> hardcoded fallback** (fir
 | `user_policy` | `"auto"` | How to reconcile `user:` against the base image's pre-existing uid-1000 account. Values: `auto` / `adopt` / `create`. See "user_policy" section below |
 | `merge` | `null` | Layer merge settings |
 | `alias` | `[]` | Command aliases |
-| `builder` | `{}` | Build type → builder image map (inherited from base image + defaults). Keys match the embedded `builder:` vocabulary — e.g., `builder.pixi` selects which image to use as the pixi builder |
+| `builder` | `{}` | Build type → builder image map (inherited from the base image and the distro's builder). Keys match the embedded `builder:` vocabulary — e.g., `builder.pixi` selects which image to use as the pixi builder |
 | `produce` | `[]` | What this builder image can build: `pixi`, `npm`, `cargo`, `aur` (not inherited) |
-| `env` | `{}` | Runtime env vars — a MAP (`env: {KEY: value}`). Not inherited from defaults |
+| `env` | `{}` | Runtime env vars — a MAP (`env: {KEY: value}`). Not inherited |
 | `env_file` | `""` | Path to `.env` file for runtime injection. Not inherited |
 | `security` | `null` | Container security options. Overrides layer-level security |
 | `network` | `string` | Container network mode (default: shared `charly` network; set `host` for host networking) |
@@ -242,18 +236,12 @@ VM-related fields (`vm`, `libvirt`) are not valid on `candy:` image entries — 
 
 Builder images provide build tools (pixi, npm, cargo, yay) for multi-stage builds without bloating final images. Three fields control this:
 
-- **`builder:`** on images — map of build type → builder image name. Inherited: image → base image → defaults → `{}`. The keys (`pixi`, `npm`, `cargo`, `aur`, `mise`) match entries in the embedded `builder:` vocabulary — intentionally the same word, because both maps key on the same slot.
+- **`builder:`** on images — map of build type → builder image name. Inherited: image → base image → the distro's builder → `{}`. The keys (`pixi`, `npm`, `cargo`, `aur`, `mise`) match entries in the embedded `builder:` vocabulary — intentionally the same word, because both maps key on the same slot.
 - **`produce:`** on builder images — list declaring what the builder can build. Not inherited.
 - **`build:`** — OS package formats (`rpm`, `deb`, `pac`, `apk`). ALL formats installed in order. Inherited from base image. Default: `[rpm]`. A build-time manager (aur, npm, pixi, cargo, mise) is never a format: it runs when a candy needs it on the image, routed by `builder:`.
 - **`distro:`** — distro identity tags in priority order (`["fedora:43", fedora]`). First matching section overrides packages. Inherited from base image.
 
 ```yaml
-defaults:
-  builder:
-    pixi: fedora-builder
-    npm: fedora-builder
-    cargo: fedora-builder
-
 fedora-builder:
   candy:
     base: fedora
@@ -283,9 +271,9 @@ arch-test:
     candy: [arch-pac-test, arch-aur-test]   # arch-aur-test's distro.arch.aur runs the aur builder
 ```
 
-Each build type resolves its builder independently: **`box.builder[type]` → `base_box.builder[type]` → `defaults.builder[type]` → `""`**. This means you can use `fedora-builder` for pixi but `arch-builder` for npm on the same image.
+Each build type resolves its builder independently: **`box.builder[type]` → `base_box.builder[type]` → the distro's builder → `""`**. This means you can use `fedora-builder` for pixi but `arch-builder` for npm on the same image.
 
-Self-reference protection: after merging defaults/base, any `builder` entry pointing to the image itself is filtered out. Builder images can't use themselves as builders.
+Self-reference protection: after merging the distro builder and the base, any `builder` entry pointing to the image itself is filtered out. Builder images can't use themselves as builders.
 
 Validation checks that every builder referenced in `builder:` declares the matching capability in `produce:`.
 
@@ -333,7 +321,7 @@ This is why `ubuntu-coder`'s resolved identity is `ubuntu:/home/ubuntu` while th
 
 ### How resolution flows (`sdk/buildkit/config_resolve.go` `ResolveBox`)
 
-1. Resolve `User`, `UID`, `GID` from defaults → image overrides → hardcoded fallback `user` / `1000` / `1000`.
+1. Resolve `User`, `UID`, `GID` from the image → hardcoded fallback `user` / `1000` / `1000`.
 2. Load the distro config (`DistroConfig` from the embedded build vocabulary), resolve the image's `DistroDef` by walking `distro:` tags.
 3. Apply `user_policy`:
    - `adopt` → overwrite User/UID/GID/Home with the distro's `BaseUser`, set `ResolvedBox.UserAdopted = true`.

@@ -9,7 +9,6 @@ package schema
 	help?: string
 	enum?: [...string]
 	default?: string
-	has_default?: bool @go(HasDefault)
 	required?: bool
 	is_bool?: bool @go(IsBool)
 	is_slice?: bool @go(IsSlice)

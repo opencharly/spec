@@ -1099,11 +1099,10 @@ type BoxAlias struct {
 	Command string `yaml:"command,omitempty" json:"command,omitempty"`
 }
 
-// ReadinessConfig (config.go / readiness_config.go) — the `defaults.readiness:`
-// bounds for the unified pollUntil readiness primitive (poll.go). CLOSED. Every
-// field is a Go time.ParseDuration string; absent → the named fallback const in
-// poll.go. Defaults-only (reuses the BoxConfig type), but modeled here per the
-// #Box completeness invariant in this file's header. The Resolve()-time ordering
+// ReadinessConfig (config.go / readiness_config.go) — a box's `readiness:` bounds for
+// the unified pollUntil readiness primitive (poll.go). CLOSED. Every field is a Go
+// time.ParseDuration string; absent → the named fallback const in poll.go. The
+// Resolve()-time ordering
 // invariants (interval <= no_progress <= absolute_cap; poll_interval_local <=
 // stop_grace <= absolute_cap) are cross-field and stay in Go (validateOrdering).
 type Readiness struct {
@@ -1209,105 +1208,15 @@ type Box struct {
 
 	Cmd []string `yaml:"cmd,omitempty" json:"cmd,omitempty"`
 
-	Jobs *int `yaml:"jobs,omitempty" json:"jobs,omitempty"`
-
-	StageParallelism *int `yaml:"stage_parallelism,omitempty" json:"stage_parallelism,omitempty"`
-
-	StageParallelismCap *int `yaml:"stage_parallelism_cap,omitempty" json:"stage_parallelism_cap,omitempty"`
-
-	ContextIgnore []string `yaml:"context_ignore,omitempty" json:"context_ignore,omitempty"`
-
-	Cache string `yaml:"cache,omitempty" json:"cache,omitempty"`
-
-	KeepImages *int `yaml:"keep_images,omitempty" json:"keep_images,omitempty"`
-
-	KeepCheckRuns *int `yaml:"keep_check_runs,omitempty" json:"keep_check_runs,omitempty"`
-
 	Merge *BoxMerge `yaml:"merge,omitempty" json:"merge,omitempty"`
 
 	Alias []BoxAlias `yaml:"alias,omitempty" json:"alias,omitempty"`
-
-	// buildkit — the buildkitd DAEMON settings this PROJECT authors (read from
-	// `defaults.buildkit`; one daemon serves every box, so a box-level value is ignored).
-	// Rendered into buildkitd.toml by the build drive.
-	Buildkit *Buildkit `yaml:"buildkit,omitempty" json:"buildkit,omitempty"`
 
 	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
 
 	CheckLevel string `yaml:"check_level,omitempty" json:"check_level,omitempty"`
 
 	Shell *Shell `yaml:"shell,omitempty" json:"shell,omitempty"`
-}
-
-// #Buildkit — the buildkitd daemon settings a project authors under `defaults.buildkit:`.
-//
-// The daemon is PROJECT-wide: one buildkitd serves every box a build composes, so the
-// drive reads this from `defaults.buildkit` (a box-level value is documented as ignored
-// rather than silently merged).
-//
-// Every field is optional. An empty value selects the daemon's own default, EXCEPT the GC
-// budget: the drive always writes an explicit budget (100 GB by default), because
-// buildkitd's compiled default GC policy keeps a 373 GB free-space target and, on a host
-// with less free space, prunes reclaimable cache down to its ~10 GB reserve floor on every
-// pass — which makes a repeated build of an unchanged tree re-execute its layers
-// (opencharly/charly#1292). Values accept buildkitd's own spellings ("100GB", "30%",
-// a byte count) verbatim.
-type Buildkit struct {
-	// process_mode is the OCI worker's process mode ("sandbox" by default).
-	ProcessMode string `yaml:"process_mode,omitempty" json:"process_mode,omitempty"`
-
-	// max_parallelism bounds the stages of ONE build that run concurrently
-	// (`[worker.oci] max-parallelism`). 0/absent = the daemon's own default; the
-	// drive resolves `defaults.stage_parallelism` in when this is absent.
-	MaxParallelism int64 `yaml:"max_parallelism,omitempty" json:"max_parallelism,omitempty"`
-
-	// snapshotter pins the worker's snapshotter ("overlayfs" or "native"); empty =
-	// the daemon's own "auto" resolution.
-	Snapshotter string `yaml:"snapshotter,omitempty" json:"snapshotter,omitempty"`
-
-	// no_process_sandbox runs subprocesses in the main pid namespace (needed when
-	// buildkitd itself runs inside a container).
-	NoProcessSandbox bool `yaml:"no_process_sandbox,omitempty" json:"no_process_sandbox,omitempty"`
-
-	// gc enables the worker's garbage collector. Absent = enabled with the budget.
-	GC *bool `yaml:"gc,omitempty" json:"gc,omitempty"`
-
-	// reserved_space is the cache floor the GC never reclaims below.
-	ReservedSpace string `yaml:"reserved_space,omitempty" json:"reserved_space,omitempty"`
-
-	// max_used_space is the cache ceiling the GC reclaims above.
-	MaxUsedSpace string `yaml:"max_used_space,omitempty" json:"max_used_space,omitempty"`
-
-	// min_free_space is the free-space target the GC tries to leave. Keep it SMALL:
-	// a large target is what prunes the cache on a host that cannot meet it.
-	MinFreeSpace string `yaml:"min_free_space,omitempty" json:"min_free_space,omitempty"`
-
-	// gcpolicy renders `[[worker.oci.gcpolicy]]` entries (advanced per-record policies).
-	GCPolicy []BuildkitGCPolicy `yaml:"gcpolicy,omitempty" json:"gcpolicy,omitempty"`
-
-	// registry_mirror is the local charly OCI registry the daemon mirrors ghcr.io to.
-	// Absent = the drive's env fallback (CHARLY_BUILD_REGISTRY_MIRROR).
-	RegistryMirror string `yaml:"registry_mirror,omitempty" json:"registry_mirror,omitempty"`
-
-	// extra is raw buildkitd.toml appended verbatim after the managed sections — the
-	// escape hatch for a daemon setting charly does not model.
-	Extra string `yaml:"extra,omitempty" json:"extra,omitempty"`
-}
-
-// #BuildkitGCPolicy — one `[[worker.oci.gcpolicy]]` entry: a per-record override of the
-// worker's cache budget. Empty fields are omitted; `all` applies it to every record.
-type BuildkitGCPolicy struct {
-	ReservedSpace string `yaml:"reserved_space,omitempty" json:"reserved_space,omitempty"`
-
-	MaxUsedSpace string `yaml:"max_used_space,omitempty" json:"max_used_space,omitempty"`
-
-	MinFreeSpace string `yaml:"min_free_space,omitempty" json:"min_free_space,omitempty"`
-
-	KeepDuration string `yaml:"keep_duration,omitempty" json:"keep_duration,omitempty"`
-
-	All bool `yaml:"all,omitempty" json:"all,omitempty"`
-
-	Filters []string `yaml:"filters,omitempty" json:"filters,omitempty"`
 }
 
 // #VolumeMount — a resolved named-volume mount (charly-<deploy>-<name> → container path).
@@ -1922,6 +1831,77 @@ type BuilderConfig struct {
 	Builder map[string]*Builder `yaml:"builder,omitempty" json:"builder"`
 }
 
+// #Buildkit — the build daemon's settings: the `daemon:` of the local document's
+// `section: {build: …}` (#BuildSection, DESIGN D-STORE-15).
+//
+// The daemon is MACHINE-wide: one buildkitd serves every box a build composes, so its
+// settings are the machine's, never a project's (D-DOC-2).
+//
+// Every field is optional. An empty value selects the daemon's own default, EXCEPT the GC
+// budget: the drive always writes an explicit budget (100 GB by default), because
+// buildkitd's compiled default GC policy keeps a 373 GB free-space target and, on a host
+// with less free space, prunes reclaimable cache down to its ~10 GB reserve floor on every
+// pass — which makes a repeated build of an unchanged tree re-execute its layers
+// (opencharly/charly#1292). Values accept buildkitd's own spellings ("100GB", "30%",
+// a byte count) verbatim.
+type Buildkit struct {
+	// process_mode is the OCI worker's process mode ("sandbox" by default).
+	ProcessMode string `yaml:"process_mode,omitempty" json:"process_mode,omitempty"`
+
+	// max_parallelism bounds the stages of ONE build that run concurrently
+	// (`[worker.oci] max-parallelism`). 0/absent = the daemon's own default; the
+	// drive resolves the section's `action_concurrency` in when this is absent.
+	MaxParallelism int64 `yaml:"max_parallelism,omitempty" json:"max_parallelism,omitempty"`
+
+	// snapshotter pins the worker's snapshotter ("overlayfs" or "native"); empty =
+	// the daemon's own "auto" resolution.
+	Snapshotter string `yaml:"snapshotter,omitempty" json:"snapshotter,omitempty"`
+
+	// no_process_sandbox runs subprocesses in the main pid namespace (needed when
+	// buildkitd itself runs inside a container).
+	NoProcessSandbox bool `yaml:"no_process_sandbox,omitempty" json:"no_process_sandbox,omitempty"`
+
+	// gc enables the worker's garbage collector. Absent = enabled with the budget.
+	GC *bool `yaml:"gc,omitempty" json:"gc,omitempty"`
+
+	// reserved_space is the cache floor the GC never reclaims below.
+	ReservedSpace string `yaml:"reserved_space,omitempty" json:"reserved_space,omitempty"`
+
+	// max_used_space is the cache ceiling the GC reclaims above.
+	MaxUsedSpace string `yaml:"max_used_space,omitempty" json:"max_used_space,omitempty"`
+
+	// min_free_space is the free-space target the GC tries to leave. Keep it SMALL:
+	// a large target is what prunes the cache on a host that cannot meet it.
+	MinFreeSpace string `yaml:"min_free_space,omitempty" json:"min_free_space,omitempty"`
+
+	// gcpolicy renders `[[worker.oci.gcpolicy]]` entries (advanced per-record policies).
+	GCPolicy []BuildkitGCPolicy `yaml:"gcpolicy,omitempty" json:"gcpolicy,omitempty"`
+
+	// registry_mirror is the local charly OCI registry the daemon mirrors ghcr.io to.
+	// Absent = the drive's env fallback (CHARLY_BUILD_REGISTRY_MIRROR).
+	RegistryMirror string `yaml:"registry_mirror,omitempty" json:"registry_mirror,omitempty"`
+
+	// extra is raw buildkitd.toml appended verbatim after the managed sections — the
+	// escape hatch for a daemon setting charly does not model.
+	Extra string `yaml:"extra,omitempty" json:"extra,omitempty"`
+}
+
+// #BuildkitGCPolicy — one `[[worker.oci.gcpolicy]]` entry: a per-record override of the
+// worker's cache budget. Empty fields are omitted; `all` applies it to every record.
+type BuildkitGCPolicy struct {
+	ReservedSpace string `yaml:"reserved_space,omitempty" json:"reserved_space,omitempty"`
+
+	MaxUsedSpace string `yaml:"max_used_space,omitempty" json:"max_used_space,omitempty"`
+
+	MinFreeSpace string `yaml:"min_free_space,omitempty" json:"min_free_space,omitempty"`
+
+	KeepDuration string `yaml:"keep_duration,omitempty" json:"keep_duration,omitempty"`
+
+	All bool `yaml:"all,omitempty" json:"all,omitempty"`
+
+	Filters []string `yaml:"filters,omitempty" json:"filters,omitempty"`
+}
+
 // #BuildResolveRequest carries the CLI-supplied build inputs (the former
 // BuildRequest fields) the host cannot reconstruct from Dir alone. The host runs
 // NewGenerator (loader) + Generate (render → .build/), the privileged
@@ -1947,9 +1927,9 @@ type BuildResolveRequest struct {
 
 	NoCache bool `yaml:"no_cache,omitempty" json:"no_cache,omitempty"`
 
-	Jobs int64 `yaml:"jobs,omitempty" json:"jobs,omitempty"`
+	Concurrency int64 `yaml:"concurrency,omitempty" json:"concurrency,omitempty"`
 
-	StageParallelism int64 `yaml:"stage_parallelism,omitempty" json:"stage_parallelism,omitempty"`
+	ActionConcurrency int64 `yaml:"action_concurrency,omitempty" json:"action_concurrency,omitempty"`
 
 	GenerateOnly bool `yaml:"generate_only,omitempty" json:"generate_only,omitempty"`
 }
@@ -2222,17 +2202,17 @@ type BuildResolveReply struct {
 
 	Boxes []BuildResolveBox `yaml:"boxes,omitempty" json:"boxes,omitempty"`
 
-	Jobs int64 `yaml:"jobs,omitempty" json:"jobs,omitempty"`
+	Concurrency int64 `yaml:"concurrency,omitempty" json:"concurrency,omitempty"`
 
-	StageParallelism int64 `yaml:"stage_parallelism,omitempty" json:"stage_parallelism,omitempty"`
+	ActionConcurrency int64 `yaml:"action_concurrency,omitempty" json:"action_concurrency,omitempty"`
 
 	Cache string `yaml:"cache,omitempty" json:"cache,omitempty"`
 
-	KeepImages int64 `yaml:"keep_images,omitempty" json:"keep_images,omitempty"`
+	Retention *Retention `yaml:"retention,omitempty" json:"retention,omitempty"`
 
-	// buildkit carries the project's authored daemon settings (defaults.buildkit) so
-	// the drive renders them into buildkitd.toml. See schema/buildkit.cue.
-	Buildkit *Buildkit `yaml:"buildkit,omitempty" json:"buildkit,omitempty"`
+	// daemon carries the machine's build-daemon settings (section.build.daemon) so the
+	// drive renders them into buildkitd.toml. See schema/buildkit.cue.
+	Daemon *Buildkit `yaml:"daemon,omitempty" json:"daemon,omitempty"`
 
 	Written []string `yaml:"written,omitempty" json:"written,omitempty"`
 
@@ -2253,6 +2233,12 @@ type BuildResolveReply struct {
 	Diagnostics Diagnostics `yaml:"diagnostics,omitempty" json:"diagnostics,omitempty"`
 
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
+}
+
+type Retention struct {
+	Image *int `yaml:"image,omitempty" json:"image,omitempty"`
+
+	CheckRun *int `yaml:"check_run,omitempty" json:"check_run,omitempty"`
 }
 
 // #ResolvedProject — the whole resolved projection: the schema version, the resolved boxes keyed by
@@ -3334,9 +3320,9 @@ type BuildRequest struct {
 
 	NoCache bool `yaml:"no_cache,omitempty" json:"no_cache,omitempty"`
 
-	Jobs int `yaml:"jobs,omitempty" json:"jobs,omitempty"`
+	Concurrency int `yaml:"concurrency,omitempty" json:"concurrency,omitempty"`
 
-	StageParallelism int `yaml:"stage_parallelism,omitempty" json:"stage_parallelism,omitempty"`
+	ActionConcurrency int `yaml:"action_concurrency,omitempty" json:"action_concurrency,omitempty"`
 }
 
 // #BuildReply is what a build:box / build:generate plugin echoes back from
@@ -3778,7 +3764,7 @@ type CacheConfig struct {
 	Git GitCache `yaml:"git,omitempty" json:"git,omitempty"`
 }
 
-// #GitCache is the git metadata cache: latest tags and default branches. Each entry
+// #GitCache is the git metadata cache: latest tags and HEAD branches. Each entry
 // records the value and when it was resolved (RFC3339), so the TTL policy can decide
 // freshness.
 //
@@ -3796,7 +3782,7 @@ type GitCache struct {
 
 	LatestTags map[string]GitCacheEntry `yaml:"latest_tags,omitempty" json:"latest_tags,omitempty"`
 
-	DefaultBranches map[string]GitCacheEntry `yaml:"default_branches,omitempty" json:"default_branches,omitempty"`
+	HeadBranch map[string]GitCacheEntry `yaml:"head_branch,omitempty" json:"head_branch,omitempty"`
 }
 
 // #GitCacheEntry is one cached git answer: the value plus the resolution time.
@@ -4538,10 +4524,14 @@ type NativeRow struct {
 	Native Text `yaml:"native,omitempty" json:"native,omitempty"`
 }
 
+// Every pluggable subsystem whose driver the user configuration chooses (D-DRV-1).
+// D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of §14.5, D-DEF-1).
+type SubsystemRow struct {
+	Default string `yaml:"default,omitempty" json:"default"`
+}
+
 type DriverRow struct {
 	Subsystem string `yaml:"subsystem,omitempty" json:"subsystem"`
-
-	Default bool `yaml:"default,omitempty" json:"default"`
 
 	Form []string `yaml:"form,omitempty" json:"form,omitempty"`
 
@@ -5152,8 +5142,8 @@ type ScoreSummary struct {
 //
 // store_budget is D-STORE-7's ceiling: how much a named store may occupy before the
 // sweep keeps only what state references. It is a property of the MACHINE that holds
-// the store, which is why it lives in the per-host configuration and not in a
-// project's `defaults:` block: a project file is shared, a host's disk is not.
+// the store, which is why it lives in the per-host configuration and never in a
+// project's document: a project file is shared, a host's disk is not.
 type CleanSection struct {
 	StoreBudget *StoreBudget `yaml:"store_budget,omitempty" json:"store_budget,omitempty"`
 }
@@ -5173,7 +5163,7 @@ type StoreBudget struct {
 
 // #RetentionRequest is the verb:retention request. dir is the project directory
 // (os.Getwd()) — always present, never empty. keep=0 means "use the resolved
-// defaults"; invalidate (non-empty) runs ONLY the targeted image-tag invalidation.
+// retention"; invalidate (non-empty) runs ONLY the targeted image-tag invalidation.
 // deep runs the store-wide untagged/dangling-image purge category (`charly clean
 // --deep`) — unlike images (which only ever touches charly-labeled tags/dangling
 // ids), deep removes EVERY untagged image in local storage, including unlabeled
@@ -5184,12 +5174,9 @@ type StoreBudget struct {
 // ONLY (the historic charly/retention.go pruneAfterBuild scope) — deliberately
 // NOT the fuller images category (which also sweeps dangling images + buildah
 // staging), so a build's own post-step behavior is unchanged by this relocation.
-// keep_images/keep_check_runs are the caller's PRE-RESOLVED defaults.keep_images/
-// keep_check_runs (0 = disabled) — this engine never reads charly.yml itself; a
-// core caller (already running LoadConfig in-process) resolves these directly, a
-// plugin caller resolves them PLUGIN-SIDE via the shared
-// sdk/loaderkit.ResolveRetentionDefaultsViaExecutor (K-wave 2 cone R6 — the former
-// "retention-defaults" HostBuild seam is DELETED).
+// retention is the caller's PRE-RESOLVED retention: the local document's
+// `section: {operations: {retention: …}}` (#OperationsSection, DESIGN D-STORE-16; an
+// absent count disables that category). This engine never reads a document itself.
 // keep (the CLI --keep override) wins over both when > 0.
 type RetentionRequest struct {
 	Dir string `yaml:"dir,omitempty" json:"dir"`
@@ -5210,9 +5197,7 @@ type RetentionRequest struct {
 
 	Keep int `yaml:"keep,omitempty" json:"keep,omitempty"`
 
-	KeepImages int `yaml:"keep_images,omitempty" json:"keep_images,omitempty"`
-
-	KeepCheckRuns int `yaml:"keep_check_runs,omitempty" json:"keep_check_runs,omitempty"`
+	Retention *Retention `yaml:"retention,omitempty" json:"retention,omitempty"`
 
 	Invalidate string `yaml:"invalidate,omitempty" json:"invalidate,omitempty"`
 }
@@ -5282,9 +5267,7 @@ type RetentionReply struct {
 
 	TagGroups []TagInfo `yaml:"tag_groups,omitempty" json:"tag_groups,omitempty"`
 
-	KeepImages int `yaml:"keep_images,omitempty" json:"keep_images,omitempty"`
-
-	KeepCheckRuns int `yaml:"keep_check_runs,omitempty" json:"keep_check_runs,omitempty"`
+	Retention *Retention `yaml:"retention,omitempty" json:"retention,omitempty"`
 
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
 }
@@ -5303,8 +5286,6 @@ type CLIArg struct {
 	Enum []string `yaml:"enum,omitempty" json:"enum,omitempty"`
 
 	Default string `yaml:"default,omitempty" json:"default,omitempty"`
-
-	HasDefault bool `yaml:"has_default,omitempty" json:"has_default,omitempty"`
 
 	Required bool `yaml:"required,omitempty" json:"required,omitempty"`
 
@@ -5337,6 +5318,89 @@ type CLIModel struct {
 	Version string `yaml:"version,omitempty" json:"version"`
 
 	Leaves []CLILeaf `yaml:"leaves,omitempty" json:"leaves"`
+}
+
+// A literal host path, or one relative to `~/` or to a root token (D-STORE-13).
+type HostPath string
+
+// A mount (D-VOL-2): how a pod or vm mounts one volume. Its key is a declared mount point, or any name
+// with its own `path`. `name` mounts a top-level volume node; without it the mount realizes an implicit
+// inner node, which `type` and `host` configure.
+type Mount struct {
+	Path AbsPath `yaml:"path,omitempty" json:"path,omitempty"`
+
+	Name any/* CUE disjunction: (null|string) */ `yaml:"name,omitempty" json:"name,omitempty"`
+
+	Writable *bool `yaml:"writable,omitempty" json:"writable,omitempty"`
+
+	Type string `yaml:"type,omitempty" json:"type,omitempty"`
+
+	Host HostPath `yaml:"host,omitempty" json:"host,omitempty"`
+}
+
+// Where a cluster places a workload (D-DEP-1): every field is the workload's own, so a cluster's
+// `default:` can supply it where the workload names none (§14.5).
+type Placement struct {
+	Namespace Name `yaml:"namespace,omitempty" json:"namespace,omitempty"`
+
+	NodeSelector map[string]Text `yaml:"node_selector,omitempty" json:"node_selector,omitempty"`
+
+	Priority Name `yaml:"priority,omitempty" json:"priority,omitempty"`
+
+	Toleration []Opaque `yaml:"toleration,omitempty" json:"toleration,omitempty"`
+
+	PullPolicy string `yaml:"pull_policy,omitempty" json:"pull_policy,omitempty"`
+
+	PullSecret []Name `yaml:"pull_secret,omitempty" json:"pull_secret,omitempty"`
+
+	Storage Name `yaml:"storage,omitempty" json:"storage,omitempty"`
+
+	Instancetype Name `yaml:"instancetype,omitempty" json:"instancetype,omitempty"`
+
+	Preference Name `yaml:"preference,omitempty" json:"preference,omitempty"`
+}
+
+// D-DEF-2: the node form of a default — a partial of the fields a pod or vm writes. A box's, a candy's, a
+// cluster's and a document's `default:` all have this one shape. It never defaults identity or
+// authorization (`from`, `connect`, `disposable`, `preemptible`, `ephemeral`): those are not fields of it.
+type NodeDefault struct {
+	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
+
+	Mount map[string]Mount `yaml:"mount,omitempty" json:"mount,omitempty"`
+
+	Placement Placement `yaml:"placement,omitempty" json:"placement,omitempty"`
+
+	Need Need `yaml:"need,omitempty" json:"need,omitempty"`
+
+	Use Use `yaml:"use,omitempty" json:"use,omitempty"`
+
+	UpdateGate string `yaml:"update_gate,omitempty" json:"update_gate,omitempty"`
+
+	Concurrency Count `yaml:"concurrency,omitempty" json:"concurrency,omitempty"`
+}
+
+type ImageRegistry string
+
+// D-DEF-2: a document's `default:` — the node form plus the one document-level host-bound value, the
+// registry its boxes are published to (D-CANDY-10). The local document's overrides the project's along
+// the one chain core's linker resolves (D-DEF-3). A box's own fields are never defaulted: a repository
+// shares them through a base box or candy its boxes compose (`from:`, `require:`).
+type DocumentDefault struct {
+	ImageRegistry ImageRegistry `yaml:"image_registry,omitempty" json:"image_registry,omitempty"`
+
+	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
+
+	Mount map[string]Mount `yaml:"mount,omitempty" json:"mount,omitempty"`
+
+	Placement Placement `yaml:"placement,omitempty" json:"placement,omitempty"`
+
+	Need Need `yaml:"need,omitempty" json:"need,omitempty"`
+
+	Use Use `yaml:"use,omitempty" json:"use,omitempty"`
+
+	UpdateGate string `yaml:"update_gate,omitempty" json:"update_gate,omitempty"`
+
+	Concurrency Count `yaml:"concurrency,omitempty" json:"concurrency,omitempty"`
 }
 
 // #DeployTraits is a SUBSTRATE kind's DECLARED deploy behaviour (P9): a substrate plugin
@@ -8211,7 +8275,7 @@ type LLMNamedToolChoice struct {
 
 // #LoadedDoc — one parsed document of a namespace's flattened file tree (root file OR a flat
 // import), in merge order. `directives` is the RAW reserved-directive mapping bytes
-// (version/repo/defaults/provides/discover) the host yaml-decodes into a sub *UnifiedFile before
+// (version/repo/default/section/provides/discover) the host yaml-decodes into a sub *UnifiedFile before
 // merging (import is consumed by the walk); `project` is the document's decomposed entity nodes;
 // `srcDir` anchors the document's discover paths + labels diagnostics.
 type LoadedDoc struct {
@@ -11062,6 +11126,36 @@ type SecretUse struct {
 	Optional bool `yaml:"optional,omitempty" json:"optional,omitempty"`
 }
 
+// #DocumentSection is the first-party half of the `section:` directive: each plugin's own section
+// under its own schema. #NodeDoc admits any other plugin's section beside these, which that
+// plugin's own module types.
+type DocumentSection struct {
+	Build *BuildSection `yaml:"build,omitempty" json:"build,omitempty"`
+
+	Operations *OperationsSection `yaml:"operations,omitempty" json:"operations,omitempty"`
+}
+
+// D-STORE-15: the build plugin's section — how this machine builds. Every field is optional, and the
+// build plugin's own default applies where it is absent.
+type BuildSection struct {
+	Concurrency *int `yaml:"concurrency,omitempty" json:"concurrency,omitempty"`
+
+	ActionConcurrency *ActionConcurrency `yaml:"action_concurrency,omitempty" json:"action_concurrency,omitempty"`
+
+	ActionConcurrencyLimit *int `yaml:"action_concurrency_limit,omitempty" json:"action_concurrency_limit,omitempty"`
+
+	ContextIgnore TextSet `yaml:"context_ignore,omitempty" json:"context_ignore,omitempty"`
+
+	Cache string `yaml:"cache,omitempty" json:"cache,omitempty"`
+
+	Daemon *Buildkit `yaml:"daemon,omitempty" json:"daemon,omitempty"`
+}
+
+// D-STORE-16: the operations plugin's section — what `charly clean` keeps.
+type OperationsSection struct {
+	Retention *Retention `yaml:"retention,omitempty" json:"retention,omitempty"`
+}
+
 // #SidecarResolveInput is the input to candy/plugin-sidecar's OpResolve leg
 // (the host-side sidecar de-type): the three sidecar-def layers to merge
 // (embedded template base, project-root templates, per-deploy overrides —
@@ -11592,7 +11686,7 @@ type ResolvedPod struct {
 
 	Secret []DeploySecret `yaml:"secret,omitempty" json:"secret,omitempty"`
 
-	EnvDefaults map[string]string `yaml:"env_default,omitempty" json:"env_default,omitempty"`
+	Env map[string]EnvUse `yaml:"env,omitempty" json:"env,omitempty"`
 
 	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
 
@@ -13072,7 +13166,7 @@ type WorkflowInputRequest struct {
 
 	ResponseSchema map[string]any `yaml:"response_schema,omitempty" json:"response_schema,omitempty"`
 
-	Defaults map[string]string `yaml:"defaults,omitempty" json:"defaults,omitempty"`
+	Default map[string]string `yaml:"default,omitempty" json:"default,omitempty"`
 
 	// The SUBJECT the gate was shown — the engine's own resolved value (the gate's
 	// `stdin`, else the previous step's output), so a caller can render what the

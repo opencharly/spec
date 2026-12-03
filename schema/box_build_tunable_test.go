@@ -10,8 +10,8 @@ import (
 	"github.com/opencharly/spec/schemaconcat"
 )
 
-// boxDefaultsDoc compiles the shipped schema and unifies #Box (the authored
-// defaults/box shape) with the given document, returning the error (nil when the
+// boxDefaultsDoc compiles the shipped schema and unifies #Box (the authored box
+// shape) with the given document, returning the error (nil when the
 // document satisfies the def). Same concat the runtime and `charly task cue-gen`
 // use, so this exercises the schema as it ships.
 func boxDefaultsDoc(t *testing.T, doc string) error {
@@ -36,16 +36,25 @@ func boxDefaultsDoc(t *testing.T, doc string) error {
 	return unified.Validate(cue.Concrete(false))
 }
 
-// POSITIVE CONTROL — it must run and pass, or the negative arm below would pass
+// POSITIVE CONTROL — it must run and pass, or the negative arms below would pass
 // vacuously (a def that failed to load would reject everything).
-func TestBoxAcceptsStageParallelism(t *testing.T) {
-	if err := boxDefaultsDoc(t, `{stage_parallelism: 4, stage_parallelism_cap: 8}`); err != nil {
-		t.Fatalf("the renamed parallelism knob was rejected: %v", err)
+func TestBoxAcceptsItsOwnFields(t *testing.T) {
+	if err := boxDefaultsDoc(t, `{tag: "auto", platform: ["linux/amd64"]}`); err != nil {
+		t.Fatalf("a box's own fields were rejected: %v", err)
 	}
-	// The OUTER knob is untouched and keeps its own name: `jobs` bounds images per
-	// DAG level, `stage_parallelism` bounds the stages of ONE build.
-	if err := boxDefaultsDoc(t, `{jobs: 4}`); err != nil {
-		t.Fatalf("the outer jobs knob was rejected: %v", err)
+}
+
+// The build tunables and retention left #Box with the `defaults:` block: how a machine builds
+// is its local document's section (DESIGN D-STORE-15, D-STORE-16), never a box's field. This test
+// FAILS on the unmodified tree, where #Box declared every one of them.
+func TestBoxRejectsMachineTunables(t *testing.T) {
+	for _, doc := range []string{
+		`{jobs: 4}`, `{stage_parallelism: 4}`, `{stage_parallelism_cap: 8}`, `{context_ignore: [".git"]}`,
+		`{cache: "image"}`, `{keep_images: 3}`, `{keep_check_runs: 3}`, `{buildkit: {}}`,
+	} {
+		if err := boxDefaultsDoc(t, doc); err == nil {
+			t.Errorf("#Box %s must be rejected: the tunable is the local document's section, not a box field", doc)
+		}
 	}
 }
 

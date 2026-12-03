@@ -28,59 +28,6 @@ func TestMergeRawTemplateMap(t *testing.T) {
 	}
 }
 
-// TestMergeBoxConfig_BuildTunables guards the regression where new
-// BoxConfig fields are silently dropped during the unified loader's
-// defaults: merge because mergeBoxConfig is a hand-maintained field-by-field
-// merger. The build-speed tunables (jobs / stage_parallelism / stage_parallelism_cap /
-// context_ignore / cache) MUST survive the merge, or defaults.context_ignore
-// authored in charly.yml never reaches the generator. Relocated with
-// MergeUnified from sdk/loaderkit/merge.go (#55 C3b).
-func TestMergeBoxConfig_BuildTunables(t *testing.T) {
-	// dst empty → fills from src (the path that dropped these fields).
-	dst := &spec.BoxConfig{}
-	src := &spec.BoxConfig{
-		Jobs:                ptr(4),
-		StageParallelism:    ptr(0),
-		StageParallelismCap: ptr(8),
-		ContextIgnore:       []string{"image", ".check"},
-		Cache:               "image",
-		KeepImages:          ptr(5),
-		KeepCheckRuns:       ptr(10),
-	}
-	mergeBoxConfig(dst, src)
-	if dst.KeepImages == nil || *dst.KeepImages != 5 {
-		t.Errorf("KeepImages not merged from src: %v", dst.KeepImages)
-	}
-	if dst.KeepCheckRuns == nil || *dst.KeepCheckRuns != 10 {
-		t.Errorf("KeepCheckRuns not merged from src: %v", dst.KeepCheckRuns)
-	}
-	if dst.Jobs == nil || *dst.Jobs != 4 {
-		t.Errorf("Jobs not merged from src: %v", dst.Jobs)
-	}
-	if dst.StageParallelism == nil || *dst.StageParallelism != 0 {
-		t.Errorf("StageParallelism (explicit 0) not merged from src: %v", dst.StageParallelism)
-	}
-	if dst.StageParallelismCap == nil || *dst.StageParallelismCap != 8 {
-		t.Errorf("StageParallelismCap not merged from src: %v", dst.StageParallelismCap)
-	}
-	if len(dst.ContextIgnore) != 2 {
-		t.Errorf("ContextIgnore not merged from src: %v", dst.ContextIgnore)
-	}
-	if dst.Cache != "image" {
-		t.Errorf("Cache not merged from src: %q", dst.Cache)
-	}
-
-	// dst already set → src must NOT override (per-field "dst wins if set").
-	dst2 := &spec.BoxConfig{Jobs: ptr(2), Cache: "registry"}
-	mergeBoxConfig(dst2, &spec.BoxConfig{Jobs: ptr(9), Cache: "image"})
-	if dst2.Jobs == nil || *dst2.Jobs != 2 {
-		t.Errorf("dst Jobs should win, got %v", dst2.Jobs)
-	}
-	if dst2.Cache != "registry" {
-		t.Errorf("dst Cache should win, got %q", dst2.Cache)
-	}
-}
-
 // TestMergePluginKindsMap_NameKeyedOverride proves Cutover A's root-wins override on
 // the merge itself: uf.PluginKinds is kind→name→body, and merging a source that
 // authors the SAME kind+name as the destination yields ONE entry — the destination
@@ -113,33 +60,35 @@ func TestMergePluginKindsMap_NameKeyedOverride(t *testing.T) {
 	}
 }
 
-// TestMergeUnified_CarriesDefaultsBuildkit — `defaults.buildkit` must survive the
-// walk→materialize merge (opencharly/charly#1306).
-//
-// The merge is per-field "dst wins if set", and `Buildkit` was NOT in the field list: an
-// authored block validated, then vanished before the build drive read it, so the drive
-// always saw the sdk defaults. This test FAILS on the unmodified merge (dst stays nil).
-func TestMergeUnified_CarriesDefaultsBuildkit(t *testing.T) {
-	src := &spec.UnifiedFile{}
-	src.Defaults.Buildkit = &spec.Buildkit{
-		MaxParallelism: 2,
-		ReservedSpace:  "50GB",
-		MinFreeSpace:   "7GB",
+// TestMergeUnified_CarriesDefaultAndSection — the document's `default:` (#DocumentDefault) and the
+// local document's `section:` (#DocumentSection) survive the walk→materialize merge, root-wins as a
+// whole. This test FAILS on a merge that does not carry them (dst stays nil), which is how the
+// former `defaults.buildkit` vanished (opencharly/charly#1306).
+func TestMergeUnified_CarriesDefaultAndSection(t *testing.T) {
+	src := &spec.UnifiedFile{
+		Default: &spec.DocumentDefault{ImageRegistry: "ghcr.io/opencharly"},
+		Section: &spec.DocumentSection{
+			Build:      &spec.BuildSection{Concurrency: ptr(2), Daemon: &spec.Buildkit{ReservedSpace: "50GB"}},
+			Operations: &spec.OperationsSection{Retention: &spec.Retention{Image: ptr(3)}},
+		},
 	}
 	dst := &spec.UnifiedFile{}
 	MergeUnified(dst, src, "/proj")
-	if dst.Defaults.Buildkit == nil {
-		t.Fatal("the authored defaults.buildkit was dropped by the merge")
+	if dst.Default == nil || dst.Default.ImageRegistry != "ghcr.io/opencharly" {
+		t.Fatalf("the authored default was dropped by the merge: %+v", dst.Default)
 	}
-	if got := dst.Defaults.Buildkit; got.MaxParallelism != 2 || got.ReservedSpace != "50GB" || got.MinFreeSpace != "7GB" {
-		t.Fatalf("the merged buildkit does not carry the authored values: %+v", got)
+	if dst.Section == nil || dst.Section.Build == nil || *dst.Section.Build.Concurrency != 2 ||
+		dst.Section.Build.Daemon.ReservedSpace != "50GB" || *dst.Section.Operations.Retention.Image != 3 {
+		t.Fatalf("the authored section was dropped by the merge: %+v", dst.Section)
 	}
 
-	// Root-wins: a dst that already states the block keeps it.
-	own := &spec.UnifiedFile{}
-	own.Defaults.Buildkit = &spec.Buildkit{MaxParallelism: 9}
+	// Root-wins: a dst that already states them keeps its own.
+	own := &spec.UnifiedFile{
+		Default: &spec.DocumentDefault{ImageRegistry: "registry.example/own"},
+		Section: &spec.DocumentSection{Build: &spec.BuildSection{Concurrency: ptr(9)}},
+	}
 	MergeUnified(own, src, "/proj")
-	if own.Defaults.Buildkit == nil || own.Defaults.Buildkit.MaxParallelism != 9 {
-		t.Fatalf("the root document's buildkit must win: %+v", own.Defaults.Buildkit)
+	if own.Default.ImageRegistry != "registry.example/own" || *own.Section.Build.Concurrency != 9 {
+		t.Fatalf("the root document's default and section must win: %+v %+v", own.Default, own.Section.Build)
 	}
 }

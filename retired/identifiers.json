@@ -30,31 +30,31 @@
     {
       "kind": "field",
       "name": "PodmanJobs",
-      "replacedBy": "StageParallelism",
+      "replacedBy": "ActionConcurrency",
       "why": "the knob named the engine it was handed to (`podman build --jobs N`); with one builder there is no second engine to name, so it bounds the STAGES of a single build"
     },
     {
       "kind": "field",
       "name": "PodmanJobsCap",
-      "replacedBy": "StageParallelismCap",
+      "replacedBy": "ActionConcurrencyLimit",
       "why": "the cap on the withdrawn engine-named knob"
     },
     {
       "kind": "config-key",
       "name": "podman_jobs",
-      "replacedBy": "stage_parallelism",
+      "replacedBy": "action_concurrency",
       "why": "the authored key of the withdrawn engine-named knob"
     },
     {
       "kind": "config-key",
       "name": "podman_jobs_cap",
-      "replacedBy": "stage_parallelism_cap",
+      "replacedBy": "action_concurrency_limit",
       "why": "the authored cap key of the withdrawn engine-named knob"
     },
     {
       "kind": "env",
       "name": "CHARLY_PODMAN_JOBS",
-      "replacedBy": "CHARLY_STAGE_PARALLELISM",
+      "replacedBy": "CHARLY_ACTION_CONCURRENCY",
       "why": "the environment override of the withdrawn engine-named knob"
     },
     {
@@ -66,8 +66,94 @@
     {
       "kind": "flag",
       "name": "--podman-jobs",
-      "replacedBy": "--stage-parallelism",
+      "replacedBy": "--action-concurrency",
       "why": "the command-line flag of the withdrawn engine-named knob"
+    },
+    {
+      "kind": "field",
+      "name": "StageParallelism",
+      "replacedBy": "ActionConcurrency",
+      "why": "moved from a repository's `defaults:` block to the local document's `section: {build: …}` (DESIGN D-STORE-15): how a machine builds is the machine's, never a project's; a \"stage\" is a pipeline's entry (DESIGN §2), and what runs at once inside one build are its IR actions"
+    },
+    {
+      "kind": "field",
+      "name": "StageParallelismCap",
+      "replacedBy": "ActionConcurrencyLimit",
+      "why": "the ceiling of the withdrawn StageParallelism, renamed with it"
+    },
+    {
+      "kind": "field",
+      "name": "KeepImages",
+      "replacedBy": "Retention",
+      "why": "moved from a repository's `defaults:` block to the local document's `section: {operations: {retention: …}}` (DESIGN D-STORE-16)"
+    },
+    {
+      "kind": "field",
+      "name": "KeepCheckRuns",
+      "replacedBy": "Retention",
+      "why": "moved from a repository's `defaults:` block to the local document's `section: {operations: {retention: …}}` (DESIGN D-STORE-16)"
+    },
+    {
+      "kind": "field",
+      "name": "EnvDefaults",
+      "replacedBy": "Env",
+      "why": "a template's env default is an env use's `default` (DESIGN D-DEF-1, #EnvUse)"
+    },
+    {
+      "kind": "field",
+      "name": "DefaultBranches",
+      "replacedBy": "HeadBranch",
+      "why": "git's default branch is a repository's HEAD branch, named for what it is (DESIGN D-DEF-1, D-NAME-3)"
+    },
+    {
+      "kind": "field",
+      "name": "HasDefault",
+      "type": "CLIArg",
+      "replacedBy": "Default",
+      "why": "a boolean beside `default` restates the default's presence (DESIGN D-DEF-1)"
+    },
+    {
+      "kind": "config-key",
+      "name": "stage_parallelism",
+      "replacedBy": "action_concurrency",
+      "why": "moved from a repository's `defaults:` block to the local document's `section: {build: …}` (DESIGN D-STORE-15): how a machine builds is the machine's, never a project's"
+    },
+    {
+      "kind": "config-key",
+      "name": "stage_parallelism_cap",
+      "replacedBy": "action_concurrency_limit",
+      "why": "moved from a repository's `defaults:` block to the local document's `section: {build: …}` (DESIGN D-STORE-15): how a machine builds is the machine's, never a project's"
+    },
+    {
+      "kind": "config-key",
+      "name": "keep_images",
+      "replacedBy": "retention",
+      "why": "moved from a repository's `defaults:` block to the local document's `section: {operations: {retention: …}}` (DESIGN D-STORE-16)"
+    },
+    {
+      "kind": "config-key",
+      "name": "keep_check_runs",
+      "replacedBy": "retention",
+      "why": "moved from a repository's `defaults:` block to the local document's `section: {operations: {retention: …}}` (DESIGN D-STORE-16)"
+    },
+    {
+      "kind": "config-key",
+      "name": "env_default",
+      "replacedBy": "env",
+      "why": "a template's env default is an env use's `default` (DESIGN D-DEF-1)"
+    },
+    {
+      "kind": "config-key",
+      "name": "default_branches",
+      "replacedBy": "head_branch",
+      "why": "git's default branch is a repository's HEAD branch (DESIGN D-DEF-1, D-NAME-3)"
+    },
+    {
+      "kind": "config-key",
+      "name": "has_default",
+      "type": "CLIArg",
+      "replacedBy": "default",
+      "why": "a boolean beside `default` restates the default's presence (DESIGN D-DEF-1)"
     }
   ]
 }

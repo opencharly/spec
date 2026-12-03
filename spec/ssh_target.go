@@ -28,7 +28,7 @@ type SSHTarget struct {
 	Port int
 }
 
-// ParseSSHTarget accepts "[user@]host[:port]" and fills defaults:
+// ParseSSHTarget accepts "[user@]host[:port]" and fills the absent parts:
 //   - User: $USER
 //   - Port: 22
 func ParseSSHTarget(s string) (SSHTarget, error) {

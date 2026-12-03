@@ -176,7 +176,7 @@ package schema
 	step!:            string & !=""
 	prompt!:          string & !=""
 	response_schema?: {[string]: _} @go(ResponseSchema,type=map[string]any)
-	defaults?:        {[string]: #StrVal} @go(Defaults,type=map[string]string)
+	default?:         {[string]: #StrVal} @go(Default,type=map[string]string) // the gate's default answer per field (D-DEF-1)
 	// The SUBJECT the gate was shown — the engine's own resolved value (the gate's
 	// `stdin`, else the previous step's output), so a caller can render what the
 	// question is about without re-deriving it. IR-only, like the approval fields.

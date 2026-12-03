@@ -3,7 +3,7 @@ package poll
 // readiness_seam.go — the executor-side readiness SEAM var, homed in the spec/poll
 // slice so both the host/guest executors (spec/exec) and every other reader reach
 // the SAME live var. The host-side SSHExecutor's wait-for-SSH bounds come from the
-// project's defaults.readiness, which only the charly HOST can LoadUnified. Rather
+// host's resolved readiness, which only the charly HOST can resolve. Rather
 // than the executor self-loading the project (a loader coupling), the host injects
 // its project-aware resolver into ReadinessProvider at init (charly/readiness_config.go);
 // a standalone consumer falls back to the built-in defaults (ResolveReadiness(nil) —

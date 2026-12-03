@@ -240,7 +240,7 @@ const (
 )
 
 // ResolvedReadiness is the load-time-materialized, validated bounds set
-// (resolveReadiness in build.go merges flag/env → defaults.readiness → the named
+// (resolveReadiness in build.go merges flag/env → a ReadinessConfig → the named
 // fallback constants, then ReadinessConfig.Validate enforces ordering). The
 // zero value is SAFE — every builder falls back to the compiled-in fallback
 // constants — so a site that has not yet been threaded the resolved set still

@@ -35,7 +35,7 @@ import "list"
 #Name:        =~"^[a-z][a-z0-9]*(-[a-z0-9]+)*$" // D-NEST-4: a user name, never `--`
 #EnvName:     =~"^[A-Za-z_][A-Za-z0-9_]*$"
 #Port:        int & >0 & <65536
-#Hostname:    =~"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$"
+#Hostname:    =~"^\(_hostPattern)$" // the one host grammar, shared with #ImageRegistry (default.cue)
 #InitNeutral: string & !~"%[a-zA-Z(]" // D-CANDY-3
 #TextSet:     [...#Text] & list.UniqueItems()
 #NativeRow:   {native?: #Text}
@@ -93,12 +93,14 @@ _protocolWord: [for w, _ in _protocol {w}]
 _access: {exec: {}, copy: {}, log: {}, console: {}, display: {}, forward: {}, power: {}} @vocab(spec)
 _accessWord: [for w, _ in _access {w}]
 // Every pluggable subsystem whose driver the user configuration chooses (D-DRV-1).
-_subsystem: {pod: {}, vm: {}, kubernetes: {}, agent: {}, secret: {}} @vocab(spec)
+// D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of §14.5, D-DEF-1).
+#SubsystemRow: {default!: or(_driverWord)}
+_subsystem: [#Word]: #SubsystemRow
+_subsystem: {pod: {default: "podman"}, vm: {default: "libvirt"}, kubernetes: {default: "kind"}, agent: {default: "pi"}, secret: {default: "secret_service"}} @vocab(spec)
 _subsystemWord: [for w, _ in _subsystem {w}]
 
 #DriverRow: {
 	subsystem!: or(_subsystemWord)
-	default:    *false | bool
 	form?:      [...or(_formWord)] & list.UniqueItems()
 	access?:    [...or(_accessWord)] & list.UniqueItems()
 	capture?:   [...or(_captureWord)] & list.UniqueItems()
@@ -109,22 +111,25 @@ _subsystemWord: [for w, _ in _subsystem {w}]
 // derives DESIGN's fourteen drivers, and every row is a `#DriverRow`.
 _driver: {
 	[#Word]: #DriverRow
-	podman:         {subsystem: "pod", default: true, tool: "podman", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem", "process"], grant: {gpu: "shared", device: "shared"}}
+	podman:         {subsystem: "pod", tool: "podman", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem", "process"], grant: {gpu: "shared", device: "shared"}}
 	docker:         {subsystem: "pod", tool: "docker", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}}
 	containerd:     {subsystem: "pod", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}}
-	libvirt:        {subsystem: "vm", default: true, tool: "virsh", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem", "process"], grant: {gpu: "exclusive", device: "exclusive"}}
+	libvirt:        {subsystem: "vm", tool: "virsh", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem", "process"], grant: {gpu: "exclusive", device: "exclusive"}}
 	qemu:           {subsystem: "vm", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem"], grant: {gpu: "exclusive", device: "exclusive"}}
 	krun:           {subsystem: "vm", form: ["image"], access: ["copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared"}}
 	firecracker:    {subsystem: "vm", form: ["disk"], access: ["exec", "copy", "log", "console", "forward", "power"], capture: ["filesystem", "process"]}
-	kind:           {subsystem: "kubernetes", default: true, tool: "kind"}
+	kind:           {subsystem: "kubernetes", tool: "kind"}
 	k3s:            {subsystem: "kubernetes", tool: "k3s"}
-	pi:             {subsystem: "agent", default: true, tool: "pi", form: ["image"], access: ["exec", "console"]}
+	pi:             {subsystem: "agent", tool: "pi", form: ["image"], access: ["exec", "console"]}
 	tmux:           {subsystem: "agent", tool: "tmux", form: ["image"], access: ["exec", "console"]}
-	secret_service: {subsystem: "secret", default: true}
+	secret_service: {subsystem: "secret"}
 	gpg:            {subsystem: "secret", tool: "gpg"}
 	file:           {subsystem: "secret"}
 } @vocab(spec)
 _driverWord: [for w, _ in _driver {w}]
+_subsystemDriver: {for k, _ in _subsystem {(k): [for w, r in _driver if r.subsystem == k {w}]}}
+// D-DRV-1: a subsystem's default is one of its own drivers; `cue vet` of the package checks it.
+_subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver[k])}}
 
 // ── §4.2: the roles a registry key names (D-ROLE-6), the last row of the table below ──
 _role: {kind: {}, verb: {}, subcommand: {}, type: {}, api: {}} @vocab(spec)
