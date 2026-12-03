@@ -172,9 +172,9 @@ func (g *GitClient) load() {
 	// into persistedTags, never into the in-process fresh cache.
 	var body struct {
 		Git *struct {
-			Bypass          bool                     `yaml:"bypass"`
-			LatestTags      map[string]gitCacheEntry `yaml:"latest_tags"`
-			DefaultBranches map[string]gitCacheEntry `yaml:"default_branches"`
+			Bypass     bool                     `yaml:"bypass"`
+			LatestTags map[string]gitCacheEntry `yaml:"latest_tags"`
+			HeadBranch map[string]gitCacheEntry `yaml:"head_branch"`
 		} `yaml:"git"`
 	}
 	cacheNode := perhost.Get(doc.Content[0], "cache")
@@ -184,8 +184,8 @@ func (g *GitClient) load() {
 	if body.Git.LatestTags != nil {
 		g.persistedTags = body.Git.LatestTags
 	}
-	if body.Git.DefaultBranches != nil {
-		g.defaultBranches = body.Git.DefaultBranches
+	if body.Git.HeadBranch != nil {
+		g.defaultBranches = body.Git.HeadBranch
 	}
 	if body.Git.Bypass {
 		g.disabled = true
@@ -298,7 +298,7 @@ func (g *GitClient) cacheNode(bypass bool) *yaml.Node {
 		{Kind: yaml.ScalarNode, Value: strconv.FormatBool(bypass)},
 		{Kind: yaml.ScalarNode, Value: "latest_tags"},
 		entryMapNode(latest),
-		{Kind: yaml.ScalarNode, Value: "default_branches"},
+		{Kind: yaml.ScalarNode, Value: "head_branch"},
 		entryMapNode(branches),
 	}}
 	return &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map", Content: []*yaml.Node{

@@ -63,12 +63,12 @@ func distroBuilderMap(cfg *Config, distroTags []string) BuilderMap {
 }
 
 // ResolveEffectiveBuilder computes an image's effective builder map via the SINGLE canonical
-// precedence, lowest→highest: defaults.builder → distro-keyed default → direct local base →
-// per-image override — then self-references are filtered. EVERY builder-consuming path calls
+// precedence, lowest→highest: distro-keyed default → direct local base → per-image override —
+// then self-references are filtered. A box's own fields are never defaulted by its document
+// (DESIGN D-DEF-2), so no document-wide builder map exists. EVERY builder-consuming path calls
 // this so resolution can never drift between commands.
 func ResolveEffectiveBuilder(cfg *Config, name string, distro []string, base string, isExternalBase bool, imgBuilder BuilderMap) BuilderMap {
 	out := make(BuilderMap)
-	maps.Copy(out, cfg.Defaults.Builder)
 	maps.Copy(out, distroBuilderMap(cfg, distro))
 	if !isExternalBase {
 		// DELIBERATELY flat (not ResolveBoxRef): a base's builder map is only inherited when the
@@ -96,9 +96,6 @@ func EffectiveBuilderForBox(cfg *Config, name string, img BoxConfig) BuilderMap 
 	if img.From == "" && !img.DataImage {
 		base = img.Base
 		if base == "" {
-			base = cfg.Defaults.Base
-		}
-		if base == "" {
 			base = "quay.io/fedora/fedora:43"
 		}
 		if baseImg, _, isInternal := cfg.ResolveBoxRef(base); isInternal && baseImg.IsEnabled() {
@@ -108,9 +105,6 @@ func EffectiveBuilderForBox(cfg *Config, name string, img BoxConfig) BuilderMap 
 	distro := img.Distro
 	if len(distro) == 0 {
 		distro = cfg.WalkBaseChainDistro(base)
-	}
-	if len(distro) == 0 {
-		distro = cfg.Defaults.Distro
 	}
 	return ResolveEffectiveBuilder(cfg, name, distro, base, isExternalBase, img.Builder)
 }

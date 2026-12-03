@@ -40,15 +40,15 @@ func buildkitDoc(t *testing.T, doc string) (cue.Value, error) {
 	return unified, unified.Validate(cue.Concrete(false))
 }
 
-// TestBuildkitDefaultsAcceptedAndDecoded is the POSITIVE CONTROL, and it runs first.
+// TestBuildkitDaemonAcceptedAndDecoded is the POSITIVE CONTROL, and it runs first.
 //
-// Without it a gate that failed to find `defaults.buildkit` at all would unify with
+// Without it a gate that failed to find `section.build.daemon` at all would unify with
 // anything, and every negative arm below would pass vacuously. The decoded values
 // prove the authored document reaches the generated `Buildkit` struct that the build
 // drive renders into buildkitd.toml — the whole point of the shape.
-func TestBuildkitDefaultsAcceptedAndDecoded(t *testing.T) {
+func TestBuildkitDaemonAcceptedAndDecoded(t *testing.T) {
 	doc := `
-defaults: buildkit: {
+section: build: daemon: {
 	max_parallelism: 4
 	process_mode: "sandbox"
 	snapshotter: "overlayfs"
@@ -69,11 +69,11 @@ defaults: buildkit: {
 `
 	unified, err := buildkitDoc(t, doc)
 	if err != nil {
-		t.Fatalf("a legitimate defaults.buildkit was rejected: %v", err)
+		t.Fatalf("a legitimate section.build.daemon was rejected: %v", err)
 	}
 	var got specpkg.Buildkit
-	if err := unified.LookupPath(cue.ParsePath("defaults.buildkit")).Decode(&got); err != nil {
-		t.Fatalf("decoding defaults.buildkit into spec.Buildkit: %v", err)
+	if err := unified.LookupPath(cue.ParsePath("section.build.daemon")).Decode(&got); err != nil {
+		t.Fatalf("decoding section.build.daemon into spec.Buildkit: %v", err)
 	}
 	if got.MaxParallelism != 4 || got.ReservedSpace != "40GB" || got.MaxUsedSpace != "80GB" ||
 		got.MinFreeSpace != "5GB" || got.RegistryMirror != "localhost:5050" ||
@@ -91,29 +91,27 @@ defaults: buildkit: {
 
 	// An empty block is legal: every knob is optional and selects the daemon's own
 	// default (except the GC budget, which the drive always writes).
-	if _, err := buildkitDoc(t, `defaults: buildkit: {}`); err != nil {
-		t.Fatalf("an empty defaults.buildkit was rejected: %v", err)
+	if _, err := buildkitDoc(t, `section: build: daemon: {}`); err != nil {
+		t.Fatalf("an empty section.build.daemon was rejected: %v", err)
 	}
 
-	// The block is typed WITHOUT closing the rest of defaults: a realistic project
-	// document — the other defaults keys alongside buildkit — must still load.
+	// The daemon sits beside the build section's other knobs (D-STORE-15).
 	if _, err := buildkitDoc(t, `
-defaults: {
-	platform: ["linux/amd64", "linux/arm64"]
-	registry: "ghcr.io/opencharly"
-	build: ["pac"]
-	keep_images: 3
+section: build: {
+	concurrency: 4
+	action_concurrency: "auto"
+	action_concurrency_limit: 4
 	context_ignore: [".git"]
-	stage_parallelism: 4
-	buildkit: {max_parallelism: 4}
+	cache: "ci"
+	daemon: {max_parallelism: 4}
 }
 `); err != nil {
-		t.Fatalf("typing defaults.buildkit must not close the rest of defaults: %v", err)
+		t.Fatalf("a whole build section was rejected: %v", err)
 	}
 
 	// The wire half: the resolve reply carries the same shape to the drive.
 	reply := `
-{engine: "podman", buildkit: {max_parallelism: 2, reserved_space: "40GB"}}
+{engine: "podman", daemon: {max_parallelism: 2, reserved_space: "40GB"}}
 `
 	schemaSrc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
 	if err != nil {
@@ -127,30 +125,28 @@ defaults: {
 	}
 	u := def.Unify(ctx.CompileString(reply))
 	if err := u.Err(); err != nil {
-		t.Fatalf("a resolve reply carrying buildkit was rejected: %v", err)
+		t.Fatalf("a resolve reply carrying the daemon was rejected: %v", err)
 	}
 	var r specpkg.BuildResolveReply
 	if err := u.Decode(&r); err != nil {
 		t.Fatalf("decoding the resolve reply: %v", err)
 	}
-	if r.Buildkit == nil || r.Buildkit.MaxParallelism != 2 {
-		t.Fatalf("the resolve reply did not carry buildkit: %+v", r.Buildkit)
+	if r.Daemon == nil || r.Daemon.MaxParallelism != 2 {
+		t.Fatalf("the resolve reply did not carry the daemon: %+v", r.Daemon)
 	}
 }
 
-// TestBuildkitDefaultsRejectsNegativeParallelism — the range constraint. This arm
-// FAILS on the unmodified tree: `defaults` was an untyped directive, so any value at
-// all (including a negative parallelism) unified cleanly and reached the Go decode.
-func TestBuildkitDefaultsRejectsNegativeParallelism(t *testing.T) {
-	if _, err := buildkitDoc(t, `defaults: buildkit: {max_parallelism: -1}`); err == nil {
+// TestBuildkitDaemonRejectsNegativeParallelism — the range constraint.
+func TestBuildkitDaemonRejectsNegativeParallelism(t *testing.T) {
+	if _, err := buildkitDoc(t, `section: build: daemon: {max_parallelism: -1}`); err == nil {
 		t.Fatal("a negative max_parallelism must be rejected by #Buildkit (int & >=0)")
 	}
 }
 
 // TestBuildkitDefaultsRejectsUnknownKnob — #Buildkit is CLOSED, so a mistyped or
 // retired daemon setting is a load error, never a value silently dropped by the drive.
-func TestBuildkitDefaultsRejectsUnknownKnob(t *testing.T) {
-	if _, err := buildkitDoc(t, `defaults: buildkit: {max_paralellism: 4}`); err == nil {
+func TestBuildkitDaemonRejectsUnknownKnob(t *testing.T) {
+	if _, err := buildkitDoc(t, `section: build: daemon: {max_paralellism: 4}`); err == nil {
 		t.Fatal("an unknown buildkit knob must be rejected by the closed #Buildkit def")
 	}
 }

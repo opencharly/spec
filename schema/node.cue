@@ -140,12 +140,16 @@ package schema
 	repo?:     string & !=""
 	import?:   _
 	discover?: _
-	// defaults — the project's document-level defaults (decoded into BoxConfig on the
-	// Go side). The `buildkit:` block is TYPED here — #Buildkit is CLOSED, so an
-	// authored daemon setting is validated by this load-time gate and a mistyped knob
-	// is an error instead of a value the build drive silently ignores. Every other
-	// defaults key stays open (they are decoded, not shape-checked, by the loader).
-	defaults?: {buildkit?: #Buildkit}
+	// default — the document's step of the defaults chain (DESIGN §14.5, D-DEF-2): the node form
+	// plus the registry its boxes are published to (#DocumentDefault, D-CANDY-10). A box's own
+	// fields are never defaulted; a repository shares them through a composed base box or candy.
+	default?: #DocumentDefault
+	// `defaults` is the retired repository-wide block (D-DEF-1: no `defaults` block exists): it is
+	// excluded from the node-name pattern below and declared nowhere, so the closed document rejects
+	// it with `field not allowed` and `charly migrate` moves its fields to their homes.
+	// section — each plugin's own section of the LOCAL document (D-STORE-2): the build plugin's
+	// #BuildSection (D-STORE-15) and the operations plugin's #OperationsSection (D-STORE-16).
+	section?: {#DocumentSection, [!~"^(build|operations)$"]: _}
 	provides?: _
 	// cache — the per-host LOCAL cache status (git metadata cache: latest tags,
 	// default branches, resolved refs, downloads). Lives in the per-host charly.yml
@@ -186,7 +190,7 @@ package schema
 	// context_ignore_baseline — the built-in build-context ignore patterns (VCS/binary
 	// excludes + cache-hygiene globs), formerly the Go var baselineContextIgnore, now
 	// data in the embedded charly.yml. Read by generate.go to emit .containerignore /
-	// .dockerignore; a project's defaults.context_ignore still overlays on top.
+	// .dockerignore; the local document's section.build.context_ignore overlays on top.
 	context_ignore_baseline?: [...string]
 	// verb_primaries — the compiled-in PLATFORM-verb scalar-sugar primaries (verb word ->
 	// primary input field), the data-declared replacement for the deleted frozen 11-entry
@@ -213,7 +217,7 @@ package schema
 	// charly.yml (project or box) ever. candy/plugin-gpu and candy/plugin-doctor now carry
 	// their own independent copies as plain (non-#NodeDoc) embedded YAML — see
 	// candy/plugin-gpu/data.yml and candy/plugin-doctor/data.yml.
-	{[!~"^(repo|import|discover|defaults|provides|cache|ledger|system|providers|compiled_plugins|context_ignore_baseline|ovmf_paths|ovmf_distro_aliases)$"]: #Node}
+	{[!~"^(repo|import|discover|default|defaults|section|provides|cache|ledger|system|providers|compiled_plugins|context_ignore_baseline|ovmf_paths|ovmf_distro_aliases)$"]: #Node}
 })
 
 // --- vocabulary tables (S3) --------------------------------------------------

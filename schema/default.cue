@@ -50,3 +50,17 @@ package schema
 	update_gate?: or(_updateGateWord) @go(UpdateGate)
 	concurrency?: #Count
 }
+
+// D-CANDY-10: where a box is published — a registry host, its port, and an optional namespace path
+// (`ghcr.io/opencharly`). The host grammar is #Hostname's, written once.
+_hostPattern:   "[a-z0-9]([a-z0-9.-]*[a-z0-9])?"
+#ImageRegistry: =~"^\(_hostPattern)(:[0-9]+)?(/[a-z0-9._-]+)*$"
+
+// D-DEF-2: a document's `default:` — the node form plus the one document-level host-bound value, the
+// registry its boxes are published to (D-CANDY-10). The local document's overrides the project's along
+// the one chain core's linker resolves (D-DEF-3). A box's own fields are never defaulted: a repository
+// shares them through a base box or candy its boxes compose (`from:`, `require:`).
+#DocumentDefault: {
+	#NodeDefault
+	image_registry?: #ImageRegistry @go(ImageRegistry)
+}

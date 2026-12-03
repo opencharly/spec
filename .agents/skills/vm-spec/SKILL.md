@@ -190,7 +190,7 @@ Having both channels on simultaneously is the safe default; there's no duplicati
 
 ## VmCloudInit (structured intent)
 
-The renderer combines structured fields with renderer defaults:
+The renderer combines structured fields with the renderer's own fallbacks:
 
 - `Packages`: prepended with `{openssh, curl, tar}`.
 - `RunCmd`: prepended with the D18 hardening drop-in, then an sshd start whose form depends on the guest's init system (systemd vs OpenRC) — so distro-specific setup can assume sshd is running and hardened. Step 1 is always the same self-testing `PerSourcePenalties no` sshd drop-in write+validate (plain shell into `sshd_config.d`, which OpenSSH Includes on every init); the start that follows is branched — `systemctl unmask ssh.socket` then `systemctl enable --now sshd` on systemd, `rc-update add sshd default && rc-service sshd start` on OpenRC (Alpine), which has neither ssh.socket nor systemctl. See `/charly-internals:cloud-init-renderer` "Guest SSH hardening (D18)" for the full mechanism + design trade-off.

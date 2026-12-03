@@ -18,21 +18,22 @@ func boxMapOf(m map[string]BoxConfig) BoxMap {
 
 func TestResolveEffectiveBuilder_Precedence(t *testing.T) {
 	cfg := &Config{
-		Defaults: BoxConfig{Builder: BuilderMap{"pixi": "default-builder"}},
 		Box: boxMapOf(map[string]BoxConfig{
-			"default-builder": {Candy: []string{}},
-			"custom-builder":  {Candy: []string{}},
+			"pixi-builder":   {Candy: []string{}},
+			"custom-builder": {Candy: []string{}},
+			"base":           {Candy: []string{}, Builder: BuilderMap{"pixi": "pixi-builder"}},
 		}),
 	}
-	out := ResolveEffectiveBuilder(cfg, "app", nil, "scratch", true, BuilderMap{"npm": "custom-builder"})
-	if out.BuilderFor("pixi") != "default-builder" {
-		t.Errorf("pixi = %q, want default-builder (inherited)", out.BuilderFor("pixi"))
+	// A ROOT-local base contributes its builder map (no document-wide default exists, D-DEF-2).
+	out := ResolveEffectiveBuilder(cfg, "app", nil, "base", false, BuilderMap{"npm": "custom-builder"})
+	if out.BuilderFor("pixi") != "pixi-builder" {
+		t.Errorf("pixi = %q, want pixi-builder (inherited from the base)", out.BuilderFor("pixi"))
 	}
 	if out.BuilderFor("npm") != "custom-builder" {
 		t.Errorf("npm = %q, want custom-builder (per-image override)", out.BuilderFor("npm"))
 	}
 	// Self-reference filtered.
-	self := ResolveEffectiveBuilder(cfg, "default-builder", nil, "scratch", true, nil)
+	self := ResolveEffectiveBuilder(cfg, "pixi-builder", nil, "base", false, nil)
 	if self.HasBuilder("pixi") {
 		t.Errorf("self-referencing builder should be filtered, got %v", self)
 	}

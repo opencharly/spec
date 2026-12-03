@@ -1116,7 +1116,7 @@ _charlyInstallStrategyWord: [for w, _ in _charlyInstallStrategy {w}]
 _deployVolumeType: {volume: {}, bind: {}, encrypted: {}} @vocab(spec)
 _deployVolumeTypeWord: [for w, _ in _deployVolumeType {w}]
 // #DeployStorage.class_hint
-_classHint: {fast: {}, cheap: {}, encrypted: {}, default: {}} @vocab(spec)
+_classHint: {fast: {}, cheap: {}, encrypted: {}} @vocab(spec) // an absent class_hint is the cluster's default class (D-DEF-1)
 _classHintWord: [for w, _ in _classHint {w}]
 // #DeployStorage.access — the volume's ACCESS MODE (single-writer / many-readers / many-writers).
 // Named `_volumeAccessMode`, not `_access`: DESIGN.cue spends `_access` on the §17.7 VENUE accesses

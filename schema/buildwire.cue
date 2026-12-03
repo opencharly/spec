@@ -126,8 +126,8 @@ package schema
 	platform?:         string @go(Platform)         // --platform (build only)
 	cache?:            string @go(Cache)            // --cache mode (build only)
 	no_cache?:         bool   @go(NoCache)           // --no-cache (build only)
-	jobs?:              int    @go(Jobs,type=int)             // --jobs outer concurrency: images per DAG level (build only)
-	stage_parallelism?: int    @go(StageParallelism,type=int) // --stage-parallelism inner concurrency: stages of ONE build (build only)
+	concurrency?:        int    @go(Concurrency,type=int)        // --concurrency: boxes built at once (build only; section.build.concurrency)
+	action_concurrency?: int    @go(ActionConcurrency,type=int)  // --action-concurrency: IR actions of ONE build at once (build only; section.build.action_concurrency)
 }
 
 // #BuildReply is what a build:box / build:generate plugin echoes back from

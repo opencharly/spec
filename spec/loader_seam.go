@@ -106,7 +106,7 @@ type Threaded struct {
 // loader provider to it and calls it for every config document — so an alternative loader plugin
 // serves a different config front-end by implementing this. Typed (no wire envelope) since it runs
 // on every document load. `directives` is the reserved-directive mapping (import/discover/version/
-// repo/defaults/provides); `pp` is the decomposed entity nodes.
+// repo/default/section/provides); `pp` is the decomposed entity nodes.
 type DocParser interface {
 	ParseDoc(doc *yaml.Node, t Threaded) (directives map[string]*yaml.Node, pp ParsedProject, err error)
 }

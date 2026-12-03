@@ -37,7 +37,7 @@ package schema
 	box?: #CandyRef @go(Box)
 	sidecar?: [...#PodSidecar] @go(Sidecar)
 	secret?: [...#DeploySecret] @go(Secret)
-	env_default?: {[string]: string} @go(EnvDefaults)
+	env?: {[#EnvName]: #EnvUse} @go(Env,type=map[string]EnvUse) // an env the template supplies where the deployment sets none: its `default` (D-DEF-1)
 	plan?: [...#Step] @go(Plan)
 	raw?: bytes @go(Raw,type=RawBody)
 }

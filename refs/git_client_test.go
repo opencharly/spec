@@ -217,7 +217,7 @@ func TestWarmUpSkipsPrefetchWhenPersistedFallbackExists(t *testing.T) {
 		g := NewGitClient(file)
 		g.mu.Lock()
 		g.persistedTags[repo] = gitCacheEntry{Value: "v0.1.0", Resolved: time.Now().Add(-time.Hour)}
-		// default_branches load into the live map and keep the TTL freshness
+		// head_branch entries load into the live map and keep the TTL freshness
 		// contract — seed FRESH (the 1h DefaultRefsCacheTTL), or the prefetch
 		// correctly re-probes a stale default-branch answer.
 		g.defaultBranches[repo] = gitCacheEntry{Value: "main", Resolved: time.Now()}
@@ -326,5 +326,35 @@ func TestGitClientSetBypassPersists(t *testing.T) {
 	fresh2 := NewGitClient(file)
 	if fresh2.disabled {
 		t.Fatalf("fresh client after SetBypass(false): bypass still set")
+	}
+}
+
+// The persisted HEAD-branch cache round-trips under its own key: git's "default branch" is a
+// repository's HEAD branch, and the per-host cache names it `head_branch` (DESIGN D-DEF-1, D-NAME-3).
+// This FAILS when the save and the load disagree on the key, or when either still writes the
+// retired `default_branches`.
+func TestGitClientHeadBranchPersists(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "charly.yml")
+	repo := "https://github.com/opencharly/example"
+	{
+		g := NewGitClient(file)
+		g.mu.Lock()
+		g.defaultBranches[repo] = gitCacheEntry{Value: "main", Resolved: time.Now()}
+		g.save()
+		g.mu.Unlock()
+	}
+	raw, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatalf("reading the per-host file: %v", err)
+	}
+	if !strings.Contains(string(raw), "head_branch:") || strings.Contains(string(raw), "default_branches") {
+		t.Fatalf("the per-host cache must name the HEAD branch `head_branch`:\n%s", raw)
+	}
+	g := NewGitClient(file)
+	g.mu.Lock()
+	got := g.defaultBranches[repo].Value
+	g.mu.Unlock()
+	if got != "main" {
+		t.Fatalf("a fresh client loaded HEAD branch %q, want main", got)
 	}
 }

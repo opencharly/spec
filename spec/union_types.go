@@ -17,6 +17,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -622,6 +623,67 @@ type PreemptibleConfig struct {
 }
 
 // ---------------------------------------------------------------------------
+// numberOrAuto — the one decoder of a scalar that is a bounded number or `auto`, shared by
+// #Publication.port (PublicationPort) and #BuildSection.action_concurrency (ActionConcurrency).
+// ---------------------------------------------------------------------------
+
+// numberOrAuto is a number in [1, max] or `auto`; the zero value is neither (the field is absent).
+type numberOrAuto struct {
+	n    int
+	auto bool
+}
+
+func (v *numberOrAuto) set(raw string, max int, what string) error {
+	if raw == "auto" {
+		*v = numberOrAuto{auto: true}
+		return nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n <= 0 || n > max {
+		return fmt.Errorf("%s %q: want a number from 1 to %d, or `auto`", what, raw, max)
+	}
+	*v = numberOrAuto{n: n}
+	return nil
+}
+
+func (v *numberOrAuto) unmarshalYAML(value *yaml.Node, max int, what string) error {
+	if value.Kind == yaml.ScalarNode && value.Tag == "!!null" {
+		*v = numberOrAuto{}
+		return nil
+	}
+	if value.Kind != yaml.ScalarNode {
+		return fmt.Errorf("%s: want a number or `auto`", what)
+	}
+	return v.set(value.Value, max, what)
+}
+
+func (v *numberOrAuto) unmarshalJSON(b []byte, max int, what string) error {
+	if string(b) == "null" {
+		*v = numberOrAuto{}
+		return nil
+	}
+	var s string
+	if err := json.Unmarshal(b, &s); err == nil {
+		return v.set(s, max, what)
+	}
+	var n int
+	if err := json.Unmarshal(b, &n); err != nil {
+		return fmt.Errorf("%s: want a number or `auto`", what)
+	}
+	return v.set(strconv.Itoa(n), max, what)
+}
+
+func (v numberOrAuto) value() any {
+	switch {
+	case v.auto:
+		return "auto"
+	case v.n > 0:
+		return v.n
+	}
+	return nil
+}
+
+// ---------------------------------------------------------------------------
 // PublicationPort — #Publication.port (DESIGN D-PUB-1, D-PUB-3).
 // ---------------------------------------------------------------------------
 
@@ -638,64 +700,72 @@ type PublicationPort struct {
 // nil-safe: a nil port is the derived form.
 func (p *PublicationPort) IsDerived() bool { return p == nil || (p.Pinned == 0 && !p.Auto) }
 
-func (p *PublicationPort) set(raw string) error {
-	if raw == "auto" {
-		*p = PublicationPort{Auto: true}
-		return nil
+func (p *PublicationPort) from(v numberOrAuto) { *p = PublicationPort{Pinned: v.n, Auto: v.auto} }
+
+func (p *PublicationPort) UnmarshalYAML(value *yaml.Node) error {
+	var v numberOrAuto
+	if err := v.unmarshalYAML(value, 65535, "publish port"); err != nil {
+		return err
 	}
-	n, err := strconv.Atoi(raw)
-	if err != nil || n <= 0 || n > 65535 {
-		return fmt.Errorf("publish port %q: want a port number or `auto`", raw)
-	}
-	*p = PublicationPort{Pinned: n}
+	p.from(v)
 	return nil
 }
 
-func (p *PublicationPort) UnmarshalYAML(value *yaml.Node) error {
-	if value.Kind == yaml.ScalarNode && value.Tag == "!!null" {
-		*p = PublicationPort{}
-		return nil
-	}
-	if value.Kind != yaml.ScalarNode {
-		return fmt.Errorf("publish port: want a port number or `auto`")
-	}
-	return p.set(value.Value)
-}
-
 func (p *PublicationPort) UnmarshalJSON(b []byte) error {
-	if string(b) == "null" {
-		*p = PublicationPort{}
-		return nil
+	var v numberOrAuto
+	if err := v.unmarshalJSON(b, 65535, "publish port"); err != nil {
+		return err
 	}
-	var s string
-	if err := json.Unmarshal(b, &s); err == nil {
-		return p.set(s)
-	}
-	var n int
-	if err := json.Unmarshal(b, &n); err != nil {
-		return fmt.Errorf("publish port: want a port number or `auto`")
-	}
-	return p.set(strconv.Itoa(n))
+	p.from(v)
+	return nil
 }
 
 func (p PublicationPort) MarshalJSON() ([]byte, error) {
-	switch {
-	case p.Auto:
-		return json.Marshal("auto")
-	case p.Pinned > 0:
-		return json.Marshal(p.Pinned)
-	}
-	return []byte("null"), nil
+	return json.Marshal(numberOrAuto{n: p.Pinned, auto: p.Auto}.value())
 }
 
 func (p PublicationPort) MarshalYAML() (any, error) {
-	switch {
-	case p.Auto:
-		return "auto", nil
-	case p.Pinned > 0:
-		return p.Pinned, nil
+	return numberOrAuto{n: p.Pinned, auto: p.Auto}.value(), nil
+}
+
+// ---------------------------------------------------------------------------
+// ActionConcurrency — #BuildSection.action_concurrency (DESIGN D-STORE-15).
+// ---------------------------------------------------------------------------
+
+// ActionConcurrency is how many IR actions of one build run at once: a count, or `auto` (the
+// host's CPU count, at most the section's action_concurrency_limit). nil is absent, so the build
+// plugin's own default applies.
+type ActionConcurrency struct {
+	Count int  // a pinned count; 0 when `auto`
+	Auto  bool // `auto`
+}
+
+func (a *ActionConcurrency) from(v numberOrAuto) { *a = ActionConcurrency{Count: v.n, Auto: v.auto} }
+
+func (a *ActionConcurrency) UnmarshalYAML(value *yaml.Node) error {
+	var v numberOrAuto
+	if err := v.unmarshalYAML(value, math.MaxInt32, "action_concurrency"); err != nil {
+		return err
 	}
-	return nil, nil
+	a.from(v)
+	return nil
+}
+
+func (a *ActionConcurrency) UnmarshalJSON(b []byte) error {
+	var v numberOrAuto
+	if err := v.unmarshalJSON(b, math.MaxInt32, "action_concurrency"); err != nil {
+		return err
+	}
+	a.from(v)
+	return nil
+}
+
+func (a ActionConcurrency) MarshalJSON() ([]byte, error) {
+	return json.Marshal(numberOrAuto{n: a.Count, auto: a.Auto}.value())
+}
+
+func (a ActionConcurrency) MarshalYAML() (any, error) {
+	return numberOrAuto{n: a.Count, auto: a.Auto}.value(), nil
 }
 
 // ── the host service's keyed alternatives (schema/store.cue) ──

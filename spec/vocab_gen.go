@@ -62,7 +62,7 @@ var DocDirectives = []string{
 	"clean",
 	"compiled_plugins",
 	"context_ignore_baseline",
-	"defaults",
+	"default",
 	"discover",
 	"import",
 	"ledger",
@@ -71,6 +71,7 @@ var DocDirectives = []string{
 	"providers",
 	"provides",
 	"repo",
+	"section",
 	"system",
 	"verb_primaries",
 }

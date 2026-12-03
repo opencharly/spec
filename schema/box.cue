@@ -5,10 +5,10 @@ package schema
 // D; the image arm of #CandyValue) in a discovered box/<distro>/box/<name>/charly.yml.
 // Per-entity model.
 // CLOSED (an unknown key is a typo). Shared defs (#Step/#Security/#Shell/
-// #EntityRef) come from 00_common.cue. Source of truth: charly/config.go
-// BoxConfig (the `defaults:` block reuses BoxConfig but is NOT validated against
-// #Box — only box ENTITIES are — so every BoxConfig field is modeled here even
-// when only `defaults:` authors it).
+// #EntityRef) come from 00_common.cue. A box's own fields are never defaulted
+// (DESIGN D-DEF-2): a repository shares them through a base box or candy its boxes
+// compose (`from:`, `require:`), and how a machine builds is its local document's
+// `section: {build: …}` (#BuildSection, D-STORE-15).
 
 // Package formats (BoxConfig.Build / BuildFormats). Named #BuildFormat to avoid
 // colliding with distro.cue's #Format (the package-format definition struct).
@@ -30,11 +30,10 @@ package schema
 	command?: string & !=""
 }
 
-// ReadinessConfig (config.go / readiness_config.go) — the `defaults.readiness:`
-// bounds for the unified pollUntil readiness primitive (poll.go). CLOSED. Every
-// field is a Go time.ParseDuration string; absent → the named fallback const in
-// poll.go. Defaults-only (reuses the BoxConfig type), but modeled here per the
-// #Box completeness invariant in this file's header. The Resolve()-time ordering
+// ReadinessConfig (config.go / readiness_config.go) — a box's `readiness:` bounds for
+// the unified pollUntil readiness primitive (poll.go). CLOSED. Every field is a Go
+// time.ParseDuration string; absent → the named fallback const in poll.go. The
+// Resolve()-time ordering
 // invariants (interval <= no_progress <= absolute_cap; poll_interval_local <=
 // stop_grace <= absolute_cap) are cross-field and stay in Go (validateOrdering).
 #Readiness: {
@@ -118,21 +117,8 @@ package schema
 	entrypoint?: [...(string & !="")] @go(Entrypoint, type=[]string)
 	cmd?:        [...(string & !="")] @go(Cmd, type=[]string)
 
-	jobs?:                  int & >=1 @go(,type=*int)
-	stage_parallelism?:     int & >=0 @go(StageParallelism,type=*int)     // 0 = auto (min(NCPU, cap)) — stages of ONE build
-	stage_parallelism_cap?: int & >=1 @go(StageParallelismCap,type=*int)  // ceiling for the auto calc
-	context_ignore?:        [...(string & !="")] @go(ContextIgnore)
-	cache?:                 or(_cacheWord)
-	keep_images?:           int & >=0 @go(KeepImages,type=*int)
-	keep_check_runs?: int & >=0 @go(KeepCheckRuns,type=*int)
-
 	merge?: #BoxMerge @go(Merge,optional=nillable)
 	alias?: [...#BoxAlias]
-
-	// buildkit — the buildkitd DAEMON settings this PROJECT authors (read from
-	// `defaults.buildkit`; one daemon serves every box, so a box-level value is ignored).
-	// Rendered into buildkitd.toml by the build drive.
-	buildkit?: #Buildkit @go(Buildkit,optional=nillable)
 
 	plan?: [...#Step]
 	check_level?: *"noagent" | or(_checkLevelWord) @go(CheckLevel)
@@ -161,9 +147,6 @@ _userPolicyWord: [for w, _ in _userPolicy {w}]
 // #Box.init
 _boxInit: {supervisord: {}, systemd: {}, "systemd-container": {}, openrc: {}} @vocab(spec)
 _boxInitWord: [for w, _ in _boxInit {w}]
-// #Box.cache
-_cache: {image: {}, registry: {}, gha: {}, none: {}} @vocab(spec)
-_cacheWord: [for w, _ in _cache {w}]
 // #Box.check_level
 _checkLevel: {noagent: {}, none: {}, build: {}, agent: {}} @vocab(spec)
 _checkLevelWord: [for w, _ in _checkLevel {w}]
