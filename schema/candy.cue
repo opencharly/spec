@@ -138,7 +138,7 @@ package schema
 	// --- networking / routing ---
 	// A candy's ports are its provided endpoints (`provide: {endpoint: …}`, D-CAP-8); a
 	// deployment publishes them by name (D-PUB-1).
-	port_relay?: [...(int & >0 & <=65535)] @go(PortRelay,type=[]int)
+	port_relay?: [...#Port] @go(PortRelay,type=[]int)
 	route?: #CandyRoute @go(Route,optional=nillable)
 
 	// --- services / volumes / aliases / extract / data ---
@@ -532,7 +532,7 @@ package schema
 // RouteYAML — generic service-route metadata (traefik / tunnel).
 #CandyRoute: {
 	host: string & !=""
-	port: int & >0 & <=65535 @go(,type=int)
+	port: #Port @go(,type=int)
 }
 
 // #Plugin — the candy's plugin declaration. Its presence makes the candy a

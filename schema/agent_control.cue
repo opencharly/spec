@@ -10,7 +10,7 @@ package schema
 	transport:      or(_targetHopTransportWord)
 	address?:       string
 	user?:          string
-	port?:          int & >0 & <=65535
+	port?:          #Port @go(,type=int64)
 	identity_file?: string @go(IdentityFile)
 	command?: [...string]
 	env?: #StrMap
