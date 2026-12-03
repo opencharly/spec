@@ -198,7 +198,7 @@ my-app:
 
 ## Inheritance Chain
 
-Every setting resolves through: **image -> base image (where inherited) -> hardcoded fallback** (first non-null wins). A document's `default:` carries only the node form and `image_registry` (D-DEF-2); it never defaults a box field.
+Every setting resolves through: **image -> base image (where inherited) -> hardcoded fallback** (first non-null wins). A document's `default:` carries only the node form and `image_registry` (D-DEF-2); it never defaults a box field. A box has no registry of its own: it is published as `<image_registry>/<name>:<tag>` under its document's effective `default.image_registry`, and with none it is not published (D-CANDY-10).
 
 | Field | Default | Description |
 |-------|---------|-------------|
@@ -208,7 +208,6 @@ Every setting resolves through: **image -> base image (where inherited) -> hardc
 | `bootc` | `false` | Adds `bootc container lint`, enables disk image builds |
 | `platform` | `["linux/amd64", "linux/arm64"]` | Target architectures |
 | `tag` | `"auto"` | Image tag. `"auto"` for CalVer |
-| `registry` | `""` | Container registry prefix |
 | `distro` | `[]` | Distro identity tags in priority order: `["fedora:43", fedora]`. For packages: first matching section wins (override). For plan steps: additive. Inherited from base image |
 | `build` | `["rpm"]` | OS package formats: `[rpm]`, `[pac]`. ALL formats installed in order. Valid: rpm, deb, pac, apk (a build-time manager such as aur is a builder, routed by `builder:`, never a format). Inherited from base image |
 | `candy` | `[]` | Candy composition list (image-specific, not inherited) |

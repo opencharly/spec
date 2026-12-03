@@ -1149,8 +1149,6 @@ type Box struct {
 
 	Tag string `yaml:"tag,omitempty" json:"tag,omitempty"`
 
-	Registry string `yaml:"registry,omitempty" json:"registry,omitempty"`
-
 	Distro []string `yaml:"distro,omitempty" json:"distro,omitempty"`
 
 	// BuildFormats: a scalar OR a list on the wire (#BuildFormats UnmarshalYAML
