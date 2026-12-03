@@ -231,6 +231,16 @@ Every setting resolves through: **image -> base image (where inherited) -> hardc
 
 VM-related fields (`vm`, `libvirt`) are not valid on `candy:` image entries — the loader rejects them. VMs are declared as `kind: vm` entities in `vm.yml` — see `/charly-vm:vms-catalog` for authoring. `bootc: true` stays on a `candy:` image entry (marks the image as a bootable container); a separate `kind: vm` entity with `source.kind: bootc` references it. A config still carrying the removed on-image `vm:`/`libvirt:` fields predates the schema floor and must be re-authored (see `/charly-build:migrate`).
 
+## Withdrawn box fields
+
+A field with no DESIGN form is absent from the closed `#Box`, so authoring it is `field not
+allowed`. Its name is recorded in `retired/identifiers.json` with the replacement that carries its
+meaning, and the retired-name guard (`TestNoWithdrawnIdentifierInTheContract`) keeps it out of the
+contract. When the replacement lives on another type, the entry writes it as `<Type>.<name>`, and
+the registry's own rule (`TestTheRegistryIsWellFormed`) checks that type carries it: a box's
+`registry` is `DocumentDefault.image_registry` (D-CANDY-10). A name that is legal on other types is
+scoped to its type with `"type": "Box"`.
+
 ## Builder and Builds
 
 Builder images provide build tools (pixi, npm, cargo, yay) for multi-stage builds without bloating final images. Three fields control this:

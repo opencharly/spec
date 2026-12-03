@@ -58,9 +58,9 @@ func TestBoxRejectsMachineTunables(t *testing.T) {
 	}
 }
 
-// A box's own `registry:` has no DESIGN form: a box is published under its document's effective
+// A box carries no `registry:`: a box is published under its document's effective
 // `default.image_registry`, and "Nothing else names where a box is published" (DESIGN D-CANDY-10).
-// This test FAILS on the unmodified tree, where #Box declared `registry?:`.
+// The closed #Box therefore refuses the key as `field not allowed`.
 func TestBoxRejectsItsOwnRegistry(t *testing.T) {
 	if err := boxDefaultsDoc(t, `{registry: "ghcr.io/opencharly"}`); err == nil {
 		t.Fatal("#Box {registry: ...} must be rejected: a box is published under default.image_registry (D-CANDY-10)")

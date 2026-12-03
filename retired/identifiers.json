@@ -148,7 +148,7 @@
       "name": "registry",
       "type": "Box",
       "replacedBy": "DocumentDefault.image_registry",
-      "why": "the yaml key of a box's own registry, withdrawn from #Box only (`registry` is still a legal key elsewhere): a box is published under its document's `default.image_registry` (DESIGN D-CANDY-10)"
+      "why": "the yaml key of a box's own registry, scoped to #Box because `registry` is a legal key on other types: a box is published under its document's `default.image_registry` (DESIGN D-CANDY-10)"
     },
     {
       "kind": "config-key",
