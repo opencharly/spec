@@ -4538,10 +4538,14 @@ type NativeRow struct {
 	Native Text `yaml:"native,omitempty" json:"native,omitempty"`
 }
 
+// Every pluggable subsystem whose driver the user configuration chooses (D-DRV-1).
+// D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of §14.5, D-DEF-1).
+type SubsystemRow struct {
+	Default string `yaml:"default,omitempty" json:"default"`
+}
+
 type DriverRow struct {
 	Subsystem string `yaml:"subsystem,omitempty" json:"subsystem"`
-
-	Default bool `yaml:"default,omitempty" json:"default"`
 
 	Form []string `yaml:"form,omitempty" json:"form,omitempty"`
 
@@ -5337,6 +5341,65 @@ type CLIModel struct {
 	Version string `yaml:"version,omitempty" json:"version"`
 
 	Leaves []CLILeaf `yaml:"leaves,omitempty" json:"leaves"`
+}
+
+// A literal host path, or one relative to `~/` or to a root token (D-STORE-13).
+type HostPath string
+
+// A mount (D-VOL-2): how a pod or vm mounts one volume. Its key is a declared mount point, or any name
+// with its own `path`. `name` mounts a top-level volume node; without it the mount realizes an implicit
+// inner node, which `type` and `host` configure.
+type Mount struct {
+	Path AbsPath `yaml:"path,omitempty" json:"path,omitempty"`
+
+	Name any/* CUE disjunction: (null|string) */ `yaml:"name,omitempty" json:"name,omitempty"`
+
+	Writable *bool `yaml:"writable,omitempty" json:"writable,omitempty"`
+
+	Type string `yaml:"type,omitempty" json:"type,omitempty"`
+
+	Host HostPath `yaml:"host,omitempty" json:"host,omitempty"`
+}
+
+// Where a cluster places a workload (D-DEP-1): every field is the workload's own, so a cluster's
+// `default:` can supply it where the workload names none (§14.5).
+type Placement struct {
+	Namespace Name `yaml:"namespace,omitempty" json:"namespace,omitempty"`
+
+	NodeSelector map[string]Text `yaml:"node_selector,omitempty" json:"node_selector,omitempty"`
+
+	Priority Name `yaml:"priority,omitempty" json:"priority,omitempty"`
+
+	Toleration []Opaque `yaml:"toleration,omitempty" json:"toleration,omitempty"`
+
+	PullPolicy string `yaml:"pull_policy,omitempty" json:"pull_policy,omitempty"`
+
+	PullSecret []Name `yaml:"pull_secret,omitempty" json:"pull_secret,omitempty"`
+
+	Storage Name `yaml:"storage,omitempty" json:"storage,omitempty"`
+
+	Instancetype Name `yaml:"instancetype,omitempty" json:"instancetype,omitempty"`
+
+	Preference Name `yaml:"preference,omitempty" json:"preference,omitempty"`
+}
+
+// D-DEF-2: the node form of a default — a partial of the fields a pod or vm writes. A box's, a candy's, a
+// cluster's and a document's `default:` all have this one shape. It never defaults identity or
+// authorization (`from`, `connect`, `disposable`, `preemptible`, `ephemeral`): those are not fields of it.
+type NodeDefault struct {
+	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
+
+	Mount map[string]Mount `yaml:"mount,omitempty" json:"mount,omitempty"`
+
+	Placement Placement `yaml:"placement,omitempty" json:"placement,omitempty"`
+
+	Need Need `yaml:"need,omitempty" json:"need,omitempty"`
+
+	Use Use `yaml:"use,omitempty" json:"use,omitempty"`
+
+	UpdateGate string `yaml:"update_gate,omitempty" json:"update_gate,omitempty"`
+
+	Concurrency Count `yaml:"concurrency,omitempty" json:"concurrency,omitempty"`
 }
 
 // #DeployTraits is a SUBSTRATE kind's DECLARED deploy behaviour (P9): a substrate plugin
