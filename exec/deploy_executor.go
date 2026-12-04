@@ -211,8 +211,8 @@ var captureGrace = proc.CallGrace
 // runCaptureBound runs a ctx-bound command (exec.CommandContext) under the D-PROTO-8 stop
 // sequence and captures it like RunCaptureCmd. A check `command:` probe execs `podman exec`,
 // which forks conmon + the in-container process; ending only the direct child at the deadline
-// would leave those holding the output pipes, and Wait would block on them (the 40-min
-// check-live wedge). The sequence addresses the whole group, and the grace bounds the drain.
+// would leave those holding the output pipes, and Wait would block on them for as long as they
+// live. The sequence addresses the whole group, and the grace bounds the drain.
 func runCaptureBound(cmd *exec.Cmd) (string, string, int, error) {
 	return runCapture(cmd, proc.Bind(cmd, captureGrace).Run)
 }

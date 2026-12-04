@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -126,13 +127,10 @@ func TestStopOnStopSeesTheLiveChild(t *testing.T) {
 	}
 }
 
-// A child whose stdin is not a terminal runs in its own process group; Output returns its
-// stdout and carries its stderr on the exit error, as exec.Cmd.Output does.
-func TestStopOutputAndGroup(t *testing.T) {
-	cmd, s := boundShell(context.Background(), "echo out; echo err >&2; exit 3", time.Second)
-	if cmd.SysProcAttr == nil || !cmd.SysProcAttr.Setpgid {
-		t.Fatal("a child with a non-terminal stdin does not run in its own process group")
-	}
+// Output returns the child's stdout and carries its stderr on the exit error, as
+// exec.Cmd.Output does.
+func TestStopOutput(t *testing.T) {
+	_, s := boundShell(context.Background(), "echo out; echo err >&2; exit 3", time.Second)
 	out, err := s.Output()
 	if string(out) != "out\n" {
 		t.Fatalf("Output = %q, want %q", out, "out\n")
@@ -146,7 +144,153 @@ func TestStopOutputAndGroup(t *testing.T) {
 	}
 }
 
-// openPty returns a pseudo-terminal pair; the replica side is a real terminal device.
+// countGroupSignals substitutes killGroup to record the group signals a stop sequence sends.
+func countGroupSignals(t *testing.T) func() []syscall.Signal {
+	t.Helper()
+	var mu sync.Mutex
+	var sent []syscall.Signal
+	orig := killGroup
+	killGroup = func(pgid int, sig syscall.Signal) error {
+		mu.Lock()
+		sent = append(sent, sig)
+		mu.Unlock()
+		return orig(pgid, sig)
+	}
+	t.Cleanup(func() { killGroup = orig })
+	return func() []syscall.Signal { mu.Lock(); defer mu.Unlock(); return append([]syscall.Signal(nil), sent...) }
+}
+
+// runAndObserveGroup runs a sleeping child under cmd's bound sequence, ends it through cancel
+// (which the caller has armed), and returns the child's pid and its process group as the
+// sequence found them.
+func runAndObserveGroup(t *testing.T, s *Stop) (pid, pgid int) {
+	t.Helper()
+	seen := make(chan [2]int, 1)
+	s.OnStop(func(p int) {
+		g, err := syscall.Getpgid(p)
+		if err != nil {
+			g = -1
+		}
+		seen <- [2]int{p, g}
+	})
+	start := time.Now()
+	_ = s.Run()
+	if took := time.Since(start); took > 5*time.Second {
+		t.Fatalf("Run returned after %s; the child was not stopped", took)
+	}
+	got := <-seen
+	return got[0], got[1]
+}
+
+// Every child leads its own process group and the sequence addresses the group, on a deadline
+// and on a plain cancellation alike: D-PROTO-8's ending reaches everything the work started on
+// any cancellation.
+func TestStopEveryCallLeadsItsOwnGroup(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		ctx  func() (context.Context, context.CancelFunc)
+	}{
+		{"deadline", func() (context.Context, context.CancelFunc) {
+			return context.WithTimeout(context.Background(), 300*time.Millisecond)
+		}},
+		{"cancellation", func() (context.Context, context.CancelFunc) {
+			ctx, cancel := context.WithCancel(context.Background())
+			time.AfterFunc(300*time.Millisecond, cancel)
+			return ctx, cancel
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sent := countGroupSignals(t)
+			ctx, cancel := tc.ctx()
+			defer cancel()
+			_, s := boundShell(ctx, "exec sleep 30", time.Second)
+			pid, pgid := runAndObserveGroup(t, s)
+			if pgid != pid {
+				t.Fatalf("the child's process group = %d, want its own pid %d", pgid, pid)
+			}
+			if len(sent()) == 0 {
+				t.Fatal("the sequence sent no group signal")
+			}
+		})
+	}
+}
+
+// A terminal that is not the caller's controlling terminal is not handed to the child: the child
+// runs in its own group with that terminal as an ordinary stdin.
+func TestStopDoesNotHandOverATerminalTheCallerDoesNotControl(t *testing.T) {
+	_, replica := openPty(t)
+	cmd := exec.CommandContext(context.Background(), "sh", "-c", "exit 0")
+	cmd.Stdin = replica
+	s := Bind(cmd, time.Second)
+	if cmd.SysProcAttr.Foreground {
+		t.Fatal("a terminal the caller does not control was handed to the child")
+	}
+	if err := s.Run(); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+}
+
+// A child whose stdin is the caller's controlling terminal, with the caller in the foreground,
+// becomes the terminal's foreground group: it reads the terminal (a background group reading it
+// would be stopped by SIGTTIN), and Wait hands the terminal back to the caller. The test runs a
+// helper under script(1), which gives it a controlling terminal.
+func TestStopHandsTheForegroundTerminalToTheChild(t *testing.T) {
+	if os.Getenv("SPEC_PROC_FOREGROUND_HELPER") == "1" {
+		cmd := exec.CommandContext(context.Background(), "sh", "-c", "read x; echo got=$x")
+		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+		if err := Bind(cmd, time.Second).Run(); err != nil {
+			t.Fatalf("Run: %v", err)
+		}
+		fmt.Printf("terminal-given-back=%v\n", isForegroundTerminal(os.Stdin))
+		return
+	}
+	if _, err := exec.LookPath("script"); err != nil {
+		t.Skipf("script(1) unavailable: %v", err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	helper := exec.CommandContext(ctx, "script", "-qec",
+		os.Args[0]+" -test.run '^TestStopHandsTheForegroundTerminalToTheChild$' -test.v", "/dev/null")
+	helper.Env = append(os.Environ(), "SPEC_PROC_FOREGROUND_HELPER=1")
+	helper.Stdin = strings.NewReader("hello\n")
+	out, err := helper.CombinedOutput()
+	got := strings.ReplaceAll(string(out), "\r", "")
+	if err != nil || !strings.Contains(got, "got=hello") || !strings.Contains(got, "terminal-given-back=true") {
+		t.Fatalf("helper under a terminal: err=%v (ctx %v)\n%s", err, ctx.Err(), got)
+	}
+}
+
+// The close ladder (ShutdownProcessGroup) keeps its order on the shared sequence: after the stdin
+// stage, the group gets SIGTERM, then, after the grace, SIGKILL.
+func TestShutdownProcessGroupSignalsTermThenKill(t *testing.T) {
+	sent := countGroupSignals(t)
+	cmd := exec.Command("sh", "-c", "trap '' TERM; echo ready; while :; do sleep 60; done")
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	ready := make([]byte, 6)
+	if _, err := io.ReadFull(stdout, ready); err != nil || string(ready) != "ready\n" {
+		t.Fatalf("child readiness = %q, %v", ready, err)
+	}
+	done := make(chan struct{})
+	go func() { _ = cmd.Wait(); close(done) }()
+	ShutdownProcessGroup(cmd, stdin, done)
+	if got := sent(); len(got) != 2 || got[0] != syscall.SIGTERM || got[1] != syscall.SIGKILL {
+		t.Fatalf("close ladder signals = %v, want [SIGTERM SIGKILL]", got)
+	}
+}
+
+// openPty returns a pseudo-terminal pair; the replica side is a real terminal device that is not
+// this process's controlling terminal.
 func openPty(t *testing.T) (*os.File, *os.File) {
 	t.Helper()
 	master, err := os.OpenFile("/dev/ptmx", os.O_RDWR|unix.O_NOCTTY, 0)
@@ -167,83 +311,4 @@ func openPty(t *testing.T) (*os.File, *os.File) {
 	}
 	t.Cleanup(func() { _ = replica.Close() })
 	return master, replica
-}
-
-// countGroupSignals substitutes killGroup to count the group signals a stop sequence sends.
-func countGroupSignals(t *testing.T) func() int {
-	t.Helper()
-	var mu sync.Mutex
-	n := 0
-	orig := killGroup
-	killGroup = func(pgid int, sig syscall.Signal) error {
-		mu.Lock()
-		n++
-		mu.Unlock()
-		return orig(pgid, sig)
-	}
-	t.Cleanup(func() { killGroup = orig })
-	return func() int { mu.Lock(); defer mu.Unlock(); return n }
-}
-
-// A child whose stdin is a terminal keeps the caller's process group, which terminal job control
-// needs, and its stop sequence signals the child alone: no group signal is sent, and the child's
-// group at the deadline is the caller's.
-func TestStopTerminalStdinKeepsTheCallersGroup(t *testing.T) {
-	_, replica := openPty(t)
-	groupSignals := countGroupSignals(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
-	defer cancel()
-	cmd, s := boundTerminalShell(ctx, replica)
-	if cmd.SysProcAttr != nil && cmd.SysProcAttr.Setpgid {
-		t.Fatal("a child with a terminal stdin was put in a process group of its own")
-	}
-	childGroup := make(chan int, 1)
-	s.OnStop(func(pid int) {
-		pgid, err := syscall.Getpgid(pid)
-		if err != nil {
-			pgid = -1
-		}
-		childGroup <- pgid
-	})
-	start := time.Now()
-	_ = s.Run()
-	if took := time.Since(start); took > 5*time.Second {
-		t.Fatalf("Run returned after %s; the child was not stopped", took)
-	}
-	if got, want := <-childGroup, syscall.Getpgrp(); got != want {
-		t.Fatalf("the child's process group at the deadline = %d, want the caller's %d", got, want)
-	}
-	if n := groupSignals(); n != 0 {
-		t.Fatalf("%d group signal(s) sent; a terminal-attached child is signalled alone", n)
-	}
-}
-
-// The inverse: a child whose stdin is not a terminal leads a process group of its own, and its
-// stop sequence addresses that group.
-func TestStopNonTerminalStdinLeadsItsOwnGroup(t *testing.T) {
-	groupSignals := countGroupSignals(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
-	defer cancel()
-	_, s := boundShell(ctx, "exec sleep 30", time.Second)
-	childGroup := make(chan [2]int, 1)
-	s.OnStop(func(pid int) {
-		pgid, err := syscall.Getpgid(pid)
-		if err != nil {
-			pgid = -1
-		}
-		childGroup <- [2]int{pid, pgid}
-	})
-	_ = s.Run()
-	if got := <-childGroup; got[1] != got[0] {
-		t.Fatalf("the child's process group = %d, want its own pid %d", got[1], got[0])
-	}
-	if n := groupSignals(); n == 0 {
-		t.Fatal("no group signal was sent to a child that leads its own group")
-	}
-}
-
-func boundTerminalShell(ctx context.Context, tty *os.File) (*exec.Cmd, *Stop) {
-	cmd := exec.CommandContext(ctx, "sh", "-c", "exec sleep 30")
-	cmd.Stdin = tty
-	return cmd, Bind(cmd, time.Second)
 }

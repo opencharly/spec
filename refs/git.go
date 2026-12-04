@@ -58,12 +58,10 @@ var (
 	// gitOpGrace is the D-PROTO-8 grace a git command gets once its deadline fires
 	// (proc.Bind): git and every helper it started are asked to stop, and what is
 	// left is ended when the grace has passed, when the output pipes are closed
-	// too. Ending only the direct git process leaves git-remote-http(s) — stuck in
-	// its own libcurl read, which has no default response timeout — holding the
-	// pipes, and Output() would block forever despite the fired context: the
-	// 194-repo warmup hang, where one stalled connection during the loader's cold
-	// WarmUp wedged a worker goroutine and the check run froze at "fetching git
-	// metadata for 194 repo(s)". A var only so a test can shrink it.
+	// too. A git-remote-http(s) helper blocked in its own libcurl read (which has no
+	// default response timeout) holds the pipes; ending only the direct git process
+	// would leave Output() blocked on it despite the fired context. A var only so a
+	// test can shrink it.
 	gitOpGrace = proc.CallGrace
 )
 
