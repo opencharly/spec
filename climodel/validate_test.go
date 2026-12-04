@@ -57,3 +57,16 @@ func TestDecodeGeneratedJSONRejectsUnknownFields(t *testing.T) {
 		t.Fatal("DecodeGeneratedJSON reached the CUE step despite an unknown field — DisallowUnknownFields not applied")
 	}
 }
+
+// Native reads a word's external identifier from a vocabulary table of the embedded schema, and
+// refuses an unknown table, an unknown word and a row with no native.
+func TestNative(t *testing.T) {
+	if got, err := Native("_device", "vhost_net"); err != nil || got != "/dev/vhost-net" {
+		t.Fatalf("Native(_device, vhost_net) = %q, %v; want /dev/vhost-net", got, err)
+	}
+	for _, c := range [][2]string{{"_device", "no_such_word"}, {"_no_such_table", "x"}, {"_gpu", "nvidia"}} {
+		if got, err := Native(c[0], c[1]); err == nil {
+			t.Errorf("Native(%s, %s) = %q, want an error", c[0], c[1], got)
+		}
+	}
+}

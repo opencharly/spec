@@ -1,9 +1,12 @@
 package schema_test
 
 import (
+	"sort"
 	"testing"
 
 	"cuelang.org/go/cue"
+
+	"github.com/opencharly/spec/climodel"
 )
 
 // #NodeDefault (DESIGN D-DEF-2) is a partial of the fields a pod or vm writes: the §14.5 example's
@@ -24,7 +27,9 @@ func TestNodeDefaultShape(t *testing.T) {
 		`publish: {page: {}}, mount: {default: {type: "bind"}}`, // DESIGN §14.5's example
 		`mount: {cache: {path: "/var/cache/web", name: null}}`,  // D-DEF-5: null clears an inherited name
 		`mount: {data: {host: "$CHARLY_DATA_HOME/web", writable: true}}`,
-		`placement: {namespace: "web", pull_policy: "IfNotPresent", node_selector: {zone: "a"}}`,
+		`placement: {namespace: "web", pull_policy: "if_missing", node_selector: {zone: "a"}}`,
+		`placement: {pull_policy: "always"}`,
+		`placement: {pull_policy: "never"}`,
 		`update_gate: "skip", concurrency: 2`,
 		`use: {env: {LOG_LEVEL: {default: "info"}}}`, // the value form inside the node form
 		``,
@@ -39,14 +44,47 @@ func TestNodeDefaultShape(t *testing.T) {
 		`ephemeral: {ttl: "1h"}`,
 		`from: "web-box"`, // D-DEF-2: never identity
 		`connect: "x"`,
-		`mount: {data: {type: "tmpfs"}}`,         // not a volume backing word
-		`mount: {data: {host: "relative/path"}}`, // D-STORE-13: a literal or token-relative host path
-		`placement: {pull_policy: "Sometimes"}`,  // a closed pull policy
-		`concurrency: 0`,                         // a count is positive
-		`mount: {"Not_A_Name": {path: "/x"}}`,    // entry keys are #Name
+		`mount: {data: {type: "tmpfs"}}`,           // not a volume backing word
+		`mount: {data: {host: "relative/path"}}`,   // D-STORE-13: a literal or token-relative host path
+		`placement: {pull_policy: "sometimes"}`,    // a closed pull policy
+		`placement: {pull_policy: "IfNotPresent"}`, // D-NAME-3: the cluster's own name is a row's native, never a word
+		`placement: {pull_policy: "Always"}`,
+		`concurrency: 0`,                      // a count is positive
+		`mount: {"Not_A_Name": {path: "/x"}}`, // entry keys are #Name
 	} {
 		if check(bad) == nil {
 			t.Errorf("#NodeDefault {%s} accepted", bad)
+		}
+	}
+}
+
+// A pull policy is a snake_case word whose `native` is the cluster's own name (D-NAME-2, D-NAME-3):
+// #Placement accepts each word of _pullPolicy and refuses its native name, and climodel.Native reads
+// the Kubernetes image pull policy a generator writes from the schema itself (D-GEN-5).
+func TestPullPolicyNatives(t *testing.T) {
+	want := map[string]string{"always": "Always", "if_missing": "IfNotPresent", "never": "Never"}
+	words := make([]string, 0, len(want))
+	for w, native := range want {
+		got, err := climodel.Native("_pullPolicy", w)
+		if err != nil || got != native {
+			t.Errorf("climodel.Native(_pullPolicy, %q) = %q, %v; want %q", w, got, err, native)
+		}
+		words = append(words, w)
+	}
+	if _, err := climodel.Native("_pullPolicy", "IfNotPresent"); err == nil {
+		t.Error("climodel.Native(_pullPolicy, IfNotPresent) found a row: a native name is not a word")
+	}
+	sort.Strings(words)
+	placement := compileShipped(t).LookupPath(cue.ParsePath("#Placement"))
+	ctx := placement.Context()
+	for _, w := range words {
+		u := placement.Unify(ctx.CompileString(`pull_policy: "` + w + `"`))
+		if err := u.Validate(cue.Concrete(true)); err != nil {
+			t.Errorf("#Placement rejects the word %q: %v", w, err)
+		}
+		native := want[w]
+		if placement.Unify(ctx.CompileString(`pull_policy: "`+native+`"`)).Validate(cue.Concrete(true)) == nil {
+			t.Errorf("#Placement accepts the native name %q as a word", native)
 		}
 	}
 }

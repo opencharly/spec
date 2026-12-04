@@ -31,7 +31,7 @@ package schema
 	node_selector?: {[#Name]: #Text} @go(NodeSelector,type=map[string]Text)
 	priority?:      #Name
 	toleration?:    [...#Opaque] // S10: a toleration is a foreign Kubernetes payload, so its shape stays the owning system's
-	pull_policy?:   "Always" | "IfNotPresent" | "Never" @go(PullPolicy)
+	pull_policy?:   or(_pullPolicyWord) @go(PullPolicy)
 	pull_secret?:   [...#Name] @go(PullSecret)
 	storage?:       #Name // the storage provisioner the workload's claims use
 	instancetype?:  #Name // a KubeVirt guest's instancetype
@@ -64,3 +64,14 @@ _hostPattern:   "[a-z0-9]([a-z0-9.-]*[a-z0-9])?"
 	#NodeDefault
 	image_registry?: #ImageRegistry @go(ImageRegistry)
 }
+
+// --- vocabulary tables (S3) --------------------------------------------------
+// #Placement.pull_policy: when a cluster pulls a workload's image. Each word's `native` is the
+// cluster's own policy name, which its generator writes (D-NAME-3).
+_pullPolicy: {
+	[#Word]: #NativeRow
+	always:     {native: "Always"}
+	if_missing: {native: "IfNotPresent"}
+	never:      {native: "Never"}
+} @vocab(spec)
+_pullPolicyWord: [for w, _ in _pullPolicy {w}]
