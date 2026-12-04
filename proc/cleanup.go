@@ -31,8 +31,8 @@ import (
 //      hit Ctrl-C (defer doesn't run)".
 //
 //   2. SweepStaleTemps — at every fresh `charly` invocation, scan
-//      `/tmp/charly-*` for known patterns and remove anything not held by
-//      a running process AND older than a safety floor. Closes the
+//      `$TMPDIR/charly-*` and remove anything not held by a running
+//      process AND older than a safety floor. Closes the
 //      gap left by SIGKILL / OOM / kernel panic, none of which a
 //      process can intercept.
 //
@@ -161,23 +161,14 @@ func sweepRoots() []string {
 	return roots
 }
 
-// sweepablePatterns lists `<temp-root>/<prefix>*` glob roots for stale temps.
-// Each prefix matches both files (`os.CreateTemp`) and directories
-// (`os.MkdirTemp`). Patterns that SHOULD persist across charly invocations
-// (e.g. `charly-tunnel-*.sock` for long-lived SSH forwards declared in
-// ssh_tunnel.go) are NOT in this list.
-var sweepablePatterns = []string{
-	"charly-merge-",              // merge.go saveAndLoad + saveImageToDaemon
-	"charly-extpass-",            // candy/plugin-enc encExtpassArgs
-	"charly-oldpass-",            // candy/plugin-enc passwdVolumes (gocryptfs -passwd old-pass script)
-	"charly-secrets-",            // secrets_gpg.go
-	"charly-libvirt-screenshot-", // libvirt_ops.go
-	"charly-cidata-",             // cloud_init_iso.go
-	"charly-aur-",                // no current creator; kept to reap leftovers from older binaries
-	"charly-localpkg-",           // deploykit.BuildLocalPkgOnHost
-	"charly-pkgdep-",             // deploykit.BuildDepPkgsOnHost
-	"charly-priv-",               // privileged_runner.go
-}
+// sweptNamespace is the name prefix of a charly temp, and the sweep matches the whole namespace
+// rather than a list of creators. A charly temp is created through MkdirTempHeld / CreateTempHeld
+// with this prefix: while it is in use it is held (TempIsHeld) or open, and once it is neither and
+// older than sweepSafetyFloor the sweep removes it, whichever code created it. A temp made with a
+// bare os.MkdirTemp / os.CreateTemp carries no hold, so it is protected only while a descriptor is
+// open on it. Anything that must outlive the process that created it is not a temp and does not
+// belong in $TMPDIR (storeroot names its root).
+const sweptNamespace = "charly-"
 
 // sweepSafetyFloor — temp must be at least this old before the sweep
 // considers it stale. Guards against racing with a concurrent `charly`
@@ -185,7 +176,7 @@ var sweepablePatterns = []string{
 // invocations).
 const sweepSafetyFloor = 5 * time.Minute
 
-// SweepStaleTemps removes /tmp/<prefix>* entries that are (a) NOT held open by any running process
+// SweepStaleTemps removes <temp-root>/charly-* entries that are (a) NOT held open by any running process
 // AND (b) NOT flock-held by a live operation (TempIsHeld, temphold.go) AND (c) older than
 // sweepSafetyFloor AND (d) owned by the current user. Best-effort: never errors, never blocks.
 // Called once from main().
@@ -198,34 +189,32 @@ func SweepStaleTemps() {
 	heldPaths := openedFilesByAnyProcess()
 
 	for _, root := range sweepRoots() {
-		for _, prefix := range sweepablePatterns {
-			matches, _ := filepath.Glob(filepath.Join(root, prefix+"*"))
-			for _, p := range matches {
-				info, err := os.Lstat(p)
-				if err != nil {
-					continue
-				}
-				if statUid(info) != uid {
-					continue // not our temp
-				}
-				if time.Since(info.ModTime()) < sweepSafetyFloor {
-					continue // too recent — concurrent charly may still need it
-				}
-				if heldPaths[p] {
-					continue // a process has it open
-				}
-				if TempIsHeld(p) {
-					// A live operation holds this temp (temphold.go). Both guards above
-					// answer "stale" for a running build — a stage tree's root mtime is
-					// frozen at creation because the writes land in its subdirectories, and
-					// a build process holds the tree as its CWD, which /proc/<pid>/fd cannot
-					// see. This probe asks about liveness directly, and the kernel drops the
-					// lock when the holder dies, so a killed build's leftovers are still
-					// swept on the next invocation.
-					continue
-				}
-				_ = os.RemoveAll(p)
+		matches, _ := filepath.Glob(filepath.Join(root, sweptNamespace+"*"))
+		for _, p := range matches {
+			info, err := os.Lstat(p)
+			if err != nil {
+				continue
 			}
+			if statUid(info) != uid {
+				continue // not our temp
+			}
+			if time.Since(info.ModTime()) < sweepSafetyFloor {
+				continue // too recent — concurrent charly may still need it
+			}
+			if heldPaths[p] {
+				continue // a process has it open
+			}
+			if TempIsHeld(p) {
+				// A live operation holds this temp (temphold.go). Both guards above
+				// answer "stale" for a running build — a stage tree's root mtime is
+				// frozen at creation because the writes land in its subdirectories, and
+				// a build process holds the tree as its CWD, which /proc/<pid>/fd cannot
+				// see. This probe asks about liveness directly, and the kernel drops the
+				// lock when the holder dies, so a killed build's leftovers are still
+				// swept on the next invocation.
+				continue
+			}
+			_ = os.RemoveAll(p)
 		}
 	}
 }

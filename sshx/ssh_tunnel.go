@@ -33,6 +33,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
+	"github.com/opencharly/spec/proc"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -99,10 +100,12 @@ func (t *SSHTunnel) ForwardTCP(ctx context.Context, remoteHost string, remotePor
 	return localAddr, cleanup, nil
 }
 
-// ForwardUnix opens a local UNIX socket under /tmp/charly-tunnel-<uuid>.sock
-// that forwards each accepted connection to <remoteSocket> on the
-// other side of the SSH connection. Returns the local socket path
-// plus a cleanup func.
+// ForwardUnix opens a local UNIX socket that forwards each accepted connection to
+// <remoteSocket> on the other side of the SSH connection, and returns the socket path plus a
+// cleanup func. The socket lives inside a held temp directory ($TMPDIR/charly-tunnel-*,
+// proc.MkdirTempHeld): the listener runs in this process, so the directory lives exactly as long
+// as the forward, the hold keeps another charly's stale-temp sweep away from it while it is live,
+// and a killed process's directory is swept on the next run.
 func (t *SSHTunnel) ForwardUnix(ctx context.Context, remoteSocket string) (string, func(), error) {
 	if remoteSocket == "" {
 		return "", nil, fmt.Errorf("remote socket path is empty")
@@ -111,12 +114,16 @@ func (t *SSHTunnel) ForwardUnix(ctx context.Context, remoteSocket string) (strin
 	if err != nil {
 		return "", nil, err
 	}
-	localPath := filepath.Join(os.TempDir(), "charly-tunnel-"+tok+".sock")
-	// Clean any stale file at that path first — unlikely given the
-	// random token, but defensive against re-use.
-	_ = os.Remove(localPath)
+	dir, release, err := proc.MkdirTempHeld("", "charly-tunnel-")
+	if err != nil {
+		return "", nil, fmt.Errorf("tunnel socket directory: %w", err)
+	}
+	localPath := filepath.Join(dir, tok+".sock")
 	ln, err := net.Listen("unix", localPath)
 	if err != nil {
+		_ = os.RemoveAll(dir)
+		proc.UnregisterTempCleanup(dir)
+		release()
 		return "", nil, fmt.Errorf("local unix listen %s: %w", localPath, err)
 	}
 	go t.acceptLoop(ctx, ln, func() (net.Conn, error) {
@@ -124,7 +131,9 @@ func (t *SSHTunnel) ForwardUnix(ctx context.Context, remoteSocket string) (strin
 	})
 	cleanup := func() {
 		_ = ln.Close()
-		_ = os.Remove(localPath)
+		_ = os.RemoveAll(dir)
+		proc.UnregisterTempCleanup(dir)
+		release()
 	}
 	t.mu.Lock()
 	t.closers = append(t.closers, cleanup)

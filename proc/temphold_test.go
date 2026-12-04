@@ -27,8 +27,8 @@ func backdate(t *testing.T, path string) {
 	}
 }
 
-// sweepableTestPrefix borrows a real swept namespace so the test exercises the production
-// sweepablePatterns table rather than a fixture the sweep would ignore.
+// sweepableTestPrefix is a name inside the swept charly- namespace, so the test exercises the
+// production sweep rather than a fixture it would ignore.
 const sweepableTestPrefix = "charly-localpkg-"
 
 // TestSweepStaleTemps_HeldTempSurvives is the RED arm: this is the build the roster lost.
