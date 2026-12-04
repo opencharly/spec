@@ -87,13 +87,35 @@ compile or a host step needs crosses as a CUE field and is copied into its in-pr
 
 | Who needs it | Wire field (CUE) | In-process carrier |
 |---|---|---|
-| the deploy compile (`BuildDeployPlan`) | `#DeployCompileRequest.dev_local_pkg` | `HostContext.DevLocalPkg` (`json:"-"`, set by the plugin after the `host_context` decode) |
+| the deploy compile (`BuildDeployPlan`) | `#DeployCompileRequest.dev_local_pkg` | `HostContext.DevPackaging` (`json:"-"`): the charly-packaging node, which the plugin resolves from its envelope after the `host_context` decode |
+| the image build (`Generator`) | the build request's dev flag | `Generator.DevPackaging`, resolved from the same envelope |
 | a substrate's walk and every host step it hands back | `#DeployVenue.opts` (`#LifecycleOpts`) | `kit.WalkOpts.Emit`, built by `spec.EmitOptsFromLifecycle`, marshalled into each `RunHostStep` |
 
 Never add a field to the opaque `host_context` payload: it is a hand-written shape with no CUE
 definition, so a new wire field there widens what D-SCH-1 forbids. And a walk that passes no options
 runs every host step as an operator deploy — a check bed's VM then installs the PUBLISHED package
 instead of the build under test.
+
+### How a check instance finds the build under test
+
+A check instance installs the build under test (D-CHK-4): a package one of its candies installs
+that the `charly-packaging` node of the running charly's release names — its `name` or
+`<name>-<variant>` — is built from the running binary and installed in place of the repository's
+copy. Two sdk `deploykit` calls carry that, and every check-instance scan uses both:
+
+1. `CheckInstanceRefs(refs, devLocalPkg)` widens the scan with
+   `@github.com/opencharly/charly/packaging:v<running release>`.
+2. `DevPackagingNode(candies)` returns the candy the envelope holds under that ref's key.
+
+**Find the node by the ref the scan added, never by scanning for a `packaging` section.** The
+envelope keys one remote node under its name and its qualified ref alike, and an older release of
+another repository in the closure can still declare `packaging` (measured: a
+`layer-charly@v2026.328.0806` view). Either fools a scan into seeing two nodes, or the wrong one.
+
+The step then carries the matched package and its `Variant`, so the build runs
+`charly generate-packages --variant <v>` in the node's project. The repo install leaves that one
+package out (`ResolveBedPackages`) and keeps the repository configured for its dependencies.
+Outside a check instance no step is compiled: every package comes from its repository.
 
 ## Testing
 
