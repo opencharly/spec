@@ -1389,8 +1389,7 @@ package schema
 // retired shape introduced silently dropped it before it could ever matter, but the REAL bug it
 // masked was the Add path decoding a wire-incompatible raw EmitOpts (carrying the live
 // ParentExec/ParentNode interface fields), which crashed the moment a nested-child deploy
-// (ParentExec non-nil) tried to Add — proven on the check-sidecar-pod R10 bed. Full narrative:
-// this repo's CHANGELOG/2026.203.0212.md.
+// (ParentExec non-nil) tried to Add — proven on the check-sidecar-pod R10 bed.
 
 // #DeployTargetLogsOpts is the `charly logs` opts type — formerly the charly-core LogsOpts, now
 // CUE-sourced (the UnifiedDeployTarget contract lives in spec/spec/deploy_target_unified.go).

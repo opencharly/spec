@@ -41,7 +41,7 @@ func ParseDeployKey(key string) (boxName, instance string) {
 // the short form. That tag used to read `long:"yes"` — go-flags syntax Kong ignores, so the flag was
 // only ever --assume-yes by accident of Kong's field-name derivation; the whole tree was converted to
 // `name:` so the declaration states what ships. A `--yes`/`--force` drift — neither of which Kong accepts —
-// once aborted teardown at arg-parse and silently leaked the resource (see CHANGELOG/); the
+// once aborted teardown at arg-parse and silently leaked the resource; the
 // deploy-del-flag regression test guards this.
 func DeployDelArgv(name string) []string {
 	return []string{"deploy", "del", name, "--assume-yes"}
