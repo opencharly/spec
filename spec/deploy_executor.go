@@ -238,10 +238,9 @@ type EmitOpts struct {
 	// LocalPkgBuild is the dev-local-pkg build context: the in-development binary +
 	// plugins + CalVer + arch + charly.yml the executor uses to build the
 	// in-development package via the `charly generate-packages` plugin (the
-	// `--dev-local-pkg` build path). Populated by the check-bed runner (charly
-	// core) when DevLocalPkg is set; nil → the executor discovers defaults
-	// (os.Executable(), runtime.GOARCH, `<binary> version`, the baked plugins dir,
-	// `<CandyDir>/charly.yml`).
+	// `--dev-local-pkg` build path). nil → the executor discovers every default:
+	// os.Executable(), runtime.GOARCH, `<binary> version`, the welded plugins built
+	// locally from the packaging project's pins, and `<CandyDir>/charly.yml`.
 	LocalPkgBuild *LocalPkgBuildContext
 
 	// ParentExec is the DeployExecutor of the parent deployment in a
@@ -279,7 +278,8 @@ type LocalPkgBuildContext struct {
 	// os.Executable()).
 	Binary string
 	// PluginsDir is the dir of in-development plugin binaries + .providers to
-	// package (default: the baked plugins dir /usr/lib/charly/plugins/).
+	// package (default: the welded plugins of the packaging project's own pins, built locally
+	// in the shared-host layout — a check bed never ships a published plugin set).
 	PluginsDir string
 	// CalVer is the in-development release CalVer (default: `<Binary> version`).
 	CalVer string
