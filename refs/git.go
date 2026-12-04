@@ -55,19 +55,14 @@ var (
 	gitOpTransferTimeout = 60 * time.Second // transfer: clone / fetch / submodule update
 	gitOpRetries         = 2                // bounded retries AFTER the first attempt
 	gitOpBackoff         = 500 * time.Millisecond
-	// gitOpWaitDelay bounds how long Wait may keep waiting for the command's
-	// I/O pipes AFTER the process has exited. Without it the deadline is dead
-	// code whenever a DESCENDANT outlives the killed child: exec kills only
-	// the direct git process, but git's git-remote-http(s) helper inherits the
-	// stdout/stderr pipe write-ends and — stuck in its own libcurl read (curl
-	// has no default response timeout) — never closes them, so Output() sees
-	// no EOF and blocks FOREVER despite the fired context. That is the
-	// 194-repo warmup hang: one stalled connection during the loader's cold
-	// WarmUp wedged a worker goroutine permanently and the whole check run
-	// froze at "fetching git metadata for 194 repo(s)". After the process
-	// exits, the pipes are force-closed gitOpWaitDelay later; the wait ends
-	// and the deadline becomes real.
-	gitOpWaitDelay = 5 * time.Second
+	// gitOpGrace is the D-PROTO-8 grace a git command gets once its deadline fires
+	// (proc.Bind): git and every helper it started are asked to stop, and what is
+	// left is ended when the grace has passed, when the output pipes are closed
+	// too. A git-remote-http(s) helper blocked in its own libcurl read (which has no
+	// default response timeout) holds the pipes; ending only the direct git process
+	// would leave Output() blocked on it despite the fired context. A var only so a
+	// test can shrink it.
+	gitOpGrace = proc.CallGrace
 )
 
 // gitOpTransientSignatures is the vocabulary of TRANSIENT network faults — the
@@ -159,7 +154,7 @@ func runGitOp(transfer bool, dir string, tee io.Writer, args ...string) ([]byte,
 		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		var stderr bytes.Buffer
 		cmd := exec.CommandContext(ctx, "git", args...)
-		cmd.WaitDelay = gitOpWaitDelay
+		stop := proc.Bind(cmd, gitOpGrace)
 		cmd.Env = nonInteractiveGitEnv()
 		if dir != "" {
 			cmd.Dir = dir
@@ -170,7 +165,7 @@ func runGitOp(transfer bool, dir string, tee io.Writer, args ...string) ([]byte,
 			cmd.Stderr = &stderr
 		}
 		var err error
-		out, err = cmd.Output()
+		out, err = stop.Output()
 		// Capture the deadline verdict BEFORE cancel(): after cancel, `ctx.Err()` is
 		// always Canceled even when the deadline fired, which would otherwise hide
 		// the hang case and, worse, skip the stderr-signature check for fast

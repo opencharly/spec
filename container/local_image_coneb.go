@@ -25,11 +25,11 @@ import (
 	"os/exec"
 	"sort"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/opencharly/spec/cache"
 	"github.com/opencharly/spec/calver"
+	"github.com/opencharly/spec/proc"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -199,14 +199,7 @@ func defaultListLocalImages(engine string) ([]LocalImageInfo, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), listLocalImagesTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, binary, "images", "--format", "json")
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	cmd.Cancel = func() error {
-		if cmd.Process != nil {
-			_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-		}
-		return nil
-	}
-	out, err := cmd.Output()
+	out, err := proc.Bind(cmd, proc.CallGrace).Output()
 	if ctx.Err() != nil {
 		return nil, fmt.Errorf("listing local images via %s: timed out after %s — the local image "+
 			"store is large or contended; prune it (charly clean) or retry when builds are idle",

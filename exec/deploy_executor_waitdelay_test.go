@@ -2,6 +2,9 @@ package exec
 
 import (
 	"context"
+	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -46,9 +49,9 @@ func TestRunCapture_LingeringGrandchildDoesNotHang(t *testing.T) {
 // session (setsid) escapes the process-group kill, so ONLY WaitDelay can bound the
 // wait. Shrink the delay so the test doesn't wall-wait the production 10s.
 func TestRunCapture_DoubleForkEscapeBoundedByWaitDelay(t *testing.T) {
-	orig := runCaptureWaitDelay
-	runCaptureWaitDelay = 500 * time.Millisecond
-	defer func() { runCaptureWaitDelay = orig }()
+	orig := captureGrace
+	captureGrace = 500 * time.Millisecond
+	defer func() { captureGrace = orig }()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 	defer cancel()
@@ -70,5 +73,26 @@ func TestRunCapture_DoubleForkEscapeBoundedByWaitDelay(t *testing.T) {
 		}
 	case <-time.After(15 * time.Second):
 		t.Fatal("RunCapture HUNG past 15s — WaitDelay is not bounding the escaped grandchild")
+	}
+}
+
+// D-PROTO-8: RunCapture asks the work to stop before it ends it. The command here is sudo's
+// shape: it relays SIGTERM to a command it runs in a session of its own, which the group's
+// signals never reach. Only a SIGTERM first lets the relay stop that command; an immediate
+// SIGKILL ends the relay before it relays anything.
+func TestRunCapture_AsksTheWorkToStopBeforeEndingIt(t *testing.T) {
+	orig := captureGrace
+	captureGrace = 2 * time.Second
+	defer func() { captureGrace = orig }()
+
+	stopped := filepath.Join(t.TempDir(), "command-stopped")
+	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	defer cancel()
+	_, _, _, _ = ShellExecutor{}.RunCapture(ctx, fmt.Sprintf(`setsid sh -c 'trap "kill \$s; touch %s; exit 0" TERM; sleep 20 & s=$!; wait' &
+kid=$!
+trap 'kill -TERM $kid; wait $kid; exit 143' TERM
+wait $kid`, stopped))
+	if _, err := os.Stat(stopped); err != nil {
+		t.Fatalf("the relayed command was never asked to stop: %v", err)
 	}
 }
