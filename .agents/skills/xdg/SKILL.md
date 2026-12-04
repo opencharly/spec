@@ -17,6 +17,10 @@ A host path a document writes (D-STORE-13) is absolute, `~/`-relative, or relati
 
 Exercise changed callers with temporary roots and assert the actual artifact path. For configuration and data discovery, populate competing entries and verify that the user entry wins. The resolver's implementation and precedence tests live together in the spec module's `storeroot/` package.
 
+## Temporary files
+
+A temp that lives only as long as the operation that made it goes in `$TMPDIR`, under the `charly-` namespace, through `proc.MkdirTempHeld` / `proc.CreateTempHeld`. The hold (a lock the kernel drops when the process dies) marks it live. At every start charly's stale-temp sweep removes any `charly-*` entry under `$TMPDIR` that is not held, not open, owned by the user and older than five minutes, whatever created it. So a killed process's leftovers are reaped on the next run, and a live one is never touched however long it runs. Keep the hold until the last reader is done (a subprocess reading a closed file's path counts), and remove the temp yourself on the normal path. A bare `os.MkdirTemp("", …)` has no hold, so the sweep can remove it while still in use once it is five minutes old. Something that must outlive its process is not a temp: it takes a storeroot root (runtime for per-boot sockets, cache for rebuildable objects), never `$TMPDIR`. A large temp (a disk image, an image archive) goes in the cache root's staging store instead (`storekit.StagingRoot`), because `$TMPDIR` is often a RAM tmpfs.
+
 ## Inside a pod
 
 A charly pod runs as its image user — under `--userns=keep-id` when it has a bind mount — and no
