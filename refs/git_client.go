@@ -58,8 +58,8 @@ import (
 )
 
 // Cache TTLs. ONE default — the eval-batch reality: a 16-lane, multi-phase check run re-resolves
-// the same refs hundreds of times, so a shorter window re-probes mid-batch (spec CHANGELOG
-// 0.2026247.2350: the former 5-minute window re-probed GitHub mid-batch — measured 152 concurrent
+// the same refs hundreds of times, so a shorter window re-probes mid-batch (spec
+// v0.2026247.2350: the former 5-minute window re-probed GitHub mid-batch — measured 152 concurrent
 // `git ls-remote` -> throttling -> the deploy-add phase stalled at 493s+ with zero CPU/RAM
 // pressure).
 //
@@ -130,7 +130,7 @@ type GitClient struct {
 	// The cost of dropping the durable half is one `git ls-remote` per (repo, mutable
 	// ref) per PROCESS — paid only for MUTABLE refs, since an immutable tag or SHA
 	// short-circuits network-free on IsRepoCached. The measured harm the former 1h
-	// window bought (spec CHANGELOG 0.2026247.2350: 152 concurrent `git ls-remote`
+	// window bought (spec v0.2026247.2350: 152 concurrent `git ls-remote`
 	// mid-batch) is the WITHIN-batch re-probing this memo already removes; the
 	// cross-process half is what a persisted entry could only ever deliver by not
 	// asking upstream at all.
