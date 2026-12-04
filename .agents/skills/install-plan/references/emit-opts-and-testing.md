@@ -109,8 +109,8 @@ copy. Two sdk `deploykit` calls carry that, and every check-instance scan uses b
 
 **Find the node by the ref the scan added, never by scanning for a `packaging` section.** The
 envelope keys one remote node under its name and its qualified ref alike, and an older release of
-another repository in the closure can still declare `packaging` (measured: a
-`layer-charly@v2026.328.0806` view). Either fools a scan into seeing two nodes, or the wrong one.
+another repository in the closure can still declare `packaging`, so a section scan can see two
+nodes or the wrong one.
 
 The step then carries the matched package and its `Variant`, so the build runs
 `charly generate-packages --variant <v>` in the node's project. The repo install leaves that one
