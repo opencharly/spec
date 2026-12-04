@@ -2719,10 +2719,11 @@ type CandyModel struct {
 	// --- package surface (resolved) ---
 	TopPackages []string `yaml:"top_packages,omitempty" json:"top_packages,omitempty"`
 
-	// packaging — the candy's `packaging:` section (the single source of truth
-	// for distro package metadata + variants). Carried on the build model so the
-	// specCandyAdapter can implement CandyReader.Packaging() — the deploy-plan
-	// compiler reads it to emit a LocalPkgInstallStep (PackageName = packaging.name).
+	// packaging — the `packaging:` section, declared only by the charly-packaging node
+	// (D-CANDY-11): the single source of distro package metadata + variants. Carried on the
+	// build model so the specCandyAdapter can implement CandyReader.Packaging() — a check
+	// instance's compile reads the node's package names to emit a LocalPkgInstallStep
+	// (D-CHK-4).
 	Packaging *Packaging `yaml:"packaging,omitempty" json:"packaging,omitempty"`
 
 	TagSections map[string]TagPkgConfig `yaml:"tag_sections,omitempty" json:"tag_sections,omitempty"`
@@ -3550,13 +3551,15 @@ type InstallStepView struct {
 
 	Checksum string `yaml:"checksum,omitempty" json:"checksum,omitempty"`
 
-	// LocalPkgInstallStep — the deploy-time executor downloads the published
-	// package from the distro repo (the download leg) instead of building from
-	// source, so the IR carries the package reference (name + version) rather
-	// than the old source-dir anchors (pkgbuild_ref/project_dir).
+	// LocalPkgInstallStep — a check instance's install of the build under test (D-CHK-4): the
+	// package the candy installs that the charly-packaging node builds.
 	PackageName string `yaml:"package_name,omitempty" json:"package_name,omitempty"`
 
 	Version string `yaml:"version,omitempty" json:"version,omitempty"`
+
+	// variant is the packaging variant that builds package_name (D-CANDY-6): a check instance
+	// builds that variant of the running binary (D-CHK-4).
+	Variant string `yaml:"variant,omitempty" json:"variant,omitempty"`
 
 	// ExtractStep — a candy's `extract:` entry materialized onto a machine venue.
 	ExtractSource string `yaml:"extract_source,omitempty" json:"extract_source,omitempty"`
