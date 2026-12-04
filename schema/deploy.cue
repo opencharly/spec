@@ -674,7 +674,6 @@ package schema
 	tag?:            string @go(Tag)
 	target!:         string @go(Target) // the deploy-record key, e.g. "vm:<name>" (only VM/local deploys write a DeployRecord)
 	candy?:          [...string] @go(Candy)
-	add_candy?:      [...string] @go(AddCandy)
 	deployed_at!:    string @go(DeployedAt)
 }
 

@@ -6110,8 +6110,6 @@ type DeployRecord struct {
 
 	Candy []string `yaml:"candy,omitempty" json:"candy,omitempty"`
 
-	AddCandy []string `yaml:"add_candy,omitempty" json:"add_candy,omitempty"`
-
 	DeployedAt string `yaml:"deployed_at,omitempty" json:"deployed_at"`
 }
 
