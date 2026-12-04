@@ -29,7 +29,6 @@ type (
 	CandyRef  = string
 	VmSize    = string
 	Size      = string
-	EnvVar    = string
 	Duration  = string
 )
 
