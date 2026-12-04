@@ -108,6 +108,7 @@ func TestStepView_RoundTrip(t *testing.T) {
 		{"LocalPkgInstall", &LocalPkgInstallStep{
 			PackageName: "charly",
 			CandyName:   "charly",
+			CandyDir:    "/repo/packaging",
 			Format:      "pac",
 			LocalPkg:    &LocalPkg{InstallTemplate: "pacman -U", Probe: "command -v pacman", DownloadTemplate: "https://opencharly.github.io/charly-arch/${ARCH}/charly-${ARCH}.pkg.tar.zst"},
 		}},
