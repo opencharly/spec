@@ -63,7 +63,7 @@ type HostContext struct {
 
 	// DevLocalPkg marks the compile as a disposable check bed's: BuildDeployPlan keeps a localpkg
 	// candy's in-development LocalPkgInstallStep even where the candy's distro repo also provides
-	// the package (opencharly/sdk#730). `json:"-"`: IN-PROCESS-ONLY — the wire carries it as
+	// the package. `json:"-"`: IN-PROCESS-ONLY — the wire carries it as
 	// #DeployCompileRequest.dev_local_pkg, and the plugin copies it here after the decode.
 	DevLocalPkg bool `json:"-"`
 }

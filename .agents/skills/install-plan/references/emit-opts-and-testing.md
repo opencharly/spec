@@ -70,10 +70,30 @@ type EmitOpts struct {
     Verify               bool
     Pull                 bool
     BuilderImageOverride string
+    DevLocalPkg          bool                   // a disposable check bed's deploy (--dev-local-pkg)
+    LocalPkgBuild        *LocalPkgBuildContext  // the in-development build a bed packages
+    ParentExec           DeployExecutor         // live, never serialized
+    ParentNode           *DeployNode            // live, never serialized
+    Path                 string                 // the node's dotted tree path
 }
 ```
 
 CLI flags on `DeployAddCmd` / `DeployDelCmd` populate this struct; each target reads what it needs. `AssumeYes` enables all three opt-in gates (via `GateEnabled`).
+
+### How a flag reaches the compile and the host steps
+
+`EmitOpts` itself never crosses a plugin boundary: it holds live fields. A flag that a plugin-side
+compile or a host step needs crosses as a CUE field and is copied into its in-process carrier:
+
+| Who needs it | Wire field (CUE) | In-process carrier |
+|---|---|---|
+| the deploy compile (`BuildDeployPlan`) | `#DeployCompileRequest.dev_local_pkg` | `HostContext.DevLocalPkg` (`json:"-"`, set by the plugin after the `host_context` decode) |
+| a substrate's walk and every host step it hands back | `#DeployVenue.opts` (`#LifecycleOpts`) | `kit.WalkOpts.Emit`, built by `spec.EmitOptsFromLifecycle`, marshalled into each `RunHostStep` |
+
+Never add a field to the opaque `host_context` payload: it is a hand-written shape with no CUE
+definition, so a new wire field there widens what D-SCH-1 forbids. And a walk that passes no options
+runs every host step as an operator deploy — a check bed's VM then installs the PUBLISHED package
+instead of the build under test.
 
 ## Testing
 

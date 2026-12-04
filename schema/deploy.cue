@@ -845,6 +845,10 @@ package schema
 	deploy_name!: string @go(DeployName)
 	env?: {[string]: string} @go(Env)
 	substrate?: bytes @go(Substrate,type=RawBody)
+	// opts: the deploy's own serializable emit options. A substrate's walk hands them to every
+	// host step it runs over the reverse channel (kit.WalkOpts), so a host step on the venue
+	// honours the same --dev-local-pkg / allow-* flags the deploy was started with.
+	opts?: #LifecycleOpts @go(Opts,optional=nillable)
 }
 
 // #VenueDescriptor is the SELF-CONTAINED, serializable description of a

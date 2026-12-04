@@ -9,8 +9,7 @@ import (
 // A disposable check bed's deploy compiles for the build under test, and the compile learns it
 // from the request: #DeployCompileRequest.dev_local_pkg crosses the wire (it is defined in
 // CUE, D-SCH-1), and HostContext carries it only in-process, beside the other plugin-populated
-// fields, so the opaque host_context payload stays the four host-computed scalars
-// (opencharly/sdk#730).
+// fields, so the opaque host_context payload stays the four host-computed scalars.
 func TestDevLocalPkgCrossesOnTheRequestNotTheHostContext(t *testing.T) {
 	req, err := json.Marshal(DeployCompileRequest{Dir: ".", DevLocalPkg: true})
 	if err != nil {

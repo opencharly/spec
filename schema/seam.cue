@@ -942,8 +942,8 @@ package schema
 	// --dev-local-pkg`, set by the bed runner and by nothing else): a candy's localpkg package is
 	// the IN-DEVELOPMENT build, so the compile keeps its LocalPkgInstallStep even where the
 	// candy's distro repo also provides the package, and leaves that package out of the repo
-	// install — a bed installs exactly the build under test (opencharly/sdk#730). The plugin
-	// copies it into the in-process HostContext.DevLocalPkg after the host_context decode.
+	// install — a bed installs exactly the build under test. The plugin copies it into the
+	// in-process HostContext.DevLocalPkg after the host_context decode.
 	dev_local_pkg?: bool @go(DevLocalPkg)
 	// box_ref selects the BOX-REF shape above (K4 unit B box-half): the box's own name (never a
 	// remote ref — compileRefSelection already rejects a remote image ref before this request is
@@ -1537,6 +1537,9 @@ package schema
 	pull?:                   bool   @go(Pull)
 	skip_incompatible?:      bool   @go(SkipIncompatible)
 	builder_image_override?: string @go(BuilderImageOverride)
+	// dev_local_pkg: the deploy is a disposable check bed's (--dev-local-pkg) — the host steps a
+	// substrate runs install a localpkg candy's IN-DEVELOPMENT build.
+	dev_local_pkg?: bool @go(DevLocalPkg)
 }
 
 // #HostEnv is the generic host identity a lifecycle plugin (running ON the
