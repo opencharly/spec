@@ -1356,6 +1356,9 @@ package schema
 	seed?:       bool   @go(Seed)
 	force_seed?: bool   @go(ForceSeed)
 	data_from?:  string @go(DataFrom)
+	// dev_local_pkg: the update is a disposable check bed's (`charly update --dev-local-pkg`) — its
+	// re-apply installs a localpkg candy's IN-DEVELOPMENT build, as the bed's first deploy did.
+	dev_local_pkg?: bool @go(DevLocalPkg)
 }
 
 // #DeployTargetStatus is the live-runtime state for the "status" deploy op — formerly the
@@ -1416,6 +1419,9 @@ package schema
 	assume_yes?:    bool   @go(AssumeYes)
 	dry_run?:       bool   @go(DryRun)
 	tag?:           string @go(Tag)
+	// dev_local_pkg: the rebuild re-applies the deployment as a disposable check bed's deploy
+	// (`deploy add --dev-local-pkg`), so it installs the build under test again.
+	dev_local_pkg?: bool @go(DevLocalPkg)
 }
 
 // #DeployTargetDispatchRequest (S3b) is the ONE generic host→command:deploy envelope every

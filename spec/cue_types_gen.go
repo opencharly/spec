@@ -10623,6 +10623,10 @@ type PodUpdatePayload struct {
 	ForceSeed bool `yaml:"force_seed,omitempty" json:"force_seed,omitempty"`
 
 	DataFrom string `yaml:"data_from,omitempty" json:"data_from,omitempty"`
+
+	// dev_local_pkg: the update is a disposable check bed's (`charly update --dev-local-pkg`) — its
+	// re-apply installs a localpkg candy's IN-DEVELOPMENT build, as the bed's first deploy did.
+	DevLocalPkg bool `yaml:"dev_local_pkg,omitempty" json:"dev_local_pkg,omitempty"`
 }
 
 // #DeployTargetStatus is the live-runtime state for the "status" deploy op — formerly the
@@ -10680,6 +10684,10 @@ type DeployTargetRebuildOpts struct {
 	DryRun bool `yaml:"dry_run,omitempty" json:"dry_run,omitempty"`
 
 	Tag string `yaml:"tag,omitempty" json:"tag,omitempty"`
+
+	// dev_local_pkg: the rebuild re-applies the deployment as a disposable check bed's deploy
+	// (`deploy add --dev-local-pkg`), so it installs the build under test again.
+	DevLocalPkg bool `yaml:"dev_local_pkg,omitempty" json:"dev_local_pkg,omitempty"`
 }
 
 // #DeployTargetDispatchRequest (S3b) is the ONE generic host→command:deploy envelope every
