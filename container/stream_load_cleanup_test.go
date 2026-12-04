@@ -114,14 +114,13 @@ func TestStreamLoad_SaveStartFailureDoesNotOrphanTheLoadChild(t *testing.T) {
 	//
 	// Perturbing this test needs TRIALS, and enough of them. Measured positive control —
 	// reap removed in transfer.go AND the group kill removed below — the FIXTURE (the shell
-	// and its sleep child) survives INTERMITTENTLY. Measured on kernel 7.3.7, 16 cores, 20
-	// trials per arm: 0/20 survivors quiet, 7/20 under 16 busy loops, 20/20 pinned to one
-	// core. The driver is the race between CommandContext's asynchronous default Kill and the
-	// test binary's exit; the group kill below delivers SIGKILL synchronously to the whole
-	// group, so it is load-bearing, not incidental (spec#212). The test's DETECTION of the
-	// product leak was 20/20 in every arm — the probe waits 5s for a child that never dies
-	// without the reap — so this rate sizes the fixture cleanup, not the battery. A >=10
-	// battery stays the cheap default; it is no longer derived from an interval.
+	// and its sleep child) survives INTERMITTENTLY: 0/20 quiet, 7/20 under 16 busy loops,
+	// 20/20 pinned to one core. The driver is the race between CommandContext's asynchronous
+	// default Kill and the test binary's exit; the group kill below delivers SIGKILL
+	// synchronously to the whole group, so it is load-bearing, not incidental (spec#212).
+	// The test detects the product leak 20/20 in every arm — the probe waits 5s for a child
+	// that never dies without the reap — so this rate sizes the fixture cleanup, not the
+	// battery. A >=10 battery is the cheap default.
 	returned := false
 	t.Cleanup(func() {
 		cancelLoad()
