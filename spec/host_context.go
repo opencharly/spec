@@ -5,10 +5,10 @@ package spec
 // plugin boundary ONLY as the opaque `host_context: bytes` RawBody payload on
 // #DeployCompileRequest (the sanctioned VmJSON/PodConfigJSON idiom), so CUE never decodes it at the
 // wire. Its WIRE form is the 4 host-computed SCALARS below (MachineVenue/Distro/GlibcVersion/
-// BuilderImage); the remaining fields (BuilderContext/ActiveInitName/ActiveInit) are `json:"-"`
+// BuilderImage); the remaining fields (BuilderContext/ActiveInitName/ActiveInit/DevLocalPkg) are `json:"-"`
 // IN-PROCESS-ONLY — populated PLUGIN-SIDE after the HostContextJSON decode (candy/plugin-fleet's
-// preresolveBuilderContexts over the reverse channel + the rp.Init active-init resolve), never
-// crossing. The `cue exp gengotypes` spike is the SDD arbiter: it CANNOT express the `json:"-"`
+// preresolveBuilderContexts over the reverse channel, the rp.Init active-init resolve, and the
+// request's own dev_local_pkg), never crossing. The `cue exp gengotypes` spike is the SDD arbiter: it CANNOT express the `json:"-"`
 // intent (it emits `,omitempty`, which would wrongly serialize the in-process fields into the wire
 // blob) and it embeds the already-hand spec.BuilderPreresolved (opaque map[string]any Context) — so
 // hand-written is SPIKE-JUSTIFIED per the SDD mandate, mirroring its child BuilderPreresolved.
@@ -60,4 +60,10 @@ type HostContext struct {
 	// per-call lookup then. `json:"-"`: IN-PROCESS-ONLY, populated plugin-side — never crosses.
 	ActiveInitName string        `json:"-"`
 	ActiveInit     *ResolvedInit `json:"-"`
+
+	// DevLocalPkg marks the compile as a disposable check bed's: BuildDeployPlan keeps a localpkg
+	// candy's in-development LocalPkgInstallStep even where the candy's distro repo also provides
+	// the package. `json:"-"`: IN-PROCESS-ONLY — the wire carries it as
+	// #DeployCompileRequest.dev_local_pkg, and the plugin copies it here after the decode.
+	DevLocalPkg bool `json:"-"`
 }
