@@ -621,55 +621,39 @@ func (s *RepoChangeStep) Reverse() []ReverseOp {
 }
 
 // ---------------------------------------------------------------------------
-// LocalPkgInstallStep — install the published charly package from the distro
-// repo onto a deploy target (the download leg).
+// LocalPkgInstallStep — install the build under test in a check instance.
 // ---------------------------------------------------------------------------
 //
-// LocalPkgInstallStep is the IR form of a candy's `localpkg:` field — a
-// reference to the published native package (name + version) the deploy-time
-// executor DOWNLOADS from the distro's package repo (the `download_template`)
-// and installs via the `install_template`. It is the proper-package counterpart
-// of the charly candy's ad-hoc curl-a-binary `cmd:` task: on an Arch/CachyOS
-// DEPLOY target the published `.pkg.tar.zst` is downloaded from the distro repo
-// and `pacman -U`-installed — so `charly` lands as the tracked `charly` package
-// at /usr/bin/charly rather than an untracked binary at /usr/local/bin/charly.
+// LocalPkgInstallStep is a check instance's install of a package the charly-packaging node names
+// (D-CHK-4, D-CANDY-11): the package is built from the running binary by the node's own project
+// (`charly generate-packages --variant <Variant>` with CandyDir/charly.yml) and installed through
+// the format's dependency-resolving `install_template` (pacman -U / dnf install / apt-get install)
+// in place of the repository's copy, so it lands as the tracked package with its dependencies
+// from the still-configured repository. Outside a check instance no step is compiled: every
+// package comes from its repository.
 //
-// (The old source-build form — PkgbuildRef/CandyDir/ProjectDir anchors for a
-// bundled PKGBUILD built on the host via makepkg — was removed with the pkg/
-// source-build cutover: the `charly generate-packages` plugin builds the
-// package now, so the deploy-time path only INSTALLS the published package.)
-//
-// Like RebootStep, the step is compiled REGARDLESS of target and each
-// EmitTarget decides whether to execute or skip:
-//   - the external local deploy (Arch/CachyOS host) and external vm deploy (Arch/CachyOS
-//     guest) EXECUTE it via the RunHostStep host-engine leg (download → transfer →
-//     pacman -U on the target).
-//   - On a NON-pac deploy target the executor records a clean skip (a Fedora /
-//     Debian host has no pacman; the candy's own `cmd:` task curls the binary
-//     there as the documented fallback).
-//   - The IMAGE build (generate.go writeCandySteps) AND the pod-overlay build-emit
-//     RENDER the localpkg IMAGE install via RenderLocalPkgImageInstall (localpkg.go,
-//     a PURE sdk/deploykit function since W3): a PRODUCTION box DOWNLOADS the
-//     published release, a DISPOSABLE check bed BUILDS the in-development package on
-//     the host and COPYs it in (both install via the SAME dep-resolving install
-//     template). The pod-overlay build-emit routes through candy/plugin-installstep's
-//     `step:local-pkg-install` OpEmit, which STILL calls back the host `step-emit`
-//     seam (stepEmitLocalPkgInstall) — not because the render needs core, but to
-//     thread the shared `buildEngineContext` alongside its genuinely host-coupled
-//     siblings (system-packages/builder/op) on the same seam.
-//     A distro with no localpkg-capable format (LocalPkg==nil) renders nothing; the
-//     candy's own COPY/curl `cmd:` task is the fallback there.
-//   - the kubernetes substrate (external) SKIPS it (no Arch package surface).
+// Each EmitTarget decides how to run it:
+//   - the external local and vm deploys EXECUTE it via the RunHostStep host-engine leg (build →
+//     transfer → install on the target); a target without the format's package manager records
+//     a clean skip.
+//   - the IMAGE build and the pod-overlay build-emit RENDER it via RenderLocalPkgImageInstall
+//     (a pure sdk/deploykit function): the package is built on the host and COPYed in. The
+//     pod-overlay build-emit routes through candy/plugin-installstep's `step:local-pkg-install`
+//     OpEmit.
+//   - a distro with no localpkg-capable format (LocalPkg==nil) compiles no step.
+//   - the kubernetes substrate (external) SKIPS it.
 type LocalPkgInstallStep struct {
-	// PackageName is the published package name (e.g. "charly") the deploy-time
-	// executor downloads from the distro repo.
+	// PackageName is the package the candy installs that the packaging node builds (e.g.
+	// "charly" or "charly-full").
 	PackageName string
-	// CandyName is the candy that declared the packaging section.
+	// CandyName is the candy that installs the package.
 	CandyName string
-	// CandyDir is the candy's source dir — the anchor for the candy's charly.yml
-	// (the `--candy` input the dev-local-pkg build passes to `charly
-	// generate-packages`). Set at compile time from the candy's SourceDir.
+	// CandyDir is the packaging node's source dir — the anchor for its charly.yml (the `--candy`
+	// input of `charly generate-packages`), whose project the build runs in.
 	CandyDir string
+	// Variant is the packaging variant that builds PackageName (D-CANDY-6) — the variant a
+	// check instance builds from the running binary (D-CHK-4).
+	Variant string
 
 	// Format is the package-format name whose `local_pkg:` config drives this
 	// step (e.g. "pac"). "" when the target distro declares no localpkg-capable

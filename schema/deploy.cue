@@ -825,12 +825,13 @@ package schema
 	content?:  string @go(Content)
 	checksum?: string @go(Checksum)
 
-	// LocalPkgInstallStep — the deploy-time executor downloads the published
-	// package from the distro repo (the download leg) instead of building from
-	// source, so the IR carries the package reference (name + version) rather
-	// than the old source-dir anchors (pkgbuild_ref/project_dir).
+	// LocalPkgInstallStep — a check instance's install of the build under test (D-CHK-4): the
+	// package the candy installs that the charly-packaging node builds.
 	package_name?: string @go(PackageName)
 	version?:      string @go(Version)
+	// variant is the packaging variant that builds package_name (D-CANDY-6): a check instance
+	// builds that variant of the running binary (D-CHK-4).
+	variant?: string @go(Variant)
 
 	// ExtractStep — a candy's `extract:` entry materialized onto a machine venue.
 	extract_source?: string @go(ExtractSource) // OCI image ref to extract from

@@ -99,10 +99,11 @@ package schema
 
 	// --- package surface (resolved) ---
 	top_packages?: [...string] @go(TopPackages)
-	// packaging — the candy's `packaging:` section (the single source of truth
-	// for distro package metadata + variants). Carried on the build model so the
-	// specCandyAdapter can implement CandyReader.Packaging() — the deploy-plan
-	// compiler reads it to emit a LocalPkgInstallStep (PackageName = packaging.name).
+	// packaging — the `packaging:` section, declared only by the charly-packaging node
+	// (D-CANDY-11): the single source of distro package metadata + variants. Carried on the
+	// build model so the specCandyAdapter can implement CandyReader.Packaging() — a check
+	// instance's compile reads the node's package names to emit a LocalPkgInstallStep
+	// (D-CHK-4).
 	packaging?: #Packaging @go(Packaging,optional=nillable)
 	tag_sections?: {[string]: #TagPkgConfig} @go(TagSections)
 
