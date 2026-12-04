@@ -213,7 +213,7 @@ Pure — no I/O, no side effects. Given the same inputs, produces the same plan.
 - Once per layer during a pod deploy with `add_candy:` (the candy `plugin-deploy-pod` filters to `add_candy:`, `deploykit.OCITarget` walks the combined output for overlay synthesis).
 - Once per layer during a VM or external deploy (local/kubernetes) — the target walks the combined output.
 
-Pass `HostContext{Target: "host", Distro: ..., GlibcVersion: ...}` for host compilation; zero-value for the pod-overlay container compilation.
+Pass `HostContext{MachineVenue: true, Distro: ..., GlibcVersion: ...}` for a machine-venue compilation (a `local` or `vm` deploy); the zero value for the pod-overlay container compilation. A check bed's compile also sets `DevLocalPkg` (in-process, from `#DeployCompileRequest.dev_local_pkg`): a localpkg candy then installs its in-development build even where the candy's distro repo ships the package.
 
 Step emission order (mirrors today's `WriteCandySteps` (deploykit)):
 1. `ShellHookStep` for `env:` + `path_append:` (deterministic map ordering).

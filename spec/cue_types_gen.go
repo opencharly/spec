@@ -6155,6 +6155,41 @@ type DeployVenue struct {
 	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
 
 	Substrate RawBody `yaml:"substrate,omitempty" json:"substrate,omitempty"`
+
+	// opts: the deploy's own serializable emit options. A substrate's walk hands them to every
+	// host step it runs over the reverse channel (kit.WalkOpts), so a host step on the venue
+	// honours the same --dev-local-pkg / allow-* flags the deploy was started with.
+	Opts *LifecycleOpts `yaml:"opts,omitempty" json:"opts,omitempty"`
+}
+
+// #LifecycleOpts is the serializable subset of the host's EmitOpts shipped in
+// a lifecycle Op's params. The two LIVE EmitOpts fields (ParentExec,
+// ParentNode) cannot cross the []byte wire — they re-attach host-side via the
+// reverse channel's live host-build inputs, never serialized.
+// LifecycleOptsFromEmit (spec/deploy_methods.go) is the ONE hand-written
+// converter — a pure function, not a type, so it stays hand-written.
+type LifecycleOpts struct {
+	DryRun bool `yaml:"dry_run,omitempty" json:"dry_run,omitempty"`
+
+	AllowRepoChanges bool `yaml:"allow_repo_changes,omitempty" json:"allow_repo_changes,omitempty"`
+
+	AllowRootTasks bool `yaml:"allow_root_tasks,omitempty" json:"allow_root_tasks,omitempty"`
+
+	WithServices bool `yaml:"with_services,omitempty" json:"with_services,omitempty"`
+
+	AssumeYes bool `yaml:"assume_yes,omitempty" json:"assume_yes,omitempty"`
+
+	Verify bool `yaml:"verify,omitempty" json:"verify,omitempty"`
+
+	Pull bool `yaml:"pull,omitempty" json:"pull,omitempty"`
+
+	SkipIncompatible bool `yaml:"skip_incompatible,omitempty" json:"skip_incompatible,omitempty"`
+
+	BuilderImageOverride string `yaml:"builder_image_override,omitempty" json:"builder_image_override,omitempty"`
+
+	// dev_local_pkg: the deploy is a disposable check bed's (--dev-local-pkg) — the host steps a
+	// substrate runs install a localpkg candy's IN-DEVELOPMENT build.
+	DevLocalPkg bool `yaml:"dev_local_pkg,omitempty" json:"dev_local_pkg,omitempty"`
 }
 
 // #StructuralKindLoadEnv is the OpLoad invocation context (op.Env) the host
@@ -10158,6 +10193,14 @@ type DeployCompileRequest struct {
 	// COMMON case, not an error condition. Ignored for the other shapes.
 	VmEntity string `yaml:"vm_entity,omitempty" json:"vm_entity,omitempty"`
 
+	// dev_local_pkg marks the compile as a disposable check bed's (`charly deploy add
+	// --dev-local-pkg`, set by the bed runner and by nothing else): a candy's localpkg package is
+	// the IN-DEVELOPMENT build, so the compile keeps its LocalPkgInstallStep even where the
+	// candy's distro repo also provides the package, and leaves that package out of the repo
+	// install — a bed installs exactly the build under test. The plugin copies it into the
+	// in-process HostContext.DevLocalPkg after the host_context decode.
+	DevLocalPkg bool `yaml:"dev_local_pkg,omitempty" json:"dev_local_pkg,omitempty"`
+
 	// box_ref selects the BOX-REF shape above (K4 unit B box-half): the box's own name (never a
 	// remote ref — compileRefSelection already rejects a remote image ref before this request is
 	// built). The plugin's own InvokeProvider("build","project") re-fetch is asked to include_disabled
@@ -10753,32 +10796,6 @@ type DeployTargetDispatchReply struct {
 	VenueJSON RawBody `yaml:"venue_json,omitempty" json:"venue_json,omitempty"`
 
 	ArtifactKey string `yaml:"artifact_key,omitempty" json:"artifact_key,omitempty"`
-}
-
-// #LifecycleOpts is the serializable subset of the host's EmitOpts shipped in
-// a lifecycle Op's params. The two LIVE EmitOpts fields (ParentExec,
-// ParentNode) cannot cross the []byte wire — they re-attach host-side via the
-// reverse channel's live host-build inputs, never serialized.
-// LifecycleOptsFromEmit (spec/deploy_methods.go) is the ONE hand-written
-// converter — a pure function, not a type, so it stays hand-written.
-type LifecycleOpts struct {
-	DryRun bool `yaml:"dry_run,omitempty" json:"dry_run,omitempty"`
-
-	AllowRepoChanges bool `yaml:"allow_repo_changes,omitempty" json:"allow_repo_changes,omitempty"`
-
-	AllowRootTasks bool `yaml:"allow_root_tasks,omitempty" json:"allow_root_tasks,omitempty"`
-
-	WithServices bool `yaml:"with_services,omitempty" json:"with_services,omitempty"`
-
-	AssumeYes bool `yaml:"assume_yes,omitempty" json:"assume_yes,omitempty"`
-
-	Verify bool `yaml:"verify,omitempty" json:"verify,omitempty"`
-
-	Pull bool `yaml:"pull,omitempty" json:"pull,omitempty"`
-
-	SkipIncompatible bool `yaml:"skip_incompatible,omitempty" json:"skip_incompatible,omitempty"`
-
-	BuilderImageOverride string `yaml:"builder_image_override,omitempty" json:"builder_image_override,omitempty"`
 }
 
 // #HostEnv is the generic host identity a lifecycle plugin (running ON the
