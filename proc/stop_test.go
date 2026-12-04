@@ -1,0 +1,145 @@
+package proc
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"syscall"
+	"testing"
+	"time"
+)
+
+// boundShell runs script under sh with the stop sequence bound to ctx.
+func boundShell(ctx context.Context, script string, grace time.Duration) (*exec.Cmd, *Stop) {
+	cmd := exec.CommandContext(ctx, "sh", "-c", script)
+	return cmd, Bind(cmd, grace)
+}
+
+// D-PROTO-8: a child with a deadline is ended at that deadline — its whole process group, so a
+// grandchild cannot keep the caller waiting. The grandchild ignores SIGTERM and holds none of the
+// child's streams, so the child exits at once and only the SIGKILL at the end of the grace ends
+// the grandchild.
+func TestStopEndsTheGroupAtTheDeadline(t *testing.T) {
+	marker := filepath.Join(t.TempDir(), "grandchild-alive")
+	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	defer cancel()
+	_, s := boundShell(ctx, fmt.Sprintf("(trap '' TERM; sleep 3; touch %q) >/dev/null 2>&1 & sleep 30", marker), time.Second)
+
+	start := time.Now()
+	_ = s.Run()
+	if took := time.Since(start); took > 5*time.Second {
+		t.Fatalf("Run returned after %s; the child outlived its 500ms deadline", took)
+	}
+	// The grandchild is in the child's process group, so the SIGKILL after the grace ends it too.
+	time.Sleep(4 * time.Second)
+	if _, err := os.Stat(marker); err == nil {
+		t.Fatal("a grandchild outlived the deadline and the grace")
+	}
+}
+
+// D-PROTO-8, sudo's shape: the child relays SIGTERM to a command it runs in a session of its own.
+// The sequence asks the child to stop before it ends it, so the relayed SIGTERM stops the command
+// and the call returns well inside its deadline plus its grace. An immediate SIGKILL would end
+// the relay before it relayed anything, and the command would hold the output pipes.
+func TestStopAsksAnEscapedCommandToStop(t *testing.T) {
+	stopped := filepath.Join(t.TempDir(), "command-stopped")
+	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	defer cancel()
+	cmd, s := boundShell(ctx, fmt.Sprintf(`setsid sh -c 'trap "kill \$s; touch %s; exit 0" TERM; sleep 20 & s=$!; wait' &
+kid=$!
+trap 'kill -TERM $kid; wait $kid; exit 143' TERM
+wait $kid`, stopped), 2*time.Second)
+	cmd.Stdout = new(strings.Builder)
+
+	start := time.Now()
+	_ = s.Run()
+	if took := time.Since(start); took > 2500*time.Millisecond {
+		t.Fatalf("Run returned after %s, past its 500ms deadline plus its 2s grace", took)
+	}
+	if _, err := os.Stat(stopped); err != nil {
+		t.Fatalf("the escaped command was never asked to stop: %v", err)
+	}
+}
+
+// D-PROTO-8: nothing the work leaves behind holds the caller past the deadline plus the grace.
+// The escaped command ignores SIGTERM and holds the output pipe; Run still returns once the
+// grace has passed, because the pipes are closed then.
+func TestStopReturnsByTheDeadlinePlusTheGrace(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	defer cancel()
+	cmd, s := boundShell(ctx, "setsid sh -c \"trap '' TERM; sleep 8\" & sleep 30", time.Second)
+	cmd.Stdout = new(strings.Builder)
+
+	start := time.Now()
+	_ = s.Run()
+	if took := time.Since(start); took < time.Second || took > 2500*time.Millisecond {
+		t.Fatalf("Run returned after %s, want its 500ms deadline plus its 1s grace", took)
+	}
+}
+
+// A child that stops on the SIGTERM leaves nothing for the SIGKILL, and no SIGKILL is sent once
+// it is reaped: the group's id it would address is free to belong to another process.
+func TestStopSendsNoKillAfterTheChildStopped(t *testing.T) {
+	var mu sync.Mutex
+	sent := map[syscall.Signal]int{}
+	orig := killGroup
+	killGroup = func(pgid int, sig syscall.Signal) error {
+		mu.Lock()
+		sent[sig]++
+		mu.Unlock()
+		return orig(pgid, sig)
+	}
+	t.Cleanup(func() { killGroup = orig })
+
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	defer cancel()
+	_, s := boundShell(ctx, "exec sleep 30", time.Second)
+	_ = s.Run()
+	// Past the grace, when a pending SIGKILL would have fired.
+	time.Sleep(1500 * time.Millisecond)
+	mu.Lock()
+	defer mu.Unlock()
+	if sent[syscall.SIGTERM] != 1 || sent[syscall.SIGKILL] != 0 {
+		t.Fatalf("signals sent = %v, want one SIGTERM and no SIGKILL after the child stopped", sent)
+	}
+}
+
+// OnStop runs when the context ends, before any signal, with the child's pid — while the child
+// is still exactly as the bound found it.
+func TestStopOnStopSeesTheLiveChild(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	_, s := boundShell(ctx, "exec sleep 30", time.Second)
+	var alive bool
+	var seen int
+	s.OnStop(func(pid int) { seen, alive = pid, syscall.Kill(pid, 0) == nil })
+	_ = s.Run()
+	if seen == 0 || !alive {
+		t.Fatalf("OnStop saw pid %d alive=%v, want the running child", seen, alive)
+	}
+}
+
+// A child whose stdin is not a terminal runs in its own process group; Output returns its
+// stdout and carries its stderr on the exit error, as exec.Cmd.Output does.
+func TestStopOutputAndGroup(t *testing.T) {
+	cmd, s := boundShell(context.Background(), "echo out; echo err >&2; exit 3", time.Second)
+	if cmd.SysProcAttr == nil || !cmd.SysProcAttr.Setpgid {
+		t.Fatal("a child with a non-terminal stdin does not run in its own process group")
+	}
+	out, err := s.Output()
+	if string(out) != "out\n" {
+		t.Fatalf("Output = %q, want %q", out, "out\n")
+	}
+	var ee *exec.ExitError
+	if !errors.As(err, &ee) {
+		t.Fatalf("Output error = %v, want an exit error", err)
+	}
+	if ee.ExitCode() != 3 || string(ee.Stderr) != "err\n" {
+		t.Fatalf("Output exit %d stderr %q, want exit 3 carrying the child's stderr", ee.ExitCode(), ee.Stderr)
+	}
+}

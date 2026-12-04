@@ -29,14 +29,14 @@ type commandProcess struct {
 }
 
 func startCommandProcess(cmd *exec.Cmd) (spec.Process, error) {
-	bindProcessGroupKill(cmd)
+	stop := proc.Bind(cmd, captureGrace)
 	pipes, err := startProcessPipes(cmd)
 	if err != nil {
 		return nil, err
 	}
 	p := &commandProcess{cmd: cmd, stdin: pipes.stdin, stdout: pipes.stdout, stderr: pipes.stderr, done: make(chan struct{})}
 	go func() {
-		err := cmd.Wait()
+		err := stop.Wait()
 		p.mu.Lock()
 		p.waitErr = err
 		p.mu.Unlock()

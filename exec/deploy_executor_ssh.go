@@ -240,8 +240,7 @@ func (e *SSHExecutor) RunCapture(ctx context.Context, script string) (string, st
 	args = append(args, "bash", "-s")
 	cmd := exec.CommandContext(ctx, "ssh", args...)
 	cmd.Stdin = strings.NewReader(WithMachineVenuePreamble(script))
-	bindProcessGroupKill(cmd)
-	return RunCaptureCmd(cmd)
+	return runCaptureBound(cmd)
 }
 
 // Kind reports "ssh" — SSHExecutor targets any host reachable over SSH

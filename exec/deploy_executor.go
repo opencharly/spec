@@ -8,9 +8,8 @@ import (
 	"os"
 	"os/exec"
 	"strings"
-	"syscall"
-	"time"
 
+	"github.com/opencharly/spec/proc"
 	"github.com/opencharly/spec/shellquote"
 	"github.com/opencharly/spec/spec"
 )
@@ -143,8 +142,7 @@ func (s ShellExecutor) RunCapture(ctx context.Context, script string) (string, s
 		script = WithMachineVenuePreamble(script)
 	}
 	cmd := exec.CommandContext(ctx, "bash", "-c", script)
-	bindProcessGroupKill(cmd)
-	return RunCaptureCmd(cmd)
+	return runCaptureBound(cmd)
 }
 
 // Kind reports "host" — ShellExecutor's commands run on the
@@ -204,53 +202,30 @@ func parseGetentHome(line, user string) (string, error) {
 // that RAN and returned a failure (authoritative → never retried). One shared literal (R3).
 const SignalKillErrMarker = "terminated by signal"
 
-// runCaptureWaitDelay bounds how long Cmd.Wait() blocks draining the stdout/stderr
-// pipes AFTER the process has exited or its context deadline has fired. It is a hard
-// upper bound on the pathological lingering-pipe case ONLY (see RunCaptureCmd) — a
-// normally-completing command never waits this long (WaitDelay is a MAXIMUM, not a
-// minimum: fast commands return the instant their pipes hit EOF). Named + documented,
-// not a tuned magic value: it is the OS-level guarantee that a check probe or deploy
-// command ALWAYS returns instead of wedging the whole pass. A var (not const) only so
-// tests can shrink it to exercise the double-fork-escape path without a 10s wall wait.
-var runCaptureWaitDelay = 10 * time.Second
+// captureGrace is the D-PROTO-8 grace a ctx-bound RunCapture gives its command: at the
+// deadline the command's process group is asked to stop, and whatever is left (or still holds
+// the output pipes) is ended once the grace has passed (proc.Bind). A var (not const) only so
+// tests can shrink it to exercise the escape path without a 10s wall wait.
+var captureGrace = proc.CallGrace
 
-// bindProcessGroupKill hardens a CTX-BOUND command (exec.CommandContext ONLY) against
-// the canonical CommandContext lingering-grandchild hang: a check `command:` probe execs
-// `podman exec`, which forks conmon + the in-container process. At the per-probe deadline
-// the DEFAULT cancel SIGKILLs only the DIRECT child (bash); the podman-exec descendants
-// survive holding the stdout/stderr pipe open, and Cmd.Wait() then blocks FOREVER on the
-// copy goroutine that never sees EOF (goroutine dump: os.(*File).Read on the pipe → the
-// 40-min check-live wedge). Two-part fix: (1) run the child in its OWN process group and
-// cancel by killing the WHOLE group, so the podman-exec descendants die with it (no orphan
-// leak); (2) WaitDelay bounds the post-deadline pipe drain, so Wait ALWAYS returns even if
-// a descendant double-forked out of the group.
-//
-// MUST be called ONLY on a cmd built with exec.CommandContext — Go rejects a non-nil
-// cmd.Cancel on a plain exec.Command (`command with a non-nil Cancel was not created with
-// CommandContext`), so the shared RunCaptureCmd (which some callers reach with a ctx-less
-// exec.Command) does NOT set these; each ctx-bound RunCapture calls this itself (R3).
-func bindProcessGroupKill(cmd *exec.Cmd) {
-	if cmd.SysProcAttr == nil {
-		cmd.SysProcAttr = &syscall.SysProcAttr{}
-	}
-	cmd.SysProcAttr.Setpgid = true
-	cmd.Cancel = func() error {
-		if cmd.Process == nil {
-			return nil
-		}
-		// Negative pid = the whole process group (requires Setpgid above).
-		return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-	}
-	if cmd.WaitDelay == 0 {
-		cmd.WaitDelay = runCaptureWaitDelay
-	}
+// runCaptureBound runs a ctx-bound command (exec.CommandContext) under the D-PROTO-8 stop
+// sequence and captures it like RunCaptureCmd. A check `command:` probe execs `podman exec`,
+// which forks conmon + the in-container process; ending only the direct child at the deadline
+// would leave those holding the output pipes, and Wait would block on them (the 40-min
+// check-live wedge). The sequence addresses the whole group, and the grace bounds the drain.
+func runCaptureBound(cmd *exec.Cmd) (string, string, int, error) {
+	return runCapture(cmd, proc.Bind(cmd, captureGrace).Run)
 }
 
 func RunCaptureCmd(cmd *exec.Cmd) (string, string, int, error) {
+	return runCapture(cmd, cmd.Run)
+}
+
+func runCapture(cmd *exec.Cmd, run func() error) (string, string, int, error) {
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
-	err := cmd.Run()
+	err := run()
 	if err != nil {
 		var ee *exec.ExitError
 		if asExitErrorDeploy(err, &ee) {
