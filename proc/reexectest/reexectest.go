@@ -6,6 +6,7 @@
 package reexectest
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,6 +32,29 @@ func Record() {
 		_ = f.Close()
 	}
 	os.Exit(ExitCode)
+}
+
+// Main is the suite-wide TestMain body for a package whose tests may re-execute the test binary.
+// It records every child re-execution at ONE per-run log before m.Run — so a re-execution reached
+// from any test is logged and exits with ExitCode instead of re-running the suite — and fails the
+// run when that log is non-empty: a test that re-executes the binary must opt in with Log(t), and a
+// path that does so without it fails loudly rather than recursing through the whole suite.
+func Main(m *testing.M) int {
+	Record() // a re-executed child logs its arguments here and exits
+	path := filepath.Join(os.TempDir(), fmt.Sprintf("charly-reexec-%d.log", os.Getpid()))
+	if err := os.Setenv(logEnv, path); err != nil {
+		fmt.Fprintf(os.Stderr, "reexectest: %v\n", err)
+		return m.Run()
+	}
+	defer os.Remove(path)
+	code := m.Run()
+	if b, err := os.ReadFile(path); err == nil && len(b) > 0 {
+		fmt.Fprintf(os.Stderr, "reexectest: the suite re-executed its own test binary; opt in with Log(t):\n%s", b)
+		if code == 0 {
+			code = 1
+		}
+	}
+	return code
 }
 
 // Log points this test's re-executions at a fresh log and returns a reader of the arguments
