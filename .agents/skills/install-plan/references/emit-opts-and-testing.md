@@ -111,6 +111,18 @@ keeping the section's repositories configured live with the code that applies th
   section's repositories with or without an install" — each format's repo setup without an install,
   and a marked pac repository that is not a system-upgrade source.
 
+### Running the charly that runs you
+
+A process runs a charly child of itself — a subcommand (`proc.RunCharlySubcommand`), the build
+under test of a check instance — and names its own build only through `proc.CharlyCLI`. That
+answers for a process whose `main` registered as the charly CLI (`proc.RegisterCharlyCLI`) and
+refuses for every other process: a `go test` binary, a plugin binary or a tool executed with
+charly arguments re-runs that program instead, and a test binary re-runs its whole suite, which
+reaches the same exec again and recurses without bound. So no library executes
+`os.Executable()` as charly. A test that reaches such an exec calls `reexectest.Record()` first in
+its `TestMain` and reads `reexectest.Log(t)`: a re-executed test binary records its arguments and
+exits instead of recursing.
+
 ## Testing
 
 - `install_plan_test.go` — 13 unit tests over step-kind derivations (scope/venue/gate/reverse).
