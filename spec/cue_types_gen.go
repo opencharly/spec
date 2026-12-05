@@ -3749,25 +3749,6 @@ type BuildEnsureReply struct {
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
 }
 
-// #BuildPkgRequest / #BuildPkgReply — the build:pkg word's Invoke envelope: `charly box pkg`'s
-// CLI→DRIVE envelope (mirrors #BuildRequest's shape, K3 build-tail move — the former hidden core
-// `__box-pkg` reentry is DELETED, its body now runs plugin-side in candy/plugin-build).
-type BuildPkgRequest struct {
-	Format []string `yaml:"format,omitempty" json:"format,omitempty"`
-
-	Candy string `yaml:"candy,omitempty" json:"candy,omitempty"`
-
-	Out string `yaml:"out,omitempty" json:"out,omitempty"`
-
-	Dir string `yaml:"dir,omitempty" json:"dir,omitempty"`
-}
-
-type BuildPkgReply struct {
-	Written []string `yaml:"written,omitempty" json:"written,omitempty"`
-
-	Error string `yaml:"error,omitempty" json:"error,omitempty"`
-}
-
 // #CacheConfig is the top-level `cache:` block. `git` holds the git metadata
 // cache; future caches (image layers, check runs) add their own sub-key.
 type CacheConfig struct {
