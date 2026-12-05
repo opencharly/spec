@@ -87,13 +87,29 @@ compile or a host step needs crosses as a CUE field and is copied into its in-pr
 
 | Who needs it | Wire field (CUE) | In-process carrier |
 |---|---|---|
-| the deploy compile (`BuildDeployPlan`) | `#DeployCompileRequest.dev_local_pkg` | `HostContext.DevLocalPkg` (`json:"-"`, set by the plugin after the `host_context` decode) |
+| the deploy compile (`BuildDeployPlan`) | `#DeployCompileRequest.dev_local_pkg` | `HostContext.DevPackaging` (`json:"-"`): the charly-packaging node, which the plugin resolves from its envelope after the `host_context` decode |
+| the image build (`Generator`) | the build request's dev flag | `Generator.DevPackaging`, resolved from the same envelope |
 | a substrate's walk and every host step it hands back | `#DeployVenue.opts` (`#LifecycleOpts`) | `kit.WalkOpts.Emit`, built by `spec.EmitOptsFromLifecycle`, marshalled into each `RunHostStep` |
 
 Never add a field to the opaque `host_context` payload: it is a hand-written shape with no CUE
 definition, so a new wire field there widens what D-SCH-1 forbids. And a walk that passes no options
 runs every host step as an operator deploy — a check bed's VM then installs the PUBLISHED package
 instead of the build under test.
+
+### How a check instance installs the build under test
+
+A check instance installs the build under test (D-CHK-4). On the deploy compile its packaging
+node rides `HostContext.DevPackaging` (the table above), and the matched package's step carries
+its `Variant`. The rules for finding that node, leaving its package out of the repo install and
+keeping the section's repositories configured live with the code that applies them:
+
+- sdk's `generate-source` skill, "A check instance's image installs the build under test" — the
+  node found by its ref, the build section's repos marked `build_under_test`, and only a marked
+  section rendered with no package (`ResolveBedPackages`, `RenderHostPackageCommand`,
+  `WriteCandySteps`);
+- charly's `go` skill, `references/source-map.md`, "A format's install cell renders the
+  section's repositories with or without an install" — each format's repo setup without an install,
+  and a marked pac repository that is not a system-upgrade source.
 
 ## Testing
 
