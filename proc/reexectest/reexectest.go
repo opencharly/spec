@@ -6,7 +6,9 @@
 package reexectest
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -41,13 +43,27 @@ func Record() {
 // path that does so without it fails loudly rather than recursing through the whole suite.
 func Main(m *testing.M) int {
 	Record() // a re-executed child logs its arguments here and exits
+	return runSuite(m)
+}
+
+// runner is the part of *testing.M runSuite uses, so the suite-log guard is testable without a
+// real test run.
+type runner interface{ Run() int }
+
+// runSuite points one per-run log at the suite before r.Run and fails the run when that log is
+// non-empty: a re-execution reached outside Log(t) was recorded, and it must fail the suite.
+func runSuite(r runner) int {
 	path := filepath.Join(os.TempDir(), fmt.Sprintf("charly-reexec-%d.log", os.Getpid()))
 	if err := os.Setenv(logEnv, path); err != nil {
 		fmt.Fprintf(os.Stderr, "reexectest: %v\n", err)
-		return m.Run()
+		return r.Run()
 	}
-	defer os.Remove(path)
-	code := m.Run()
+	defer func() {
+		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			fmt.Fprintf(os.Stderr, "reexectest: removing the suite log: %v\n", err)
+		}
+	}()
+	code := r.Run()
 	if b, err := os.ReadFile(path); err == nil && len(b) > 0 {
 		fmt.Fprintf(os.Stderr, "reexectest: the suite re-executed its own test binary; opt in with Log(t):\n%s", b)
 		if code == 0 {
