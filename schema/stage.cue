@@ -84,7 +84,7 @@ import "list"
 	// (`{candy: [a, b], concurrency: 2}`), with no payload wrapper: the Go reader takes it as a
 	// plain list.
 	candy?: [...#StageRef] & list.UniqueItems()
-	ask?:        #StageAsk        // a stage that asks the operator (D-FLOW-3)
+	ask?:        #StageAsk        // a stage that asks the keeper (D-FLOW-3)
 }
 #Stage: #StageAlt
 
