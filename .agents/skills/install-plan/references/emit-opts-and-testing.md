@@ -114,8 +114,25 @@ nodes or the wrong one.
 
 The step then carries the matched package and its `Variant`, so the build runs
 `charly generate-packages --variant <v>` in the node's project. The repo install leaves that one
-package out (`ResolveBedPackages`) and keeps the repository configured for its dependencies.
-Outside a check instance no step is compiled: every package comes from its repository.
+package out (`ResolveBedPackages`). Outside a check instance no step is compiled: every package
+comes from its repository.
+
+### The repository stays configured
+
+D-CHK-4 keeps the repository configured, and a section whose only package is the build under test
+is left with repos and no package. Three rules keep that section correct:
+
+- **`ResolveBedPackages` marks the section's repo blocks `build_under_test: true`.** A repo block
+  is opaque and passes verbatim to the format's template, so the key stays format-neutral in the
+  sdk and the vocabulary decides what it means.
+- **Only a marked section renders with no package** (`RenderHostPackageCommand`, the image
+  emitter). A production section with repos and no package renders nothing: a vocabulary that
+  predates the repo-only branch would otherwise render an install from an empty package list —
+  `pacman -Syu` alone upgrades the whole system, `dnf install -y --enable-repo=…` fails.
+- **Each format's install cell renders repo setup without an install when it has no package**,
+  and a marked pac repository is not a system-upgrade source. The vocabulary owns that half:
+  opencharly/charly's `go` skill, `references/source-map.md`, "A format's install cell renders the
+  section's repositories with or without an install".
 
 ## Testing
 
