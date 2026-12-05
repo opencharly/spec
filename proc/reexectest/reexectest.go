@@ -50,10 +50,21 @@ func Main(m *testing.M) int {
 // real test run.
 type runner interface{ Run() int }
 
+// suiteLogPath is the run's suite log, named for the process so one run never reads another's.
+func suiteLogPath() string {
+	return filepath.Join(os.TempDir(), fmt.Sprintf("charly-reexec-%d.log", os.Getpid()))
+}
+
 // runSuite points one per-run log at the suite before r.Run and fails the run when that log is
 // non-empty: a re-execution reached outside Log(t) was recorded, and it must fail the suite.
 func runSuite(r runner) int {
-	path := filepath.Join(os.TempDir(), fmt.Sprintf("charly-reexec-%d.log", os.Getpid()))
+	path := suiteLogPath()
+	// Start the run's log empty: a file left by a killed run that had this PID must not fail a
+	// clean suite.
+	if err := os.WriteFile(path, nil, 0o644); err != nil {
+		fmt.Fprintf(os.Stderr, "reexectest: %v\n", err)
+		return r.Run()
+	}
 	if err := os.Setenv(logEnv, path); err != nil {
 		fmt.Fprintf(os.Stderr, "reexectest: %v\n", err)
 		return r.Run()

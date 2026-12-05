@@ -51,3 +51,15 @@ func restoreLogEnv(t *testing.T) {
 		_ = os.Unsetenv(logEnv)
 	})
 }
+
+// TestRunSuiteIgnoresAStaleSuiteLog covers a file left by a killed run whose PID this process now
+// has: the run's log is truncated before Run, so a clean suite does not fail on old content.
+func TestRunSuiteIgnoresAStaleSuiteLog(t *testing.T) {
+	restoreLogEnv(t)
+	if err := os.WriteFile(suiteLogPath(), []byte("stale\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code := runSuite(emptyRunner{}); code != 0 {
+		t.Fatalf("runSuite = %d, want 0: a stale log must not fail a clean run", code)
+	}
+}
