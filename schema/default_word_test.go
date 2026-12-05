@@ -23,7 +23,7 @@ func TestDefaultIsWrittenDefaultOnly(t *testing.T) {
 	for _, c := range []struct{ def, lit string }{
 		{"#CLIArg", `{prop: "p", name: "n", type: "string", default: "x"}`},
 		{"#WorkflowInputRequest", `{step: "s", prompt: "p", default: {k: "v"}}`},
-		{"#DeployStorage", `{name: "data", class_hint: "fast"}`},
+		{"#DeployStorage", `{name: "data", access: "single-writer"}`},
 		{"#DesktopWindow", `{placement: "tile"}`},
 		{"#DesktopWindow", `{}`},
 		{"#ResolvedPod", `{env: {LOG_LEVEL: {default: "info"}}}`},
@@ -36,7 +36,7 @@ func TestDefaultIsWrittenDefaultOnly(t *testing.T) {
 	for _, c := range []struct{ def, lit string }{
 		{"#CLIArg", `{prop: "p", name: "n", type: "string", default: "x", has_default: true}`},
 		{"#WorkflowInputRequest", `{step: "s", prompt: "p", defaults: {k: "v"}}`},
-		{"#DeployStorage", `{name: "data", class_hint: "default"}`},
+		{"#DeployStorage", `{name: "data", access: "default"}`},
 		{"#DesktopWindow", `{placement: "default"}`},
 		{"#ResolvedPod", `{env_default: {LOG_LEVEL: "info"}}`},
 		{"#GitCache", `{default_branches: {}}`},
