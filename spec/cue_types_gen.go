@@ -6,6 +6,11 @@ import (
 	"time"
 )
 
+type Ref string
+
+// #CheckOnSet — a candy's `on:`: the entries its checks run on, none named twice (D-CHK-1).
+type CheckOnSet []CheckOn
+
 // #Op is the unified operation vocabulary (Go: charly/checkspec.go Op) AFTER
 // the parse-time desugar: the builtin install verbs + the genuinely SHARED step
 // modifiers + the internal plugin/plugin_input pair every plugin-verb sugar key
@@ -129,10 +134,12 @@ type Op struct {
 
 	RetryInterval Duration `yaml:"retry_interval,omitempty" json:"retry_interval,omitempty"`
 
-	// `on:` (cross-member driver dispatch) is RETIRED — a step that drives a
-	// peer/driver is authored as a step CHILD of that member node; its venue is
-	// derived from position (flattenVenuesByPosition → Op.venue). Authoring `on:` is
-	// a closed-schema rejection (run: charly migrate).
+	// on — where a CHECK runs (D-VERB-3, D-CHK-3): absent, in the root of each entry's check
+	// instance; `{host: {}}`, the host venue; `{node: <ref>}`, only in the check instance that is
+	// that node or holds it as an inner or beside node, in that node's venue there. #Step admits it
+	// on the `check` arm alone. A pointer, so an absent `on:` stays out of the description label.
+	On *CheckOn `yaml:"on,omitempty" json:"on,omitempty"`
+
 	Tag []string `yaml:"tag,omitempty" json:"tag,omitempty"`
 
 	// Origin is populated at collection time (candy:<name>/box:<name>/deploy-*),
@@ -962,8 +969,6 @@ type ArbiterInvokeReply struct {
 // one consumer is a place for a second spelling to appear.
 type Word string
 
-type Ref string
-
 type Digest string
 
 type Timestamp string
@@ -1211,6 +1216,10 @@ type Box struct {
 	Alias []BoxAlias `yaml:"alias,omitempty" json:"alias,omitempty"`
 
 	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+
+	// on — the deployments this box's checks run on, as a candy's (D-CHK-1): a box is a candy
+	// with `from:`, so the same `#CheckOnSet`.
+	On CheckOnSet `yaml:"on,omitempty" json:"on,omitempty"`
 
 	CheckLevel string `yaml:"check_level,omitempty" json:"check_level,omitempty"`
 
@@ -3800,6 +3809,11 @@ type Candy struct {
 	Description string `yaml:"description,omitempty" json:"description"`
 
 	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+
+	// on — the deployments this candy's checks run on, each realized as a check instance by
+	// `charly check run <candy>` (D-CHK-1, D-CHK-2). Optional (D-VAL-1): a candy without it is
+	// checked by the stacks that compose it.
+	On CheckOnSet `yaml:"on,omitempty" json:"on,omitempty"`
 
 	// --- maturity / engine ---
 	Status string `yaml:"status,omitempty" json:"status,omitempty"`
@@ -11380,7 +11394,7 @@ type StageRef EntityRef
 // #StageWhen — the parameter matcher map a stage's `when:` holds.
 type StageWhen map[string]Matcher
 
-// #StageAlt — D-FLOW-1: a stage does EXACTLY ONE thing. Four arms and never a fifth field.
+// #StageAlt — D-FLOW-1: a stage does EXACTLY ONE thing. Five arms and never a sixth field.
 //
 // THE SCHEDULING FIELDS ARE DECLARED HERE, ONCE, BESIDE THE ARMS — not unified into each arm.
 // DESIGN.cue writes each arm as `{step!: [...], #StageFields...}`; in this module BOTH the postfix
@@ -11396,7 +11410,7 @@ type StageWhen map[string]Matcher
 //     arm as DESIGN.cue spells it; a REQUIRED field named `ask` cannot be unified with anything here,
 //     and the direct form is one nesting shallower with the same fields.
 //   - `#Stage: or([for _, a in #StageAlt {a}])` cannot be written; `or()` over the arms fails the same
-//     way. The sum is four optional arms, and "exactly one arm" is a VALIDATION rule, not a schema one.
+//     way. The sum is five optional arms, and "exactly one arm" is a VALIDATION rule, not a schema one.
 type StageAlt struct {
 	After []StageName `yaml:"after,omitempty" json:"after,omitempty"`
 
@@ -11418,10 +11432,17 @@ type StageAlt struct {
 
 	Deployment StageDeployment `yaml:"deployment,omitempty" json:"deployment,omitempty"`
 
+	// candy — a stage that checks candies on their check instances, at most `concurrency:` at once
+	// (D-CHK-3). Authored as DESIGN writes it, the ref list directly on the stage
+	// (`{candy: [a, b], concurrency: 2}`), with no payload wrapper: the Go reader takes it as a
+	// plain list.
+	Candy []StageRef `yaml:"candy,omitempty" json:"candy,omitempty"`
+
 	Ask StageAsk `yaml:"ask,omitempty" json:"ask,omitempty"`
 }
 
-// The four arms, each a PURE payload: the scheduling fields live on #StageAlt above.
+// The payload arms (every arm but `candy`, which is the list itself): the scheduling fields live on
+// #StageAlt above.
 type StageStep struct {
 	Step []Step `yaml:"step,omitempty" json:"step"`
 }
