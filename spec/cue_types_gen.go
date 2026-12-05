@@ -5957,8 +5957,6 @@ type DeployStorage struct {
 
 	Size string `yaml:"size,omitempty" json:"size,omitempty"`
 
-	ClassHint string `yaml:"class_hint,omitempty" json:"class_hint,omitempty"`
-
 	Access string `yaml:"access,omitempty" json:"access,omitempty"`
 
 	Path string `yaml:"path,omitempty" json:"path,omitempty"`

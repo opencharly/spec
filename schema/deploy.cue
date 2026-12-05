@@ -574,7 +574,6 @@ package schema
 #DeployStorage: {
 	name:        string & !=""
 	size?:       string & !=""
-	class_hint?: or(_classHintWord) @go(ClassHint)
 	access?:     or(_volumeAccessModeWord)
 	path?:       string & =~"^/"
 }
@@ -1101,9 +1100,6 @@ _charlyInstallStrategyWord: [for w, _ in _charlyInstallStrategy {w}]
 // #DeployVolume.type
 _deployVolumeType: {volume: {}, bind: {}, encrypted: {}} @vocab(spec)
 _deployVolumeTypeWord: [for w, _ in _deployVolumeType {w}]
-// #DeployStorage.class_hint
-_classHint: {fast: {}, cheap: {}, encrypted: {}} @vocab(spec) // an absent class_hint is the cluster's default class (D-DEF-1)
-_classHintWord: [for w, _ in _classHint {w}]
 // #DeployStorage.access — the volume's ACCESS MODE (single-writer / many-readers / many-writers).
 // Named `_volumeAccessMode`, not `_access`: DESIGN.cue spends `_access` on the §17.7 VENUE accesses
 // (exec, copy, log, console, display, forward, power), and one name cannot mean two closed sets.
