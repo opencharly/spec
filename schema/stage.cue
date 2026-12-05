@@ -1,5 +1,7 @@
 package schema
 
+import "list"
+
 // CUE schema for the PIPELINE STAGE vocabulary — DESIGN.md D-FLOW-1/2/3, transcribed from
 // DESIGN.cue:894-915 (the contract's own written shape). P26's unit 1.
 //
@@ -14,11 +16,11 @@ package schema
 // vocabulary already exists as `#Step` (00_common.cue:46) / `#Op` (:59), so the step arm REUSES it
 // rather than restating forty defs (R2: one definition of the plan vocabulary).
 //
-// THE FACT THAT MAKES THE ROSTER OBSOLETE (DESIGN.md:2996, charly#1168): a stage runs steps, runs
-// another pipeline, realizes deployments and runs their checks, or asks the operator — and `after:`
-// orders stages. A flat `check-roster` kind with its own `lanes` and worker pool is a SECOND RUNNER,
-// which DESIGN.md refuses; a roster becomes
-// `stage: {<bed>: {deployment: [...], after: [...producers], concurrency: N}}`.
+// THE FACT THAT MAKES THE ROSTER OBSOLETE (D-FLOW-1, D-CHK-3): a stage runs steps, runs another
+// pipeline, realizes deployments and runs their checks, checks candies on their check instances, or
+// asks the keeper — and `after:` orders stages. A flat `check-roster` kind with its own `lanes` and
+// worker pool is a SECOND RUNNER, which DESIGN refuses; a set of checks is
+// `stage: {<name>: {candy: [...], concurrency: N}}`, each candy checked on its `on:` entries.
 
 // #Count / #Text — DESIGN.cue:53-54's two scalar primitives, transcribed because this module had no
 // def for either and a stage's `attempt`, `concurrency` and `prompt` are exactly them. ONE definition
@@ -48,7 +50,7 @@ package schema
 // #StageWhen — the parameter matcher map a stage's `when:` holds.
 #StageWhen: {[string]: #Matcher}
 
-// #StageAlt — D-FLOW-1: a stage does EXACTLY ONE thing. Four arms and never a fifth field.
+// #StageAlt — D-FLOW-1: a stage does EXACTLY ONE thing. Five arms and never a sixth field.
 //
 // THE SCHEDULING FIELDS ARE DECLARED HERE, ONCE, BESIDE THE ARMS — not unified into each arm.
 // DESIGN.cue writes each arm as `{step!: [...], #StageFields...}`; in this module BOTH the postfix
@@ -64,7 +66,7 @@ package schema
 //     arm as DESIGN.cue spells it; a REQUIRED field named `ask` cannot be unified with anything here,
 //     and the direct form is one nesting shallower with the same fields.
 //   - `#Stage: or([for _, a in #StageAlt {a}])` cannot be written; `or()` over the arms fails the same
-//     way. The sum is four optional arms, and "exactly one arm" is a VALIDATION rule, not a schema one.
+//     way. The sum is five optional arms, and "exactly one arm" is a VALIDATION rule, not a schema one.
 #StageAlt: {
 	after?:      [...#StageName] // the stages this one runs AFTER — the ordering edge (D-FLOW-1)
 	when?:       #StageWhen      // the stage runs when every named parameter matches
@@ -72,16 +74,22 @@ package schema
 	retry?:      #Retry
 	on_error:    *"fail" | "continue"
 	lane?:       #Lane
-	concurrency: *1 | #Count // how many lanes or deployments run at once
+	concurrency: *1 | #Count // how many lanes, deployments or candies run at once
 
 	step?:       #StageStep       // a stage that observes the host venue
 	pipeline?:   #StagePipeline   // a stage that runs another pipeline
 	deployment?: #StageDeployment // a stage that realizes deployments and runs their checks
-	ask?:        #StageAsk        // a stage that asks the operator (D-FLOW-3)
+	// candy — a stage that checks candies on their check instances, at most `concurrency:` at once
+	// (D-CHK-3). Authored as DESIGN writes it, the ref list directly on the stage
+	// (`{candy: [a, b], concurrency: 2}`), with no payload wrapper: the Go reader takes it as a
+	// plain list.
+	candy?: [...#StageRef] & list.UniqueItems()
+	ask?:        #StageAsk        // a stage that asks the keeper (D-FLOW-3)
 }
 #Stage: #StageAlt
 
-// The four arms, each a PURE payload: the scheduling fields live on #StageAlt above.
+// The payload arms (every arm but `candy`, which is the list itself): the scheduling fields live on
+// #StageAlt above.
 #StageStep:       {step!: [...#Step]}
 #StagePipeline:   {pipeline!: #StageRef}
 #StageDeployment: {deployment!: [...#StageRef]}

@@ -810,3 +810,17 @@ type PutInputWire struct {
 	// the #PutInput def validates it.
 	Key any `yaml:"key,omitempty" json:"key,omitempty"`
 }
+
+// ---------------------------------------------------------------------------
+// CheckOn — #CheckOn (schema/00_common.cue, D-CHK-1, D-VERB-3). Exactly one arm is
+// set: Host (non-nil) runs a check in the host venue, Node names the box or
+// deployment whose check instance it runs in. The CUE gate (#CheckOnAlt's or())
+// enforces exactly-one and closedness; gengotypes would degrade the disjunction to
+// map[string]any, so the faithful shape is written here.
+// ---------------------------------------------------------------------------
+
+// CheckOn is one entry of a candy's `on:`, and a check step's `on:`.
+type CheckOn struct {
+	Host *struct{} `yaml:"host,omitempty" json:"host,omitempty"`
+	Node Ref       `yaml:"node,omitempty" json:"node,omitempty"`
+}

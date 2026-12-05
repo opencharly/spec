@@ -120,6 +120,9 @@ package schema
 	alias?: [...#BoxAlias]
 
 	plan?: [...#Step]
+	// on — the deployments this box's checks run on, as a candy's (D-CHK-1): a box is a candy
+	// with `from:`, so the same `#CheckOnSet`.
+	on?: #CheckOnSet
 	check_level?: *"noagent" | or(_checkLevelWord) @go(CheckLevel)
 
 	shell?: #Shell @go(Shell,optional=nillable)
