@@ -96,43 +96,20 @@ definition, so a new wire field there widens what D-SCH-1 forbids. And a walk th
 runs every host step as an operator deploy — a check bed's VM then installs the PUBLISHED package
 instead of the build under test.
 
-### How a check instance finds the build under test
+### How a check instance installs the build under test
 
-A check instance installs the build under test (D-CHK-4): a package one of its candies installs
-that the `charly-packaging` node of the running charly's release names — its `name` or
-`<name>-<variant>` — is built from the running binary and installed in place of the repository's
-copy. Two sdk `deploykit` calls carry that, and every check-instance scan uses both:
+A check instance installs the build under test (D-CHK-4). On the deploy compile its packaging
+node rides `HostContext.DevPackaging` (the table above), and the matched package's step carries
+its `Variant`. The rules for finding that node, leaving its package out of the repo install and
+keeping the section's repositories configured live with the code that applies them:
 
-1. `CheckInstanceRefs(refs, devLocalPkg)` widens the scan with
-   `@github.com/opencharly/charly/packaging:v<running release>`.
-2. `DevPackagingNode(candies)` returns the candy the envelope holds under that ref's key.
-
-**Find the node by the ref the scan added, never by scanning for a `packaging` section.** The
-envelope keys one remote node under its name and its qualified ref alike, and an older release of
-another repository in the closure can still declare `packaging`, so a section scan can see two
-nodes or the wrong one.
-
-The step then carries the matched package and its `Variant`, so the build runs
-`charly generate-packages --variant <v>` in the node's project. The repo install leaves that one
-package out (`ResolveBedPackages`). Outside a check instance no step is compiled: every package
-comes from its repository.
-
-### The repository stays configured
-
-D-CHK-4 keeps the repository configured, and a section whose only package is the build under test
-is left with repos and no package. Three rules keep that section correct:
-
-- **`ResolveBedPackages` marks the section's repo blocks `build_under_test: true`.** A repo block
-  is opaque and passes verbatim to the format's template, so the key stays format-neutral in the
-  sdk and the vocabulary decides what it means.
-- **Only a marked section renders with no package** (`RenderHostPackageCommand`, the image
-  emitter). A production section with repos and no package renders nothing: a vocabulary that
-  predates the repo-only branch would otherwise render an install from an empty package list —
-  `pacman -Syu` alone upgrades the whole system, `dnf install -y --enable-repo=…` fails.
-- **Each format's install cell renders repo setup without an install when it has no package**,
-  and a marked pac repository is not a system-upgrade source. The vocabulary owns that half:
-  opencharly/charly's `go` skill, `references/source-map.md`, "A format's install cell renders the
-  section's repositories with or without an install".
+- sdk's `generate-source` skill, "A check instance's image installs the build under test" — the
+  node found by its ref, the build section's repos marked `build_under_test`, and only a marked
+  section rendered with no package (`ResolveBedPackages`, `RenderHostPackageCommand`,
+  `WriteCandySteps`);
+- charly's `go` skill, `references/source-map.md`, "A format's install cell renders the
+  section's repositories with or without an install" — each format's repo setup without an install,
+  and a marked pac repository that is not a system-upgrade source.
 
 ## Testing
 

@@ -176,8 +176,9 @@ from its repository, as a system package. The distinction is decided at the comp
 The image build reads the same node from `Generator.DevPackaging` (resolved from the envelope for a
 check instance) and COPYs the built package in. A build that cannot produce the package
 **HARD-ERRORS** — it never falls back to the repository's copy (C5), so a check instance can never
-test a stale published binary. How the node is found is in `emit-opts-and-testing.md`, "How a
-check instance finds the build under test".
+test a stale published binary. How the node is found, and how the section's repositories stay
+configured, is in `emit-opts-and-testing.md`, "How a check instance installs the build under
+test", which points at the skills that own those rules.
 
 **`ShellSnippetStep` notes:**
 - Compiled by `CompileShellSnippetSteps` in `install_build.go` — applies the per-shell-wins-over-generic selection rule from `layer.Shell()`.
