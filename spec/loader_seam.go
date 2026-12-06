@@ -66,7 +66,7 @@ type Threaded struct {
 	ExternalDeploySubstrates map[string]bool
 	// KindGates is the kind word → its DECLARED gate, carried as Clause-D DATA so a loader-side
 	// gate can compile the definition a plugin declares WITHOUT a registry query and WITHOUT a
-	// second private copy of the schema (RCA §3 I2/I3/I4, PROGRAM/schema-ownership-rca-rdd.md).
+	// second private copy of the schema (D-SCH-1, D-SCH-3).
 	// The host fills it from the composed schema; the loader compiles Source in its own context
 	// and looks Def up there, falling back to the base module only when a word is absent.
 	KindGates map[string]KindGate
