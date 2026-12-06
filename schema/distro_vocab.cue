@@ -31,9 +31,9 @@ package schema
 	ssh_unit: or(_sshUnitWord)
 	// ovmf_family is which vendor's OVMF firmware layout a HOST of this distro ships,
 	// selecting where the edk2 images live. It is a property of the distro like the
-	// other two, and it lived in a hand-maintained `ovmf_distro_aliases:` map kept in
-	// TWO byte-identical copies (charly's charly.yml and plugin-vm's
-	// build_defaults.yml) — a table that had to be edited twice for every new distro.
+	// other two, so it is a field on the distro row: a hand-maintained
+	// `ovmf_distro_aliases:` map would need editing in two byte-identical copies
+	// (charly's charly.yml and plugin-vm's build_defaults.yml) for every new distro.
 	//
 	// OPTIONAL on purpose: a distro with no known family keeps today's behaviour
 	// exactly, where ovmfCandidatesForDistro tries the union of all families and the
