@@ -88,12 +88,12 @@ func TestOSKindClosedness(t *testing.T) {
 		{
 			"the apk package manager",
 			`{description: "d", family: "fedora", package_manager: "apk", init: {system: "systemd", container: "systemd"}}`,
-			"Alpine is dropped (opencharly/opencharly#1414): apk is no longer a package manager charly drives",
+			"apk is not a package manager charly drives",
 		},
 		{
 			"the alpine bootstrapper",
 			`{description: "d", family: "fedora", package_manager: "dnf", init: {system: "systemd", container: "systemd"}, bootstrapper: {alpine: "apk"}}`,
-			"Alpine is dropped (opencharly/opencharly#1414): #OsBootstrapper names pacstrap and debootstrap only",
+			"#OsBootstrapper names pacstrap and debootstrap only",
 		},
 		{
 			"an init role outside _initRole",

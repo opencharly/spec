@@ -48,8 +48,8 @@ func TestBoxInitAcceptsEveryVocabularyInit(t *testing.T) {
 
 // The enum must stay an enum. Widening it by loosening the type to `string` would make
 // the case above pass while silently accepting typos, so the discrimination is asserted
-// directly rather than assumed. openrc is here because OpenRC was dropped with Alpine
-// (opencharly/opencharly#1414): no distro or box uses it, so the word must not validate.
+// directly rather than assumed. `openrc` is asserted rejected because no init in the
+// build vocabulary is named that.
 func TestBoxInitStillRejectsAnUnknownInit(t *testing.T) {
 	for _, bogus := range []string{"sysvinit", "runit", "Systemd", "", "openrc"} {
 		if err := boxInit(t, bogus); err == nil {
@@ -139,11 +139,10 @@ func TestCandyServiceAcceptsPortableLifecycleFields(t *testing.T) {
 	}
 }
 
-// requires, restart_sec and watchdog_sec were admitted only because OpenRC honoured them
-// beside systemd; supervisord honours none. With OpenRC dropped (opencharly/opencharly#1414)
-// each is a single-init knob, so the admission rule moves it into unit_options.systemd:
-// the typed field must be REJECTED (#CandyService is closed) and the systemd directive
-// must be authorable through the escape hatch.
+// requires, restart_sec and watchdog_sec are single-init knobs: only systemd honours them
+// of the two inits in the build vocabulary, so the admission rule places each in
+// unit_options.systemd — the typed field must be REJECTED (#CandyService is closed) and
+// the systemd directive must be authorable through the escape hatch.
 func TestCandyServiceSingleInitLifecycleKnobsLiveInUnitOptions(t *testing.T) {
 	for _, tc := range []struct{ name, val string }{
 		{"requires", `{name: "x", exec: "/bin/x", requires: ["a.service"]}`},
