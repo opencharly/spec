@@ -13,6 +13,9 @@ func withSystemdUserSession(t *testing.T) {
 	if _, err := exec.LookPath("systemctl"); err != nil {
 		t.Skip("systemctl not present; DetectRunMode cannot reach a unit mode")
 	}
+	// SystemdUserAvailable also requires an XDG_RUNTIME_DIR; pin one so the test does not
+	// depend on the runner's ambient environment (a self-hosted runner service has none).
+	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
 	orig := SystemdUserRuntimeDir
 	SystemdUserRuntimeDir = func() string { return t.TempDir() }
 	t.Cleanup(func() { SystemdUserRuntimeDir = orig })
