@@ -104,7 +104,7 @@ snapshot's refcount, and regenerates the seed ISO with a fresh instance-id.
 
 Common values: `arch` (Arch cloud image), `ubuntu` (Ubuntu Cloud), `fedora` (Fedora Cloud), `debian` (Debian Cloud), `cloud-user` (CentOS Cloud).
 
-**`base_user:` does NOT steer rendering — `source.distro` does, and it is REQUIRED on a `cloud_image` source.** An earlier design inferred the distro from `base_user:` (`"arch"` from `base_user: "arch"`, everything else falling through to `packages:`), so an image whose account name did not match its distro got the wrong package names and sshd unit and booted unreachable. That inference is **deleted**: nothing derives a distro from an account name, an image URL, or a source kind. `distro:` is a closed `#DistroID` (`spec/schema/distro_vocab.cue` is the single source for the id space and each id's package format and sshd unit), and the vm kind's own `OpValidate` rejects a `cloud_image` source that omits it. Authored as:
+**`base_user:` does NOT steer rendering — `source.distro` does, and it is REQUIRED on a `cloud_image` source.** Nothing derives a distro from an account name, an image URL or a source kind: a guest whose account name differs from its distro resolves through the id the author wrote, never through the account, so it gets the right package names and sshd unit. `distro:` is a closed `#DistroID` (`spec/schema/distro_vocab.cue` is the single source for the id space and each id's package format and sshd unit), and the vm kind's own `OpValidate` rejects a `cloud_image` source that omits it. Authored as:
 
 ```yaml
 my-vm:
