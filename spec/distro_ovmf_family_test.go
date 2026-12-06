@@ -34,8 +34,8 @@ func TestDistroOvmfFamilies(t *testing.T) {
 
 	// ovmf_family is OPTIONAL, and the ABSENCE is meaningful: it keeps a distro on the
 	// all-families fallback rather than pinning it to the wrong firmware layout.
-	// archarm's aarch64 paths differ; alpine had no entry before either.
-	for _, id := range []string{"archarm", "alpine"} {
+	// archarm's aarch64 paths differ.
+	for _, id := range []string{"archarm"} {
 		if fam, ok := DistroOvmfFamilies[id]; ok {
 			t.Errorf("DistroOvmfFamilies[%q] = %q, want absent — an unproven family is worse "+
 				"than the fallback", id, fam)

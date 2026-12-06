@@ -201,7 +201,7 @@ var glibcRegexp = regexp.MustCompile(`(\d+)\.(\d+)(?:\.\d+)?\s*$`)
 func DetectHostGlibc() (string, error) { //nolint:unparam // error return kept for interface/API stability
 	out, err := exec.Command("ldd", "--version").Output()
 	if err != nil {
-		// Non-glibc systems (alpine/musl) return an error; signal
+		// Non-glibc (musl) systems return an error; signal
 		// "unknown" via empty return rather than failing.
 		return "", nil
 	}
