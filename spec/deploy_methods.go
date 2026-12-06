@@ -41,5 +41,25 @@ func LifecycleOptsFromEmit(o EmitOpts) LifecycleOpts {
 		Pull:                 o.Pull,
 		SkipIncompatible:     o.SkipIncompatible,
 		BuilderImageOverride: o.BuilderImageOverride,
+		DevLocalPkg:          o.DevLocalPkg,
+	}
+}
+
+// EmitOptsFromLifecycle is LifecycleOptsFromEmit's inverse: the EmitOpts a plugin-side walk hands
+// its host steps (kit.WalkOpts) from the wire-safe LifecycleOpts the deploy was started with
+// (#DeployVenue.opts). The live fields (ParentExec, ParentNode) stay zero — they never cross the
+// wire, and a host step re-attaches them host-side.
+func EmitOptsFromLifecycle(o LifecycleOpts) EmitOpts {
+	return EmitOpts{
+		DryRun:               o.DryRun,
+		AllowRepoChanges:     o.AllowRepoChanges,
+		AllowRootTasks:       o.AllowRootTasks,
+		WithServices:         o.WithServices,
+		AssumeYes:            o.AssumeYes,
+		Verify:               o.Verify,
+		Pull:                 o.Pull,
+		SkipIncompatible:     o.SkipIncompatible,
+		BuilderImageOverride: o.BuilderImageOverride,
+		DevLocalPkg:          o.DevLocalPkg,
 	}
 }

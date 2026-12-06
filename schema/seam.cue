@@ -938,6 +938,13 @@ package schema
 	// node.From unconditionally, not only for a real vm cross-ref) — so a miss here is the
 	// COMMON case, not an error condition. Ignored for the other shapes.
 	vm_entity?: string @go(VmEntity)
+	// dev_local_pkg marks the compile as a disposable check bed's (`charly deploy add
+	// --dev-local-pkg`, set by the bed runner and by nothing else): a candy's localpkg package is
+	// the IN-DEVELOPMENT build, so the compile keeps its LocalPkgInstallStep even where the
+	// candy's distro repo also provides the package, and leaves that package out of the repo
+	// install — a bed installs exactly the build under test. The plugin copies it into the
+	// in-process HostContext.DevLocalPkg after the host_context decode.
+	dev_local_pkg?: bool @go(DevLocalPkg)
 	// box_ref selects the BOX-REF shape above (K4 unit B box-half): the box's own name (never a
 	// remote ref — compileRefSelection already rejects a remote image ref before this request is
 	// built). The plugin's own InvokeProvider("build","project") re-fetch is asked to include_disabled
@@ -1349,6 +1356,9 @@ package schema
 	seed?:       bool   @go(Seed)
 	force_seed?: bool   @go(ForceSeed)
 	data_from?:  string @go(DataFrom)
+	// dev_local_pkg: the update is a disposable check bed's (`charly update --dev-local-pkg`) — its
+	// re-apply installs a localpkg candy's IN-DEVELOPMENT build, as the bed's first deploy did.
+	dev_local_pkg?: bool @go(DevLocalPkg)
 }
 
 // #DeployTargetStatus is the live-runtime state for the "status" deploy op — formerly the
@@ -1389,8 +1399,7 @@ package schema
 // retired shape introduced silently dropped it before it could ever matter, but the REAL bug it
 // masked was the Add path decoding a wire-incompatible raw EmitOpts (carrying the live
 // ParentExec/ParentNode interface fields), which crashed the moment a nested-child deploy
-// (ParentExec non-nil) tried to Add — proven on the check-sidecar-pod R10 bed. Full narrative:
-// this repo's CHANGELOG/2026.203.0212.md.
+// (ParentExec non-nil) tried to Add — proven on the check-sidecar-pod R10 bed.
 
 // #DeployTargetLogsOpts is the `charly logs` opts type — formerly the charly-core LogsOpts, now
 // CUE-sourced (the UnifiedDeployTarget contract lives in spec/spec/deploy_target_unified.go).
@@ -1410,6 +1419,9 @@ package schema
 	assume_yes?:    bool   @go(AssumeYes)
 	dry_run?:       bool   @go(DryRun)
 	tag?:           string @go(Tag)
+	// dev_local_pkg: the rebuild re-applies the deployment as a disposable check bed's deploy
+	// (`deploy add --dev-local-pkg`), so it installs the build under test again.
+	dev_local_pkg?: bool @go(DevLocalPkg)
 }
 
 // #DeployTargetDispatchRequest (S3b) is the ONE generic host→command:deploy envelope every
@@ -1531,6 +1543,9 @@ package schema
 	pull?:                   bool   @go(Pull)
 	skip_incompatible?:      bool   @go(SkipIncompatible)
 	builder_image_override?: string @go(BuilderImageOverride)
+	// dev_local_pkg: the deploy is a disposable check bed's (--dev-local-pkg) — the host steps a
+	// substrate runs install a localpkg candy's IN-DEVELOPMENT build.
+	dev_local_pkg?: bool @go(DevLocalPkg)
 }
 
 // #HostEnv is the generic host identity a lifecycle plugin (running ON the

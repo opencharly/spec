@@ -16,6 +16,10 @@ package schema
 	name?:       #EntityRef
 	description: string & !=""
 	plan?: [...#Step]
+	// on — the deployments this candy's checks run on, each realized as a check instance by
+	// `charly check run <candy>` (D-CHK-1, D-CHK-2). Optional (D-VAL-1): a candy without it is
+	// checked by the stacks that compose it.
+	on?: #CheckOnSet
 
 	// --- maturity / engine ---
 	status?: *"testing" | or(_candyStatusWord)

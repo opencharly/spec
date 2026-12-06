@@ -118,7 +118,7 @@ func TestSweep_HeldByCurrentProcess_Kept(t *testing.T) {
 
 func TestSweep_NonCharlyFile_Untouched(t *testing.T) {
 	resetCleanupState(t)
-	// Doesn't match any sweepablePatterns prefix.
+	// Outside the charly- namespace.
 	p := makeStaleTemp(t, "junk-", "9914-test.tar", 10*time.Minute)
 	SweepStaleTemps()
 	if _, err := os.Stat(p); err != nil {
@@ -126,26 +126,35 @@ func TestSweep_NonCharlyFile_Untouched(t *testing.T) {
 	}
 }
 
-func TestSweep_TunnelSocketIgnored(t *testing.T) {
+// TestSweep_AnyCharlyNameSwept proves the sweep reaps a stale, unheld temp under ANY charly- name —
+// including the creators the old per-creator list never named (the leak this replaced).
+func TestSweep_AnyCharlyNameSwept(t *testing.T) {
 	resetCleanupState(t)
-	// The charly-tunnel- prefix is intentionally NOT in sweepablePatterns —
-	// SSH-tunnel sockets are session-scoped persistent.
-	p := makeStaleTemp(t, "charly-tunnel-", "9915-test.sock", 10*time.Minute)
-	SweepStaleTemps()
-	if _, err := os.Stat(p); err != nil {
-		t.Errorf("expected tunnel socket kept (not in sweep patterns), stat = %v", err)
-	}
-}
-
-func TestSweep_AllPrefixesCovered(t *testing.T) {
-	resetCleanupState(t)
-	// Every prefix in sweepablePatterns should match a synthetic stale
-	// file. This catches typos in the patterns slice.
-	for _, prefix := range sweepablePatterns {
+	for _, prefix := range []string{"charly-systemd-", "charly-venue-builder-tar-", "charly-bed-cfg-", "charly-anything-new-"} {
 		p := makeStaleTemp(t, prefix, "9916-test.x", 10*time.Minute)
 		SweepStaleTemps()
 		if _, err := os.Stat(p); !os.IsNotExist(err) {
 			t.Errorf("prefix %q: expected swept, stat = %v", prefix, err)
 		}
+	}
+}
+
+// TestSweep_HeldTunnelDirKept proves a live forward's socket directory survives another
+// process's sweep however old it is: it is held (MkdirTempHeld), which is what keeps a live
+// charly temp out of the sweep — not a name exception.
+func TestSweep_HeldTunnelDirKept(t *testing.T) {
+	resetCleanupState(t)
+	dir, release, err := MkdirTempHeld("/tmp", "charly-tunnel-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { release(); _ = os.RemoveAll(dir) })
+	old := time.Now().Add(-30 * time.Minute)
+	if err := os.Chtimes(dir, old, old); err != nil {
+		t.Fatal(err)
+	}
+	SweepStaleTemps()
+	if _, err := os.Stat(dir); err != nil {
+		t.Errorf("expected the held tunnel directory kept, stat = %v", err)
 	}
 }

@@ -5,10 +5,10 @@ package spec
 // plugin boundary ONLY as the opaque `host_context: bytes` RawBody payload on
 // #DeployCompileRequest (the sanctioned VmJSON/PodConfigJSON idiom), so CUE never decodes it at the
 // wire. Its WIRE form is the 4 host-computed SCALARS below (MachineVenue/Distro/GlibcVersion/
-// BuilderImage); the remaining fields (BuilderContext/ActiveInitName/ActiveInit) are `json:"-"`
+// BuilderImage); the remaining fields (BuilderContext/ActiveInitName/ActiveInit/DevPackaging) are `json:"-"`
 // IN-PROCESS-ONLY — populated PLUGIN-SIDE after the HostContextJSON decode (candy/plugin-fleet's
-// preresolveBuilderContexts over the reverse channel + the rp.Init active-init resolve), never
-// crossing. The `cue exp gengotypes` spike is the SDD arbiter: it CANNOT express the `json:"-"`
+// preresolveBuilderContexts over the reverse channel, the rp.Init active-init resolve, and the
+// envelope's packaging node for a check instance), never crossing. The `cue exp gengotypes` spike is the SDD arbiter: it CANNOT express the `json:"-"`
 // intent (it emits `,omitempty`, which would wrongly serialize the in-process fields into the wire
 // blob) and it embeds the already-hand spec.BuilderPreresolved (opaque map[string]any Context) — so
 // hand-written is SPIKE-JUSTIFIED per the SDD mandate, mirroring its child BuilderPreresolved.
@@ -60,4 +60,11 @@ type HostContext struct {
 	// per-call lookup then. `json:"-"`: IN-PROCESS-ONLY, populated plugin-side — never crosses.
 	ActiveInitName string        `json:"-"`
 	ActiveInit     *ResolvedInit `json:"-"`
+
+	// DevPackaging is the charly-packaging node of the running charly's release (D-CANDY-11) when
+	// the compile is a check instance's (D-CHK-4), nil otherwise: a package one of the candies
+	// installs and that the node names is built from the running binary and installed in place of
+	// the repository's copy. `json:"-"`: IN-PROCESS-ONLY — the wire carries the request's
+	// dev_local_pkg, and the plugin resolves the node from the envelope after the decode.
+	DevPackaging CandyReader `json:"-"`
 }

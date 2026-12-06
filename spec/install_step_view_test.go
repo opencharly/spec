@@ -106,8 +106,10 @@ func TestStepView_RoundTrip(t *testing.T) {
 			CandyName: "rpmfusion",
 		}},
 		{"LocalPkgInstall", &LocalPkgInstallStep{
-			PackageName: "charly",
+			PackageName: "charly-full",
 			CandyName:   "charly",
+			CandyDir:    "/repo/packaging",
+			Variant:     "full",
 			Format:      "pac",
 			LocalPkg:    &LocalPkg{InstallTemplate: "pacman -U", Probe: "command -v pacman", DownloadTemplate: "https://opencharly.github.io/charly-arch/${ARCH}/charly-${ARCH}.pkg.tar.zst"},
 		}},

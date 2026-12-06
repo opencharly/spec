@@ -6,6 +6,11 @@ import (
 	"time"
 )
 
+type Ref string
+
+// #CheckOnSet — a candy's `on:`: the entries its checks run on, none named twice (D-CHK-1).
+type CheckOnSet []CheckOn
+
 // #Op is the unified operation vocabulary (Go: charly/checkspec.go Op) AFTER
 // the parse-time desugar: the builtin install verbs + the genuinely SHARED step
 // modifiers + the internal plugin/plugin_input pair every plugin-verb sugar key
@@ -129,10 +134,12 @@ type Op struct {
 
 	RetryInterval Duration `yaml:"retry_interval,omitempty" json:"retry_interval,omitempty"`
 
-	// `on:` (cross-member driver dispatch) is RETIRED — a step that drives a
-	// peer/driver is authored as a step CHILD of that member node; its venue is
-	// derived from position (flattenVenuesByPosition → Op.venue). Authoring `on:` is
-	// a closed-schema rejection (run: charly migrate).
+	// on — where a CHECK runs (D-VERB-3, D-CHK-3): absent, in the root of each entry's check
+	// instance; `{host: {}}`, the host venue; `{node: <ref>}`, only in the check instance that is
+	// that node or holds it as an inner or beside node, in that node's venue there. #Step admits it
+	// on the `check` arm alone. A pointer, so an absent `on:` stays out of the description label.
+	On *CheckOn `yaml:"on,omitempty" json:"on,omitempty"`
+
 	Tag []string `yaml:"tag,omitempty" json:"tag,omitempty"`
 
 	// Origin is populated at collection time (candy:<name>/box:<name>/deploy-*),
@@ -962,8 +969,6 @@ type ArbiterInvokeReply struct {
 // one consumer is a place for a second spelling to appear.
 type Word string
 
-type Ref string
-
 type Digest string
 
 type Timestamp string
@@ -1210,6 +1215,10 @@ type Box struct {
 	Alias []BoxAlias `yaml:"alias,omitempty" json:"alias,omitempty"`
 
 	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+
+	// on — the deployments this box's checks run on, as a candy's (D-CHK-1): a box is a candy
+	// with `from:`, so the same `#CheckOnSet`.
+	On CheckOnSet `yaml:"on,omitempty" json:"on,omitempty"`
 
 	CheckLevel string `yaml:"check_level,omitempty" json:"check_level,omitempty"`
 
@@ -2712,10 +2721,11 @@ type CandyModel struct {
 	// --- package surface (resolved) ---
 	TopPackages []string `yaml:"top_packages,omitempty" json:"top_packages,omitempty"`
 
-	// packaging — the candy's `packaging:` section (the single source of truth
-	// for distro package metadata + variants). Carried on the build model so the
-	// specCandyAdapter can implement CandyReader.Packaging() — the deploy-plan
-	// compiler reads it to emit a LocalPkgInstallStep (PackageName = packaging.name).
+	// packaging — the `packaging:` section, declared only by the charly-packaging node
+	// (D-CANDY-11): the single source of distro package metadata + variants. Carried on the
+	// build model so the specCandyAdapter can implement CandyReader.Packaging() — a check
+	// instance's compile reads the node's package names to emit a LocalPkgInstallStep
+	// (D-CHK-4).
 	Packaging *Packaging `yaml:"packaging,omitempty" json:"packaging,omitempty"`
 
 	TagSections map[string]TagPkgConfig `yaml:"tag_sections,omitempty" json:"tag_sections,omitempty"`
@@ -3543,13 +3553,15 @@ type InstallStepView struct {
 
 	Checksum string `yaml:"checksum,omitempty" json:"checksum,omitempty"`
 
-	// LocalPkgInstallStep — the deploy-time executor downloads the published
-	// package from the distro repo (the download leg) instead of building from
-	// source, so the IR carries the package reference (name + version) rather
-	// than the old source-dir anchors (pkgbuild_ref/project_dir).
+	// LocalPkgInstallStep — a check instance's install of the build under test (D-CHK-4): the
+	// package the candy installs that the charly-packaging node builds.
 	PackageName string `yaml:"package_name,omitempty" json:"package_name,omitempty"`
 
 	Version string `yaml:"version,omitempty" json:"version,omitempty"`
+
+	// variant is the packaging variant that builds package_name (D-CANDY-6): a check instance
+	// builds that variant of the running binary (D-CHK-4).
+	Variant string `yaml:"variant,omitempty" json:"variant,omitempty"`
 
 	// ExtractStep — a candy's `extract:` entry materialized onto a machine venue.
 	ExtractSource string `yaml:"extract_source,omitempty" json:"extract_source,omitempty"`
@@ -3730,25 +3742,6 @@ type BuildEnsureReply struct {
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
 }
 
-// #BuildPkgRequest / #BuildPkgReply — the build:pkg word's Invoke envelope: `charly box pkg`'s
-// CLI→DRIVE envelope (mirrors #BuildRequest's shape, K3 build-tail move — the former hidden core
-// `__box-pkg` reentry is DELETED, its body now runs plugin-side in candy/plugin-build).
-type BuildPkgRequest struct {
-	Format []string `yaml:"format,omitempty" json:"format,omitempty"`
-
-	Candy string `yaml:"candy,omitempty" json:"candy,omitempty"`
-
-	Out string `yaml:"out,omitempty" json:"out,omitempty"`
-
-	Dir string `yaml:"dir,omitempty" json:"dir,omitempty"`
-}
-
-type BuildPkgReply struct {
-	Written []string `yaml:"written,omitempty" json:"written,omitempty"`
-
-	Error string `yaml:"error,omitempty" json:"error,omitempty"`
-}
-
 // #CacheConfig is the top-level `cache:` block. `git` holds the git metadata
 // cache; future caches (image layers, check runs) add their own sub-key.
 type CacheConfig struct {
@@ -3790,6 +3783,11 @@ type Candy struct {
 	Description string `yaml:"description,omitempty" json:"description"`
 
 	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+
+	// on — the deployments this candy's checks run on, each realized as a check instance by
+	// `charly check run <candy>` (D-CHK-1, D-CHK-2). Optional (D-VAL-1): a candy without it is
+	// checked by the stacks that compose it.
+	On CheckOnSet `yaml:"on,omitempty" json:"on,omitempty"`
 
 	// --- maturity / engine ---
 	Status string `yaml:"status,omitempty" json:"status,omitempty"`
@@ -5669,14 +5667,6 @@ type Deploy struct {
 
 	Iterate *Iterate `yaml:"iterate,omitempty" json:"iterate,omitempty"`
 
-	// record — the bed-level whole-run recording wrap (G5 follow-up): when set,
-	// the check-run runner starts a recording on the venue before the live
-	// phases and stops it after, landing the artifact in the bed's run evidence
-	// (recordings.yml beside summary.yml). terminal/desktop select the recorder
-	// lane; fps + record_env pass through to the record verb (desktop sessions
-	// on VM venues need XDG_RUNTIME_DIR/WAYLAND_DISPLAY).
-	Record *Deploy_RecordWrap `yaml:"record,omitempty" json:"record,omitempty"`
-
 	// add_candy: the extra candies this deploy composes on top of its image. It uses
 	// the SAME ref vocabulary as every other candy ref site (#CandyRef): a bare name,
 	// an @github… git ref, or an @oci://… registry ref. It carried no pattern at all
@@ -5879,25 +5869,6 @@ type Iterate struct {
 	MCPEndpoint *string `yaml:"mcp_endpoint,omitempty" json:"mcp_endpoint,omitempty"`
 }
 
-// RecordWrap is the whole-run recording wrap (deploy record: field).
-type Deploy_RecordWrap struct {
-	Terminal bool `yaml:"terminal,omitempty" json:"terminal,omitempty"`
-
-	Desktop bool `yaml:"desktop,omitempty" json:"desktop,omitempty"`
-
-	Fps int64 `yaml:"fps,omitempty" json:"fps,omitempty"`
-
-	Record_name string `yaml:"record_name,omitempty" json:"record_name,omitempty"`
-
-	Settle_ms int64 `yaml:"settle_ms,omitempty" json:"settle_ms,omitempty"`
-
-	Record_env map[string]string `yaml:"record_env,omitempty" json:"record_env,omitempty"`
-
-	Artifact string `yaml:"artifact,omitempty" json:"artifact,omitempty"`
-
-	Artifact_min_bytes int64 `yaml:"artifact_min_bytes,omitempty" json:"artifact_min_bytes,omitempty"`
-}
-
 type KubernetesDeploy struct {
 	Namespace EntityRef `yaml:"namespace,omitempty" json:"namespace,omitempty"`
 
@@ -5961,8 +5932,6 @@ type DeployStorage struct {
 	Name string `yaml:"name,omitempty" json:"name"`
 
 	Size string `yaml:"size,omitempty" json:"size,omitempty"`
-
-	ClassHint string `yaml:"class_hint,omitempty" json:"class_hint,omitempty"`
 
 	Access string `yaml:"access,omitempty" json:"access,omitempty"`
 
@@ -6088,8 +6057,6 @@ type DeployRecord struct {
 
 	Candy []string `yaml:"candy,omitempty" json:"candy,omitempty"`
 
-	AddCandy []string `yaml:"add_candy,omitempty" json:"add_candy,omitempty"`
-
 	DeployedAt string `yaml:"deployed_at,omitempty" json:"deployed_at"`
 }
 
@@ -6136,6 +6103,41 @@ type DeployVenue struct {
 	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
 
 	Substrate RawBody `yaml:"substrate,omitempty" json:"substrate,omitempty"`
+
+	// opts: the deploy's own serializable emit options. A substrate's walk hands them to every
+	// host step it runs over the reverse channel (kit.WalkOpts), so a host step on the venue
+	// honours the same --dev-local-pkg / allow-* flags the deploy was started with.
+	Opts *LifecycleOpts `yaml:"opts,omitempty" json:"opts,omitempty"`
+}
+
+// #LifecycleOpts is the serializable subset of the host's EmitOpts shipped in
+// a lifecycle Op's params. The two LIVE EmitOpts fields (ParentExec,
+// ParentNode) cannot cross the []byte wire — they re-attach host-side via the
+// reverse channel's live host-build inputs, never serialized.
+// LifecycleOptsFromEmit (spec/deploy_methods.go) is the ONE hand-written
+// converter — a pure function, not a type, so it stays hand-written.
+type LifecycleOpts struct {
+	DryRun bool `yaml:"dry_run,omitempty" json:"dry_run,omitempty"`
+
+	AllowRepoChanges bool `yaml:"allow_repo_changes,omitempty" json:"allow_repo_changes,omitempty"`
+
+	AllowRootTasks bool `yaml:"allow_root_tasks,omitempty" json:"allow_root_tasks,omitempty"`
+
+	WithServices bool `yaml:"with_services,omitempty" json:"with_services,omitempty"`
+
+	AssumeYes bool `yaml:"assume_yes,omitempty" json:"assume_yes,omitempty"`
+
+	Verify bool `yaml:"verify,omitempty" json:"verify,omitempty"`
+
+	Pull bool `yaml:"pull,omitempty" json:"pull,omitempty"`
+
+	SkipIncompatible bool `yaml:"skip_incompatible,omitempty" json:"skip_incompatible,omitempty"`
+
+	BuilderImageOverride string `yaml:"builder_image_override,omitempty" json:"builder_image_override,omitempty"`
+
+	// dev_local_pkg: the deploy is a disposable check bed's (--dev-local-pkg) — the host steps a
+	// substrate runs install a localpkg candy's IN-DEVELOPMENT build.
+	DevLocalPkg bool `yaml:"dev_local_pkg,omitempty" json:"dev_local_pkg,omitempty"`
 }
 
 // #StructuralKindLoadEnv is the OpLoad invocation context (op.Env) the host
@@ -10128,6 +10130,14 @@ type DeployCompileRequest struct {
 	// COMMON case, not an error condition. Ignored for the other shapes.
 	VmEntity string `yaml:"vm_entity,omitempty" json:"vm_entity,omitempty"`
 
+	// dev_local_pkg marks the compile as a disposable check bed's (`charly deploy add
+	// --dev-local-pkg`, set by the bed runner and by nothing else): a candy's localpkg package is
+	// the IN-DEVELOPMENT build, so the compile keeps its LocalPkgInstallStep even where the
+	// candy's distro repo also provides the package, and leaves that package out of the repo
+	// install — a bed installs exactly the build under test. The plugin copies it into the
+	// in-process HostContext.DevLocalPkg after the host_context decode.
+	DevLocalPkg bool `yaml:"dev_local_pkg,omitempty" json:"dev_local_pkg,omitempty"`
+
 	// box_ref selects the BOX-REF shape above (K4 unit B box-half): the box's own name (never a
 	// remote ref — compileRefSelection already rejects a remote image ref before this request is
 	// built). The plugin's own InvokeProvider("build","project") re-fetch is asked to include_disabled
@@ -10550,6 +10560,10 @@ type PodUpdatePayload struct {
 	ForceSeed bool `yaml:"force_seed,omitempty" json:"force_seed,omitempty"`
 
 	DataFrom string `yaml:"data_from,omitempty" json:"data_from,omitempty"`
+
+	// dev_local_pkg: the update is a disposable check bed's (`charly update --dev-local-pkg`) — its
+	// re-apply installs a localpkg candy's IN-DEVELOPMENT build, as the bed's first deploy did.
+	DevLocalPkg bool `yaml:"dev_local_pkg,omitempty" json:"dev_local_pkg,omitempty"`
 }
 
 // #DeployTargetStatus is the live-runtime state for the "status" deploy op — formerly the
@@ -10607,6 +10621,10 @@ type DeployTargetRebuildOpts struct {
 	DryRun bool `yaml:"dry_run,omitempty" json:"dry_run,omitempty"`
 
 	Tag string `yaml:"tag,omitempty" json:"tag,omitempty"`
+
+	// dev_local_pkg: the rebuild re-applies the deployment as a disposable check bed's deploy
+	// (`deploy add --dev-local-pkg`), so it installs the build under test again.
+	DevLocalPkg bool `yaml:"dev_local_pkg,omitempty" json:"dev_local_pkg,omitempty"`
 }
 
 // #DeployTargetDispatchRequest (S3b) is the ONE generic host→command:deploy envelope every
@@ -10723,32 +10741,6 @@ type DeployTargetDispatchReply struct {
 	VenueJSON RawBody `yaml:"venue_json,omitempty" json:"venue_json,omitempty"`
 
 	ArtifactKey string `yaml:"artifact_key,omitempty" json:"artifact_key,omitempty"`
-}
-
-// #LifecycleOpts is the serializable subset of the host's EmitOpts shipped in
-// a lifecycle Op's params. The two LIVE EmitOpts fields (ParentExec,
-// ParentNode) cannot cross the []byte wire — they re-attach host-side via the
-// reverse channel's live host-build inputs, never serialized.
-// LifecycleOptsFromEmit (spec/deploy_methods.go) is the ONE hand-written
-// converter — a pure function, not a type, so it stays hand-written.
-type LifecycleOpts struct {
-	DryRun bool `yaml:"dry_run,omitempty" json:"dry_run,omitempty"`
-
-	AllowRepoChanges bool `yaml:"allow_repo_changes,omitempty" json:"allow_repo_changes,omitempty"`
-
-	AllowRootTasks bool `yaml:"allow_root_tasks,omitempty" json:"allow_root_tasks,omitempty"`
-
-	WithServices bool `yaml:"with_services,omitempty" json:"with_services,omitempty"`
-
-	AssumeYes bool `yaml:"assume_yes,omitempty" json:"assume_yes,omitempty"`
-
-	Verify bool `yaml:"verify,omitempty" json:"verify,omitempty"`
-
-	Pull bool `yaml:"pull,omitempty" json:"pull,omitempty"`
-
-	SkipIncompatible bool `yaml:"skip_incompatible,omitempty" json:"skip_incompatible,omitempty"`
-
-	BuilderImageOverride string `yaml:"builder_image_override,omitempty" json:"builder_image_override,omitempty"`
 }
 
 // #HostEnv is the generic host identity a lifecycle plugin (running ON the
@@ -11353,7 +11345,7 @@ type StageRef EntityRef
 // #StageWhen — the parameter matcher map a stage's `when:` holds.
 type StageWhen map[string]Matcher
 
-// #StageAlt — D-FLOW-1: a stage does EXACTLY ONE thing. Four arms and never a fifth field.
+// #StageAlt — D-FLOW-1: a stage does EXACTLY ONE thing. Five arms and never a sixth field.
 //
 // THE SCHEDULING FIELDS ARE DECLARED HERE, ONCE, BESIDE THE ARMS — not unified into each arm.
 // DESIGN.cue writes each arm as `{step!: [...], #StageFields...}`; in this module BOTH the postfix
@@ -11369,7 +11361,7 @@ type StageWhen map[string]Matcher
 //     arm as DESIGN.cue spells it; a REQUIRED field named `ask` cannot be unified with anything here,
 //     and the direct form is one nesting shallower with the same fields.
 //   - `#Stage: or([for _, a in #StageAlt {a}])` cannot be written; `or()` over the arms fails the same
-//     way. The sum is four optional arms, and "exactly one arm" is a VALIDATION rule, not a schema one.
+//     way. The sum is five optional arms, and "exactly one arm" is a VALIDATION rule, not a schema one.
 type StageAlt struct {
 	After []StageName `yaml:"after,omitempty" json:"after,omitempty"`
 
@@ -11391,10 +11383,17 @@ type StageAlt struct {
 
 	Deployment StageDeployment `yaml:"deployment,omitempty" json:"deployment,omitempty"`
 
+	// candy — a stage that checks candies on their check instances, at most `concurrency:` at once
+	// (D-CHK-3). Authored as DESIGN writes it, the ref list directly on the stage
+	// (`{candy: [a, b], concurrency: 2}`), with no payload wrapper: the Go reader takes it as a
+	// plain list.
+	Candy []StageRef `yaml:"candy,omitempty" json:"candy,omitempty"`
+
 	Ask StageAsk `yaml:"ask,omitempty" json:"ask,omitempty"`
 }
 
-// The four arms, each a PURE payload: the scheduling fields live on #StageAlt above.
+// The payload arms (every arm but `candy`, which is the list itself): the scheduling fields live on
+// #StageAlt above.
 type StageStep struct {
 	Step []Step `yaml:"step,omitempty" json:"step"`
 }

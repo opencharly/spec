@@ -3,7 +3,6 @@ package proc
 import (
 	"io"
 	"os/exec"
-	"syscall"
 	"time"
 
 	"github.com/opencharly/spec/shellquote"
@@ -44,21 +43,7 @@ func ShutdownProcessGroup(cmd *exec.Cmd, stdin io.Closer, done <-chan struct{}) 
 		return
 	case <-time.After(ProcessShutdownGrace):
 	}
-	signalProcessGroup(cmd, syscall.SIGTERM)
-	select {
-	case <-done:
-		return
-	case <-time.After(ProcessShutdownGrace):
-	}
-	signalProcessGroup(cmd, syscall.SIGKILL)
-	<-done
-}
-
-func signalProcessGroup(cmd *exec.Cmd, sig syscall.Signal) {
-	if cmd.Process != nil {
-		// Negative pid = the whole process group (requires Setpgid).
-		_ = syscall.Kill(-cmd.Process.Pid, sig)
-	}
+	shutdownSignals(cmd, ProcessShutdownGrace, done)
 }
 
 // RemoteLaunchCommand renders one exact-argv launch as the single command

@@ -238,10 +238,8 @@ type EmitOpts struct {
 	// LocalPkgBuild is the dev-local-pkg build context: the in-development binary +
 	// plugins + CalVer + arch + charly.yml the executor uses to build the
 	// in-development package via the `charly generate-packages` plugin (the
-	// `--dev-local-pkg` build path). Populated by the check-bed runner (charly
-	// core) when DevLocalPkg is set; nil → the executor discovers defaults
-	// (os.Executable(), runtime.GOARCH, `<binary> version`, the baked plugins dir,
-	// `<CandyDir>/charly.yml`).
+	// `--dev-local-pkg` build path). nil → the executor discovers every default; the
+	// executor that applies them (sdk deploykit's dev-package leg) names each one.
 	LocalPkgBuild *LocalPkgBuildContext
 
 	// ParentExec is the DeployExecutor of the parent deployment in a
@@ -272,21 +270,20 @@ type EmitOpts struct {
 // LocalPkgBuildContext is the dev-local-pkg build context: the in-development
 // binary + plugins + CalVer + arch + charly.yml the executor uses to build the
 // in-development package via the `charly generate-packages` plugin. Every field
-// is optional — the executor discovers a default when one is empty (see
-// EmitOpts.LocalPkgBuild).
+// is optional: the executor discovers a default for an empty one, and names each
+// default where it applies it (sdk deploykit's dev-package leg).
 type LocalPkgBuildContext struct {
-	// Binary is the in-development charly binary to package (default:
-	// os.Executable()).
+	// Binary is the in-development charly binary to package.
 	Binary string
 	// PluginsDir is the dir of in-development plugin binaries + .providers to
-	// package (default: the baked plugins dir /usr/lib/charly/plugins/).
+	// package.
 	PluginsDir string
-	// CalVer is the in-development release CalVer (default: `<Binary> version`).
+	// CalVer is the in-development release CalVer.
 	CalVer string
-	// Arch is the target GOARCH name (default: runtime.GOARCH).
+	// Arch is the target GOARCH name.
 	Arch string
 	// CandyYAML is the charly candy's charly.yml — the `--candy` input the
-	// plugin reads the packaging section from (default: `<CandyDir>/charly.yml`).
+	// plugin reads the packaging section from.
 	CandyYAML string
 }
 

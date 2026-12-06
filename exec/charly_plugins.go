@@ -33,6 +33,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/opencharly/spec/proc"
 	"github.com/opencharly/spec/shellquote"
 	"github.com/opencharly/spec/spec"
 )
@@ -307,11 +308,12 @@ func EnsurePluginsInGuestAt(ctx context.Context, ssh SSHArgs, pluginDir, hostVer
 			return "", fmt.Errorf("creating plugin dir %s in guest", remote)
 		}
 
-		archive, err := tarPluginTree(pluginDir)
+		archive, release, err := tarPluginTree(pluginDir)
 		if err != nil {
 			return "", err
 		}
-		defer func() { _ = os.Remove(archive) }()
+		defer release()
+		defer func() { _ = os.Remove(archive); proc.UnregisterTempCleanup(archive) }()
 
 		if err := scpInto(ctx, ssh, archive, remote+".tgz"); err != nil {
 			return "", fmt.Errorf("copying plugin tree into guest %s: %w", remote, err)
@@ -351,12 +353,20 @@ func EnsurePluginsInGuestAt(ctx context.Context, ssh SSHArgs, pluginDir, hostVer
 // tarPluginTree writes the tree to a temporary archive with modes preserved. The guest /tmp tmpfs
 // is small on the VMs this runs against, which is why the tree is streamed rather than expanded
 // into a second copy on the host — the same reasoning as the image transfer path.
-func tarPluginTree(dir string) (string, error) {
-	f, err := os.CreateTemp("", "charly-plugins-*.tgz")
+func tarPluginTree(dir string) (path string, release func(), err error) {
+	f, release, err := proc.CreateTempHeld("", "charly-plugins-*.tgz")
 	if err != nil {
-		return "", fmt.Errorf("creating a plugin archive: %w", err)
+		return "", func() {}, fmt.Errorf("creating a plugin archive: %w", err)
 	}
 	defer func() { _ = f.Close() }()
+	// fail removes the half-written archive, unregisters it and drops the hold — the one error
+	// path every step below takes.
+	fail := func(e error) (string, func(), error) {
+		_ = os.Remove(f.Name())
+		proc.UnregisterTempCleanup(f.Name())
+		release()
+		return "", func() {}, e
+	}
 
 	// A deterministic writer keeps the archive free of host-specific ordering, so an unchanged tree
 	// produces an unchanged archive.
@@ -370,8 +380,7 @@ func tarPluginTree(dir string) (string, error) {
 		}
 		return nil
 	}); err != nil {
-		_ = os.Remove(f.Name())
-		return "", err
+		return fail(err)
 	}
 	sort.Strings(names)
 
@@ -380,43 +389,35 @@ func tarPluginTree(dir string) (string, error) {
 	for _, path := range names {
 		info, err := os.Lstat(path)
 		if err != nil {
-			_ = os.Remove(f.Name())
-			return "", err
+			return fail(err)
 		}
 		rel, err := filepath.Rel(dir, path)
 		if err != nil {
-			_ = os.Remove(f.Name())
-			return "", err
+			return fail(err)
 		}
 		hdr, err := tar.FileInfoHeader(info, "")
 		if err != nil {
-			_ = os.Remove(f.Name())
-			return "", err
+			return fail(err)
 		}
 		hdr.Name = rel
 		if err := tw.WriteHeader(hdr); err != nil {
-			_ = os.Remove(f.Name())
-			return "", err
+			return fail(err)
 		}
 		in, err := os.Open(path)
 		if err != nil {
-			_ = os.Remove(f.Name())
-			return "", err
+			return fail(err)
 		}
 		if _, err := io.Copy(tw, in); err != nil {
 			_ = in.Close()
-			_ = os.Remove(f.Name())
-			return "", err
+			return fail(err)
 		}
 		_ = in.Close()
 	}
 	if err := tw.Close(); err != nil {
-		_ = os.Remove(f.Name())
-		return "", err
+		return fail(err)
 	}
 	if err := zw.Close(); err != nil {
-		_ = os.Remove(f.Name())
-		return "", err
+		return fail(err)
 	}
-	return f.Name(), nil
+	return f.Name(), release, nil
 }

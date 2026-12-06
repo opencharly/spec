@@ -120,6 +120,8 @@ func StepToView(step InstallStep) InstallStepView {
 	case *LocalPkgInstallStep:
 		v.PackageName = s.PackageName
 		v.CandyName = s.CandyName
+		v.CandyDir = s.CandyDir
+		v.Variant = s.Variant
 		v.Format = s.Format
 		v.LocalPkg = s.LocalPkg
 	case *RebootStep:
@@ -252,6 +254,8 @@ func StepFromView(v InstallStepView) (InstallStep, error) {
 		return &LocalPkgInstallStep{
 			PackageName: v.PackageName,
 			CandyName:   v.CandyName,
+			CandyDir:    v.CandyDir,
+			Variant:     v.Variant,
 			Format:      v.Format,
 			LocalPkg:    v.LocalPkg,
 		}, nil

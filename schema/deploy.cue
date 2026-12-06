@@ -195,13 +195,6 @@ package schema
 
 	plan?: [...#Step]
 	iterate?: #Iterate @go(Iterate,optional=nillable)
-	// record — the bed-level whole-run recording wrap (G5 follow-up): when set,
-	// the check-run runner starts a recording on the venue before the live
-	// phases and stops it after, landing the artifact in the bed's run evidence
-	// (recordings.yml beside summary.yml). terminal/desktop select the recorder
-	// lane; fps + record_env pass through to the record verb (desktop sessions
-	// on VM venues need XDG_RUNTIME_DIR/WAYLAND_DISPLAY).
-	record?: #RecordWrap @go(Record,optional=nillable)
 
 	// add_candy: the extra candies this deploy composes on top of its image. It uses
 	// the SAME ref vocabulary as every other candy ref site (#CandyRef): a bare name,
@@ -316,17 +309,6 @@ package schema
 	// capture kind).
 	instrument?: [...#Instrument]
 	lifecycle?:   or(_lifecycleWord)
-	// RecordWrap is the whole-run recording wrap (deploy record: field).
-	#RecordWrap: {
-		terminal?:       bool
-		desktop?:        bool
-		fps?:            int & >=1
-		record_name?:    string & !=""
-		settle_ms?:      int & >=0
-		record_env?:     {[string]: string}
-		artifact?:       string & !=""
-		artifact_min_bytes?: int & >=0
-	}
 	ephemeral?:   #Ephemeral   @go(Ephemeral,type=*EphemeralLifetime)
 	preemptible?: #Preemptible @go(Preemptible,type=*PreemptibleConfig)
 	requires_exclusive?: [...(string & !="")] @go(RequiresExclusive)
@@ -592,7 +574,6 @@ package schema
 #DeployStorage: {
 	name:        string & !=""
 	size?:       string & !=""
-	class_hint?: or(_classHintWord) @go(ClassHint)
 	access?:     or(_volumeAccessModeWord)
 	path?:       string & =~"^/"
 }
@@ -674,7 +655,6 @@ package schema
 	tag?:            string @go(Tag)
 	target!:         string @go(Target) // the deploy-record key, e.g. "vm:<name>" (only VM/local deploys write a DeployRecord)
 	candy?:          [...string] @go(Candy)
-	add_candy?:      [...string] @go(AddCandy)
 	deployed_at!:    string @go(DeployedAt)
 }
 
@@ -825,12 +805,13 @@ package schema
 	content?:  string @go(Content)
 	checksum?: string @go(Checksum)
 
-	// LocalPkgInstallStep — the deploy-time executor downloads the published
-	// package from the distro repo (the download leg) instead of building from
-	// source, so the IR carries the package reference (name + version) rather
-	// than the old source-dir anchors (pkgbuild_ref/project_dir).
+	// LocalPkgInstallStep — a check instance's install of the build under test (D-CHK-4): the
+	// package the candy installs that the charly-packaging node builds.
 	package_name?: string @go(PackageName)
 	version?:      string @go(Version)
+	// variant is the packaging variant that builds package_name (D-CANDY-6): a check instance
+	// builds that variant of the running binary (D-CHK-4).
+	variant?: string @go(Variant)
 
 	// ExtractStep — a candy's `extract:` entry materialized onto a machine venue.
 	extract_source?: string @go(ExtractSource) // OCI image ref to extract from
@@ -845,6 +826,10 @@ package schema
 	deploy_name!: string @go(DeployName)
 	env?: {[string]: string} @go(Env)
 	substrate?: bytes @go(Substrate,type=RawBody)
+	// opts: the deploy's own serializable emit options. A substrate's walk hands them to every
+	// host step it runs over the reverse channel (kit.WalkOpts), so a host step on the venue
+	// honours the same --dev-local-pkg / allow-* flags the deploy was started with.
+	opts?: #LifecycleOpts @go(Opts,optional=nillable)
 }
 
 // #VenueDescriptor is the SELF-CONTAINED, serializable description of a
@@ -1115,9 +1100,6 @@ _charlyInstallStrategyWord: [for w, _ in _charlyInstallStrategy {w}]
 // #DeployVolume.type
 _deployVolumeType: {volume: {}, bind: {}, encrypted: {}} @vocab(spec)
 _deployVolumeTypeWord: [for w, _ in _deployVolumeType {w}]
-// #DeployStorage.class_hint
-_classHint: {fast: {}, cheap: {}, encrypted: {}} @vocab(spec) // an absent class_hint is the cluster's default class (D-DEF-1)
-_classHintWord: [for w, _ in _classHint {w}]
 // #DeployStorage.access — the volume's ACCESS MODE (single-writer / many-readers / many-writers).
 // Named `_volumeAccessMode`, not `_access`: DESIGN.cue spends `_access` on the §17.7 VENUE accesses
 // (exec, copy, log, console, display, forward, power), and one name cannot mean two closed sets.

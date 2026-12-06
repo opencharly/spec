@@ -1,5 +1,7 @@
 package schema
 
+import "list"
+
 // Shared CUE definitions referenced by multiple kinds. R3: define each shared
 // shape ONCE here, not per-kind. Every schema/*.cue file is one member of the
 // `schema` CUE package in this module, and `schemaconcat` strips the clause and
@@ -70,13 +72,28 @@ _ipcModeWord: [for w, _ in _ipcMode {w}]
 // word never appears here: core #Op carries no per-plugin fields (each
 // plugin's input def, served over Describe, validates its own map).
 // Every arm also forbids the runtime-derived venue/intent_do (stamped post-decode,
-// never authored — see #Op).
+// never authored — see #Op). Only the `check` arm takes `on:` (D-VERB-3, D-CHK-3): where a
+// check runs is a property of a check, so every other arm refuses it.
 #Step:
-	{#Op, run: string & !="", check?: _|_, "agent-run"?: _|_, "agent-check"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_} |
+	{#Op, run: string & !="", check?: _|_, "agent-run"?: _|_, "agent-check"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_, on?: _|_} |
 	{#Op, check: string & !="", run?: _|_, "agent-run"?: _|_, "agent-check"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_} |
-	{#Op, "agent-run": string & !="", run?: _|_, check?: _|_, "agent-check"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_} |
-	{#Op, "agent-check": string & !="", run?: _|_, check?: _|_, "agent-run"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_} |
-	{#Op, include: string & !="", run?: _|_, check?: _|_, "agent-run"?: _|_, "agent-check"?: _|_, venue?: _|_, intent_do?: _|_} @go(-) // gengotypes: hand-written Step (spec/union_types.go) embeds the generated Op
+	{#Op, "agent-run": string & !="", run?: _|_, check?: _|_, "agent-check"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_, on?: _|_} |
+	{#Op, "agent-check": string & !="", run?: _|_, check?: _|_, "agent-run"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_, on?: _|_} |
+	{#Op, include: string & !="", run?: _|_, check?: _|_, "agent-run"?: _|_, "agent-check"?: _|_, venue?: _|_, intent_do?: _|_, on?: _|_} @go(-) // gengotypes: hand-written Step (spec/union_types.go) embeds the generated Op
+
+// #CheckOn — where a check runs, and one entry of a candy's `on:` (DESIGN.cue #CheckOnAlt, D-CHK-1,
+// D-VERB-3): `host` runs in the host venue and realizes nothing; `node` names a box, or a `pod`,
+// `vm` or created `kubernetes` node, which `charly check run <candy>` realizes as the check
+// instance `check-<entry>` (D-CHK-2). Exactly one arm, closed. That a `node` resolves to a
+// top-level node charly creates is D-VAL-20, the check plugin's rule: it needs the whole project.
+#CheckOnAlt: {
+	host: {host!: {}}
+	node: {node!: #Ref}
+} @go(-) // gengotypes: the arm table is CUE-only; the Go shape is the hand-written CheckOn
+#CheckOn: or([for _, a in #CheckOnAlt {a}]) @go(-) // gengotypes: hand-written CheckOn (spec/union_types.go)
+
+// #CheckOnSet — a candy's `on:`: the entries its checks run on, none named twice (D-CHK-1).
+#CheckOnSet: [...#CheckOn] & list.UniqueItems()
 
 // #Op is the unified operation vocabulary (Go: charly/checkspec.go Op) AFTER
 // the parse-time desugar: the builtin install verbs + the genuinely SHARED step
@@ -171,10 +188,11 @@ _ipcModeWord: [for w, _ in _ipcMode {w}]
 	// --- step modifiers ---
 	eventually?:      #Duration
 	retry_interval?:  #Duration @go(RetryInterval)
-	// `on:` (cross-member driver dispatch) is RETIRED — a step that drives a
-	// peer/driver is authored as a step CHILD of that member node; its venue is
-	// derived from position (flattenVenuesByPosition → Op.venue). Authoring `on:` is
-	// a closed-schema rejection (run: charly migrate).
+	// on — where a CHECK runs (D-VERB-3, D-CHK-3): absent, in the root of each entry's check
+	// instance; `{host: {}}`, the host venue; `{node: <ref>}`, only in the check instance that is
+	// that node or holds it as an inner or beside node, in that node's venue there. #Step admits it
+	// on the `check` arm alone. A pointer, so an absent `on:` stays out of the description label.
+	on?: #CheckOn @go(On,type=*CheckOn)
 	tag?: [...string]
 
 	// Origin is populated at collection time (candy:<name>/box:<name>/deploy-*),

@@ -31,13 +31,13 @@ import (
 // vars is race-free.
 func useFastGitOp(t *testing.T) {
 	t.Helper()
-	savedTimeout, savedRetries, savedBackoff, savedWaitDelay := gitOpMetadataTimeout, gitOpRetries, gitOpBackoff, gitOpWaitDelay
+	savedTimeout, savedRetries, savedBackoff, savedWaitDelay := gitOpMetadataTimeout, gitOpRetries, gitOpBackoff, gitOpGrace
 	gitOpMetadataTimeout = 300 * time.Millisecond
 	gitOpRetries = 1
 	gitOpBackoff = 30 * time.Millisecond
-	gitOpWaitDelay = 100 * time.Millisecond
+	gitOpGrace = 100 * time.Millisecond
 	t.Cleanup(func() {
-		gitOpMetadataTimeout, gitOpRetries, gitOpBackoff, gitOpWaitDelay = savedTimeout, savedRetries, savedBackoff, savedWaitDelay
+		gitOpMetadataTimeout, gitOpRetries, gitOpBackoff, gitOpGrace = savedTimeout, savedRetries, savedBackoff, savedWaitDelay
 	})
 }
 

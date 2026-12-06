@@ -128,3 +128,35 @@ func ValidateCUEInput(schemaValue cue.Value, definition string, input cue.Value)
 	}
 	return nil
 }
+
+// Native returns the external identifier of one word of a vocabulary table (S3): the `native`
+// of the row `word` in the hidden table `table` of the embedded schema (D-NAME-3). A generator
+// that writes a foreign system's own name (a cluster's image pull policy, say) reads it here,
+// from the composed schema, rather than from a Go copy of the table (D-GEN-5). An unknown table,
+// an unknown word, or a row without a `native` is an error.
+func Native(table, word string) (string, error) {
+	if err := loadGeneratedSchema(); err != nil {
+		return "", err
+	}
+	// A hidden label is scoped to its package, so the table is found by its selector among the
+	// schema's hidden fields rather than by a path naming a package qualifier.
+	top, err := generatedSchema.value.Fields(cue.Hidden(true))
+	if err != nil {
+		return "", fmt.Errorf("iterate the schema: %w", err)
+	}
+	for top.Next() {
+		if top.Selector().String() != table {
+			continue
+		}
+		row := top.Value().LookupPath(cue.MakePath(cue.Str(word)))
+		if !row.Exists() {
+			return "", fmt.Errorf("%s has no word %q", table, word)
+		}
+		native, err := row.LookupPath(cue.ParsePath("native")).String()
+		if err != nil {
+			return "", fmt.Errorf("%s.%s has no native: %w", table, word, err)
+		}
+		return native, nil
+	}
+	return "", fmt.Errorf("the schema has no table %s", table)
+}

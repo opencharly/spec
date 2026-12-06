@@ -2,6 +2,7 @@ package proc
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"strings"
@@ -17,8 +18,9 @@ import (
 // `charly <args…>` invocations through it, and resolving the build-under-test
 // means an update loop (or a member fork) picks up the local build automatically.
 //
-// The child binary resolves via os.Executable() — an ABSOLUTE, chdir-immune
-// path to the running process's binary — falling back to os.Args[0] only on
+// The child binary is the registered charly CLI (CharlyCLI): a process that did not register
+// as one gets an error and spawns nothing. Its path is os.Executable() — an ABSOLUTE,
+// chdir-immune path to the running process's binary — falling back to os.Args[0] only on
 // os.Executable()'s error (a genuinely rare OS-level failure, e.g. the exe was
 // deleted mid-run on some platforms). os.Args[0] ALONE is wrong here: it is
 // whatever string invoked the process — a bare `charly` (PATH-resolved,
@@ -54,9 +56,9 @@ var RunCharlySubcommand = func(args ...string) error {
 // (byte-identical to RunCharlySubcommand). A package var so tests can stub the
 // child-process boundary.
 var RunCharlySubcommandCtx = func(ctx context.Context, args ...string) error {
-	exe, err := os.Executable()
+	exe, _, err := CharlyCLI()
 	if err != nil {
-		exe = os.Args[0]
+		return fmt.Errorf("charly %s: %w", strings.Join(args, " "), err)
 	}
 	return runCharlySubcommandCtx(ctx, exe, args)
 }
