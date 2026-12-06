@@ -87,8 +87,8 @@ first (e.g. `[ubuntu:24.04, ubuntu]` or `[debian:13, debian]`) — plus the
   (a `ubuntu-24.04` repo overrides the bare `ubuntu` repo).
 
 This is what makes per-distro repos DETERMINISTIC: each distro owns its own tag
-section, so debian and ubuntu can never race over one shared section (the old
-collapse that made the apt suite — trixie vs noble — depend on Go map order).
+section, so debian and ubuntu can never race over one shared section: each distro's
+tag section is keyed by its own name, not by Go map order).
 Canonical examples: `/charly-tools:charly` (tailscale `debian`→trixie / `ubuntu`→noble),
 `/charly-coder:docker-ce` (per-version repos) and `candy/gh` (compound shared repo).
 

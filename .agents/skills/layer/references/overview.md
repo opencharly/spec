@@ -12,8 +12,8 @@ nor `from:` is a **LAYER fragment** (this skill). A `candy:` node carrying `base
 node to `uf.Box` (image) or `uf.Candy` (layer) purely on `base:`/`from:` presence;
 `candy/<name>/` and `box/<name>/` remain the two discovery directories, and a
 layer-named and image-named entity may coexist (distinct `uf.Candy` vs `uf.Box`
-maps). The `charly box` COMMAND family is UNCHANGED — only the YAML `box:` KIND
-keyword was removed.
+maps). The `charly box` COMMAND family is the command surface; a YAML `box:` KIND
+keyword does not exist in the schema.
 
 **`description:` and `plan:` can be PROJECTED, not just stored.** They are not inert
 metadata: `charly docs generate` renders both into a per-candy reference page, so in a

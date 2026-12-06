@@ -27,6 +27,6 @@ A candy is a top-level **name-first** node, so within a single document the top-
 
 ## Related skills
 
-- `/charly-build:migrate` — the single idempotent `charly migrate` brings any legacy config (including the former named data/step child-node shape) to the current schema
+- `/charly-build:migrate` — the single idempotent `charly migrate` brings any non-canonical config (including the named data/step child-node shape) to the current schema
 - `/charly-internals:capabilities` — how the `service:` list is baked into the `LabelService` OCI label
 - `/charly-internals:install-plan` — internal IR the loader feeds into build/deploy pipelines
