@@ -6,11 +6,14 @@ import "list"
 // DESIGN.cue, not re-designed.
 //
 // DESIGN.cue is the single schema copy, and it declares this contract in full: the M4 host words
-// (`_gpu`, `_device`, `_nesting`, …), the capability table (`#CapabilityRow`, `_capability`), the M3
-// driver table its `driver_api` row draws its words from (`#DriverRow`, `_driver`), and the role
+// (`_gpu`, `_device`, `_isolation`, …), the capability table (`#CapabilityRow`, `_capability`), the
+// M3 driver table its `driver_api` row draws its words from (`#DriverRow`, `_driver`), and the role
 // vocabulary its last row loops over (`_role`). This file is that declaration moved into the
 // contract module so Go can be generated from it — the NAMES, the WORD TABLES and the FIELD SETS
-// are DESIGN.cue's, verbatim. Nothing here is a new shape.
+// are DESIGN.cue's, with one divergence: this file keeps a `_nesting` table
+// (`container`, `vm`, `userns`) that DESIGN.cue does not have, and its `_isolation` lacks the
+// `userns` DESIGN.cue gives it; opencharly/spec#428 conforms the port. Nothing else here is a new
+// shape.
 //
 // The primitives it names are DESIGN.cue's too, byte for byte, because a port that re-spells a
 // primitive is not a port; the ones the module already declares are REUSED, never re-declared:
