@@ -35,15 +35,10 @@ func boxInit(t *testing.T, init string) error {
 	return unified.Validate(cue.Concrete(false))
 }
 
-// #Box.init has to accept exactly the init systems the build vocabulary defines.
-// It listed only supervisord and systemd, so `init: openrc` failed schema validation
-// against an init charly fully implements — with its own service_template,
-// management_command set and unit_path_template.
-//
-// This case fails on the pre-change enum: `openrc` is not a member, so unification
-// with #Box is a conflict.
+// #Box.init has to accept exactly the init systems the build vocabulary defines: a
+// word the vocabulary implements but this enum omits is unselectable.
 func TestBoxInitAcceptsEveryVocabularyInit(t *testing.T) {
-	for _, init := range []string{"supervisord", "systemd", "systemd-container", "openrc"} {
+	for _, init := range []string{"supervisord", "systemd", "systemd-container"} {
 		if err := boxInit(t, init); err != nil {
 			t.Errorf("#Box.init rejects %q, which the build vocabulary defines as a "+
 				"first-class init: a box cannot select an init charly implements\n%v", init, err)
@@ -53,9 +48,10 @@ func TestBoxInitAcceptsEveryVocabularyInit(t *testing.T) {
 
 // The enum must stay an enum. Widening it by loosening the type to `string` would make
 // the case above pass while silently accepting typos, so the discrimination is asserted
-// directly rather than assumed.
+// directly rather than assumed. `openrc` is asserted rejected because no init in the
+// build vocabulary is named that.
 func TestBoxInitStillRejectsAnUnknownInit(t *testing.T) {
-	for _, bogus := range []string{"sysvinit", "runit", "Systemd", ""} {
+	for _, bogus := range []string{"sysvinit", "runit", "Systemd", "", "openrc"} {
 		if err := boxInit(t, bogus); err == nil {
 			t.Errorf("#Box.init accepts %q, which no init in the build vocabulary defines — "+
 				"the field has stopped constraining anything", bogus)
@@ -73,7 +69,7 @@ func TestBoxInitDocumentsItsInvariant(t *testing.T) {
 	}
 	if !strings.Contains(string(b), "the build vocabulary actually defines") {
 		t.Error("box.cue no longer states why this enum's membership is constrained; " +
-			"without it the next init is omitted the way openrc was")
+			"without it the next init can be omitted from this enum silently")
 	}
 }
 
@@ -128,22 +124,40 @@ func unifyDefFinal(t *testing.T, def, value string) error {
 	return unifyDefMode(t, def, value, cue.Final())
 }
 
-// The portable lifecycle fields must be authorable on a service. Each is honoured by
-// at least two of the three inits — the admission rule that keeps a single-init knob
-// out of the shared schema and in unit_options: instead.
+// The portable lifecycle field must be authorable on a service. It is honoured by both
+// inits — the admission rule that keeps a single-init knob out of the shared schema and
+// in unit_options: instead.
 func TestCandyServiceAcceptsPortableLifecycleFields(t *testing.T) {
 	for _, tc := range []struct{ name, val string }{
 		{"type", `{name: "x", exec: "/bin/x", type: "notify"}`},
-		{"requires", `{name: "x", exec: "/bin/x", requires: ["a.service"]}`},
-		{"restart_sec as a string", `{name: "x", exec: "/bin/x", restart_sec: "5s"}`},
-		{"restart_sec as a bare int", `{name: "x", exec: "/bin/x", restart_sec: 5}`},
-		{"watchdog_sec", `{name: "x", exec: "/bin/x", watchdog_sec: "30s"}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if err := unifyDef(t, "#CandyService", tc.val); err != nil {
 				t.Errorf("#CandyService rejects %s:\n%v", tc.name, err)
 			}
 		})
+	}
+}
+
+// requires, restart_sec and watchdog_sec are single-init knobs: only systemd honours them
+// of the two inits in the build vocabulary, so the admission rule places each in
+// unit_options.systemd — the typed field must be REJECTED (#CandyService is closed) and
+// the systemd directive must be authorable through the escape hatch.
+func TestCandyServiceSingleInitLifecycleKnobsLiveInUnitOptions(t *testing.T) {
+	for _, tc := range []struct{ name, val string }{
+		{"requires", `{name: "x", exec: "/bin/x", requires: ["a.service"]}`},
+		{"restart_sec", `{name: "x", exec: "/bin/x", restart_sec: "5s"}`},
+		{"watchdog_sec", `{name: "x", exec: "/bin/x", watchdog_sec: "30s"}`},
+	} {
+		t.Run("reject typed "+tc.name, func(t *testing.T) {
+			if err := unifyDef(t, "#CandyService", tc.val); err == nil {
+				t.Errorf("#CandyService accepts the typed %s field, which only systemd honours", tc.name)
+			}
+		})
+	}
+	ok := `{name: "x", exec: "/bin/x", unit_options: {systemd: {Requires: ["a.service"], RestartSec: "5s", WatchdogSec: "30s"}}}`
+	if err := unifyDef(t, "#CandyService", ok); err != nil {
+		t.Errorf("#CandyService rejects the systemd lifecycle directives through unit_options:\n%v", err)
 	}
 }
 
@@ -167,7 +181,7 @@ func TestCandyServiceUnitOptionsTakeScalarsAndLists(t *testing.T) {
 				KillMode: "process"
 				RuntimeDirectory: ["cstream", "cstream/leaders"]
 			}
-			openrc: {supervise_daemon_args: "--foo"}
+			supervisord: {stopasgroup: "true"}
 		}
 	}`
 	if err := unifyDef(t, "#CandyService", val); err != nil {
@@ -180,8 +194,7 @@ func TestCandyServiceUnitOptionsTakeScalarsAndLists(t *testing.T) {
 // unreachable from any template.
 func TestServiceRenderContextCarriesTheSameFields(t *testing.T) {
 	val := `{
-		name: "x", exec: "/bin/x", type: "notify", requires: ["a.service"],
-		restart_sec: "5s", watchdog_sec: "30s",
+		name: "x", exec: "/bin/x", type: "notify",
 		unit_options: {systemd: {Slice: "session.slice"}}
 	}`
 	if err := unifyDef(t, "#ServiceRenderContext", val); err != nil {

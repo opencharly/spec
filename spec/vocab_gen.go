@@ -79,7 +79,6 @@ var DocDirectives = []string{
 // DistroIDs is the CLOSED guest-distro id vocabulary, derived from #Distros' own keys (schema/distro_vocab.cue).
 var DistroIDs = []string{
 	"almalinux",
-	"alpine",
 	"arch",
 	"archarm",
 	"cachyos",
@@ -97,7 +96,6 @@ var DistroIDs = []string{
 // DistroFormats is each distro id's native package format (#Distros[id].format). The SINGLE table — hostenv.FormatForDistroID reads it; there is no hand-written Go copy.
 var DistroFormats = map[string]string{
 	"almalinux":   "rpm",
-	"alpine":      "apk",
 	"arch":        "pac",
 	"archarm":     "pac",
 	"cachyos":     "pac",
@@ -115,7 +113,6 @@ var DistroFormats = map[string]string{
 // DistroSSHUnits is each distro id's OpenSSH service name (#Distros[id].ssh_unit) — `ssh` on Debian-family, `sshd` elsewhere. Replaces a hardcoded Go switch.
 var DistroSSHUnits = map[string]string{
 	"almalinux":   "sshd",
-	"alpine":      "sshd",
 	"arch":        "sshd",
 	"archarm":     "sshd",
 	"cachyos":     "sshd",
@@ -128,24 +125,6 @@ var DistroSSHUnits = map[string]string{
 	"rhel":        "sshd",
 	"rocky":       "sshd",
 	"ubuntu":      "ssh",
-}
-
-// DistroInits is each distro id's guest init system (#Distros[id].init) — systemd or openrc. Replaces `if distro == "alpine"` branches.
-var DistroInits = map[string]string{
-	"almalinux":   "systemd",
-	"alpine":      "openrc",
-	"arch":        "systemd",
-	"archarm":     "systemd",
-	"cachyos":     "systemd",
-	"centos":      "systemd",
-	"debian":      "systemd",
-	"endeavouros": "systemd",
-	"fedora":      "systemd",
-	"manjaro":     "systemd",
-	"omarchy":     "systemd",
-	"rhel":        "systemd",
-	"rocky":       "systemd",
-	"ubuntu":      "systemd",
 }
 
 // DistroOvmfFamilies is each distro id's OVMF firmware family (#Distros[id].ovmf_family), for the ids that declare one. Replaces the hand-maintained ovmf_distro_aliases: map that was kept in two byte-identical copies. An id with no entry keeps the all-families fallback.
