@@ -108,7 +108,7 @@ sshd:
 
 ### Init-specific typed fields live in `unit_options.<init>`
 
-A typed lifecycle field is admitted at the top of a `service:` entry only when every init in the build vocabulary honours it; `service:` itself stays init-neutral (D-CANDY-3 — "A candy never names an init system … The init comes from the `os`"). A field exactly one init honours therefore lives under that init's `unit_options:` key, never beside `exec:`. On systemd that is `unit_options: systemd: {requires: [...], restart_sec: "5s", watchdog_sec: "30s"}`, which renders as `Requires=` / `RestartSec=` / `WatchdogSec=` in the unit; supplying any of the three at the top level is a validation error naming the field.
+A typed lifecycle field is admitted at the top of a `service:` entry only when every init in the build vocabulary honours it; `service:` itself stays init-neutral (D-CANDY-3 — "A candy never names an init system … The init comes from the `os`"). A field exactly one init honours therefore lives under that init's `unit_options:` key, never beside `exec:`. On systemd that is `unit_options: systemd: {Requires: [...], RestartSec: "5s", WatchdogSec: "30s"}`: the keys are the systemd directive names, and the template emits them verbatim, so each key becomes `<Directive>=` in the unit. Supplying any of the three at the top level of `service:` is a validation error naming the field.
 
 ### Lifecycle-directive overlay (supervisord-only fields)
 
