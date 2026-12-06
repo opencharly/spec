@@ -13,7 +13,7 @@
 | `provide: {endpoint: …}` | `{name: {port, transport, protocol, path, host}}` | The candy's **endpoints** (DESIGN D-CAP-8) — the box's guest ports, by name; every box composing the candy inherits them, and they ride into the `ai.opencharly.endpoint` label. A deployment publishes them by name (`publish: {<endpoint>: {port: N \| auto, address}}`, D-PUB-1); a check reaches one by name (D-VERB-8). There is no candy `port:` list. |
 | `route` | `{host, port}` | Traefik reverse proxy route. |
 | `package` / `distro` | list / map | The package surface: top-level `package:` base + per-distro/version `distro:` map (bare / versioned / compound keys). Resolved via the most-specific-first cascade (see Package Surface). |
-| `localpkg` | — | Not a schema field. A candy carrying the old `localpkg:` map (format→source-dir) is a hard schema violation (`charly migrate` deletes it). The OS-tracked package install is now driven entirely by the embedded build vocabulary's `format.<fmt>.local_pkg:` block (`install_template`/`probe`/`download_template`), which the sdk's localpkg machinery (`sdk/deploykit/localpkg.go`) uses to install the charly package: a PRODUCTION deploy/image DOWNLOADS the published package from the per-distro repo (`download_template`), while the DEV path (`--dev-local-pkg`) builds it via the `charly generate-packages` plugin (nFPM) from the in-development binary. The `charly` layer installs the binary via a `copy: bin/charly` run step. |
+| `localpkg` | — | Not a schema field. A candy carrying a `localpkg:` map (format→source-dir) is a hard schema violation (`charly migrate` deletes it). The OS-tracked package install is driven by the embedded build vocabulary's `format.<fmt>.local_pkg:` block (`install_template`/`probe`/`download_template`), which the sdk's localpkg machinery (`sdk/deploykit/localpkg.go`) uses to install the charly package: a PRODUCTION deploy/image DOWNLOADS the published package from the per-distro repo (`download_template`), while the DEV path (`--dev-local-pkg`) builds it via the `charly generate-packages` plugin (nFPM) from the in-development binary. The `charly` layer installs the binary via a `copy: bin/charly` run step. |
 | `volume` | `[]{name, path}` | Persistent named volumes. |
 | `alias` | `[]{name, command}` | Host command aliases. |
 | `security` | object | Container security: `privileged`, `cap_add`, `devices`, `security_opt`, `shm_size`, resource caps. |
@@ -88,7 +88,7 @@ first (e.g. `[ubuntu:24.04, ubuntu]` or `[debian:13, debian]`) — plus the
 
 This is what makes per-distro repos DETERMINISTIC: each distro owns its own tag
 section, so debian and ubuntu can never race over one shared section: each distro's
-tag section is keyed by its own name, not by Go map order).
+tag section is keyed by its own name.
 Canonical examples: `/charly-tools:charly` (tailscale `debian`→trixie / `ubuntu`→noble),
 `/charly-coder:docker-ce` (per-version repos) and `candy/gh` (compound shared repo).
 
@@ -113,7 +113,7 @@ the bare-distro tag section. See `/charly-build:build` and `/charly-internals:in
 
 AUR packages are compiled by `yay` in the aur builder's stage, in the builder box
 the image routes `aur` to. aur is a builder like npm, never a build format: a box's
-`build:` lists OS package formats only, and there is no opt-in (opencharly/sdk#608).
+`build:` lists OS package formats only, and there is no opt-in.
 
 1. **The declaration is scoped like the tag's OS packages.** A `distro.arch.aur:`
    block reaches an image whose tag chain carries `arch` (arch and cachyos images),

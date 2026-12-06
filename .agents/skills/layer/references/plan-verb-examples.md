@@ -90,7 +90,7 @@ They happen to emit `COPY` directives under the hood, but they have entirely dis
 | | `copy` | `write` |
 |---|---|---|
 | Source of bytes | File on disk under `candy/<name>/` | Inline `content:` block in `charly.yml` |
-| Replaces old pattern | `cp /ctx/foo bar` + `chmod` | `cat > foo << 'EOF' … EOF` |
+| Instead of | `cp /ctx/foo bar` + `chmod` | `cat > foo << 'EOF' … EOF` |
 | Validation check | `src` must exist under candy dir at generate time | `content` must be non-empty |
 | Cache key | Layer-stage file content | Content-addressed staged file at `.build/<image>/_inline/<layer>/<sha256>` |
 | Shell-heredoc involvement | None | **None** — content never appears in the Containerfile |

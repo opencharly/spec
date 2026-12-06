@@ -82,7 +82,7 @@ target — same precedent as how `aur:` skips on non-Arch.
 `ExtractMetadata` at deploy. `charly.yml` `shell:` overlays merge by
 id (same replace/skip/append semantics as `plan:` steps).
 
-**Migration:** `charly migrate` converts any older `shell:` shape to the
+**Migration:** `charly migrate` converts any non-canonical `shell:` shape to the
 current schema in one idempotent pass — see `/charly-build:migrate`.
 
 ---

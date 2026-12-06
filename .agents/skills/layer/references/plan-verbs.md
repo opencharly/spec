@@ -95,6 +95,6 @@ shape `layer-k3s`, `layer-kind`, `layer-nerdctl`, `layer-vscode` and the Strata 
 4. keep a declarative `check:` beside it asserting the INSTALLED artifact, so the proof sits at the
    artifact's boundary and not only inside the shell.
 
-Raising digest support ONTO the verb (`sha256?:` on the step def, verified by the renderer before the
-copy, so a mismatch fails the step rather than the following layer) is filed as
-`opencharly/spec#397`; when it lands, this section is the reason the field exists.
+Digest support belongs ON the verb (`sha256?:` on the step def, verified by the renderer before the
+copy, so a mismatch fails the step rather than the following layer); the schema does not carry the
+field, and a digest check is authored inside the step.
