@@ -23,7 +23,8 @@ description: Candy authoring, charly.yml, plan steps, pixi.toml, package.json, C
 4. **`copy:` and `write:` are never conflated**: `copy:` brings a tree, `write:` emits literal
    content (`references/plan-verb-examples.md`).
 5. **Secrets are image-owned and never authored inline**; a credential reaches a step through
-   the `secrets:` declaration (`references/security-and-secrets.md`).
+   the `secret:` declaration (or `secret_accept`/`secret_require` for a cross-image contract)
+   (`references/security-and-secrets.md`).
 6. **A volume declares its container `path` and its `sharing`** in the LAYER; `exclusive` is the
    default and `shared` is only for concurrency-safe content (`references/storage-and-network.md`).
 7. **A service declares its `service:` schema**: ports and the entrypoint are declared, never
@@ -74,3 +75,4 @@ description: Candy authoring, charly.yml, plan steps, pixi.toml, package.json, C
 | you are following a common workflow or the style guide | `references/workflows.md` |
 | you are authoring the `shell:` init surface | `references/shell.md` |
 | you need cross-references, cross-kind name reuse or related skills | `references/cross-references.md` |
+| you are cold-reading this skill | `references/cold-read.md` |

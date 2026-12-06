@@ -13,7 +13,7 @@
 | `provide: {endpoint: …}` | `{name: {port, transport, protocol, path, host}}` | The candy's **endpoints** (DESIGN D-CAP-8) — the box's guest ports, by name; every box composing the candy inherits them, and they ride into the `ai.opencharly.endpoint` label. A deployment publishes them by name (`publish: {<endpoint>: {port: N \| auto, address}}`, D-PUB-1); a check reaches one by name (D-VERB-8). There is no candy `port:` list. |
 | `route` | `{host, port}` | Traefik reverse proxy route. |
 | `package` / `distro` | list / map | The package surface: top-level `package:` base + per-distro/version `distro:` map (bare / versioned / compound keys). Resolved via the most-specific-first cascade (see Package Surface). |
-| `localpkg` | — | **REMOVED** (nFPM cutover). The candy-body `localpkg:` map (format→source-dir) is gone — a candy carrying it is a hard schema violation (`charly migrate` deletes it). The OS-tracked package install is now driven entirely by the embedded build vocabulary's `format.<fmt>.local_pkg:` block (`install_template`/`probe`/`download_template`), which the sdk's localpkg machinery (`sdk/deploykit/localpkg.go`) uses to install the charly package: a PRODUCTION deploy/image DOWNLOADS the published package from the per-distro repo (`download_template`), while the DEV path (`--dev-local-pkg`) builds it via the `charly generate-packages` plugin (nFPM) from the in-development binary. The `charly` layer installs the binary via a `copy: bin/charly` run step. |
+| `localpkg` | — | Not a schema field. A candy carrying the old `localpkg:` map (format→source-dir) is a hard schema violation (`charly migrate` deletes it). The OS-tracked package install is now driven entirely by the embedded build vocabulary's `format.<fmt>.local_pkg:` block (`install_template`/`probe`/`download_template`), which the sdk's localpkg machinery (`sdk/deploykit/localpkg.go`) uses to install the charly package: a PRODUCTION deploy/image DOWNLOADS the published package from the per-distro repo (`download_template`), while the DEV path (`--dev-local-pkg`) builds it via the `charly generate-packages` plugin (nFPM) from the in-development binary. The `charly` layer installs the binary via a `copy: bin/charly` run step. |
 | `volume` | `[]{name, path}` | Persistent named volumes. |
 | `alias` | `[]{name, command}` | Host command aliases. |
 | `security` | object | Container security: `privileged`, `cap_add`, `devices`, `security_opt`, `shm_size`, resource caps. |
@@ -36,8 +36,8 @@ Field details for the non-step collection sections are below.
 
 Packages are declared ONLY under the candy body's `distro:` map, plus an optional
 `package:` base list beside it. There is NO `rpm:` / `deb:` / `pac:` package-format
-key and NO top-level `debian:13:` / `debian,ubuntu:` tag key — those legacy forms
-are removed (a stray one is a hard load error pointing at `charly migrate`). The
+key and NO top-level `debian:13:` / `debian,ubuntu:` tag key — those forms
+are not accepted (a stray one is a hard load error pointing at `charly migrate`). The
 arch `aur:` sub-block is a build-time MANAGER declaration on that tag, not a format — see AUR below.
 
 ```yaml
