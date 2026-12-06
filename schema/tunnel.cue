@@ -3,27 +3,16 @@ package schema
 // CUE schema for the RESOLVED tunnel WIRE type — the host-side carrier
 // spec.TunnelConfig / spec.TunnelPort that the pod-lifecycle plugins (candy/plugin-deploy-pod's
 // podTunnelOp for start/stop, candy/plugin-pod's podTunnelStop for remove) marshal directly over
-// the verb:tunnel {method,config} Invoke envelope to candy/plugin-tunnel via InvokeProvider — the
-// former core dispatch adapter is DELETED (Cutover B unit 2: every
-// tunnel EXECUTION leg is plugin-driven now, none dispatched from core) — and that the pod quadlet
-// emitter (sdk/deploykit) consumes to render the tailscale serve/funnel + cloudflare
-// companion-unit directives.
+// the verb:tunnel {method,config} Invoke envelope to candy/plugin-tunnel via InvokeProvider, and
+// that the pod quadlet emitter (sdk/deploykit) consumes to render the tailscale serve/funnel +
+// cloudflare companion-unit directives.
 //
 // SINGLE-SOURCED here per the SDD wire-type mandate: `charly task cue-gen` produces the
-// Go structs (spec.TunnelConfig / spec.TunnelPort); the former HAND-WRITTEN
-// charly/tunnel.go mirror is DELETED. This repairs a pre-existing wire-mandate
-// VIOLATION (a host↔plugin wire struct that was hand-maintained) surfaced during
-// the P11 pod-config-write relocation — fixed in the same cutover (R2).
-//
-// plugin-tunnel keeps its OWN self-contained #TunnelConfig / #TunnelPort
-// (candy/plugin-tunnel/schema/tunnel.cue): the per-plugin schema is deliberately
-// standalone (it validates the plugin's AUTHORED input + serves over Describe),
-// while this spec def is the HOST-side wire carrier — structurally-identical
-// twins are the established "host-call wire contract" convention (like the
-// single-cap wire files). NOT an authoring kind (never in #Node/#Op) — a pure
-// generated wire param type, like #BuildStageContext (buildctx.cue). @go names
-// match the Go field names the quadlet emitter + tunnel runtime reference; the
-// json keys are the wire contract (byte-compatible with plugin-tunnel's params).
+// Go structs (spec.TunnelConfig / spec.TunnelPort). A plugin that needs the wire carrier
+// IMPORTS these defs from this schema; it does not re-declare them. NOT an authoring kind
+// (never in #Node/#Op) — a pure generated wire param type, like #BuildStageContext
+// (buildctx.cue). @go names match the Go field names the quadlet emitter + tunnel runtime
+// reference; the json keys are the wire contract.
 
 // #TunnelConfig — the resolved, ready-to-execute tunnel configuration.
 #TunnelConfig: {
