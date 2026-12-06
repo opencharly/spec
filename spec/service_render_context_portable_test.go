@@ -15,8 +15,8 @@ func TestBuildServiceRenderContextCarriesPortableFields(t *testing.T) {
 			"systemd": {
 				"KillMode":         "process",
 				"RuntimeDirectory": []string{"cstream", "cstream/leaders"},
-				// The systemd-only directives the schema no longer types (#CandyService's
-				// admission rule): a hard dependency, a restart delay, a watchdog.
+				// The systemd-only directives #CandyService's admission rule puts in
+				// unit_options: a hard dependency, a restart delay, a watchdog.
 				"Requires":    []string{"a.service", "b.socket"},
 				"RestartSec":  "5s",
 				"WatchdogSec": "30s",

@@ -38,7 +38,7 @@ package schema
 	// OPTIONAL on purpose: a distro with no known family keeps today's behaviour
 	// exactly, where ovmfCandidatesForDistro tries the union of all families and the
 	// not-found error emits the generic install hint. archarm (aarch64 firmware paths
-	// differ) is unset for that reason, as it was before.
+	// differ) is unset for that reason.
 	ovmf_family?: or(_ovmfFamilyWord)
 } @go(-)
 
