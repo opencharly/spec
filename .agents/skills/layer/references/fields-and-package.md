@@ -9,7 +9,7 @@
 | `env` | `map[string]string` | Container-runtime environment variables. Merged across candies. |
 | `path_append` | `[]string` | Paths appended to `$PATH`. Deduplicated. |
 | `var` | `map[string]string` | **Build-time** candy-local variables for `${VAR}` substitution. Emitted as `ENV` before plan steps. |
-| `plan` | `[]Step` | The **ordered** operational plan — an UNNAMED list of steps, each carrying ONE intent keyword `run:` (state-change) / `check:` / `agent-run:` / `agent-check:` (probes) / `include: <kind>:<name>` (splice another entity's plan) plus at most one verb-position key and optional modifiers (`id:` names a step). Steps run in authored order. A `check:` step is optional (D-VAL-1): a candy without one is proven by the checks of the stacks that compose it. See Plan Step Verb Catalog above. |
+| `plan` | `[]Step` | The **ordered** operational plan — an UNNAMED list of steps, each carrying ONE intent keyword `run:` (state-change) / `check:` / `agent-run:` / `agent-check:` (probes) / `include: <kind>:<name>` (splice another entity's plan) plus at most one verb-position key and optional modifiers (`id:` names a step). Steps run in authored order. A `check:` step is optional (D-VAL-1): a candy without one is proven by the checks of the stacks that compose it. See `references/plan-verbs.md`. |
 | `provide: {endpoint: …}` | `{name: {port, transport, protocol, path, host}}` | The candy's **endpoints** (DESIGN D-CAP-8) — the box's guest ports, by name; every box composing the candy inherits them, and they ride into the `ai.opencharly.endpoint` label. A deployment publishes them by name (`publish: {<endpoint>: {port: N \| auto, address}}`, D-PUB-1); a check reaches one by name (D-VERB-8). There is no candy `port:` list. |
 | `route` | `{host, port}` | Traefik reverse proxy route. |
 | `package` / `distro` | list / map | The package surface: top-level `package:` base + per-distro/version `distro:` map (bare / versioned / compound keys). Resolved via the most-specific-first cascade (see Package Surface). |
@@ -26,9 +26,9 @@
 | `env_accept` | `[]EnvDependency` | Plaintext env vars this candy CAN optionally use. Opt-in allowlist for `env_provide` injection. |
 | `secret_accept` / `secret_require` | `[]EnvDependency` | Credential-backed env vars. Values live in credential store, never in charly.yml/quadlet. |
 | `mcp_provide` / `mcp_require` / `mcp_accept` | various | MCP server discovery analogous to `env_*`. |
-| `service` | `[]ServiceEntry` | Unified service list — see "Service Declaration" below. |
+| `service` | `[]ServiceEntry` | Unified service list — see `references/service.md`. |
 
-Field details for the non-step collection sections are below.
+Details for the non-step collections live in the reference that owns each: `references/service.md`, `references/storage-and-network.md`, `references/security-and-secrets.md`.
 
 ---
 

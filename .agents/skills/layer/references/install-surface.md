@@ -4,8 +4,8 @@ A candy directory can contain any combination of these:
 
 | Artifact | Runs as | Purpose |
 |---|---|---|
-| `charly.yml` `distro:` map (+ top-level `package:` base) | root | System packages declared declaratively (see Package Surface below) |
-| `charly.yml` `plan:` `run:` steps | per-step `run_as:` | Ordered install operations — the primary extension point (see catalog below) |
+| `charly.yml` `distro:` map (+ top-level `package:` base) | root | System packages declared declaratively (see `references/fields-and-package.md`) |
+| `charly.yml` `plan:` `run:` steps | per-step `run_as:` | Ordered install operations — the primary extension point (see `references/plan-verbs.md`) |
 | `pixi.toml` / `pyproject.toml` / `environment.yml` | user (builder stage) | Python/conda packages. Multi-stage build. Only one per candy |
 | `package.json` | user (builder stage) | npm packages — installed globally via `npm install -g` |
 | `Cargo.toml` + `src/` | user (builder stage) | Rust crate — built via `cargo install --path` |
