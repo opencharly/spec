@@ -8,16 +8,18 @@ import "testing"
 // schema addition and this carry have to be asserted together.
 func TestBuildServiceRenderContextCarriesPortableFields(t *testing.T) {
 	entry := &ServiceEntry{
-		Name:        "svc",
-		Exec:        "/usr/bin/svc",
-		Type:        "notify",
-		Requires:    []string{"a.service", "b.socket"},
-		RestartSec:  "5s",
-		WatchdogSec: "30s",
+		Name: "svc",
+		Exec: "/usr/bin/svc",
+		Type: "notify",
 		UnitOptions: map[string]map[string]any{
 			"systemd": {
 				"KillMode":         "process",
 				"RuntimeDirectory": []string{"cstream", "cstream/leaders"},
+				// The systemd-only directives #CandyService's admission rule puts in
+				// unit_options: a hard dependency, a restart delay, a watchdog.
+				"Requires":    []string{"a.service", "b.socket"},
+				"RestartSec":  "5s",
+				"WatchdogSec": "30s",
 			},
 		},
 	}
@@ -26,15 +28,6 @@ func TestBuildServiceRenderContextCarriesPortableFields(t *testing.T) {
 	if ctx.Type != "notify" {
 		t.Errorf("Type = %q, want notify — systemd Type= is unreachable", ctx.Type)
 	}
-	if len(ctx.Requires) != 2 {
-		t.Errorf("Requires = %v, want both entries — a hard dependency is unreachable", ctx.Requires)
-	}
-	if ctx.RestartSec != "5s" {
-		t.Errorf("RestartSec = %q, want 5s", ctx.RestartSec)
-	}
-	if ctx.WatchdogSec != "30s" {
-		t.Errorf("WatchdogSec = %q, want 30s", ctx.WatchdogSec)
-	}
 	sysd, ok := ctx.UnitOptions["systemd"]
 	if !ok {
 		t.Fatalf("UnitOptions lost the systemd key: %v — every init-specific directive is "+
@@ -42,6 +35,14 @@ func TestBuildServiceRenderContextCarriesPortableFields(t *testing.T) {
 	}
 	if sysd["KillMode"] != "process" {
 		t.Errorf("UnitOptions[systemd][KillMode] = %v, want process", sysd["KillMode"])
+	}
+	if sysd["RestartSec"] != "5s" || sysd["WatchdogSec"] != "30s" {
+		t.Errorf("UnitOptions[systemd] RestartSec/WatchdogSec = %v/%v, want 5s/30s — the "+
+			"systemd-only lifecycle directives are unreachable", sysd["RestartSec"], sysd["WatchdogSec"])
+	}
+	if req, ok := sysd["Requires"].([]string); !ok || len(req) != 2 {
+		t.Errorf("UnitOptions[systemd][Requires] = %#v, want both entries — a hard "+
+			"dependency is unreachable", sysd["Requires"])
 	}
 	// The list form is what systemd needs for repeatable directives; losing its shape
 	// would collapse two RuntimeDirectory= lines into one unusable value.
@@ -57,8 +58,7 @@ func TestBuildServiceRenderContextCarriesPortableFields(t *testing.T) {
 func TestBuildServiceRenderContextLeavesPortableFieldsUnsetWhenAbsent(t *testing.T) {
 	ctx := BuildServiceRenderContext(&ServiceEntry{Name: "svc", Exec: "/usr/bin/svc"},
 		ServiceRenderContext{})
-	if ctx.Type != "" || ctx.RestartSec != "" || ctx.WatchdogSec != "" ||
-		len(ctx.Requires) != 0 || len(ctx.UnitOptions) != 0 {
+	if ctx.Type != "" || len(ctx.UnitOptions) != 0 {
 		t.Errorf("an entry setting none of the portable fields produced a non-zero context: "+
 			"%+v — existing candies would stop rendering byte-identically", ctx)
 	}

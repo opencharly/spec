@@ -79,7 +79,7 @@ func TestWrapWithJump_PodmanRoot(t *testing.T) {
 
 // TestWrapWithJump_ShellProbeNotHardcodedBash guards the busybox-base
 // regression: a hardcoded `bash` on the far side of a jump fails before the
-// script is read on any base without bash (Alpine), surfacing as the OCI
+// script is read on any base without bash (a busybox base), surfacing as the OCI
 // runtime's "attempted to invoke a command that was not found" (exit 127).
 // The emitted command must invoke `sh` and hand off to bash conditionally.
 func TestWrapWithJump_ShellProbeNotHardcodedBash(t *testing.T) {

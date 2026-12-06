@@ -1187,9 +1187,8 @@ type Box struct {
 	// init — pin the box's init system instead of letting composition auto-detect it.
 	// Every value here must be an init the build vocabulary actually defines
 	// (charly.yml's `init:` entities): a word the vocabulary knows but this enum
-	// omits is unselectable, which is what kept `openrc` out of reach despite being
-	// a first-class init with its own service_template, management commands and
-	// unit_path_template.
+	// omits is unselectable, and a word this enum lists that no `init:` entity
+	// defines is a choice nothing can render.
 	Init string `yaml:"init,omitempty" json:"init,omitempty"`
 
 	DataImage bool `yaml:"data_image,omitempty" json:"data_image,omitempty"`
@@ -2009,8 +2008,6 @@ type ResolvedDistro struct {
 
 	Debootstrap *Debootstrap `yaml:"debootstrap,omitempty" json:"debootstrap,omitempty"`
 
-	AlpineBootstrap *AlpineBootstrap `yaml:"alpine_bootstrap,omitempty" json:"alpine_bootstrap,omitempty"`
-
 	Bootloader *Bootloader `yaml:"bootloader,omitempty" json:"bootloader,omitempty"`
 
 	DiskLayout *DiskLayout `yaml:"disk_layout,omitempty" json:"disk_layout,omitempty"`
@@ -2082,10 +2079,6 @@ type DebootstrapRepo struct {
 	Suite string `yaml:"suite,omitempty" json:"suite,omitempty"`
 
 	Components string `yaml:"components,omitempty" json:"components,omitempty"`
-}
-
-type AlpineBootstrap struct {
-	MirrorURL string `yaml:"mirror_url,omitempty" json:"mirror_url,omitempty"`
 }
 
 type Bootloader struct {
@@ -2837,7 +2830,7 @@ type CandyModel struct {
 // #Packaging — the native-package metadata section (candy `packaging:`), DESIGN
 // D-CANDY-6: the common fields (name/description/maintainer/…), what core itself
 // needs per package format (`depend`, keyed by the charly package formats
-// deb/rpm/pac/apk), one `variant` per package of the family, and a per-format map
+// deb/rpm/pac), one `variant` per package of the family, and a per-format map
 // (`formats.<fmt>`, keyed by the nFPM format names) for the format-only metadata.
 // CLOSED.
 type Packaging struct {
@@ -2856,7 +2849,7 @@ type Packaging struct {
 	Priority string `yaml:"priority,omitempty" json:"priority,omitempty"`
 
 	// depend — the OS packages core itself needs, per charly package format
-	// (the build-format words rpm/deb/pac/apk; any other key is rejected). A plugin's packages never appear here: they enter a
+	// (the build-format words rpm/deb/pac; any other key is rejected). A plugin's packages never appear here: they enter a
 	// variant's package through the plugins the variant lists (D-CANDY-6).
 	Depend map[string][]string `yaml:"depend,omitempty" json:"depend,omitempty"`
 
@@ -4190,27 +4183,15 @@ type CandyService struct {
 	Priority int `yaml:"priority,omitempty" json:"priority,omitempty"`
 
 	// ---- Portable lifecycle fields -------------------------------------------
-	// Every field below is expressible by at least TWO of the three init systems.
-	// That is the admission rule: a field only one init can honour belongs in
-	// unit_options: instead, where it is named as that init's own.
+	// Every field below is expressible by BOTH init systems, systemd and
+	// supervisord. That is the admission rule: a field only one init can honour
+	// belongs in unit_options: instead, where it is named as that init's own — a
+	// hard dependency is unit_options.systemd.Requires, a restart delay
+	// unit_options.systemd.RestartSec, a liveness deadline
+	// unit_options.systemd.WatchdogSec.
 	//
-	// type — systemd Type=; supervisord approximates oneshot with startsecs=0;
-	// OpenRC distinguishes forking via command_background.
+	// type — systemd Type=; supervisord approximates oneshot with startsecs=0.
 	Type string `yaml:"type,omitempty" json:"type,omitempty"`
-
-	// requires — a HARD dependency, distinct from after:'s ordering. systemd
-	// Requires=; OpenRC depend(){ need … }, which its template already emits for
-	// localmount. supervisord has no equivalent and ignores it.
-	Requires []string `yaml:"requires,omitempty" json:"requires,omitempty"`
-
-	// restart_sec — delay before a restart. systemd RestartSec=; OpenRC
-	// --respawn-delay. Accepts "5s" or a bare 5 (Go-coerced; the Go field is string,
-	// matching stop_timeout's shape).
-	RestartSec string `yaml:"restart_sec,omitempty" json:"restart_sec,omitempty"`
-
-	// watchdog_sec — liveness deadline. systemd WatchdogSec=; OpenRC
-	// --healthcheck-timer. Requires type: notify on systemd to be meaningful.
-	WatchdogSec string `yaml:"watchdog_sec,omitempty" json:"watchdog_sec,omitempty"`
 
 	// unit_options — the ONE escape hatch for init-specific directives, keyed
 	// init-name -> directive -> value.
@@ -4219,8 +4200,8 @@ type CandyService struct {
 	// knob. That struct is a kind-AGNOSTIC envelope rendered by every init's
 	// template; putting NotifyAccess, Slice, KillMode, RuntimeDirectory and a
 	// hardening block into it would make it systemd's typed shape wearing a generic
-	// name — the leak the boundary law names. With this map, a FOURTH init needs no
-	// schema change, exactly as the openrc init entity needed no Go change.
+	// name — the leak the boundary law names. With this map, a third init needs no
+	// schema change.
 	//
 	// A value may be a scalar or a list; a list emits the directive once per element,
 	// which is what systemd expects for repeatable directives such as
@@ -4238,7 +4219,7 @@ type CandyService struct {
 	// loop has and a declared one cannot.
 	//
 	// Each init lowers this natively — systemd ExecStartPre=, supervisord a
-	// rendered pre-exec ahead of the command, OpenRC start_pre() — so the wait is
+	// rendered pre-exec ahead of the command — so the wait is
 	// SUPERVISED: a timeout fails the unit and surfaces in its status, instead of a
 	// wrapper exiting non-zero and looking like a crash.
 	WaitFor *ServiceWaitFor `yaml:"wait_for,omitempty" json:"wait_for,omitempty"`
@@ -6658,8 +6639,6 @@ type Distro struct {
 
 	Debootstrap *Debootstrap `yaml:"debootstrap,omitempty" json:"debootstrap,omitempty"`
 
-	AlpineBootstrap *AlpineBootstrap `yaml:"alpine_bootstrap,omitempty" json:"alpine_bootstrap,omitempty"`
-
 	Bootloader *Bootloader `yaml:"bootloader,omitempty" json:"bootloader,omitempty"`
 
 	DiskLayout *DiskLayout `yaml:"disk_layout,omitempty" json:"disk_layout,omitempty"`
@@ -7733,16 +7712,9 @@ type ServiceRenderContext struct {
 
 	ExecStartPost []string `yaml:"exec_start_post,omitempty" json:"exec_start_post,omitempty"`
 
-	// Portable lifecycle fields, carried verbatim from the entry. Each is honoured
-	// by at least two inits; an init whose template does not reference one simply
-	// ignores it, exactly as supervisord already ignores wanted_by/before.
+	// Portable lifecycle field, carried verbatim from the entry and honoured by
+	// both inits. An init-specific directive rides in unit_options below.
 	Type string `yaml:"type,omitempty" json:"type,omitempty"`
-
-	Requires []string `yaml:"requires,omitempty" json:"requires,omitempty"`
-
-	RestartSec string `yaml:"restart_sec,omitempty" json:"restart_sec,omitempty"`
-
-	WatchdogSec string `yaml:"watchdog_sec,omitempty" json:"watchdog_sec,omitempty"`
 
 	// unit_options — init-specific directives, keyed init-name -> directive -> value.
 	// A template reads only its OWN key, so this stays ONE field on the shared
@@ -8734,8 +8706,6 @@ type OsBootstrapper struct {
 	Pacstrap Text `yaml:"pacstrap,omitempty" json:"pacstrap,omitempty"`
 
 	Debootstrap Text `yaml:"debootstrap,omitempty" json:"debootstrap,omitempty"`
-
-	Alpine Text `yaml:"alpine,omitempty" json:"alpine,omitempty"`
 }
 
 // #OsDiskLayout — the partitions an installer of this os creates.
@@ -12823,7 +12793,7 @@ type VmBoxMetadata struct {
 	// firmware — the guest firmware mode the box boots under.
 	Firmware string `yaml:"firmware,omitempty" json:"firmware,omitempty"`
 
-	// init — the guest init system (systemd | openrc).
+	// init — the guest init system (systemd).
 	Init string `yaml:"init,omitempty" json:"init,omitempty"`
 
 	// charly_install — how the charly guest agent gets in: auto | scp | skip.
