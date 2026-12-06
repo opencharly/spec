@@ -106,6 +106,10 @@ sshd:
 | `overrides` | no | packaged | Drop-in modifications: `env`, `after`, `exec` |
 | `priority` | no | supervisord-only | Startup priority; translated from `after`/`before` on systemd |
 
+### Init-specific typed fields live in `unit_options.<init>`
+
+A typed lifecycle field is admitted at the top of a `service:` entry only when every init in the build vocabulary honours it; `service:` itself stays init-neutral (D-CANDY-3 — "A candy never names an init system … The init comes from the `os`"). A field exactly one init honours therefore lives under that init's `unit_options:` key, never beside `exec:`. On systemd that is `unit_options: systemd: {requires: [...], restart_sec: "5s", watchdog_sec: "30s"}`, which renders as `Requires=` / `RestartSec=` / `WatchdogSec=` in the unit; supplying any of the three at the top level is a validation error naming the field.
+
 ### Lifecycle-directive overlay (supervisord-only fields)
 
 Beyond the core `service:` schema above, supervisord-rendered entries accept additional lifecycle fields. Note the YAML keys are SINGULAR where the Go field name is plural: `auto_start`, `start_retry` (Go StartRetries), `start_sec` (Go StartSecs), `stop_signal`, `exit_code` (Go ExitCode), `priority`, `kind: eventlistener` + `event:` (Go Events). See `/charly-infrastructure:supervisord` for the directive table and `/charly-selkies:chrome` for the eventlistener worked example.
@@ -121,7 +125,7 @@ See `/charly-infrastructure:supervisord` for the supervisord ServiceSchemaDef te
 
 ### Packaged units in the charly packages — installed, never enabled
 
-The generated charly packages (deb / rpm / archlinux — built by `charly generate-packages`, sdk/packagekit) SHIP systemd units but never enable them: non-autostarting `charly-mcp` units in both scopes (`/usr/lib/systemd/system/charly-mcp.service` and the user-scope `/usr/lib/systemd/user/charly-mcp.service`) plus a system-wide project config at `/etc/charly/charly.yml`. Nothing starts at install time — the units are INSTALLED, NEVER `enable`d; the operator starts on demand (`systemctl start charly-mcp` / `systemctl --user start charly-mcp`). The packaged unit binds loopback only (127.0.0.1) — an `overrides.exec` on a `use_packaged:` entry (above) is the explicit rebind to all interfaces. The apk / ipk formats carry no systemd and ship no units.
+The generated charly packages (deb / rpm / archlinux — built by `charly generate-packages`, sdk/packagekit) SHIP systemd units but never enable them: non-autostarting `charly-mcp` units in both scopes (`/usr/lib/systemd/system/charly-mcp.service` and the user-scope `/usr/lib/systemd/user/charly-mcp.service`) plus a system-wide project config at `/etc/charly/charly.yml`. Nothing starts at install time — the units are INSTALLED, NEVER `enable`d; the operator starts on demand (`systemctl start charly-mcp` / `systemctl --user start charly-mcp`). The packaged unit binds loopback only (127.0.0.1) — an `overrides.exec` on a `use_packaged:` entry (above) is the explicit rebind to all interfaces. A package format whose OS has no systemd ships no units.
 
 ### Charly-owned start scripts (never upstream install scripts)
 
