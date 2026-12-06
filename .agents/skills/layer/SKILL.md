@@ -4,85 +4,65 @@ description: Candy authoring, charly.yml, plan steps, pixi.toml, package.json, C
   or any file under candy/. The authoritative reference for the plan-step verb catalog
   (`run:`/`check:` steps), `var:` substitution, execution order, and per-verb validation.
 ---
-
 # Layer - Layer Authoring
 
-## Overview
+## When to load
 
-A **candy** is a directory under `candy/<name>/` that installs a single concern. Candies are the building blocks of container images in opencharly. Each candy is a **compact name-first node**: the top-level key is the candy NAME, under it a single `candy:` kind key holds the **FULL body** — the scalar fields (`version`, `description`, `status`, …), every collection (`package`, `env`, `service`, `volume`, …) inline, and the operational steps as an ordered list under `plan:` — all in a single `charly.yml` file.
+**MUST be invoked** for any work involving candy authoring, `charly.yml`, plan steps, `var:`, `pixi.toml`, `package.json`, `Cargo.toml`, or any file under `candy/`. Invoke this skill BEFORE reading source code or launching Explore agents.
 
-There is **one YAML file per candy** for install logic — no separate shell task files. Everything an author needs to install flows through the `run:` steps in the `plan:` list and auto-detected package manifests (`pixi.toml`, `package.json`, `Cargo.toml`).
+**Workflow position:** Pre-build. Author candies before adding them to boxes. See `/charly-image:image` (composition), `/charly-build:build` (building), `/charly-build:generate` (emission internals).
 
-**Layer vs image — ONE `candy:` kind (MUST).** There is exactly one entity kind,
-`candy:`; there is **no `box:` KIND**. A `candy:` node carrying neither `base:`
-nor `from:` is a **LAYER fragment** (this skill). A `candy:` node carrying `base:`
-(an external base distro / OCI ref) **or** `from:` (a builder ref) is a full
-**IMAGE** — author it per `/charly-image:image`. The loader routes a `candy:`
-node to `uf.Box` (image) or `uf.Candy` (layer) purely on `base:`/`from:` presence;
-`candy/<name>/` and `box/<name>/` remain the two discovery directories, and a
-layer-named and image-named entity may coexist (distinct `uf.Candy` vs `uf.Box`
-maps). The `charly box` COMMAND family is UNCHANGED — only the YAML `box:` KIND
-keyword was removed.
+## Rules that never bend
 
-**`description:` and `plan:` can be PROJECTED, not just stored.** They are not inert
-metadata: `charly docs generate` renders both into a per-candy reference page, so in a
-project that publishes a documentation site a candy's prose is published prose. Whether
-that matters to you depends on the project — a candy in a project that generates no site
-carries no such obligation, and editing its `description:` is exactly the one-line change
-it looks like.
+1. **A candy's files live in the candy's own directory** (`candy/<name>/`), and its
+   `charly.yml` is its manifest.
+2. **Every authored shape is validated before it is used**: `charly box validate` runs the
+   schema and the cross-scope variable checks, and nothing is built on an unvalidated tree.
+3. **Plan steps are explicit and ordered**: one verb per step, no YAML anchors, and the order
+   you write is the order that runs (`references/substitution-and-order.md`).
+4. **`copy:` and `write:` are never conflated**: `copy:` brings a tree, `write:` emits literal
+   content (`references/plan-verb-examples.md`).
+5. **Secrets are image-owned and never authored inline**; a credential reaches a step through
+   the `secrets:` declaration (`references/security-and-secrets.md`).
+6. **A volume declares its container `path` and its `sharing`** in the LAYER; `exclusive` is the
+   default and `shared` is only for concurrency-safe content (`references/storage-and-network.md`).
+7. **A service declares its `service:` schema**: ports and the entrypoint are declared, never
+   implied by a command line (`references/service.md`).
+8. **Variables go through `var:` / `${VAR}`** and resolve at deploy time; an authored value
+   never hard-codes a runtime path (`references/substitution-and-order.md`).
+9. **The `shell:` surface is the one place shell init is authored**, and it is declared, not
+   inferred from an image's defaults (`references/shell.md`).
 
-In THIS repository it does matter: the per-candy pages are published on opencharly.ai
-from the `docs` submodule, so editing either field re-projects that candy's page and the
-change is only half-landed until the regenerated page is committed too. Treat a
-`description:` fix here as a multi-repo change rather than a one-liner. The projection
-model is `/charly-build:docs`; the landing order is `/charly-internals:git-workflow` B6.
+## The procedure
 
-## A candy's files live in the candy's own directory
+1. Create `candy/<name>/charly.yml` with the `candy:` block: a `description:` and a `plan:`.
+2. Declare packages, files and downloads with the catalog verbs — see
+   `references/plan-verbs.md` and its worked examples.
+3. Declare the runtime surface: `service:`, volumes, security and secrets — see
+   `references/service.md`, `references/storage-and-network.md`,
+   `references/security-and-secrets.md`.
+4. Run `charly box validate` and fix every warning before building.
+5. Compose the tree: `charly box build` (or the composing box's build) — see
+   `references/install-surface.md`.
+6. Prove the entity with its own `plan:` steps (`/charly-check:check` for the bed and the ADE
+   rules).
 
-A charly.yml's relative file references (`copy:` / `write:` step paths, `data.src`, install-file
-probes like `pixi.toml` / `package.json`, service-file globs) resolve against **the directory
-containing charly.yml**. There is no field for pointing a candy somewhere else, and the
-resolution is not configurable.
+## When it goes wrong
 
-The boundary is enforced, not merely conventional: a `copy:` source containing `..` is rejected
-at validate time (`copy: "../../x" may not contain .. (no traversal)`), so a candy cannot reach a
-sibling directory, a parent, or another submodule. Keep a candy's supporting files beside its
-charly.yml.
-
-When a candy genuinely needs content that lives outside its own directory — a sibling submodule's
-source tree, a large upstream artifact — fetch it at build time with a `download:` step or a
-`command:` clone rather than looking for a path escape. Worked example: `/charly-tools:docs-site`
-clones the published `opencharly/docs` repository instead of reaching into the `docs/` submodule
-beside it.
-
-## The compact node form (name-first, one kind key)
-
-Every charly.yml is self-describing. A candy flattens to a top-level `<name>:` key (the entity NAME) with EXACTLY ONE kind key — `candy:` — whose value is the COMPLETE body: scalars, every collection (`package`, `env`, `service`, `volume`, …) inline, and the operational steps as an ordered UNNAMED list under `plan:`. A step that needs a stable name for reports/overlays carries an `id:` field. This name-first shape is globally addressable, so candy files stay deploy-mergeable — stack the top-level keys (or concatenate with `---` separators) to form a single file containing many candies. (The only other children an entity may carry are sub-ENTITY members, and only under a deployable kind — see `/charly-core:deploy`; a candy nests no members.)
-
-```yaml
-# candy/chrome/charly.yml
-chrome:
-  candy:
-    description: ...
-    package: [chromium]
-    plan:
-      - run: install the chrome managed-policy file
-        copy: policies.json
-        to: /etc/chromium/policies/managed/policy.json
-```
-
-A candy authors no version: its digest addresses its content and its human-readable
-coordinate is its repository release (D-CANDY-5).
-
-The runtime parser accepts only this compact form. `charly migrate` converts any legacy candy file — including the former named data/step child-node shape (`<name>-<key>:` collection nodes and per-step child nodes) — to the canonical shape in a single idempotent pass; a former meaningful step-node name becomes that step's `id:`.
-
-The candy + plan-step schema the parser validates against is **CUE-single-source**: the `@go()`-annotated `spec/schema/*.cue` defs (`#Candy`, `#Op`, …) are the sole source for both the Go param structs (generated into `spec/spec` by `charly task cue-gen`) and load-time validation, so adding or changing a candy field is a CUE edit → `charly task cue-gen` → see the `/charly-internals:go` recipe "How to change the charly.yml schema (CUE is the single source of truth)".
+| Symptom | Cause | The ONE action |
+|---|---|---|
+| `charly box validate` reports an unknown field | a `charly.yml` key that the schema does not define | check the key against `references/fields-and-package.md`; the schema wins |
+| a file lands with the wrong content shape | `copy:` and `write:` were mixed up | use `copy:` for a tree and `write:` for literal content (`references/plan-verb-examples.md`) |
+| a step runs with a stale or hard-coded path | the value bypassed `var:`/`${VAR}` | declare it and let it resolve at deploy time (`references/substitution-and-order.md`) |
+| a service is unreachable from its host | the port or entrypoint was implied rather than declared | declare it in `service:` (`references/service.md`) |
+| a volume is missing or shared unexpectedly | the LAYER declared no `path`/`sharing`, or a LOCAL entry tried to define one | declare `path` and `sharing` in the LAYER (`references/storage-and-network.md`) |
 
 ## References
 
 | Load when | File |
 |---|---|
 | you need the command summary | `references/quick-reference.md` |
+| you need the overview, the candy's file layout, or the compact node form | `references/overview.md` |
 | you are authoring what a layer directory holds: `copy:`/`install:`, dependencies, environment | `references/install-surface.md` |
 | you are choosing a plan-step verb: shared modifiers, plugin verb sugar, the external multi-stage builder, caching, pinned downloads | `references/plan-verbs.md` |
 | you need worked plan-step examples, or the `copy:` vs `write:` distinction | `references/plan-verb-examples.md` |
@@ -94,9 +74,3 @@ The candy + plan-step schema the parser validates against is **CUE-single-source
 | you are following a common workflow or the style guide | `references/workflows.md` |
 | you are authoring the `shell:` init surface | `references/shell.md` |
 | you need cross-references, cross-kind name reuse or related skills | `references/cross-references.md` |
-
-## When to Use This Skill
-
-**MUST be invoked** for any work involving candy authoring, `charly.yml`, plan steps, `var:`, `pixi.toml`, `package.json`, `Cargo.toml`, or any file under `candy/`. Invoke this skill BEFORE reading source code or launching Explore agents.
-
-**Workflow position:** Pre-build. Author candies before adding them to boxes. See `/charly-image:image` (composition), `/charly-build:build` (building), `/charly-build:generate` (emission internals).
