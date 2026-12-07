@@ -2598,7 +2598,7 @@ type CandyView struct {
 	Route *RouteConfig `yaml:"route,omitempty" json:"route,omitempty"`
 
 	// volumes / aliases — OPAQUE BYTES, same reasoning: these two views are the LAST things in spec
-	// that name #CandyVolume / #CandyAlias, so converting them is what finally lets those defs leave.
+	// that name #CandyAlias, so converting them is what finally lets those defs leave.
 	Volumes RawBody `yaml:"volumes,omitempty" json:"volumes,omitempty"`
 
 	Aliases RawBody `yaml:"aliases,omitempty" json:"aliases,omitempty"`

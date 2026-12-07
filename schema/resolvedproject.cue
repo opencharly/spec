@@ -196,7 +196,7 @@ package schema
 	// InitCandy predicate (HasAnyInit() || PortRelayPorts>0) for `list services`.
 	route?: #RouteConfig @go(Route,optional=nillable)
 	// volumes / aliases — OPAQUE BYTES, same reasoning: these two views are the LAST things in spec
-	// that name #CandyVolume / #CandyAlias, so converting them is what finally lets those defs leave.
+	// that name #CandyAlias, so converting them is what finally lets those defs leave.
 	volumes?: bytes @go(Volumes,type=RawBody)
 	aliases?: bytes @go(Aliases,type=RawBody)
 	has_init?: bool @go(HasInit)

@@ -9,7 +9,7 @@ import (
 // TestResolvedCandyTwinsAreTheDecodableWireShapes pins the authored/wire split for the candy
 // sub-shapes, the shape DESIGN.md 3.1 + 10.2 require together:
 //
-//   - the AUTHORED defs (#CandyAlias, #CandyVolume) are the shapes a user writes, and 3.1 assigns
+//   - the AUTHORED defs (#CandyAlias, #MountPoint) are the shapes a user writes, and 3.1 assigns
 //     them to the plugin that owns the candy body;
 //   - the RESOLVED twins are what a consumer decodes an opaque body INTO, and 10.2 assigns them to
 //     spec.

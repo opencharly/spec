@@ -149,7 +149,7 @@ func TestCandyModelBatchFieldsAreOpaqueRawJSON(t *testing.T) {
 }
 
 // TestTheCandyViewsCarryOpaqueVolumeAndAliasBodies covers the three VIEW fields that were the last
-// things in spec naming #CandyVolume / #CandyAlias — the barrier that kept those defs from moving to
+// things in spec naming #CandyAlias — the barrier that kept those defs from moving to
 // the plugin that owns the candy body.
 //
 // Each is checked the same way as the model fields: the field must be RawBody (not the authored

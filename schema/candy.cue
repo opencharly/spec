@@ -728,7 +728,7 @@ _candyServiceTypeWord: [for w, _ in _candyServiceType {w}]
 // "VmSpec is the charly name for the vm entity: the authored #Vm moved into
 // plugin-substrate; VmSpec = ResolvedVm").
 //
-// The authored defs above (#CandyAlias, #CandyVolume, ...) are the shapes a user
+// The authored defs above (#CandyAlias, #MountPoint, ...) are the shapes a user
 // WRITES under `candy:`; 3.1 assigns them to the plugin that owns the candy body.
 // The resolved twins below are what a consumer DECODES an opaque body into; 10.2
 // assigns them to spec and they are generated into Go exactly like every other spec
