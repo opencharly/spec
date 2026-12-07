@@ -2,36 +2,30 @@ package schema
 
 import "list"
 
-// capability.cue — the authored capability-ask surface (§8, §9), PORTED from DESIGN.cue, not
-// re-designed.
+// capability.cue — the authored capability-ask surface (mechanisms M3 and M4), ported from
+// DESIGN.cue, not re-designed.
 //
-// DESIGN.cue is the single schema copy (PROGRAM/design-implementation.md), and it already declares
-// this contract in full: the M4 host words at DESIGN.cue:217-244, the §8 capability table and its
-// shapes at DESIGN.cue:466-537, the M3 driver table its `driver_api` row draws its words from at
-// DESIGN.cue:245-274, and the role vocabulary the table's last row loops over at DESIGN.cue:1138.
-// This file is that declaration moved into the contract module so Go can be generated from it — the
-// NAMES, the WORD TABLES and the FIELD SETS are DESIGN.cue's, verbatim. Nothing here is a new shape.
+// DESIGN.cue is the single schema copy, and it declares this contract in full: the M4 host words
+// (`_gpu`, `_device`, `_isolation`, …), the capability table (`#CapabilityRow`, `_capability`), the
+// M3 driver table its `driver_api` row draws its words from (`#DriverRow`, `_driver`), and the role
+// vocabulary its last row loops over (`_role`). This file is that declaration moved into the
+// contract module so Go can be generated from it — the NAMES, the WORD TABLES and the FIELD SETS
+// are DESIGN.cue's, with one divergence: this file keeps a `_nesting` table
+// (`container`, `vm`, `userns`) that DESIGN.cue does not have, and its `_isolation` lacks the
+// `userns` DESIGN.cue gives it; opencharly/spec#428 conforms the port. Nothing else here is a new
+// shape.
 //
-// The primitives it names are DESIGN.cue's too (DESIGN.cue:49-100), byte for byte, because a port
-// that re-spells a primitive is not a port; the ones the module already declares are REUSED, never
-// re-declared: #Word and #Ref (audit.cue), #Text (stage.cue), #Count (stage.cue), #Size
-// (00_common.cue), #AbsPath and #SecretUse (secret.cue).
+// The primitives it names are DESIGN.cue's too, byte for byte, because a port that re-spells a
+// primitive is not a port; the ones the module already declares are REUSED, never re-declared:
+// #Word and #Ref (audit.cue), #Text (stage.cue), #Count (stage.cue), #Size (00_common.cue),
+// #AbsPath and #SecretUse (secret.cue).
 //
-// THREE NAMES WERE ONCE SHARED, and the finding is now CLOSED. Recorded because the failure mode is
-// invisible and will recur: three of DESIGN.cue's generic mechanism words had already been spent by
-// other schema files on unrelated concepts -- `_device`/`_driver` by schema/vm.cue (libvirt VIDEO
-// devices and FILESYSTEM drivers), `_access` by schema/deploy.cue (VOLUME access modes, a vocabulary
-// DESIGN.cue does not have at all). CUE unifies two definitions of one name, so each pair merged
-// SILENTLY: the union of the two `_device` tables evaluated to 14 words with exit 0, and neither
-// `cue-gen` nor `go build` refused it. Only a test that pins the EXACT word set catches it, which is
-// what schema/capability_port_test.go does.
-//
-// RESOLVED by giving each concept its own name in its own file -- spec#354 (`_access` ->
-// `_volumeAccessMode`) and spec#356 (`_device`/`_driver` -> `_libvirtVideoDevice`/
-// `_libvirtFilesystemDriver`). The word tables below are therefore DESIGN's own, exactly, and the
-// vocabularies are proven separate rather than merely believed separate. The general question this
-// raised -- whether the S3 shape gate and DESIGN.cue can even meet -- is opencharly/spec#355.
-// ── the primitives this contract names, PORTED from DESIGN.cue:49-100 ──
+// Every mechanism word here has one meaning in this module. CUE unifies two definitions of one
+// name silently — two unrelated `_device` tables would merge with exit 0, and neither `cue-gen`
+// nor `go build` refuses it — so the libvirt vocabularies carry their own names
+// (`_libvirtVideoDevice`, `_libvirtFilesystemDriver` in vm.cue, `_volumeAccessMode` in
+// deploy.cue), and schema/capability_port_test.go pins each word set exactly.
+// ── the primitives this contract names, ported from DESIGN.cue ──
 #Name:        =~"^[a-z][a-z0-9]*(-[a-z0-9]+)*$" // D-NEST-4: a user name, never `--`
 #EnvName:     =~"^[A-Za-z_][A-Za-z0-9_]*$"
 #Port:        int & >0 & <65536
@@ -40,7 +34,7 @@ import "list"
 #TextSet:     [...#Text] & list.UniqueItems()
 #NativeRow:   {native?: #Text}
 
-// ── M4: the host words a need may name (§9) — DESIGN.cue:217-244 ──
+// ── M4: the host words a need may name ──
 //
 // DESIGN.cue marks its own tables @vocab(core)/@vocab(registry); the shipped contract marks every
 // word table @vocab(spec), which is what schemagen reads, so the value is `spec` here for all of them.
@@ -75,7 +69,7 @@ _cpuWord: [for w, _ in _cpu {w}]
 _storage: {root: {}} @vocab(spec)
 _storageWord: [for w, _ in _storage {w}]
 
-// ── M3: the driver table (D-DRV-1, D-DRV-3) — DESIGN.cue:113-146 and :245-274 ──
+// ── M3: the driver table (D-DRV-1, D-DRV-3) ──
 //
 // `_capability.driver_api` keys off `_driverWord`, so the table it derives from is part of this
 // port even though the brief names only the word list: a word list is DESIGN's to derive, and a
@@ -93,7 +87,7 @@ _protocolWord: [for w, _ in _protocol {w}]
 _access: {exec: {}, copy: {}, log: {}, console: {}, display: {}, forward: {}, power: {}} @vocab(spec)
 _accessWord: [for w, _ in _access {w}]
 // Every pluggable subsystem whose driver the user configuration chooses (D-DRV-1).
-// D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of §14.5, D-DEF-1).
+// D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of D-DEF-1).
 #SubsystemRow: {default!: or(_driverWord)}
 _subsystem: [#Word]: #SubsystemRow
 _subsystem: {pod: {default: "podman"}, vm: {default: "libvirt"}, kubernetes: {default: "kind"}, agent: {default: "pi"}, secret: {default: "secret_service"}} @vocab(spec)
@@ -131,11 +125,11 @@ _subsystemDriver: {for k, _ in _subsystem {(k): [for w, r in _driver if r.subsys
 // D-DRV-1: a subsystem's default is one of its own drivers; `cue vet` of the package checks it.
 _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver[k])}}
 
-// ── §4.2: the roles a registry key names (D-ROLE-6), the last row of the table below ──
+// ── the roles a registry key names (D-ROLE-6), the capability table's last row ──
 _role: {kind: {}, verb: {}, subcommand: {}, type: {}, api: {}} @vocab(spec)
 _roleWord: [for w, _ in _role {w}]
 
-// ── §8: one table of capability types; a need and a provide are rows of it ──
+// ── one table of capability types; a need and a provide are rows of it (M4) ──
 //
 // A capability type: what its entries are keyed by, what a need entry and a provide entry add,
 // whether it is a leasable host resource, and — for a type whose keys name nodes — the kinds they
