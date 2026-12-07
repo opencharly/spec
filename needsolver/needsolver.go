@@ -4,8 +4,8 @@
 //
 // It lives in `spec` for the same reason `storeroot` does: it is one implementation of a
 // cross-cutting concern that the HOST must perform (D-CAP-3's "one solver"), and `charly/` core may
-// import `spec/*` only — never an sdk mechanism kit (IMPORT-PURITY). `sdk` re-exports it exactly as
-// `sdk/storekit` re-exports `spec/storeroot`.
+// import `spec/*` only — never an sdk mechanism kit (IMPORT-PURITY). Consumers import this package
+// directly; `sdk` re-exports nothing for it.
 //
 // What this package deliberately does NOT do:
 //   - it does not deliver a binding. D-CAP-4 says bindings are STATE, delivered by the type owner's
