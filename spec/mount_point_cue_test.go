@@ -45,6 +45,31 @@ func TestMountPointShape(t *testing.T) {
 	}
 }
 
+// TestMountPointLeaseDefaultsToShared pins DESIGN.cue's default: an authored mount point with no
+// `lease` resolves to `shared` — the case that fails if the `*"shared"` marker is removed.
+func TestMountPointLeaseDefaultsToShared(t *testing.T) {
+	schema := loadVmSchema(t)
+	def := schema.LookupPath(cue.ParsePath("#MountPoint"))
+	if err := def.Err(); err != nil {
+		t.Fatalf("look up #MountPoint: %v", err)
+	}
+	v := def.Unify(cuecontext.New().CompileString(`{path: "/data"}`))
+	if err := v.Validate(); err != nil {
+		t.Fatalf("validate: %v", err)
+	}
+	lease := v.LookupPath(cue.ParsePath("lease"))
+	if err := lease.Err(); err != nil {
+		t.Fatalf("no lease value: %v", err)
+	}
+	got, err := lease.String()
+	if err != nil {
+		t.Fatalf("lease is not a concrete string (a removed default shows here): %v", err)
+	}
+	if got != "shared" {
+		t.Fatalf("lease default = %q, want \"shared\" (DESIGN.cue:469)", got)
+	}
+}
+
 // TestCandyMountFieldIsTheOnlyVolumeShape pins the cutover's field: a candy has `mount` and no
 // longer has `volume` (D-VOL-1 retires the candy-named volume; the deployment names it,
 // D-VOL-2).
