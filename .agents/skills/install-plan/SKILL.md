@@ -24,6 +24,29 @@ All these DEPLOY paths are unified behind one IR. A pure compiler (`BuildDeployP
 
 This skill is the single source of truth for the IR shape. Add a new step kind by editing `install_plan.go`, the compiler in `install_build.go`, and each target's `emit*` method — this skill lists every place that needs to stay in sync.
 
+## The rendered step is portable to the venue's own userland
+
+`sdk/kit.RenderOpCommand` is the ONE renderer of a plugin-renderable step on a machine
+venue: `kit.WalkPlans` runs its output through `bash -s` on the local shell or the SSH
+guest, so the text executes with the VENUE's tools, not the renderer's. A render is
+therefore proven by running its output on the venues that execute it, never by its
+string alone.
+
+The concrete divergence: Ubuntu 26.04 ships uutils coreutils (`rust-coreutils`) as
+`/usr/bin/install`, and uutils' `install` fails with `ENOENT` when the destination file
+already exists and the source is `/dev/stdin` (a non-regular file) — a first write
+passes and every re-deploy fails. The `write:` arm therefore lands the body through the
+shell's own heredoc redirection and sets the mode in the same chain:
+
+```sh
+umask 0077 && install -d -m0755 <dir> && cat > <path> <<'CHARLY_WRITE' && chmod <mode> <path>
+```
+
+`umask 0077` creates the file no wider than owner-only, so a `0600` write is never
+briefly readable; `chmod` then sets the exact declared mode; the `&&` keeps a failed
+body write owned by the step. `install -d`, `ln`, `setcap` and the download script stay
+as they are — they behave the same on both implementations.
+
 ## File layout
 
 | File | Role |
