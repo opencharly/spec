@@ -398,7 +398,7 @@ package schema
 // carries is design debt against D-PULL-1 and lands with that leg.
 #MountPoint: {
 	path!:     #AbsPath
-	lease?:    or(_leaseModeWord)
+	lease:     *"shared" | or(_leaseModeWord) // D-VOL-6: the mode a writer takes
 	writable?: bool
 }
 

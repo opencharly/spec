@@ -4260,7 +4260,7 @@ type ServiceWaitFor struct {
 type MountPoint struct {
 	Path AbsPath `yaml:"path,omitempty" json:"path"`
 
-	Lease string `yaml:"lease,omitempty" json:"lease,omitempty"`
+	Lease string `yaml:"lease,omitempty" json:"lease"`
 
 	Writable bool `yaml:"writable,omitempty" json:"writable,omitempty"`
 }
