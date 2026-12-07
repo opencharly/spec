@@ -961,7 +961,7 @@ type ArbiterInvokeReply struct {
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
 }
 
-// ── the primitives this contract names, PORTED from DESIGN.cue:50-72 and :354 ──
+// ── the primitives this contract names, ported from DESIGN.cue ──
 //
 // They are not invented here: each is DESIGN.cue's own definition, byte for byte, because a port that
 // re-spells a primitive is not a port. They live beside the shapes that use them rather than in a
@@ -1010,7 +1010,7 @@ type AuditEvent struct {
 	Outcome string `yaml:"outcome,omitempty" json:"outcome"`
 
 	// identity is WHO acted (D-AUDIT-2) — ONE field for a mutation and an authority decision alike,
-	// because "authority is the grant of a need (§8), not a separate concept".
+	// because "authority is the grant of a need, not a separate concept" (M4).
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
 
 	// target? is what was acted on.
@@ -1030,7 +1030,7 @@ type AuditEvent struct {
 	Detail []AuditDetail `yaml:"detail,omitempty" json:"detail,omitempty"`
 }
 
-// #AuditAppendInput is the host method's input (§4.6 `audit_append`): one event, exactly one.
+// #AuditAppendInput is the host method's input (the host method `audit_append`): one event, exactly one.
 //
 // The field is REQUIRED and singular, which is how D-AUDIT-1's "exactly one record" is expressed in
 // the shape: there is no form of this input that carries zero events or two.
@@ -2705,7 +2705,7 @@ type CandyModel struct {
 	// the authored #CandyService stays in spec (it is #Candy's own field), and the IR carries the
 	// JSON bytes rather than importing it, so the def can move to the plugin that owns the body.
 	// The consumer side is TWO repos: the sdk adapter decodes, and plugin-box decodes its four
-	// model sites. PROGRAM/schema-ownership-rca-rdd.md section 7c carries the per-field inventory.
+	// model sites.
 	Service RawBody `yaml:"service,omitempty" json:"service,omitempty"`
 
 	// extract — the candy's file extractions as OPAQUE BYTES, the same shape as hook above: the
@@ -2806,7 +2806,7 @@ type CandyModel struct {
 
 	RequiresCapability []string `yaml:"requires_capability,omitempty" json:"requires_capability,omitempty"`
 
-	// need/use mirror candy.cue's authored pair (§8; schema/capability.cue carries the shapes),
+	// need/use mirror candy.cue's authored pair (M4; schema/capability.cue carries the shapes),
 	// projected onto the build model the same way every other candy field is.
 	Need *CandyNeed `yaml:"need,omitempty" json:"need,omitempty"`
 
@@ -4461,36 +4461,30 @@ type ResolvedCandyVolume struct {
 	Sharing string `yaml:"sharing,omitempty" json:"sharing,omitempty"`
 }
 
-// capability.cue — the authored capability-ask surface (§8, §9), PORTED from DESIGN.cue, not
-// re-designed.
+// capability.cue — the authored capability-ask surface (mechanisms M3 and M4), ported from
+// DESIGN.cue, not re-designed.
 //
-// DESIGN.cue is the single schema copy (PROGRAM/design-implementation.md), and it already declares
-// this contract in full: the M4 host words at DESIGN.cue:217-244, the §8 capability table and its
-// shapes at DESIGN.cue:466-537, the M3 driver table its `driver_api` row draws its words from at
-// DESIGN.cue:245-274, and the role vocabulary the table's last row loops over at DESIGN.cue:1138.
-// This file is that declaration moved into the contract module so Go can be generated from it — the
-// NAMES, the WORD TABLES and the FIELD SETS are DESIGN.cue's, verbatim. Nothing here is a new shape.
+// DESIGN.cue is the single schema copy, and it declares this contract in full: the M4 host words
+// (`_gpu`, `_device`, `_isolation`, …), the capability table (`#CapabilityRow`, `_capability`), the
+// M3 driver table its `driver_api` row draws its words from (`#DriverRow`, `_driver`), and the role
+// vocabulary its last row loops over (`_role`). This file is that declaration moved into the
+// contract module so Go can be generated from it — the NAMES, the WORD TABLES and the FIELD SETS
+// are DESIGN.cue's, with one divergence: this file keeps a `_nesting` table
+// (`container`, `vm`, `userns`) that DESIGN.cue does not have, and its `_isolation` lacks the
+// `userns` DESIGN.cue gives it; opencharly/spec#428 conforms the port. Nothing else here is a new
+// shape.
 //
-// The primitives it names are DESIGN.cue's too (DESIGN.cue:49-100), byte for byte, because a port
-// that re-spells a primitive is not a port; the ones the module already declares are REUSED, never
-// re-declared: #Word and #Ref (audit.cue), #Text (stage.cue), #Count (stage.cue), #Size
-// (00_common.cue), #AbsPath and #SecretUse (secret.cue).
+// The primitives it names are DESIGN.cue's too, byte for byte, because a port that re-spells a
+// primitive is not a port; the ones the module already declares are REUSED, never re-declared:
+// #Word and #Ref (audit.cue), #Text (stage.cue), #Count (stage.cue), #Size (00_common.cue),
+// #AbsPath and #SecretUse (secret.cue).
 //
-// THREE NAMES WERE ONCE SHARED, and the finding is now CLOSED. Recorded because the failure mode is
-// invisible and will recur: three of DESIGN.cue's generic mechanism words had already been spent by
-// other schema files on unrelated concepts -- `_device`/`_driver` by schema/vm.cue (libvirt VIDEO
-// devices and FILESYSTEM drivers), `_access` by schema/deploy.cue (VOLUME access modes, a vocabulary
-// DESIGN.cue does not have at all). CUE unifies two definitions of one name, so each pair merged
-// SILENTLY: the union of the two `_device` tables evaluated to 14 words with exit 0, and neither
-// `cue-gen` nor `go build` refused it. Only a test that pins the EXACT word set catches it, which is
-// what schema/capability_port_test.go does.
-//
-// RESOLVED by giving each concept its own name in its own file -- spec#354 (`_access` ->
-// `_volumeAccessMode`) and spec#356 (`_device`/`_driver` -> `_libvirtVideoDevice`/
-// `_libvirtFilesystemDriver`). The word tables below are therefore DESIGN's own, exactly, and the
-// vocabularies are proven separate rather than merely believed separate. The general question this
-// raised -- whether the S3 shape gate and DESIGN.cue can even meet -- is opencharly/spec#355.
-// ── the primitives this contract names, PORTED from DESIGN.cue:49-100 ──
+// Every mechanism word here has one meaning in this module. CUE unifies two definitions of one
+// name silently — two unrelated `_device` tables would merge with exit 0, and neither `cue-gen`
+// nor `go build` refuses it — so the libvirt vocabularies carry their own names
+// (`_libvirtVideoDevice`, `_libvirtFilesystemDriver` in vm.cue, `_volumeAccessMode` in
+// deploy.cue), and schema/capability_port_test.go pins each word set exactly.
+// ── the primitives this contract names, ported from DESIGN.cue ──
 type Name string
 
 type EnvName string
@@ -4502,7 +4496,7 @@ type NativeRow struct {
 }
 
 // Every pluggable subsystem whose driver the user configuration chooses (D-DRV-1).
-// D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of §14.5, D-DEF-1).
+// D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of D-DEF-1).
 type SubsystemRow struct {
 	Default string `yaml:"default,omitempty" json:"default"`
 }
@@ -4521,7 +4515,7 @@ type DriverRow struct {
 	Tool Text `yaml:"tool,omitempty" json:"tool,omitempty"`
 }
 
-// ── §8: one table of capability types; a need and a provide are rows of it ──
+// ── one table of capability types; a need and a provide are rows of it (M4) ──
 //
 // A capability type: what its entries are keyed by, what a need entry and a provide entry add,
 // whether it is a leasable host resource, and — for a type whose keys name nodes — the kinds they

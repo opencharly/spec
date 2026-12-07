@@ -2,19 +2,15 @@ package schema
 
 import "list"
 
-// audit.cue — the audit record (§20.1), PORTED from DESIGN.cue, not re-designed.
+// audit.cue — the audit record (D-AUDIT), ported from DESIGN.cue, not re-designed.
 //
-// DESIGN.cue is the single schema copy (PROGRAM/design-implementation.md), and it already declares
-// this contract in full at DESIGN.cue:1146-1175. This file is that declaration moved into the
-// contract module so the code can be generated from it — the NAMES, the WORD SETS and the FIELD SET
-// are DESIGN.cue's, verbatim. Nothing here is a new shape.
-//
-// An earlier attempt (opencharly/spec#343, closed) invented `#AuditRecord`/`#AuditOutcome` and a
-// `#Redacted{secret: string}` beside a declared contract. It was wrong three ways — a duplicate
-// name, a struct where the design says a closed word, and a `#Redacted` that HOLDS a name where the
-// design holds NOTHING. That is what this file replaces.
+// DESIGN.cue is the single schema copy, and it declares this contract in full (`_auditEvent`,
+// `_auditOutcome` and the record beside them). This file is that declaration moved into the
+// contract module so the code can be generated from it — the NAMES, the WORD SETS and the FIELD
+// SET are DESIGN.cue's, verbatim. Nothing here is a new shape: the outcome is a closed word, not a
+// struct, and a redacted value holds nothing, not a name.
 
-// ── the primitives this contract names, PORTED from DESIGN.cue:50-72 and :354 ──
+// ── the primitives this contract names, ported from DESIGN.cue ──
 //
 // They are not invented here: each is DESIGN.cue's own definition, byte for byte, because a port that
 // re-spells a primitive is not a port. They live beside the shapes that use them rather than in a
@@ -27,7 +23,7 @@ import "list"
 #TopName:   =~"^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
 #Namespace: #TopName
 
-// ── §20.1: one append-only record per mutation and per authority decision ──
+// ── one append-only record per mutation and per authority decision (D-AUDIT) ──
 //
 // The THREE word sets are DESIGN.cue's, and they are TABLES rather than bare unions so the words
 // carry their own existence: D-GEN-8's D1 form derives the list from the table, and a word added
@@ -63,7 +59,7 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 	// alone cannot explain an incident.
 	outcome!: or(_auditOutcomeWord)
 	// identity is WHO acted (D-AUDIT-2) — ONE field for a mutation and an authority decision alike,
-	// because "authority is the grant of a need (§8), not a separate concept".
+	// because "authority is the grant of a need, not a separate concept" (M4).
 	identity!: #Ref
 	// target? is what was acted on.
 	target?: #Ref
@@ -78,7 +74,7 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 	detail?: [...#AuditDetail] & list.MaxItems(32)
 }
 
-// #AuditAppendInput is the host method's input (§4.6 `audit_append`): one event, exactly one.
+// #AuditAppendInput is the host method's input (the host method `audit_append`): one event, exactly one.
 //
 // The field is REQUIRED and singular, which is how D-AUDIT-1's "exactly one record" is expressed in
 // the shape: there is no form of this input that carries zero events or two.
