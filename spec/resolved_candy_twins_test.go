@@ -9,7 +9,7 @@ import (
 // TestResolvedCandyTwinsAreTheDecodableWireShapes pins the authored/wire split for the candy
 // sub-shapes, the shape DESIGN.md 3.1 + 10.2 require together:
 //
-//   - the AUTHORED defs (#CandyAlias, #CandyVolume) are the shapes a user writes, and 3.1 assigns
+//   - the AUTHORED defs (#CandyAlias, #MountPoint) are the shapes a user writes, and 3.1 assigns
 //     them to the plugin that owns the candy body;
 //   - the RESOLVED twins are what a consumer decodes an opaque body INTO, and 10.2 assigns them to
 //     spec.
@@ -41,15 +41,15 @@ func TestResolvedCandyTwinsAreTheDecodableWireShapes(t *testing.T) {
 			},
 		},
 		{
-			name:     "volume",
-			authored: CandyVolume{Name: "workspace", Path: "/workspace"},
+			name:     "mount",
+			authored: MountPoint{Path: "/data"},
 			twin: func(b []byte) error {
-				var v ResolvedCandyVolume
+				var v ResolvedCandyMount
 				return json.Unmarshal(b, &v)
 			},
 			check: func(t *testing.T, got any) {
-				v := got.(ResolvedCandyVolume)
-				if v.Name != "workspace" || v.Path != "/workspace" {
+				v := got.(ResolvedCandyMount)
+				if v.Path != "/data" {
 					t.Fatalf("decoded %+v, want the authored values", v)
 				}
 			},
@@ -71,8 +71,8 @@ func TestResolvedCandyTwinsAreTheDecodableWireShapes(t *testing.T) {
 				var v ResolvedCandyAlias
 				_ = json.Unmarshal(body, &v)
 				got = v
-			case "volume":
-				var v ResolvedCandyVolume
+			case "mount":
+				var v ResolvedCandyMount
 				_ = json.Unmarshal(body, &v)
 				got = v
 			}
@@ -86,8 +86,8 @@ func TestResolvedCandyTwinsAreTheDecodableWireShapes(t *testing.T) {
 		if reflect.TypeOf(ResolvedCandyAlias{}) == reflect.TypeOf(CandyAlias{}) {
 			t.Fatal("ResolvedCandyAlias is the same type as CandyAlias — the split did not happen")
 		}
-		if reflect.TypeOf(ResolvedCandyVolume{}) == reflect.TypeOf(CandyVolume{}) {
-			t.Fatal("ResolvedCandyVolume is the same type as CandyVolume — the split did not happen")
+		if reflect.TypeOf(ResolvedCandyMount{}) == reflect.TypeOf(MountPoint{}) {
+			t.Fatal("ResolvedCandyMount is the same type as MountPoint — the split did not happen")
 		}
 	})
 }

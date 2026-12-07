@@ -2597,8 +2597,9 @@ type CandyView struct {
 	// InitCandy predicate (HasAnyInit() || PortRelayPorts>0) for `list services`.
 	Route *RouteConfig `yaml:"route,omitempty" json:"route,omitempty"`
 
-	// volumes / aliases — OPAQUE BYTES, same reasoning: these two views are the LAST things in spec
-	// that name #CandyVolume / #CandyAlias, so converting them is what finally lets those defs leave.
+	// volumes / aliases — OPAQUE BYTES, same reasoning: an opaque body is not validated against an authored
+	// def. `aliases` is the last view that names #CandyAlias; `volumes` carries the deployment's volume
+	// bodies (D-VOL-2), whose candy side is #MountPoint.
 	Volumes RawBody `yaml:"volumes,omitempty" json:"volumes,omitempty"`
 
 	Aliases RawBody `yaml:"aliases,omitempty" json:"aliases,omitempty"`
@@ -3911,10 +3912,10 @@ type Candy struct {
 
 	Route *CandyRoute `yaml:"route,omitempty" json:"route,omitempty"`
 
-	// --- services / volumes / aliases / extract / data ---
+	// --- services / mounts / aliases / extract / data ---
 	Service []CandyService `yaml:"service,omitempty" json:"service,omitempty"`
 
-	Volume []CandyVolume `yaml:"volume,omitempty" json:"volume,omitempty"`
+	Mount map[string]MountPoint `yaml:"mount,omitempty" json:"mount,omitempty"`
 
 	Alias []CandyAlias `yaml:"alias,omitempty" json:"alias,omitempty"`
 
@@ -4253,16 +4254,16 @@ type ServiceWaitFor struct {
 	Timeout string `yaml:"timeout,omitempty" json:"timeout,omitempty"`
 }
 
-// VolumeYAML — name is lowercase-hyphen (validateVolume); path may be
-// home-relative (~/…) or absolute, so not anchored to /.
-type CandyVolume struct {
-	Name string `yaml:"name,omitempty" json:"name"`
+// MountYAML — a mount point a candy declares (DESIGN D-VOL-1): the guest path, the lease mode
+// a writer takes (D-VOL-6), and whether this box writes it. Which volume it mounts, and where
+// that volume is stored, is the deployment's (D-VOL-2). The `pull` field DESIGN.cue's #MountPoint
+// carries is design debt against D-PULL-1 and lands with that leg.
+type MountPoint struct {
+	Path AbsPath `yaml:"path,omitempty" json:"path"`
 
-	Path string `yaml:"path,omitempty" json:"path"`
+	Lease string `yaml:"lease,omitempty" json:"lease"`
 
-	// sharing: exclusive (default) is one stored directory per deployment instance;
-	// shared is one stored directory per box, mounted by every deployment of it (DESIGN D-VOL-1).
-	Sharing string `yaml:"sharing,omitempty" json:"sharing,omitempty"`
+	Writable bool `yaml:"writable,omitempty" json:"writable,omitempty"`
 }
 
 // AliasYAML — for a CANDY alias `command` is REQUIRED (validateAliases); the
@@ -4451,14 +4452,16 @@ type ResolvedCandyAlias struct {
 	Command string `yaml:"command,omitempty" json:"command"`
 }
 
-// #ResolvedCandyVolume — one entry of a candy's `volume:` list, post-default.
-// `sharing` empty means exclusive for data written before the field existed.
-type ResolvedCandyVolume struct {
+// #ResolvedCandyMount — one entry of a candy's `mount:` map, post-default: the map key is the
+// mount point's name. `lease` empty means the schema default.
+type ResolvedCandyMount struct {
 	Name string `yaml:"name,omitempty" json:"name"`
 
 	Path string `yaml:"path,omitempty" json:"path"`
 
-	Sharing string `yaml:"sharing,omitempty" json:"sharing,omitempty"`
+	Lease string `yaml:"lease,omitempty" json:"lease,omitempty"`
+
+	Writable bool `yaml:"writable,omitempty" json:"writable,omitempty"`
 }
 
 // capability.cue — the authored capability-ask surface (mechanisms M3 and M4), ported from

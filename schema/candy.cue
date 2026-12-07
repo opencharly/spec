@@ -7,7 +7,7 @@ package schema
 // Every key in candyKnownFields is modeled.
 // Shared defs (#Step/#Security/#Shell/#EntityRef/#CandyRef/#PackageItem/
 // #DistroPackages) come from 00_common.cue. Source of truth: charly/layers.go
-// CandyYAML + its sub-types (VolumeYAML, AliasYAML, ExtractYAML,
+// CandyYAML + its sub-types (MountYAML, AliasYAML, ExtractYAML,
 // DataYAML, RouteYAML, EnvDependency, MCPServerYAML, SecretYAML, HooksConfig,
 // CandyArtifact, CandyCapabilities, LocalPkgMap, ServiceEntry).
 
@@ -145,9 +145,9 @@ package schema
 	port_relay?: [...#Port] @go(PortRelay,type=[]int)
 	route?: #CandyRoute @go(Route,optional=nillable)
 
-	// --- services / volumes / aliases / extract / data ---
+	// --- services / mounts / aliases / extract / data ---
 	service?: [...#CandyService]
-	volume?: [...#CandyVolume]
+	mount?: {[#Name]: #MountPoint}
 	alias?: [...#CandyAlias]
 	extract?: [...#CandyExtract]
 	data?: [...#CandyData]
@@ -392,14 +392,14 @@ package schema
 	exec?: string & !=""
 }
 
-// VolumeYAML — name is lowercase-hyphen (validateVolume); path may be
-// home-relative (~/…) or absolute, so not anchored to /.
-#CandyVolume: {
-	name: string & =~"^[a-z0-9]+(-[a-z0-9]+)*$"
-	path: string & !=""
-	// sharing: exclusive (default) is one stored directory per deployment instance;
-	// shared is one stored directory per box, mounted by every deployment of it (DESIGN D-VOL-1).
-	sharing?: or(_volumeSharingWord)
+// MountYAML — a mount point a candy declares (DESIGN D-VOL-1): the guest path, the lease mode
+// a writer takes (D-VOL-6), and whether this box writes it. Which volume it mounts, and where
+// that volume is stored, is the deployment's (D-VOL-2). The `pull` field DESIGN.cue's #MountPoint
+// carries is design debt against D-PULL-1 and lands with that leg.
+#MountPoint: {
+	path!:     #AbsPath
+	lease:     *"shared" | or(_leaseModeWord) // D-VOL-6: the mode a writer takes
+	writable?: bool
 }
 
 // AliasYAML — for a CANDY alias `command` is REQUIRED (validateAliases); the
@@ -728,7 +728,7 @@ _candyServiceTypeWord: [for w, _ in _candyServiceType {w}]
 // "VmSpec is the charly name for the vm entity: the authored #Vm moved into
 // plugin-substrate; VmSpec = ResolvedVm").
 //
-// The authored defs above (#CandyAlias, #CandyVolume, ...) are the shapes a user
+// The authored defs above (#CandyAlias, #MountPoint, ...) are the shapes a user
 // WRITES under `candy:`; 3.1 assigns them to the plugin that owns the candy body.
 // The resolved twins below are what a consumer DECODES an opaque body into; 10.2
 // assigns them to spec and they are generated into Go exactly like every other spec
@@ -748,10 +748,11 @@ _candyServiceTypeWord: [for w, _ in _candyServiceType {w}]
 	command: string @go(Command)
 }
 
-// #ResolvedCandyVolume — one entry of a candy's `volume:` list, post-default.
-// `sharing` empty means exclusive for data written before the field existed.
-#ResolvedCandyVolume: {
+// #ResolvedCandyMount — one entry of a candy's `mount:` map, post-default: the map key is the
+// mount point's name. `lease` empty means the schema default.
+#ResolvedCandyMount: {
 	name: string @go(Name)
 	path: string @go(Path)
-	sharing?: string @go(Sharing)
+	lease?: string @go(Lease)
+	writable?: bool @go(Writable)
 }

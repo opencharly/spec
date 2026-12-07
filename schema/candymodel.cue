@@ -11,7 +11,7 @@ package schema
 // The four package/env/route sub-shapes (#PackageSection/#TagPkgConfig/#EnvConfig/#RouteConfig) were
 // hand structs in sdk/deploykit (layer_model.go) + sdk/kit (env.go); they are CUE-sourced here and
 // those homes alias onto spec (SDD: wire types are CUE-sourced). Composed sub-defs #Step/#Op/
-// #CandyService/#CandyExtract/#CandyData/#CandyVolume/#CandyAlias/#Shell/#EnvDependency
+// #CandyService/#CandyExtract/#CandyData/#MountPoint/#CandyAlias/#Shell/#EnvDependency
 // come from 00_common.cue / candy.cue. `package schema`; concatenated into the spec compilation unit.
 // S-CM spike PROVEN live (scratchpad/k5-scm-spike-verdict.md + k5a-buildvocab-spike-verdict.md).
 

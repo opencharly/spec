@@ -37,7 +37,7 @@ type (
 // --- candy sub-types ---
 type (
 	ServiceEntry      = CandyService
-	VolumeYAML        = CandyVolume
+	MountYAML         = MountPoint
 	AliasYAML         = CandyAlias
 	ExtractYAML       = CandyExtract
 	DataYAML          = CandyData
