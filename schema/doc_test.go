@@ -38,16 +38,16 @@ func TestDoc_ValidatesFullNode(t *testing.T) {
 	}
 }
 
-// TestDoc_RejectsUnknownFields — a typo'd or retired key is refused, never ignored:
-// the generator never runs on a node that says what it does not know. The keys of the
-// retired #DocsConfig shape are among them, so an un-migrated node fails at load.
+// TestDoc_RejectsUnknownFields — a key #Doc does not declare is refused, never ignored:
+// the generator never runs on a node that says what it does not know. A node carrying the
+// sources, projections, gates or marketplace blocks therefore fails at load.
 func TestDoc_RejectsUnknownFields(t *testing.T) {
 	for _, tc := range []struct{ name, patch string }{
 		{"top level", `{description: "d", bogus: true}`},
-		{"the retired sources block", `{description: "d", sources: {release_repos: ["plugin-review"]}}`},
-		{"the retired projections block", `{description: "d", projections: {cli: true}}`},
-		{"the retired gates block", `{description: "d", gates: {prune: true}}`},
-		{"the retired marketplace block", `{description: "d", marketplace: {path: "marketplace"}}`},
+		{"a sources block", `{description: "d", sources: {release_repos: ["plugin-review"]}}`},
+		{"a projections block", `{description: "d", projections: {cli: true}}`},
+		{"a gates block", `{description: "d", gates: {prune: true}}`},
+		{"a marketplace block", `{description: "d", marketplace: {path: "marketplace"}}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if err := unifyDef(t, "#Doc", tc.patch); err == nil {
