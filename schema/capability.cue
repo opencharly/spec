@@ -32,6 +32,8 @@ import "list"
 #Hostname:    =~"^\(_hostPattern)$" // the one host grammar, shared with #ImageRegistry (default.cue)
 #InitNeutral: string & !~"%[a-zA-Z(]" // D-CANDY-3
 #TextSet:     [...#Text] & list.UniqueItems()
+#Repo:        =~"^([a-z0-9-]+\\.[a-z0-9.-]+/)?[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/" // D-REF-3: owner/name on GitHub, host/owner/name elsewhere
+#RepoSet:     [...#Repo] & list.UniqueItems()
 #NativeRow:   {native?: #Text}
 
 // ── M4: the host words a need may name ──
