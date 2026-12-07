@@ -86,7 +86,7 @@ package schema
 	// the authored #CandyService stays in spec (it is #Candy's own field), and the IR carries the
 	// JSON bytes rather than importing it, so the def can move to the plugin that owns the body.
 	// The consumer side is TWO repos: the sdk adapter decodes, and plugin-box decodes its four
-	// model sites. PROGRAM/schema-ownership-rca-rdd.md section 7c carries the per-field inventory.
+	// model sites.
 	service?: bytes @go(Service,type=RawBody)
 	// extract — the candy's file extractions as OPAQUE BYTES, the same shape as hook above: the
 	// authored #CandyExtract stays in spec (it is #Candy's own field), and the IR carries the JSON
@@ -166,7 +166,7 @@ package schema
 	// artifact — OPAQUE BYTES; the authored #CandyArtifact stays #Candy's, the model carries bytes.
 	artifact?: bytes @go(Artifact,type=RawBody)
 	requires_capability?: [...(string & !="")] @go(RequiresCapability)
-	// need/use mirror candy.cue's authored pair (§8; schema/capability.cue carries the shapes),
+	// need/use mirror candy.cue's authored pair (M4; schema/capability.cue carries the shapes),
 	// projected onto the build model the same way every other candy field is.
 	need?: #CandyNeed @go(Need,optional=nillable)
 	use?:  #CandyUse @go(Use,optional=nillable)
