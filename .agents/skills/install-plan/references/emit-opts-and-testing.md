@@ -107,7 +107,7 @@ keeping the section's repositories configured live with the code that applies th
   node found by its ref, the build section's repos marked `build_under_test`, and only a marked
   section rendered with no package (`ResolveBedPackages`, `RenderHostPackageCommand`,
   `WriteCandySteps`);
-- charly's `go` skill, `references/source-map.md`, "A format's install cell renders the
+- charly's `go` skill and its source map (`/charly-internals:go`), "A format's install cell renders the
   section's repositories with or without an install" — each format's repo setup without an install,
   and a marked pac repository that is not a system-upgrade source.
 
