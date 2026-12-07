@@ -195,8 +195,9 @@ package schema
 	// the RouteCandy/VolumeCandy/AliasCandy predicate). has_init + port_relay reconstruct the
 	// InitCandy predicate (HasAnyInit() || PortRelayPorts>0) for `list services`.
 	route?: #RouteConfig @go(Route,optional=nillable)
-	// volumes / aliases — OPAQUE BYTES, same reasoning: these two views are the LAST things in spec
-	// that name #CandyAlias, so converting them is what finally lets those defs leave.
+	// volumes / aliases — OPAQUE BYTES, same reasoning: an opaque body is not validated against an authored
+	// def. `aliases` is the last view that names #CandyAlias; `volumes` carries the deployment's volume
+	// bodies (D-VOL-2), whose candy side is #MountPoint.
 	volumes?: bytes @go(Volumes,type=RawBody)
 	aliases?: bytes @go(Aliases,type=RawBody)
 	has_init?: bool @go(HasInit)

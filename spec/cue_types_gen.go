@@ -2597,8 +2597,9 @@ type CandyView struct {
 	// InitCandy predicate (HasAnyInit() || PortRelayPorts>0) for `list services`.
 	Route *RouteConfig `yaml:"route,omitempty" json:"route,omitempty"`
 
-	// volumes / aliases — OPAQUE BYTES, same reasoning: these two views are the LAST things in spec
-	// that name #CandyAlias, so converting them is what finally lets those defs leave.
+	// volumes / aliases — OPAQUE BYTES, same reasoning: an opaque body is not validated against an authored
+	// def. `aliases` is the last view that names #CandyAlias; `volumes` carries the deployment's volume
+	// bodies (D-VOL-2), whose candy side is #MountPoint.
 	Volumes RawBody `yaml:"volumes,omitempty" json:"volumes,omitempty"`
 
 	Aliases RawBody `yaml:"aliases,omitempty" json:"aliases,omitempty"`
