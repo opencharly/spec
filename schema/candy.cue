@@ -7,7 +7,7 @@ package schema
 // Every key in candyKnownFields is modeled.
 // Shared defs (#Step/#Security/#Shell/#EntityRef/#CandyRef/#PackageItem/
 // #DistroPackages) come from 00_common.cue. Source of truth: charly/layers.go
-// CandyYAML + its sub-types (VolumeYAML, AliasYAML, ExtractYAML,
+// CandyYAML + its sub-types (MountYAML, AliasYAML, ExtractYAML,
 // DataYAML, RouteYAML, EnvDependency, MCPServerYAML, SecretYAML, HooksConfig,
 // CandyArtifact, CandyCapabilities, LocalPkgMap, ServiceEntry).
 
