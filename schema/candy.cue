@@ -145,9 +145,9 @@ package schema
 	port_relay?: [...#Port] @go(PortRelay,type=[]int)
 	route?: #CandyRoute @go(Route,optional=nillable)
 
-	// --- services / volumes / aliases / extract / data ---
+	// --- services / mounts / aliases / extract / data ---
 	service?: [...#CandyService]
-	volume?: [...#CandyVolume]
+	mount?: {[#Name]: #MountPoint}
 	alias?: [...#CandyAlias]
 	extract?: [...#CandyExtract]
 	data?: [...#CandyData]
@@ -392,14 +392,14 @@ package schema
 	exec?: string & !=""
 }
 
-// VolumeYAML — name is lowercase-hyphen (validateVolume); path may be
-// home-relative (~/…) or absolute, so not anchored to /.
-#CandyVolume: {
-	name: string & =~"^[a-z0-9]+(-[a-z0-9]+)*$"
-	path: string & !=""
-	// sharing: exclusive (default) is one stored directory per deployment instance;
-	// shared is one stored directory per box, mounted by every deployment of it (DESIGN D-VOL-1).
-	sharing?: or(_volumeSharingWord)
+// MountYAML — a mount point a candy declares (DESIGN D-VOL-1): the guest path, the lease mode
+// a writer takes (D-VOL-6), and whether this box writes it. Which volume it mounts, and where
+// that volume is stored, is the deployment's (D-VOL-2). The `pull` field DESIGN.cue's #MountPoint
+// carries is design debt against D-PULL-1 and lands with that leg.
+#MountPoint: {
+	path!:     #AbsPath
+	lease?:    or(_leaseModeWord)
+	writable?: bool
 }
 
 // AliasYAML — for a CANDY alias `command` is REQUIRED (validateAliases); the
@@ -748,10 +748,11 @@ _candyServiceTypeWord: [for w, _ in _candyServiceType {w}]
 	command: string @go(Command)
 }
 
-// #ResolvedCandyVolume — one entry of a candy's `volume:` list, post-default.
-// `sharing` empty means exclusive for data written before the field existed.
-#ResolvedCandyVolume: {
+// #ResolvedCandyMount — one entry of a candy's `mount:` map, post-default: the map key is the
+// mount point's name. `lease` empty means the schema default.
+#ResolvedCandyMount: {
 	name: string @go(Name)
 	path: string @go(Path)
-	sharing?: string @go(Sharing)
+	lease?: string @go(Lease)
+	writable?: bool @go(Writable)
 }

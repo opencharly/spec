@@ -101,8 +101,8 @@ type CandyReader interface {
 	// and the reason the authored defs can leave spec without taking their decode target with them.
 	Alias() []ResolvedCandyAlias
 	HasAliases() bool
-	Volume() []ResolvedCandyVolume
-	HasVolumes() bool
+	Mounts() []ResolvedCandyMount
+	HasMounts() bool
 	Artifact() []CandyArtifact
 	Capabilities() *CandyCapability
 	RequiresCapabilities() []string
