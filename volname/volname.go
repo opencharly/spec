@@ -1,5 +1,7 @@
-// Package volname is the ONE home of the realized name of a SHARED volume: the reserved
-// `charly-shared-<image-box>-<name>` namespace (D-VOL-3).
+// Package volname is the ONE home of a volume's realized name (D-VOL-3): a volume node's realized
+// name is its D-NEST-4 foreign name, whose engine volume is `charly-<name>`. It also carries the
+// LEGACY box-scoped and shared naming (`charly-<box>-<name>`, `charly-shared-<box>-<name>`) that
+// the current deploy path still uses, until its consumers move to the realized name.
 //
 // It is the naming half of the volume contract, split from the placement half
 // (spec/volumeplace) because the box-metadata decoder needs the name and must not reach
@@ -27,6 +29,13 @@ func BoxVolumeName(imageBox, name string) string { return BoxVolumePrefix(imageB
 func BareBoxVolumeName(name, imageBox string) string {
 	return strings.TrimPrefix(name, BoxVolumePrefix(imageBox))
 }
+
+// VolumeName is D-VOL-3's ONE realized name for a volume the engine backs: a volume node's
+// realized name is its D-NEST-4 foreign name, and its engine volume is `charly-<name>`. The
+// caller passes the node's foreign name (its identity, each dot replaced by `--`), never the box
+// or the deployment key, so the name never says how the volume is used. The legacy box-scoped
+// functions above still serve the current deploy path until those consumers move here.
+func VolumeName(realizedName string) string { return BoxVolumeMarker + realizedName }
 
 // SharedVolumeMarker is the reserved namespace of a shared volume: one named volume, bind
 // store or encrypted store per image box, mounted by every deployment of it.
