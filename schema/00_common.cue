@@ -81,6 +81,14 @@ _ipcModeWord: [for w, _ in _ipcMode {w}]
 	{#Op, "agent-check": string & !="", run?: _|_, check?: _|_, "agent-run"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_, on?: _|_} |
 	{#Op, include: string & !="", run?: _|_, check?: _|_, "agent-run"?: _|_, "agent-check"?: _|_, venue?: _|_, intent_do?: _|_, on?: _|_} @go(-) // gengotypes: hand-written Step (spec/union_types.go) embeds the generated Op
 
+// D-IR-2: an install step declares its idempotence: `creates` or `unless`. A pull command
+// carries the same guard (D-PULL-1).
+#GuardAlt: {
+	creates: {creates!: #AbsPath}
+	unless:  {unless!: #Text}
+}
+#Guard: or([for _, a in #GuardAlt {a}])
+
 // #CheckOn — where a check runs, and one entry of a candy's `on:` (DESIGN.cue #CheckOnAlt, D-CHK-1,
 // D-VERB-3): `host` runs in the host venue and realizes nothing; `node` names a box, or a `pod`,
 // `vm` or created `kubernetes` node, which `charly check run <candy>` realizes as the check
@@ -94,6 +102,9 @@ _ipcModeWord: [for w, _ in _ipcMode {w}]
 
 // #CheckOnSet — a candy's `on:`: the entries its checks run on, none named twice (D-CHK-1).
 #CheckOnSet: [...#CheckOn] & list.UniqueItems()
+
+// #NameSet — names, none twice (D-NEST-4). A pull command's `after:` is the services it waits for.
+#NameSet: [...#Name] & list.UniqueItems()
 
 // #Op is the unified operation vocabulary (Go: charly/checkspec.go Op) AFTER
 // the parse-time desugar: the builtin install verbs + the genuinely SHARED step

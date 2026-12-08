@@ -393,13 +393,14 @@ package schema
 }
 
 // MountYAML — a mount point a candy declares (DESIGN D-VOL-1): the guest path, the lease mode
-// a writer takes (D-VOL-6), and whether this box writes it. Which volume it mounts, and where
-// that volume is stored, is the deployment's (D-VOL-2). The `pull` field DESIGN.cue's #MountPoint
-// carries is design debt against D-PULL-1 and lands with that leg.
+// a writer takes (D-VOL-6), whether this box writes it, and how a volume mounted here is filled
+// (D-PULL-1). Which volume it mounts, and where that volume is stored, is the deployment's
+// (D-VOL-2).
 #MountPoint: {
 	path!:     #AbsPath
 	lease:     *"shared" | or(_leaseModeWord) // D-VOL-6: the mode a writer takes
 	writable?: bool
+	pull?:     [...#Pull] // D-PULL-1: what fills a volume mounted here, in order
 }
 
 // AliasYAML — for a CANDY alias `command` is REQUIRED (validateAliases); the
@@ -755,4 +756,5 @@ _candyServiceTypeWord: [for w, _ in _candyServiceType {w}]
 	path: string @go(Path)
 	lease?: string @go(Lease)
 	writable?: bool @go(Writable)
+	pull?: [...#Pull] @go(Pull)
 }

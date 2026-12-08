@@ -6,10 +6,62 @@ import (
 	"time"
 )
 
+// D-IR-2: an install step declares its idempotence: `creates` or `unless`. A pull command
+// carries the same guard (D-PULL-1).
+type GuardAlt struct {
+	Creates struct {
+		Creates AbsPath `yaml:"creates,omitempty" json:"creates"`
+	} `yaml:"creates,omitempty" json:"creates"`
+
+	Unless struct {
+		Unless Text `yaml:"unless,omitempty" json:"unless"`
+	} `yaml:"unless,omitempty" json:"unless"`
+}
+
+// #AbsPath — a literal absolute path. DESIGN.cue:77.
+//
+// The `[^$]*` is load-bearing rather than cosmetic: it is how D-SCH-7 keeps a variable OUT of a path,
+// so a path can never expand into a value. A schema that allowed `$` here would reopen the leak this
+// contract exists to close, one layer down.
+type AbsPath string
+
+type Text string
+
+type Guard map[string]any
+
 type Ref string
 
 // #CheckOnSet — a candy's `on:`: the entries its checks run on, none named twice (D-CHK-1).
 type CheckOnSet []CheckOn
+
+// #NameSet — names, none twice (D-NEST-4). A pull command's `after:` is the services it waits for.
+type NameSet []Name
+
+// capability.cue — the authored capability-ask surface (mechanisms M3 and M4), ported from
+// DESIGN.cue, not re-designed.
+//
+// DESIGN.cue is the single schema copy, and it declares this contract in full: the M4 host words
+// (`_gpu`, `_device`, `_isolation`, …), the capability table (`#CapabilityRow`, `_capability`), the
+// M3 driver table its `driver_api` row draws its words from (`#DriverRow`, `_driver`), and the role
+// vocabulary its last row loops over (`_role`). This file is that declaration moved into the
+// contract module so Go can be generated from it — the NAMES, the WORD TABLES and the FIELD SETS
+// are DESIGN.cue's, with one divergence: this file keeps a `_nesting` table
+// (`container`, `vm`, `userns`) that DESIGN.cue does not have, and its `_isolation` lacks the
+// `userns` DESIGN.cue gives it; opencharly/spec#428 conforms the port. Nothing else here is a new
+// shape.
+//
+// The primitives it names are DESIGN.cue's too, byte for byte, because a port that re-spells a
+// primitive is not a port; the ones the module already declares are REUSED, never re-declared:
+// #Word and #Ref (audit.cue), #Text (stage.cue), #Count (stage.cue), #Size (00_common.cue),
+// #AbsPath and #SecretUse (secret.cue).
+//
+// Every mechanism word here has one meaning in this module. CUE unifies two definitions of one
+// name silently — two unrelated `_device` tables would merge with exit 0, and neither `cue-gen`
+// nor `go build` refuses it — so the libvirt vocabularies carry their own names
+// (`_libvirtVideoDevice`, `_libvirtFilesystemDriver` in vm.cue, `_volumeAccessMode` in
+// deploy.cue), and schema/capability_port_test.go pins each word set exactly.
+// ── the primitives this contract names, ported from DESIGN.cue ──
+type Name string
 
 // #Op is the unified operation vocabulary (Go: charly/checkspec.go Op) AFTER
 // the parse-time desugar: the builtin install verbs + the genuinely SHARED step
@@ -993,8 +1045,6 @@ type AuditDetail struct {
 
 	Value *Redacted `yaml:"value,omitempty" json:"value,omitempty"`
 }
-
-type Text string
 
 // #AuditEvent is ONE act and its outcome.
 type AuditEvent struct {
@@ -2993,13 +3043,6 @@ type CandyNeed struct {
 // each (R2).
 type Count int64
 
-// #AbsPath — a literal absolute path. DESIGN.cue:77.
-//
-// The `[^$]*` is load-bearing rather than cosmetic: it is how D-SCH-7 keeps a variable OUT of a path,
-// so a path can never expand into a value. A schema that allowed `$` here would reopen the leak this
-// contract exists to close, one layer down.
-type AbsPath string
-
 type CandyUse struct {
 	Parameter map[string]struct {
 		Default Text `yaml:"default,omitempty" json:"default,omitempty"`
@@ -4255,16 +4298,20 @@ type ServiceWaitFor struct {
 }
 
 // MountYAML — a mount point a candy declares (DESIGN D-VOL-1): the guest path, the lease mode
-// a writer takes (D-VOL-6), and whether this box writes it. Which volume it mounts, and where
-// that volume is stored, is the deployment's (D-VOL-2). The `pull` field DESIGN.cue's #MountPoint
-// carries is design debt against D-PULL-1 and lands with that leg.
+// a writer takes (D-VOL-6), whether this box writes it, and how a volume mounted here is filled
+// (D-PULL-1). Which volume it mounts, and where that volume is stored, is the deployment's
+// (D-VOL-2).
 type MountPoint struct {
 	Path AbsPath `yaml:"path,omitempty" json:"path"`
 
 	Lease string `yaml:"lease,omitempty" json:"lease"`
 
 	Writable bool `yaml:"writable,omitempty" json:"writable,omitempty"`
+
+	Pull []Pull `yaml:"pull,omitempty" json:"pull,omitempty"`
 }
+
+type Pull map[string]any
 
 // AliasYAML — for a CANDY alias `command` is REQUIRED (validateAliases); the
 // box-level #BoxAlias keeps it optional (defaults to name).
@@ -4462,33 +4509,9 @@ type ResolvedCandyMount struct {
 	Lease string `yaml:"lease,omitempty" json:"lease,omitempty"`
 
 	Writable bool `yaml:"writable,omitempty" json:"writable,omitempty"`
-}
 
-// capability.cue — the authored capability-ask surface (mechanisms M3 and M4), ported from
-// DESIGN.cue, not re-designed.
-//
-// DESIGN.cue is the single schema copy, and it declares this contract in full: the M4 host words
-// (`_gpu`, `_device`, `_isolation`, …), the capability table (`#CapabilityRow`, `_capability`), the
-// M3 driver table its `driver_api` row draws its words from (`#DriverRow`, `_driver`), and the role
-// vocabulary its last row loops over (`_role`). This file is that declaration moved into the
-// contract module so Go can be generated from it — the NAMES, the WORD TABLES and the FIELD SETS
-// are DESIGN.cue's, with one divergence: this file keeps a `_nesting` table
-// (`container`, `vm`, `userns`) that DESIGN.cue does not have, and its `_isolation` lacks the
-// `userns` DESIGN.cue gives it; opencharly/spec#428 conforms the port. Nothing else here is a new
-// shape.
-//
-// The primitives it names are DESIGN.cue's too, byte for byte, because a port that re-spells a
-// primitive is not a port; the ones the module already declares are REUSED, never re-declared:
-// #Word and #Ref (audit.cue), #Text (stage.cue), #Count (stage.cue), #Size (00_common.cue),
-// #AbsPath and #SecretUse (secret.cue).
-//
-// Every mechanism word here has one meaning in this module. CUE unifies two definitions of one
-// name silently — two unrelated `_device` tables would merge with exit 0, and neither `cue-gen`
-// nor `go build` refuses it — so the libvirt vocabularies carry their own names
-// (`_libvirtVideoDevice`, `_libvirtFilesystemDriver` in vm.cue, `_volumeAccessMode` in
-// deploy.cue), and schema/capability_port_test.go pins each word set exactly.
-// ── the primitives this contract names, ported from DESIGN.cue ──
-type Name string
+	Pull []Pull `yaml:"pull,omitempty" json:"pull,omitempty"`
+}
 
 type EnvName string
 
@@ -5301,6 +5324,9 @@ type CLIModel struct {
 // A literal host path, or one relative to `~/` or to a root token (D-STORE-13).
 type HostPath string
 
+// A path under `to:`, relative to a root and never escaping it (D-PULL-1).
+type RelPath string
+
 // A mount (D-VOL-2): how a pod or vm mounts one volume. Its key is a declared mount point, or any name
 // with its own `path`. `name` mounts a top-level volume node; without it the mount realizes an implicit
 // inner node, which `type` and `host` configure.
@@ -5315,6 +5341,67 @@ type Mount struct {
 
 	Host HostPath `yaml:"host,omitempty" json:"host,omitempty"`
 }
+
+// A volume node: the volume itself, with its own lifecycle (§17.8, D-VOL-5). `from` fills it
+// once, `pull` fills what is missing; an `external` volume is mounted, never created, filled or
+// removed. Its realized name is its node's D-NEST-4 foreign name (D-VOL-3), so no name or path
+// says how the volume is used.
+type VolumeFields struct {
+	From Ref `yaml:"from,omitempty" json:"from,omitempty"`
+
+	Type string `yaml:"type,omitempty" json:"type"`
+
+	Host HostPath `yaml:"host,omitempty" json:"host,omitempty"`
+
+	Config Opaque `yaml:"config,omitempty" json:"config,omitempty"`
+
+	Lease string `yaml:"lease,omitempty" json:"lease"`
+
+	External bool `yaml:"external,omitempty" json:"external"`
+
+	Pull []Pull `yaml:"pull,omitempty" json:"pull,omitempty"`
+}
+
+// D-PULL-1: one pull is a download, a tool's command, or a pinned source placed under a sub-path.
+// Each arm requires its one key; the shared fields DESIGN.cue spreads are spelled in each arm here,
+// because this module does not use definition-spread (it needs @experiment(explicitopen)).
+type PullAlt struct {
+	Url struct {
+		Url Url `yaml:"url,omitempty" json:"url"`
+
+		To RelPath `yaml:"to,omitempty" json:"to,omitempty"`
+
+		Sha256 Sha256 `yaml:"sha256,omitempty" json:"sha256,omitempty"`
+
+		Secret Name `yaml:"secret,omitempty" json:"secret,omitempty"`
+
+		Extract bool `yaml:"extract,omitempty" json:"extract"`
+	} `yaml:"url,omitempty" json:"url"`
+
+	Command struct {
+		Command Text `yaml:"command,omitempty" json:"command"`
+
+		Guard Guard `yaml:"guard,omitempty" json:"guard"`
+
+		After NameSet `yaml:"after,omitempty" json:"after,omitempty"`
+
+		Background bool `yaml:"background,omitempty" json:"background"`
+
+		Timeout string `yaml:"timeout,omitempty" json:"timeout"`
+
+		Run_as Name `yaml:"run_as,omitempty" json:"run_as,omitempty"`
+	} `yaml:"command,omitempty" json:"command"`
+
+	Source struct {
+		Source Ref `yaml:"source,omitempty" json:"source"`
+
+		To RelPath `yaml:"to,omitempty" json:"to,omitempty"`
+	} `yaml:"source,omitempty" json:"source"`
+}
+
+type Url string
+
+type Sha256 string
 
 // Where a cluster places a workload (D-DEP-1): every field is the workload's own, so a cluster's
 // `default:` can supply it where the workload names none (§14.5).
@@ -5641,6 +5728,12 @@ type Deploy struct {
 	Security *Security `yaml:"security,omitempty" json:"security,omitempty"`
 
 	Secret []DeploySecret `yaml:"secret,omitempty" json:"secret,omitempty"`
+
+	// mount: the deployment's mount points by name (D-VOL-2) — a declared mount point, or any
+	// name with its own `path`, mapped to a volume (a top-level `volume` node by `name`, or an
+	// implicit inner node configured by `type`/`host`). Additive: the legacy `volume:` list below
+	// is retired by the consumer cutover, not here.
+	Mount map[string]Mount `yaml:"mount,omitempty" json:"mount,omitempty"`
 
 	Volume []DeployVolume `yaml:"volume,omitempty" json:"volume,omitempty"`
 
@@ -8566,10 +8659,6 @@ type OsPackage string
 type ManagerLocator string
 
 type Package string
-
-type Url string
-
-type Sha256 string
 
 type Download struct {
 	Url Url `yaml:"url,omitempty" json:"url"`

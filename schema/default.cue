@@ -13,6 +13,9 @@ package schema
 // A literal host path, or one relative to `~/` or to a root token (D-STORE-13).
 #HostPath: =~"^(/|~/|\\$(CHARLY_(CONFIG|DATA|STATE|CACHE)_HOME|CHARLY_RUNTIME_DIR|XDG_(CONFIG|DATA|STATE|CACHE)_HOME|XDG_RUNTIME_DIR)(/|$))[^$]*$"
 
+// A path under `to:`, relative to a root and never escaping it (D-PULL-1).
+#RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" // a path under a root, never escaping it
+
 // A mount (D-VOL-2): how a pod or vm mounts one volume. Its key is a declared mount point, or any name
 // with its own `path`. `name` mounts a top-level volume node; without it the mount realizes an implicit
 // inner node, which `type` and `host` configure.
@@ -23,6 +26,46 @@ package schema
 	type?:     or(_deployVolumeTypeWord)
 	host?:     #HostPath
 }
+
+// A volume node: the volume itself, with its own lifecycle (§17.8, D-VOL-5). `from` fills it
+// once, `pull` fills what is missing; an `external` volume is mounted, never created, filled or
+// removed. Its realized name is its node's D-NEST-4 foreign name (D-VOL-3), so no name or path
+// says how the volume is used.
+#VolumeFields: { // D-VOL-5
+	from?:    #Ref @ref(source, box, volume) // optional — without it the volume starts empty (D-VOL-7)
+	type:     *"volume" | or(_deployVolumeTypeWord)
+	host?:    #HostPath
+	config?:  #Opaque // S10: the backing's own options
+	lease:    *"shared" | or(_leaseModeWord) // D-VOL-6
+	external: *false | bool
+	pull?:    [...#Pull]
+}
+
+// D-PULL-1: one pull is a download, a tool's command, or a pinned source placed under a sub-path.
+// Each arm requires its one key; the shared fields DESIGN.cue spreads are spelled in each arm here,
+// because this module does not use definition-spread (it needs @experiment(explicitopen)).
+#PullAlt: {
+	url: {
+		url!:     #Url
+		to?:      #RelPath
+		sha256?:  #Sha256
+		secret?:  #Name
+		extract: *false | bool
+	}
+	command: {
+		command!:   #Text
+		guard!:     #Guard
+		after?:     #NameSet
+		background: *false | bool
+		timeout:    *"60s" | #Duration
+		run_as?:    #Name
+	}
+	source: {
+		source!: #Ref @ref(source)
+		to?:     #RelPath
+	}
+}
+#Pull: or([for _, a in #PullAlt {a}])
 
 // Where a cluster places a workload (D-DEP-1): every field is the workload's own, so a cluster's
 // `default:` can supply it where the workload names none (§14.5).

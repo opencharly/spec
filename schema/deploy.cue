@@ -175,6 +175,11 @@ package schema
 	rootful?:  #RootfulMode @go(Rootful)
 	security?: #Security    @go(Security,optional=nillable)
 	secret?: [...#DeploySecret]
+	// mount: the deployment's mount points by name (D-VOL-2) — a declared mount point, or any
+	// name with its own `path`, mapped to a volume (a top-level `volume` node by `name`, or an
+	// implicit inner node configured by `type`/`host`). Additive: the legacy `volume:` list below
+	// is retired by the consumer cutover, not here.
+	mount?: {[#Name]: #Mount} @go(Mount,type=map[string]Mount)
 	volume?: [...#DeployVolume]
 	// volume_project_checked marks that this deploy's PROJECT-declared `volume:` override has
 	// already been consulted ONCE (true regardless of whether the project declared one), so

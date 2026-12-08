@@ -35,6 +35,29 @@ func TestBoxVolumeName(t *testing.T) {
 	}
 }
 
+func TestVolumeName(t *testing.T) {
+	// D-VOL-3: the realized name is the node's D-NEST-4 foreign name, and the engine volume is
+	// `charly-<name>`. A foreign name never carries a dot (dots are `--`), so the node's own name
+	// passes through unchanged.
+	cases := map[string]string{
+		"data":     "charly-data",
+		"db--data": "charly-db--data",
+		"models":   "charly-models",
+		"a--b--c":  "charly-a--b--c",
+	}
+	for node, want := range cases {
+		if got := VolumeName(node); got != want {
+			t.Errorf("VolumeName(%q) = %q, want %q", node, got, want)
+		}
+	}
+
+	// The node's foreign name, never the box or the deployment: a box-scoped name would carry a
+	// box segment, which D-VOL-3 says no volume name does.
+	if got := VolumeName("models"); got == BoxVolumeName("some-box", "models") {
+		t.Errorf("VolumeName(%q) = %q carries the box, which D-VOL-3 forbids", "models", got)
+	}
+}
+
 func TestIsSharedVolumeName(t *testing.T) {
 	cases := map[string]bool{
 		SharedVolumeName("check-pod", "cache"): true,
