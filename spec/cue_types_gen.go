@@ -6432,6 +6432,30 @@ type SaveDeployStateInput struct {
 	RequiresShared []string `yaml:"requires_shared,omitempty" json:"requires_shared,omitempty"`
 }
 
+// #DeployConfig is the persisted per-host deployment document
+// ($XDG_CONFIG_HOME/charly/charly.yml): only runtime/deployment fields, never build-time ones.
+// Every target kind lives under the flat `deploy:` map (D-DOC-2); `provides` carries the resolved
+// provides library, `sidecar` the sidecar-template bodies as opaque payloads (the kernel reads no
+// field of them), `cache`/`ledger`/`system`/`clean` the per-host local state, and `port_range` the
+// range derived and `auto` publications are leased from (D-PUB-3).
+type DeployConfig struct {
+	Provides *ProvidesConfig `yaml:"provides,omitempty" json:"provides,omitempty"`
+
+	Deploy map[string]Deploy `yaml:"deploy,omitempty" json:"deploy"`
+
+	Sidecar map[string]RawBody `yaml:"sidecar,omitempty" json:"sidecar,omitempty"`
+
+	Cache *CacheConfig `yaml:"cache,omitempty" json:"cache,omitempty"`
+
+	Ledger *LedgerConfig `yaml:"ledger,omitempty" json:"ledger,omitempty"`
+
+	System *SystemInfo `yaml:"system,omitempty" json:"system,omitempty"`
+
+	Clean *CleanSection `yaml:"clean,omitempty" json:"clean,omitempty"`
+
+	PortRange *PortRange `yaml:"port_range,omitempty" json:"port_range,omitempty"`
+}
+
 // #Theme is a colour scheme plus the per-application files it renders into.
 //
 // The token vocabulary is CLOSED. A template referencing {{.Token.accnt}} is a typo that
