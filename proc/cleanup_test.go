@@ -2,6 +2,7 @@ package proc
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -165,14 +166,19 @@ func TestSweep_HeldTunnelDirKept(t *testing.T) {
 
 // TestSweep_RunningImageKept proves the sweep treats a process's EXECUTABLE IMAGE as held, the
 // way it treats an open descriptor: a binary that runs from a swept temp root stays while it runs.
-// The image is a copy of /bin/sleep inside a private temp root, so no other process's sweep
-// reaches it and the arm measures the guard alone. The control arm proves the same file IS reaped
-// once its process exits — the guard is liveness, not a name.
+// The image is a copy of THIS test binary inside a private temp root, so no other process's sweep
+// reaches it and the arm measures the guard alone; the copy blocks on its stdin, so it lives until
+// its parent closes the pipe and no sleep is involved. The control arm proves the same file IS
+// reaped once its process exits — the guard is liveness, not a name.
 func TestSweep_RunningImageKept(t *testing.T) {
 	resetCleanupState(t)
-	body, err := os.ReadFile("/bin/sleep")
+	self, err := os.Executable()
 	if err != nil {
-		t.Skipf("no /bin/sleep on this host: %v", err)
+		t.Skipf("no executable path on this host: %v", err)
+	}
+	body, err := os.ReadFile(self)
+	if err != nil {
+		t.Skipf("cannot read %s: %v", self, err)
 	}
 	// A private root: the sweep scans $TMPDIR as well as /tmp, and this keeps the image out of
 	// every other process's reach so the assertion measures the guard and nothing else.
@@ -187,9 +193,14 @@ func TestSweep_RunningImageKept(t *testing.T) {
 		t.Fatalf("chtimes %s: %v", p, err)
 	}
 
-	// Start returns only after the child has exec'd, so /proc/<pid>/exe already names the image
-	// and no wait is needed.
-	cmd := exec.Command(p, "60")
+	// The copy re-executes this test binary as the helper test, which blocks on stdin: the image
+	// runs from the moment Start returns until the pipe is closed below.
+	cmd := exec.Command(p, "-test.run=^TestSweepImageHelper$")
+	cmd.Env = append(os.Environ(), imageHelperEnv+"=1")
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatalf("stdin pipe: %v", err)
+	}
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("start %s: %v", p, err)
 	}
@@ -198,25 +209,14 @@ func TestSweep_RunningImageKept(t *testing.T) {
 	SweepStaleTemps()
 	if _, err := os.Stat(p); err != nil {
 		exe, lerr := os.Readlink(exePath)
-		_, serr := os.Stat(exePath)
-		// The child's /proc state says whether it is a zombie (exited, not yet reaped) or alive;
-		// only a zombie is Waited on, so a swept-but-live child never blocks this report.
-		state, serr := childState(cmd.Process.Pid)
-		fate := "state=" + state
-		if serr != nil {
-			fate = "state unreadable: " + serr.Error()
-		}
-		if state == "Z" {
-			fate += ", wait: " + cmd.Wait().Error()
-		}
-		t.Fatalf("a RUNNING image was swept: %v (exe readlink %q, readlink err %v, stat err %v; child %s; held under the root: %v)",
-			err, exe, lerr, serr, fate, heldUnder(dir))
+		state, _ := childState(cmd.Process.Pid)
+		t.Fatalf("a RUNNING image was swept: %v (exe readlink %q, err %v; child state %q; held under the root: %v)",
+			err, exe, lerr, state, heldUnder(dir))
 	}
 
-	// Control: Wait reaps the child, so /proc/<pid> is gone and the identical file is stale and
-	// unheld — the sweep reaps it. Without this arm the test would pass for a sweep that reaps
-	// nothing at all.
-	_ = cmd.Process.Kill()
+	// Control: after the child exits and is reaped the same file is stale and unheld, so the sweep
+	// reaps it. Without this arm the test would pass for a sweep that reaps nothing at all.
+	_ = stdin.Close()
 	_ = cmd.Wait()
 	SweepStaleTemps()
 	if _, err := os.Stat(p); !os.IsNotExist(err) {
@@ -224,16 +224,16 @@ func TestSweep_RunningImageKept(t *testing.T) {
 	}
 }
 
-// heldUnder lists the paths the sweep's collector reports under root — the diagnostic that says
-// WHICH guard answered when an arm fails.
-func heldUnder(root string) []string {
-	var out []string
-	for p := range openedFilesByAnyProcess() {
-		if strings.HasPrefix(p, root) {
-			out = append(out, p)
-		}
+// imageHelperEnv marks the re-executed child of TestSweep_RunningImageKept.
+const imageHelperEnv = "CHARLY_SPEC_SWEEP_IMAGE_HELPER"
+
+// TestSweepImageHelper is the re-executed child: it blocks on stdin so the image stays running
+// while its parent sweeps, and returns when the parent closes the pipe. It skips in an ordinary run.
+func TestSweepImageHelper(t *testing.T) {
+	if os.Getenv(imageHelperEnv) != "1" {
+		t.Skip("helper process only")
 	}
-	return out
+	_, _ = io.Copy(io.Discard, os.Stdin)
 }
 
 // childState is the one-letter state field of /proc/<pid>/stat ("R", "S", "Z", …). A zombie keeps
@@ -250,4 +250,16 @@ func childState(pid int) (string, error) {
 		return "", fmt.Errorf("unparsable stat: %q", s)
 	}
 	return string(s[i+2]), nil
+}
+
+// heldUnder lists the paths the sweep's collector reports under root — the diagnostic that says
+// WHICH guard answered when an arm fails.
+func heldUnder(root string) []string {
+	var out []string
+	for p := range openedFilesByAnyProcess() {
+		if strings.HasPrefix(p, root) {
+			out = append(out, p)
+		}
+	}
+	return out
 }
