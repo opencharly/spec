@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -161,11 +162,11 @@ func TestSweep_HeldTunnelDirKept(t *testing.T) {
 	}
 }
 
-// TestSweep_RunningImageKept proves the sweep treats a process's EXECUTABLE IMAGE as held. Without
-// the /proc/<pid>/exe leg, the replicated controller charly — a `charly-*` file in $TMPDIR that a
-// deploy RUNS FROM — looked unheld and was swept while running, and the process's next self-fork
-// answered ENOENT (opencharly/spec#590). The control arm proves the same file IS swept once its
-// process exits: the guard is liveness, not a name exception.
+// TestSweep_RunningImageKept proves the sweep treats a process's EXECUTABLE IMAGE as held, the
+// way it treats an open descriptor: a binary that runs from a swept temp root stays while it runs.
+// The image is a copy of /bin/sleep inside a private temp root, so no other process's sweep
+// reaches it and the arm measures the guard alone. The control arm proves the same file IS reaped
+// once its process exits — the guard is liveness, not a name.
 func TestSweep_RunningImageKept(t *testing.T) {
 	resetCleanupState(t)
 	const src = "/bin/sleep"
@@ -173,11 +174,14 @@ func TestSweep_RunningImageKept(t *testing.T) {
 	if err != nil {
 		t.Skipf("no %s on this host: %v", src, err)
 	}
-	p := filepath.Join("/tmp", "charly-image-9917-test")
+	// A private root: the sweep scans $TMPDIR as well as /tmp, and this keeps the image out of
+	// every other process's reach so the assertion measures the guard and nothing else.
+	dir := t.TempDir()
+	t.Setenv("TMPDIR", dir)
+	p := filepath.Join(dir, "charly-image-test")
 	if err := os.WriteFile(p, body, 0o755); err != nil {
 		t.Fatalf("write %s: %v", p, err)
 	}
-	t.Cleanup(func() { _ = os.Remove(p) })
 	old := time.Now().Add(-10 * time.Minute)
 	if err := os.Chtimes(p, old, old); err != nil {
 		t.Fatalf("chtimes %s: %v", p, err)
@@ -191,26 +195,45 @@ func TestSweep_RunningImageKept(t *testing.T) {
 
 	SweepStaleTemps()
 	if _, err := os.Stat(p); err != nil {
-		t.Fatalf("a RUNNING image was swept: %v", err)
+		t.Fatalf("a RUNNING image was swept: %v (held paths: %v)", err, heldUnder(dir))
 	}
 
-	// Control: once the process is gone the identical file is stale and unheld, so the sweep must
-	// reap it — otherwise this test would pass for a sweep that reaps nothing at all.
+	// Control: once the process is gone the identical file is stale and unheld, so the sweep reaps
+	// it — otherwise this test would pass for a sweep that reaps nothing at all.
 	_ = cmd.Process.Kill()
 	_ = cmd.Wait()
-	deadline := time.Now().Add(5 * time.Second)
-	for {
-		if _, err := os.Stat(filepath.Join("/proc", strconv.Itoa(cmd.Process.Pid), "exe")); err != nil {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("pid %d still has an image after Wait", cmd.Process.Pid)
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
+	waitForNoImage(t, cmd.Process.Pid)
 	SweepStaleTemps()
 	if _, err := os.Stat(p); !os.IsNotExist(err) {
-		t.Errorf("expected the now-unheld image swept, stat = %v", err)
+		t.Errorf("expected the now-unheld image swept, stat = %v (held paths: %v)", err, heldUnder(dir))
+	}
+}
+
+// heldUnder lists the paths the sweep's collector reports under root — the diagnostic that says
+// WHICH guard answered when an arm fails.
+func heldUnder(root string) []string {
+	var out []string
+	for p := range openedFilesByAnyProcess() {
+		if strings.HasPrefix(p, root) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// waitForNoImage waits (bounded) until /proc/<pid>/exe is gone — the readiness condition that the
+// killed child has been reaped and no longer counts as a holder.
+func waitForNoImage(t *testing.T, pid int) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		if _, err := os.Stat(filepath.Join("/proc", strconv.Itoa(pid), "exe")); err != nil {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("pid %d still has an image after Wait", pid)
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }
 

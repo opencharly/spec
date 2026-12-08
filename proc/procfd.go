@@ -24,11 +24,11 @@ import (
 // readable process. Returning false from visit stops scanning THAT process and moves to the next —
 // the shape a caller wants once it has its answer for a pid.
 //
-// The executable image is part of the walk because it is a file the process HOLDS but not one
-// `/proc/<pid>/fd` lists: a binary running out of a swept temp root (the replicated controller
-// charly, `exec/charly_install.go`) looked unheld to the sweep, which then deleted it while it was
-// running, and the process's next self-fork answered ENOENT (opencharly/spec#590). The kernel
-// reports the image at `/proc/<pid>/exe`, so the same walk answers it.
+// The executable image is part of the walk because a process holds it without `/proc/<pid>/fd`
+// listing it: a binary that runs from a swept temp root (the replicated controller charly,
+// `exec/charly_install.go`) is otherwise unheld to the sweep, so the sweep removes it while it
+// runs and the process's next self-fork cannot find its own path. The kernel reports the image at
+// `/proc/<pid>/exe`, so this walk yields it.
 func walkProcFDs(visit func(pid int, fdPath string) (keepScanningPid bool)) {
 	entries, err := os.ReadDir("/proc")
 	if err != nil {
