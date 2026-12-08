@@ -1782,8 +1782,8 @@ type BakedLabelSet struct {
 	// JSON labels (omitted when empty). env is the image-level env MAP (the label wire form).
 	Endpoint map[string]Endpoint `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
 
-	// need: the capabilities the box must be granted (D-HW-1, D-CAP-6), baked into
-	// ai.opencharly.need (a JSON label #BoxMetadata reads back).
+	// need: the box's capabilities, carried in this build-side carrier; the render emits
+	// them as the ai.opencharly.need label that #BoxMetadata reads back (D-HW-1, D-CAP-6).
 	Need Need `yaml:"need,omitempty" json:"need,omitempty"`
 
 	Volume []LabelVolumeEntry `yaml:"volume,omitempty" json:"volume,omitempty"`

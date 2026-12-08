@@ -263,8 +263,8 @@ package schema
 	build?: [...string] @go(Build) // builder-provide capabilities
 	// JSON labels (omitted when empty). env is the image-level env MAP (the label wire form).
 	endpoint?: {[string]: #Endpoint} @go(Endpoint,type=map[string]Endpoint)
-	// need: the capabilities the box must be granted (D-HW-1, D-CAP-6), baked into
-	// ai.opencharly.need (a JSON label #BoxMetadata reads back).
+	// need: the box's capabilities, carried in this build-side carrier; the render emits
+	// them as the ai.opencharly.need label that #BoxMetadata reads back (D-HW-1, D-CAP-6).
 	need?: #Need @go(Need)
 	volume?: [...#LabelVolumeEntry] @go(Volume)
 	alias?: [...#CollectedAlias] @go(Alias)
