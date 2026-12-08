@@ -143,8 +143,9 @@ package schema
 	// a vm's endpoints among them, since a vm composes no candy chain to inherit them from. Its
 	// `endpoint` entries are published by name like the box's (D-PUB-1).
 	provide?: #Provide @go(Provide,optional=nillable)
-	// publish: the host side of each provided endpoint this deployment publishes (D-PUB-1).
-	publish?: {[string]: #Publication} @go(Publish,type=map[string]Publication)
+	// publish: the host side of each provided endpoint this deployment publishes (D-PUB-1). Its
+	// entry default covers the endpoints the composed stack provides (D-DEF-6).
+	publish?: {[string]: #Publication} @go(Publish,type=map[string]Publication) @covers(provide=endpoint)
 	// publication: the realized host side of each published endpoint (D-PUB-3) — one record per
 	// deployment, whatever its kind (a vm's `ssh` among them). charly-written state, never
 	// authored, and never written into a document (D-DOC-4).

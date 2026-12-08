@@ -308,3 +308,9 @@ var VmBackends = []string{
 	"qemu",
 	"krun",
 }
+
+// FieldCovers is the schema's @covers markings (S9, D-DEF-6): each named-entry map's field label and the declaration kind and name its entry default expands over. The one resolver reads this table, so the expansion is schema data and core names no capability word (D-CORE-2).
+var FieldCovers = map[string]FieldCover{
+	"mount":   {Kind: "declare", Name: "mount"},
+	"publish": {Kind: "provide", Name: "endpoint"},
+}

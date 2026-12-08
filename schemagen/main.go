@@ -260,6 +260,14 @@ func writeVocab(dir, out string) error {
 		return err
 	}
 
+	// fieldCovers — the schema's @covers markings (S9, D-DEF-6): each named-entry map's
+	// entry default expands over the declarations its marking names. The resolver reads this
+	// table, so the expansion is schema data and core names no capability word (D-CORE-2).
+	fieldCovers, err := coverTable(schema)
+	if err != nil {
+		return err
+	}
+
 	code := renderVocab(vocabSets{
 		kinds:               kinds,
 		resourceKinds:       resourceKinds,
@@ -282,6 +290,7 @@ func writeVocab(dir, out string) error {
 		engineUnitRunModes:  engineUnitRunModes,
 		rootfulModes:        rootfulModes,
 		vmBackends:          vmBackends,
+		fieldCovers:         fieldCovers,
 	})
 	formatted, err := format.Source([]byte(code))
 	if err != nil {
@@ -373,6 +382,51 @@ func kindValueDefs(schema cue.Value) (map[string]string, error) {
 	}
 	if len(out) == 0 {
 		return nil, fmt.Errorf("#KindValueDefs is empty — the host value gate would be empty")
+	}
+	return out, nil
+}
+
+// coverTable collects the schema's @covers markings (S9, D-DEF-6): every struct
+// definition's fields that carry one, keyed by field label. The same label marked
+// identically on more than one def (an embedded def and the def that embeds it) is
+// one row; the same label marked differently is a schema defect, not a precedence
+// question.
+func coverTable(schema cue.Value) (map[string]fieldCover, error) {
+	out := map[string]fieldCover{}
+	defs, err := schema.Fields(cue.Definitions(true), cue.Optional(true))
+	if err != nil {
+		return nil, fmt.Errorf("schema fields: %w", err)
+	}
+	for defs.Next() {
+		def := defs.Value()
+		if def.Kind()&cue.StructKind == 0 {
+			continue
+		}
+		fields, err := def.Fields(cue.Optional(true), cue.Definitions(false))
+		if err != nil {
+			continue // a non-struct arm carries no fields to mark
+		}
+		for fields.Next() {
+			attr := fields.Value().Attribute("covers")
+			if attr.Err() != nil || attr.NumArgs() == 0 {
+				continue
+			}
+			kind, name := attr.Arg(0)
+			if kind == "" || name == "" {
+				return nil, fmt.Errorf("%s.%s: @covers needs <kind>=<name> (got %q)",
+					defs.Selector().Unquoted(), fields.Selector().Unquoted(), attr.Contents())
+			}
+			field := fields.Selector().Unquoted()
+			cover := fieldCover{kind: kind, name: name}
+			if prev, ok := out[field]; ok && prev != cover {
+				return nil, fmt.Errorf("%s: @covers(%s=%s) conflicts with @covers(%s=%s) on another map",
+					field, prev.kind, prev.name, kind, name)
+			}
+			out[field] = cover
+		}
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("no @covers marking found in the schema (S9, D-DEF-6): the cover table would be empty")
 	}
 	return out, nil
 }
@@ -534,6 +588,14 @@ type vocabSets struct {
 	engineUnitRunModes  []string
 	rootfulModes        []string
 	vmBackends          []string
+	fieldCovers         map[string]fieldCover
+}
+
+// fieldCover is one named-entry map's @covers marking (S9, D-DEF-6): the declaration
+// kind and the declaration name the map's entry default expands over.
+type fieldCover struct {
+	kind string
+	name string
 }
 
 func renderVocab(s vocabSets) string {
@@ -566,6 +628,7 @@ func renderVocab(s vocabSets) string {
 	writeStrSlice(&b, "EngineUnitRunModeWords", "the SUBSET of EngineRunModes supervised by a generated unit file (#EngineUnitRunModes) — quadlet/systemd-unit, not direct. container.IsUnitRunMode reads it, so the unit-capability question is a data fact, never a hand-listed pair.", s.engineUnitRunModes)
 	writeStrSlice(&b, "RootfulModes", "the CLOSED rootful-launch vocabulary (#RootfulMode) — auto/machine/sudo/native, shared by engine.rootful, CHARLY_ENGINE_ROOTFUL and the per-deploy rootful: selector. A resolver validates a flag/env/settings value against it instead of carrying literals.", s.rootfulModes)
 	writeStrSlice(&b, "VmBackends", "the CLOSED VM-backend PROVIDER vocabulary (#VmBackendName) — libvirt/qemu/krun, excluding the auto resolution selector that #VmBackend adds as its default. A resolver validates --backend / CHARLY_VM_BACKEND / vm.backend against it instead of carrying literals.", s.vmBackends)
+	writeFieldCovers(&b, s.fieldCovers)
 	return b.String()
 }
 
@@ -588,6 +651,24 @@ func writeStrMap(b *bytes.Buffer, name, doc string, m map[string]string) {
 	sort.Strings(keys)
 	for _, k := range keys {
 		fmt.Fprintf(b, "\t%q: %q,\n", k, m[k])
+	}
+	b.WriteString("}\n\n")
+}
+
+// writeFieldCovers emits the cover table (S9, D-DEF-6): each named-entry map's field
+// label to the declaration kind and name its entry default expands over. The resolver
+// reads it as DATA, so core names no capability word (D-CORE-2).
+func writeFieldCovers(b *bytes.Buffer, covers map[string]fieldCover) {
+	fmt.Fprintf(b, "// FieldCovers is %s\n",
+		"the schema's @covers markings (S9, D-DEF-6): each named-entry map's field label and the declaration kind and name its entry default expands over. The one resolver reads this table, so the expansion is schema data and core names no capability word (D-CORE-2).")
+	b.WriteString("var FieldCovers = map[string]FieldCover{\n")
+	keys := make([]string, 0, len(covers))
+	for k := range covers {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		fmt.Fprintf(b, "\t%q: {Kind: %q, Name: %q},\n", k, covers[k].kind, covers[k].name)
 	}
 	b.WriteString("}\n\n")
 }
