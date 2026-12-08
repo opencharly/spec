@@ -90,6 +90,10 @@ package schema
 	tags!: [...string] @go(Tags)           // union: ["all"] + distro + build_formats
 	candy!: [...string] @go(Candy)
 
+	// need: the box's declared need (D-HW-1, D-CAP-6), carried into the resolved view so the
+	// label gather can union it with its candies' needs (the union is the caller's, D-CAP-6).
+	need?: #Need @go(Need)
+
 	// User configuration.
 	user!: string @go(User) // username
 	uid!:  int    @go(UID, type=int)
