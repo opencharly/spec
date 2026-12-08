@@ -226,9 +226,10 @@ func SweepStaleTemps() {
 //
 // The `/proc/<pid>/exe` leg keeps the sweep from deleting a file a process is
 // RUNNING rather than merely holding open: the replicated controller charly
-// lives at `$TMPDIR/charly-<ver>-<hash>` (`exec/charly_install.go`), a deploy
-// invoked through it forks that same path for its subcommands, and the fd leg
-// alone reports the image of such a process as unheld.
+// lives at `/tmp/charly-<ver>-<hash>` (`exec/charly_install.go`), a path the
+// sweep reaches whenever `/tmp` is one of its roots; a deploy invoked through it
+// forks that same path for its subcommands, and the fd leg alone reports the
+// image of such a process as unheld.
 //
 // It filters by the SAME sweepRoots() the sweep scans, and must: this is the sweep's guard (a),
 // and while it filtered a hardcoded "/tmp" on a $TMPDIR host it recorded nothing, so every temp
