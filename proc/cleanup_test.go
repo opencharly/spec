@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -198,8 +199,14 @@ func TestSweep_RunningImageKept(t *testing.T) {
 	if _, err := os.Stat(p); err != nil {
 		exe, lerr := os.Readlink(exePath)
 		_, serr := os.Stat(exePath)
-		t.Fatalf("a RUNNING image was swept: %v (exe readlink %q, readlink err %v, stat err %v; held under the root: %v)",
-			err, exe, lerr, serr, heldUnder(dir))
+		// Signal 0 answers "does the child still exist" without waiting on it: a swept-but-live
+		// child must not block this report, and a child that exited reports its own status.
+		state := "child still running"
+		if err := cmd.Process.Signal(syscall.Signal(0)); err != nil {
+			state = "child gone: " + cmd.Wait().Error()
+		}
+		t.Fatalf("a RUNNING image was swept: %v (exe readlink %q, readlink err %v, stat err %v; %s; held under the root: %v)",
+			err, exe, lerr, serr, state, heldUnder(dir))
 	}
 
 	// Control: Wait reaps the child, so /proc/<pid> is gone and the identical file is stale and
