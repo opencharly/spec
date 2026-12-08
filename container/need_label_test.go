@@ -1,8 +1,8 @@
 package container
 
-// need_label_test.go — the ai.opencharly.need label (D-HW-1, D-CAP-6): the box's declared need
-// baked by the build render and read back into BoxMetadata.Need, so a deploy plugin grants from
-// the need instead of from detection.
+// need_label_test.go — the ai.opencharly.need label (D-HW-1, D-CAP-6): an
+// ai.opencharly.need label VALUE is parsed into BoxMetadata.Need, so a deploy plugin can
+// grant from the need instead of from detection.
 
 import (
 	"testing"
