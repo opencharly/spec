@@ -7,11 +7,10 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// TestDeployConfigMarshalOmitsAnEmptyDeployMap pins the ONE serialization fact the schema-generated
-// type changes: the generator puts `,omitempty` on every yaml tag, so an empty per-host `deploy:` map
-// is omitted on write, where the hand-written struct emitted `deploy: {}`. The load path treats an
-// absent map and an empty one identically (a nil map answers Lookup with "absent"), so the round-trip
-// behavior is unchanged while the document no longer carries an empty key.
+// TestDeployConfigMarshalOmitsAnEmptyDeployMap pins the generated yaml tag: every field carries
+// `,omitempty` (the schema generation convention), so an empty per-host `deploy:` map is omitted on
+// write. An absent map and an empty one load identically — a nil map answers Lookup as absent — so
+// the omitted key changes no behavior.
 func TestDeployConfigMarshalOmitsAnEmptyDeployMap(t *testing.T) {
 	out, err := yaml.Marshal(&DeployConfig{})
 	if err != nil {
