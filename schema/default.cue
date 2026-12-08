@@ -20,7 +20,7 @@ package schema
 // with its own `path`. `name` mounts a top-level volume node; without it the mount realizes an implicit
 // inner node, which `type` and `host` configure.
 #Mount: {
-	path?:     #AbsPath
+	path?:     #GuestPath
 	name?:     #Name | null // null clears an inherited name (§14.5, D-DEF-5)
 	writable?: bool @go(,type=*bool) // tri-state: an unnamed value is absent, so a less specific step can supply it
 	type?:     or(_deployVolumeTypeWord)

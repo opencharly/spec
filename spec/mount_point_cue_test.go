@@ -9,7 +9,8 @@ import (
 
 // TestMountPointShape exercises the D-VOL-1 authored shape through the same concatenation the
 // runtime ships (loadVmSchema compiles `schema/`, R3's one concatenation contract). A mount
-// point carries `path` (absolute), an optional closed `lease` vocabulary, and an optional
+// point carries `path` (absolute, or `~/` for the box user's home, D-SCH-7), an optional closed
+// `lease` vocabulary, and an optional
 // `writable`; it never carries `sharing` — that is the deployment's (D-VOL-2).
 func TestMountPointShape(t *testing.T) {
 	schema := loadVmSchema(t)
@@ -30,6 +31,9 @@ func TestMountPointShape(t *testing.T) {
 		{"an unknown lease is refused", `{path: "/data", lease: "sole"}`, true},
 		{"sharing is not a mount-point field", `{path: "/data", sharing: "shared"}`, true},
 		{"a relative path is refused", `{path: "data"}`, true},
+		{"a path in the box user's home", `{path: "~/.valkey"}`, false},
+		{"a variable in the path is refused", `{path: "$HOME/.valkey"}`, true},
+		{"a bare tilde user is refused", `{path: "~user/.valkey"}`, true},
 		{"path is required", `{lease: "shared"}`, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

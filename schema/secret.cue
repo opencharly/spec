@@ -24,6 +24,9 @@ package schema
 // so a path can never expand into a value. A schema that allowed `$` here would reopen the leak this
 // contract exists to close, one layer down.
 #AbsPath: =~"^/[^$]*$"
+// #GuestPath — where a mount lands in the box (DESIGN D-SCH-7): a literal absolute path, or one
+// relative to the home of the box's user (`~/`), which its os decides (`base_user`).
+#GuestPath: =~"^(/|~/)[^$]*$"
 
 // #SecretUse — what a `use:` entry on a secret carries. DESIGN.cue:474-480.
 //
