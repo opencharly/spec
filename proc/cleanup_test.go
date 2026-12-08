@@ -1,8 +1,13 @@
 package proc
 
 import (
+	"fmt"
+	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -157,4 +162,104 @@ func TestSweep_HeldTunnelDirKept(t *testing.T) {
 	if _, err := os.Stat(dir); err != nil {
 		t.Errorf("expected the held tunnel directory kept, stat = %v", err)
 	}
+}
+
+// TestSweep_RunningImageKept proves the sweep treats a process's EXECUTABLE IMAGE as held, the
+// way it treats an open descriptor: a binary that runs from a swept temp root stays while it runs.
+// The image is a copy of THIS test binary inside a private temp root, so no other process's sweep
+// reaches it and the arm measures the guard alone; the copy blocks on its stdin, so it lives until
+// its parent closes the pipe and no sleep is involved. The control arm proves the same file IS
+// reaped once its process exits — the guard is liveness, not a name.
+func TestSweep_RunningImageKept(t *testing.T) {
+	resetCleanupState(t)
+	self, err := os.Executable()
+	if err != nil {
+		t.Skipf("no executable path on this host: %v", err)
+	}
+	body, err := os.ReadFile(self)
+	if err != nil {
+		t.Skipf("cannot read %s: %v", self, err)
+	}
+	// A private root: the sweep scans $TMPDIR as well as /tmp, and this keeps the image out of
+	// every other process's reach so the assertion measures the guard and nothing else.
+	dir := t.TempDir()
+	t.Setenv("TMPDIR", dir)
+	p := filepath.Join(dir, "charly-image-test")
+	if err := os.WriteFile(p, body, 0o755); err != nil {
+		t.Fatalf("write %s: %v", p, err)
+	}
+	old := time.Now().Add(-10 * time.Minute)
+	if err := os.Chtimes(p, old, old); err != nil {
+		t.Fatalf("chtimes %s: %v", p, err)
+	}
+
+	// The copy re-executes this test binary as the helper test, which blocks on stdin: the image
+	// runs from the moment Start returns until the pipe is closed below.
+	cmd := exec.Command(p, "-test.run=^TestSweepImageHelper$")
+	cmd.Env = append(os.Environ(), imageHelperEnv+"=1")
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatalf("stdin pipe: %v", err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatalf("start %s: %v", p, err)
+	}
+	exePath := filepath.Join("/proc", strconv.Itoa(cmd.Process.Pid), "exe")
+
+	SweepStaleTemps()
+	if _, err := os.Stat(p); err != nil {
+		exe, lerr := os.Readlink(exePath)
+		state, _ := childState(cmd.Process.Pid)
+		t.Fatalf("a RUNNING image was swept: %v (exe readlink %q, err %v; child state %q; held under the root: %v)",
+			err, exe, lerr, state, heldUnder(dir))
+	}
+
+	// Control: after the child exits and is reaped the same file is stale and unheld, so the sweep
+	// reaps it. Without this arm the test would pass for a sweep that reaps nothing at all.
+	_ = stdin.Close()
+	_ = cmd.Wait()
+	SweepStaleTemps()
+	if _, err := os.Stat(p); !os.IsNotExist(err) {
+		t.Errorf("expected the now-unheld image swept, stat = %v (held under the root: %v)", err, heldUnder(dir))
+	}
+}
+
+// imageHelperEnv marks the re-executed child of TestSweep_RunningImageKept.
+const imageHelperEnv = "CHARLY_SPEC_SWEEP_IMAGE_HELPER"
+
+// TestSweepImageHelper is the re-executed child: it blocks on stdin so the image stays running
+// while its parent sweeps, and returns when the parent closes the pipe. It skips in an ordinary run.
+func TestSweepImageHelper(t *testing.T) {
+	if os.Getenv(imageHelperEnv) != "1" {
+		t.Skip("helper process only")
+	}
+	_, _ = io.Copy(io.Discard, os.Stdin)
+}
+
+// childState is the one-letter state field of /proc/<pid>/stat ("R", "S", "Z", …). A zombie keeps
+// its /proc entry while /proc/<pid>/exe is already gone, which is how a child that exits after a
+// successful exec is told apart from one that is still running.
+func childState(pid int) (string, error) {
+	b, err := os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "stat"))
+	if err != nil {
+		return "", err
+	}
+	s := string(b)
+	i := strings.LastIndex(s, ")")
+	if i < 0 || i+3 > len(s) {
+		return "", fmt.Errorf("unparsable stat: %q", s)
+	}
+	return string(s[i+2]), nil
+}
+
+// heldUnder lists the paths the sweep's collector reports under root — the diagnostic that says
+// WHICH guard answered when an arm fails.
+func heldUnder(root string) []string {
+	var out []string
+	for p := range openedFilesByAnyProcess() {
+		if strings.HasPrefix(p, root) {
+			out = append(out, p)
+		}
+	}
+	return out
 }

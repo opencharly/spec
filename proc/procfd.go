@@ -20,9 +20,15 @@ import (
 // Processes owned by other users are skipped silently: their /proc/<pid>/fd is not
 // readable, and neither caller can act on what it cannot inspect.
 
-// walkProcFDs calls visit for every open descriptor of every readable process.
-// Returning false from visit stops scanning THAT process and moves to the next —
+// walkProcFDs calls visit for every open descriptor AND for the executable image of every
+// readable process. Returning false from visit stops scanning THAT process and moves to the next —
 // the shape a caller wants once it has its answer for a pid.
+//
+// The executable image is part of the walk because a process holds it without `/proc/<pid>/fd`
+// listing it: a binary that runs from a swept temp root (the replicated controller charly,
+// `exec/charly_install.go`) is otherwise unheld to the sweep, so the sweep removes it while it
+// runs and the process's next self-fork cannot find its own path. The kernel reports the image at
+// `/proc/<pid>/exe`, so this walk yields it.
 func walkProcFDs(visit func(pid int, fdPath string) (keepScanningPid bool)) {
 	entries, err := os.ReadDir("/proc")
 	if err != nil {
@@ -35,6 +41,12 @@ func walkProcFDs(visit func(pid int, fdPath string) (keepScanningPid bool)) {
 		pid, err := strconv.Atoi(e.Name())
 		if err != nil {
 			continue
+		}
+		exePath := filepath.Join("/proc", e.Name(), "exe")
+		if _, err := os.Stat(exePath); err == nil {
+			if !visit(pid, exePath) {
+				continue
+			}
 		}
 		fdDir := filepath.Join("/proc", e.Name(), "fd")
 		fds, err := os.ReadDir(fdDir)
