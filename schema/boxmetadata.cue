@@ -176,6 +176,9 @@ package schema
 	// endpoint: the endpoints the box provides (D-CAP-8), its definition only; where a
 	// deployment publishes them is the deployment's (D-PUB-1).
 	endpoint?: {[string]: #Endpoint} @go(Endpoint,type=map[string]Endpoint)
+	// need: the capabilities the box must be granted (D-HW-1, D-CAP-6) — baked into
+	// ai.opencharly.need so a deploy plugin grants from it, never from detection (D-HW-1).
+	need?: #Need @go(Need)
 	volume?: [...#VolumeMount] @go(Volume)
 	alias?: [...#CollectedAlias] @go(Alias)
 	security?: #Security @go(Security)

@@ -161,6 +161,9 @@ package schema
 	env_file?: string & !="" @go(EnvFile)
 	network?:  string & !=""
 	engine?:   #EngineName
+	// need is the capabilities the deployment (and its stack) must be granted (D-CAP-6, D-HW-1):
+	// what a driver grants FROM — detection only answers whether the host can grant one (D-HW-1).
+	need?: #Need @go(Need)
 	// backend is the per-deploy VM-backend override (kind:vm only). It is valid
 	// only on a substrate whose declared #DeployTraits.selectors includes
 	// "backend"; the loader rejects it elsewhere from that data, never by a
