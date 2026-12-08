@@ -397,7 +397,7 @@ package schema
 // (D-PULL-1). Which volume it mounts, and where that volume is stored, is the deployment's
 // (D-VOL-2).
 #MountPoint: {
-	path!:     #AbsPath
+	path!:     #GuestPath
 	lease:     *"shared" | or(_leaseModeWord) // D-VOL-6: the mode a writer takes
 	writable?: bool
 	pull?:     [...#Pull] // D-PULL-1: what fills a volume mounted here, in order

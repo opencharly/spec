@@ -4302,7 +4302,7 @@ type ServiceWaitFor struct {
 // (D-PULL-1). Which volume it mounts, and where that volume is stored, is the deployment's
 // (D-VOL-2).
 type MountPoint struct {
-	Path AbsPath `yaml:"path,omitempty" json:"path"`
+	Path GuestPath `yaml:"path,omitempty" json:"path"`
 
 	Lease string `yaml:"lease,omitempty" json:"lease"`
 
@@ -4310,6 +4310,10 @@ type MountPoint struct {
 
 	Pull []Pull `yaml:"pull,omitempty" json:"pull,omitempty"`
 }
+
+// #GuestPath — where a mount lands in the box (DESIGN D-SCH-7): a literal absolute path, or one
+// relative to the home of the box's user (`~/`), which its os decides (`base_user`).
+type GuestPath string
 
 type Pull map[string]any
 
@@ -5331,7 +5335,7 @@ type RelPath string
 // with its own `path`. `name` mounts a top-level volume node; without it the mount realizes an implicit
 // inner node, which `type` and `host` configure.
 type Mount struct {
-	Path AbsPath `yaml:"path,omitempty" json:"path,omitempty"`
+	Path GuestPath `yaml:"path,omitempty" json:"path,omitempty"`
 
 	Name any/* CUE disjunction: (null|string) */ `yaml:"name,omitempty" json:"name,omitempty"`
 
