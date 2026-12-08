@@ -132,7 +132,7 @@ package schema
 	package?: [...#PackageItem]
 	distro?: {[string]: #DistroPackages} @go(Distro,type=map[string]*DistroPackages)
 	// packaging — the native-package metadata for this candy: the SINGLE source
-	// of truth the `charly generate-packages` plugin (sdk/packagekit) reads to
+	// of truth the `charly release-package` plugin (sdk/packagekit) reads to
 	// build distro packages (deb/rpm/archlinux/msix). Any candy may
 	// declare it (kind-blind); the charly candy's charly.yml carries the real
 	// section. Replaces the old `localpkg:` source-dir map — the plugin builds
