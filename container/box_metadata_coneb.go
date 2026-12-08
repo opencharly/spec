@@ -101,6 +101,13 @@ func ExtractMetadata(engine, imageRef string) (*spec.BoxMetadata, error) {
 		}
 	}
 
+	// The box's declared need (D-HW-1, D-CAP-6): what a deploy plugin grants from.
+	if v := labels[spec.LabelNeed]; v != "" {
+		if err := json.Unmarshal([]byte(v), &meta.Need); err != nil {
+			return nil, fmt.Errorf("parsing %s: %w", spec.LabelNeed, err)
+		}
+	}
+
 	// Volumes
 	if v := labels[spec.LabelVolume]; v != "" {
 		var labelVols []spec.LabelVolumeEntry
