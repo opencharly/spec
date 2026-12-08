@@ -155,7 +155,7 @@ _capability: {
 	endpoint:   {key: #Name, need: #EndpointNeed, use: #EndpointNeed, provide: #Endpoint}
 	network:    {key: #Name, need: {}, use: {}, provide: {}}
 	harness:    {key: #Ref, need: {}, use: {}, ref: ["harness"]}
-	gpu:        {key: or(_gpuWord), need: {}, use: {}, lease: true}
+	gpu:        {key: or(_gpuWord), need: #GpuNeed, use: #GpuNeed, lease: true}
 	device:     {key: or(_deviceWord), need: {}, use: {}, lease: true}
 	cpu:        {key: or(_cpuWord), need: #CountNeed, use: #CountNeed, lease: true}
 	memory:     {key: or(_memoryWord), need: #SizeNeed, use: #SizeNeed, lease: true}
@@ -207,6 +207,9 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 // (cpu, memory, storage, mount) are exactly the leasable ones.
 #CountNeed:    {count!: #Count, exclusive: *false | bool}
 #SizeNeed:     {size!: #Size, exclusive: *false | bool}
+// D-HW-11: a gpu need (or use) may name the device memory it needs on the card. Declares
+// `exclusive` itself for the same CUE-v0.16.1 reason the leasable shapes above do.
+#GpuNeed: {memory?: #Size, exclusive: *false | bool}
 #MountNeed: {
 	host!:      #AbsPath
 	path!:      #AbsPath

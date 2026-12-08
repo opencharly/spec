@@ -23,6 +23,7 @@ const (
 	LabelUser             = "ai.opencharly.user"
 	LabelHome             = "ai.opencharly.home"
 	LabelEndpoint         = "ai.opencharly.endpoint"
+	LabelNeed             = "ai.opencharly.need"
 	LabelVolume           = "ai.opencharly.volume"
 	LabelAlias            = "ai.opencharly.alias"
 	LabelSecurity         = "ai.opencharly.security"
