@@ -3652,7 +3652,7 @@ type ArtifactView struct {
 
 // #LocalPkg — the local_pkg INSTALL machinery only (the source-build fields
 // pkg_glob/source_sentinel/build_template/dep_builder were removed with the
-// pkg/ source-build cutover: the `charly generate-packages` plugin builds the
+// pkg/ source-build cutover: the `charly release-package` plugin builds the
 // package now, so the deploy-time + image-build paths only INSTALL the published
 // package via install_template/download_template).
 type LocalPkg struct {
@@ -3941,7 +3941,7 @@ type Candy struct {
 	Distro map[string]*DistroPackages `yaml:"distro,omitempty" json:"distro,omitempty"`
 
 	// packaging — the native-package metadata for this candy: the SINGLE source
-	// of truth the `charly generate-packages` plugin (sdk/packagekit) reads to
+	// of truth the `charly release-package` plugin (sdk/packagekit) reads to
 	// build distro packages (deb/rpm/archlinux/msix). Any candy may
 	// declare it (kind-blind); the charly candy's charly.yml carries the real
 	// section. Replaces the old `localpkg:` source-dir map — the plugin builds
