@@ -6,9 +6,13 @@ package schema
 // capability.cue), and the node form is the #NodeDefault below.
 //
 // Inside any map of named entries — `publish:`, `mount:` — the key `default` is the entry default
-// (D-DEF-4): its fields apply to every entry that does not name them. Because `default` is a #Name, the
-// entry default has the entry's own type with no shape of its own; that the key is reserved is a rule
-// the schema cannot express (DESIGN §12.4), so it is the loader's.
+// (D-DEF-4): its fields apply to every entry that does not name them. In a map marked with
+// @covers(<kind>=<name>) it applies to every DECLARED entry as well (D-DEF-6): a declared name the
+// map does not itself name becomes an entry carrying the default's fields alone, and the declaration
+// supplies the rest at realization. The marking is schema data — the generated cover table the one
+// resolver reads (D-DEF-3) — so core names no capability word (D-CORE-2). Because `default` is a
+// #Name, the entry default has the entry's own type with no shape of its own; that the key is
+// reserved is a rule the schema cannot express (DESIGN §12.4), so it is the loader's.
 
 // A literal host path, or one relative to `~/` or to a root token (D-STORE-13).
 #HostPath: =~"^(/|~/|\\$(CHARLY_(CONFIG|DATA|STATE|CACHE)_HOME|CHARLY_RUNTIME_DIR|XDG_(CONFIG|DATA|STATE|CACHE)_HOME|XDG_RUNTIME_DIR)(/|$))[^$]*$"
@@ -85,8 +89,8 @@ package schema
 // cluster's and a document's `default:` all have this one shape. It never defaults identity or
 // authorization (`from`, `connect`, `disposable`, `preemptible`, `ephemeral`): those are not fields of it.
 #NodeDefault: {
-	publish?:     {[#Name]: #Publication} @go(Publish,type=map[string]Publication)
-	mount?:       {[#Name]: #Mount} @go(Mount,type=map[string]Mount)
+	publish?:     {[#Name]: #Publication} @go(Publish,type=map[string]Publication) @covers(provide=endpoint) // D-DEF-6: its entry default covers the provided endpoints
+	mount?:       {[#Name]: #Mount} @go(Mount,type=map[string]Mount) @covers(declare=mount) // D-DEF-6: covers the mount points the composed candies declare
 	placement?:   #Placement
 	need?:        #Need
 	use?:         #Use

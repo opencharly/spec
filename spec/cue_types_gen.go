@@ -5689,7 +5689,8 @@ type Deploy struct {
 	// `endpoint` entries are published by name like the box's (D-PUB-1).
 	Provide *Provide `yaml:"provide,omitempty" json:"provide,omitempty"`
 
-	// publish: the host side of each provided endpoint this deployment publishes (D-PUB-1).
+	// publish: the host side of each provided endpoint this deployment publishes (D-PUB-1). Its
+	// entry default covers the endpoints the composed stack provides (D-DEF-6).
 	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
 
 	// publication: the realized host side of each published endpoint (D-PUB-3) — one record per
