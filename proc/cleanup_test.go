@@ -169,10 +169,9 @@ func TestSweep_HeldTunnelDirKept(t *testing.T) {
 // once its process exits — the guard is liveness, not a name.
 func TestSweep_RunningImageKept(t *testing.T) {
 	resetCleanupState(t)
-	const src = "/bin/sleep"
-	body, err := os.ReadFile(src)
+	body, err := os.ReadFile("/bin/sleep")
 	if err != nil {
-		t.Skipf("no %s on this host: %v", src, err)
+		t.Skipf("no /bin/sleep on this host: %v", err)
 	}
 	// A private root: the sweep scans $TMPDIR as well as /tmp, and this keeps the image out of
 	// every other process's reach so the assertion measures the guard and nothing else.
@@ -187,25 +186,30 @@ func TestSweep_RunningImageKept(t *testing.T) {
 		t.Fatalf("chtimes %s: %v", p, err)
 	}
 
+	// Start returns only after the child has exec'd, so /proc/<pid>/exe already names the image
+	// and no wait is needed.
 	cmd := exec.Command(p, "60")
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("start %s: %v", p, err)
 	}
-	waitForImage(t, cmd.Process.Pid, p)
+	exePath := filepath.Join("/proc", strconv.Itoa(cmd.Process.Pid), "exe")
 
 	SweepStaleTemps()
 	if _, err := os.Stat(p); err != nil {
-		t.Fatalf("a RUNNING image was swept: %v (held paths: %v)", err, heldUnder(dir))
+		exe, lerr := os.Readlink(exePath)
+		_, serr := os.Stat(exePath)
+		t.Fatalf("a RUNNING image was swept: %v (exe readlink %q, readlink err %v, stat err %v; held under the root: %v)",
+			err, exe, lerr, serr, heldUnder(dir))
 	}
 
-	// Control: once the process is gone the identical file is stale and unheld, so the sweep reaps
-	// it — otherwise this test would pass for a sweep that reaps nothing at all.
+	// Control: Wait reaps the child, so /proc/<pid> is gone and the identical file is stale and
+	// unheld — the sweep reaps it. Without this arm the test would pass for a sweep that reaps
+	// nothing at all.
 	_ = cmd.Process.Kill()
 	_ = cmd.Wait()
-	waitForNoImage(t, cmd.Process.Pid)
 	SweepStaleTemps()
 	if _, err := os.Stat(p); !os.IsNotExist(err) {
-		t.Errorf("expected the now-unheld image swept, stat = %v (held paths: %v)", err, heldUnder(dir))
+		t.Errorf("expected the now-unheld image swept, stat = %v (held under the root: %v)", err, heldUnder(dir))
 	}
 }
 
@@ -219,37 +223,4 @@ func heldUnder(root string) []string {
 		}
 	}
 	return out
-}
-
-// waitForNoImage waits (bounded) until /proc/<pid>/exe is gone — the readiness condition that the
-// killed child has been reaped and no longer counts as a holder.
-func waitForNoImage(t *testing.T, pid int) {
-	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for {
-		if _, err := os.Stat(filepath.Join("/proc", strconv.Itoa(pid), "exe")); err != nil {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("pid %d still has an image after Wait", pid)
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-}
-
-// waitForImage waits (bounded) until /proc/<pid>/exe names want — the readiness condition that the
-// child has actually exec'd the copied image.
-func waitForImage(t *testing.T, pid int, want string) {
-	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for {
-		got, err := os.Readlink(filepath.Join("/proc", strconv.Itoa(pid), "exe"))
-		if err == nil && got == want {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("pid %d never ran %s (last exe=%q err=%v)", pid, want, got, err)
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
 }
