@@ -1,12 +1,12 @@
 package proc
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 )
@@ -199,14 +199,18 @@ func TestSweep_RunningImageKept(t *testing.T) {
 	if _, err := os.Stat(p); err != nil {
 		exe, lerr := os.Readlink(exePath)
 		_, serr := os.Stat(exePath)
-		// Signal 0 answers "does the child still exist" without waiting on it: a swept-but-live
-		// child must not block this report, and a child that exited reports its own status.
-		state := "child still running"
-		if err := cmd.Process.Signal(syscall.Signal(0)); err != nil {
-			state = "child gone: " + cmd.Wait().Error()
+		// The child's /proc state says whether it is a zombie (exited, not yet reaped) or alive;
+		// only a zombie is Waited on, so a swept-but-live child never blocks this report.
+		state, serr := childState(cmd.Process.Pid)
+		fate := "state=" + state
+		if serr != nil {
+			fate = "state unreadable: " + serr.Error()
 		}
-		t.Fatalf("a RUNNING image was swept: %v (exe readlink %q, readlink err %v, stat err %v; %s; held under the root: %v)",
-			err, exe, lerr, serr, state, heldUnder(dir))
+		if state == "Z" {
+			fate += ", wait: " + cmd.Wait().Error()
+		}
+		t.Fatalf("a RUNNING image was swept: %v (exe readlink %q, readlink err %v, stat err %v; child %s; held under the root: %v)",
+			err, exe, lerr, serr, fate, heldUnder(dir))
 	}
 
 	// Control: Wait reaps the child, so /proc/<pid> is gone and the identical file is stale and
@@ -230,4 +234,20 @@ func heldUnder(root string) []string {
 		}
 	}
 	return out
+}
+
+// childState is the one-letter state field of /proc/<pid>/stat ("R", "S", "Z", …). A zombie keeps
+// its /proc entry while /proc/<pid>/exe is already gone, which is how a child that exits after a
+// successful exec is told apart from one that is still running.
+func childState(pid int) (string, error) {
+	b, err := os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "stat"))
+	if err != nil {
+		return "", err
+	}
+	s := string(b)
+	i := strings.LastIndex(s, ")")
+	if i < 0 || i+3 > len(s) {
+		return "", fmt.Errorf("unparsable stat: %q", s)
+	}
+	return string(s[i+2]), nil
 }
