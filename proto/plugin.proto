@@ -126,6 +126,8 @@ message DeployTraits {
   bool supports_ephemeral = 9;
   // the substrate has a backing chain from_snapshot restores from — vm only
   bool supports_from_snapshot = 10;
+  // the D-NEST-7 host row this kind adds to a parent it is nested in (#DeployTraits.host), as CUE #Need JSON — the same bytes-carrier pattern as command_model_json, so a shape the contract declares reaches the host's trait snapshot and no field is silently dropped at the wire
+  bytes host_json = 11;
 }
 
 // StepContract — a class="step" plugin's DECLARED install-step contract (F3): where the

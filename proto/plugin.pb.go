@@ -507,8 +507,10 @@ type DeployTraits struct {
 	SupportsEphemeral bool `protobuf:"varint,9,opt,name=supports_ephemeral,json=supportsEphemeral,proto3" json:"supports_ephemeral,omitempty"`
 	// the substrate has a backing chain from_snapshot restores from — vm only
 	SupportsFromSnapshot bool `protobuf:"varint,10,opt,name=supports_from_snapshot,json=supportsFromSnapshot,proto3" json:"supports_from_snapshot,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// the D-NEST-7 host row this kind adds to a parent it is nested in (#DeployTraits.host), as CUE #Need JSON — the same bytes-carrier pattern as command_model_json, so a shape the contract declares reaches the host's trait snapshot and no field is silently dropped at the wire
+	HostJson      []byte `protobuf:"bytes,11,opt,name=host_json,json=hostJson,proto3" json:"host_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DeployTraits) Reset() {
@@ -609,6 +611,13 @@ func (x *DeployTraits) GetSupportsFromSnapshot() bool {
 		return x.SupportsFromSnapshot
 	}
 	return false
+}
+
+func (x *DeployTraits) GetHostJson() []byte {
+	if x != nil {
+		return x.HostJson
+	}
+	return nil
 }
 
 // StepContract — a class="step" plugin's DECLARED install-step contract (F3): where the
@@ -2988,7 +2997,7 @@ const file_plugin_proto_rawDesc = "" +
 	"\rCLISubcommand\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04help\x18\x02 \x01(\tR\x04help\x12\x16\n" +
-	"\x06hidden\x18\x03 \x01(\bR\x06hidden\"\x8c\x03\n" +
+	"\x06hidden\x18\x03 \x01(\bR\x06hidden\"\xa9\x03\n" +
 	"\fDeployTraits\x12\x14\n" +
 	"\x05venue\x18\x01 \x01(\tR\x05venue\x12!\n" +
 	"\fimage_backed\x18\x02 \x01(\bR\vimageBacked\x12#\n" +
@@ -3001,7 +3010,8 @@ const file_plugin_proto_rawDesc = "" +
 	"bed_target\x18\b \x01(\bR\tbedTarget\x12-\n" +
 	"\x12supports_ephemeral\x18\t \x01(\bR\x11supportsEphemeral\x124\n" +
 	"\x16supports_from_snapshot\x18\n" +
-	" \x01(\bR\x14supportsFromSnapshot\"\x87\x01\n" +
+	" \x01(\bR\x14supportsFromSnapshot\x12\x1b\n" +
+	"\thost_json\x18\v \x01(\fR\bhostJson\"\x87\x01\n" +
 	"\fStepContract\x12\x14\n" +
 	"\x05scope\x18\x01 \x01(\tR\x05scope\x12\x14\n" +
 	"\x05venue\x18\x02 \x01(\x05R\x05venue\x12\x12\n" +
