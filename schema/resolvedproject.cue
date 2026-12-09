@@ -157,6 +157,9 @@ package schema
 // list of it generates []string). name is the stable key.
 #CandyView: {
 	name!:        string
+	// need: the candy's declared need (D-HW-1, D-CAP-6), carried into the resolved view; the
+	// union across a stack is the caller's (D-CAP-6), computed where it is used.
+	need?:        #Need @go(Need)
 	version?:     string
 	description?: string
 	status?:      string

@@ -2694,6 +2694,10 @@ type ContentFile struct {
 type CandyView struct {
 	Name string `yaml:"name,omitempty" json:"name"`
 
+	// need: the candy's declared need (D-HW-1, D-CAP-6), carried into the resolved view; the
+	// union across a stack is the caller's (D-CAP-6), computed where it is used.
+	Need Need `yaml:"need,omitempty" json:"need,omitempty"`
+
 	Version string `yaml:"version,omitempty" json:"version,omitempty"`
 
 	Description string `yaml:"description,omitempty" json:"description,omitempty"`
@@ -9013,6 +9017,10 @@ type ResolvedBox struct {
 	Tags []string `yaml:"tags,omitempty" json:"tags"`
 
 	Candy []string `yaml:"candy,omitempty" json:"candy"`
+
+	// need: the box's declared need (D-HW-1, D-CAP-6), carried into the resolved view so the
+	// label gather can union it with its candies' needs (the union is the caller's, D-CAP-6).
+	Need Need `yaml:"need,omitempty" json:"need,omitempty"`
 
 	// User configuration.
 	User string `yaml:"user,omitempty" json:"user"`
