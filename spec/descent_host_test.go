@@ -35,3 +35,28 @@ func TestDescentCarriesTheNestedHostRow(t *testing.T) {
 		t.Fatalf("DescentDescriptor.Host.Device lacks kvm: %+v", d.Host.Device)
 	}
 }
+
+// TestDescentFromTraitsProjectsTheHostRow is the projection control: the stamped descent MUST
+// carry the declared `host` row, because D-NEST-7's derivation reads it off node.Descent — never
+// off a substrate kind word. It fails when DescentFromTraits drops the row.
+func TestDescentFromTraitsProjectsTheHostRow(t *testing.T) {
+	var row Need
+	if err := yaml.Unmarshal([]byte("device:\n  kvm: {}\n  vhost_net: {}\n"), &row); err != nil {
+		t.Fatalf("build the declared host row: %v", err)
+	}
+
+	d := DescentFromTraits(&DeployTraits{Venue: "ssh", MachineVenue: true, ExclusiveVenue: true, Host: &row})
+	if d.Host == nil {
+		t.Fatal("DescentFromTraits dropped the declared host row; the D-NEST-7 derivation reads node.Descent.Host")
+	}
+	if _, ok := d.Host.Device["kvm"]; !ok {
+		t.Fatalf("DescentFromTraits.Host.Device lacks kvm: %+v", d.Host.Device)
+	}
+
+	if none := DescentFromTraits(&DeployTraits{Venue: "shell", MachineVenue: true}); none.Host != nil {
+		t.Fatalf("a kind that declares no host row got one: %+v", none.Host)
+	}
+	if nilTraits := DescentFromTraits(nil); nilTraits.Host != nil {
+		t.Fatalf("nil traits produced a host row: %+v", nilTraits.Host)
+	}
+}
