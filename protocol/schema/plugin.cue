@@ -303,6 +303,12 @@ protocol: {
 					"number": 10
 					"doc":    "the substrate has a backing chain from_snapshot restores from — vm only"
 				},
+				{
+					"name":   "host_json"
+					"type":   "bytes"
+					"number": 11
+					"doc":    "the D-NEST-7 host row this kind adds to a parent it is nested in (#DeployTraits.host), as CUE #Need JSON — the same bytes-carrier pattern as command_model_json, so a shape the contract declares reaches the host's trait snapshot and no field is silently dropped at the wire"
+				},
 			]
 		},
 		{
