@@ -60,7 +60,7 @@ _device: {
 _deviceWord: [for w, _ in _device {w}]
 _nesting: {container: {}, vm: {}, userns: {}} @vocab(spec)
 _nestingWord: [for w, _ in _nesting {w}]
-_isolation: {microvm: {}} @vocab(spec)
+_isolation: {microvm: {}, userns: {}} @vocab(spec)
 _isolationWord: [for w, _ in _isolation {w}]
 _privilege: {rootful: {}} @vocab(spec)
 _privilegeWord: [for w, _ in _privilege {w}]

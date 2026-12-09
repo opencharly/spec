@@ -54,6 +54,12 @@ package schema
 	// supports_from_snapshot: the substrate has a backing chain `from_snapshot:` restores from — vm
 	// only (pod/kubernetes have no backing chains). validateEphemeral reads this instead of a word switch.
 	supports_from_snapshot?: bool @go(SupportsFromSnapshot)
+	// host: the D-NEST-7 host row this kind adds to a PARENT it is nested in, as DATA: a nested
+	// vm adds device kvm+vhost_net; a nested pod/kubernetes adds device fuse+tun and isolation
+	// userns; local/agent/volume declare none. DESIGN.cue's `_deploymentKind` rows carry this
+	// (`_#EngineHost`/`_#HypervisorHost`); the runtime consults the STAMPED trait, never the
+	// substrate kind word (D-LAW-8, D-GEN-5).
+	host?: #Need @go(Host,optional=nillable)
 	// selectors: the authored DEPLOY SELECTOR fields this substrate accepts.
 	//   "engine"  — a container-engine selector (pod).
 	//   "backend" — a VM-backend selector (vm).
