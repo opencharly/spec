@@ -35,8 +35,9 @@ func StampDescent(node *Deploy, traitsFor func(word string) *DeployTraits) {
 
 // DescentFromTraits builds a #DescentDescriptor from a substrate's DECLARED #DeployTraits,
 // deriving the closed nesting-transport vocabulary GENERICALLY from the traits — never by
-// switching on a substrate kind word. It copies the declared traits verbatim (the consult
-// sites read them off node.Descent) and computes transport + host_rooted:
+// switching on a substrate kind word. It copies the declared traits verbatim — the
+// D-NEST-7 `host` row included (the consult sites read them off node.Descent) — and computes
+// transport + host_rooted:
 //
 //	leaf_only            → reject          (kubernetes: a deploy-chain leaf, unreachable via exec)
 //	venue == container   → container-exec  (pod: podman/docker exec by name)
@@ -57,6 +58,7 @@ func DescentFromTraits(t *DeployTraits) *DescentDescriptor {
 		d.ExclusiveVenue = t.ExclusiveVenue
 		d.LeafOnly = t.LeafOnly
 		d.BracketedLifecycle = t.BracketedLifecycle
+		d.Host = t.Host
 	}
 	switch {
 	case t == nil:
