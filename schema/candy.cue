@@ -20,6 +20,9 @@ package schema
 	// `charly check run <candy>` (D-CHK-1, D-CHK-2). Optional (D-VAL-1): a candy without it is
 	// checked by the stacks that compose it.
 	on?: #CheckOnSet
+	// default — the node form of a default (D-DEF-2): what applies to the deployments made from a box
+	// that composes this candy (DESIGN §14.5). Core's linker consumes it.
+	default?: #NodeDefault @go(Default,optional=nillable)
 
 	// --- maturity / engine ---
 	status?: *"testing" | or(_candyStatusWord)
