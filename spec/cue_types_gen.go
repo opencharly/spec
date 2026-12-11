@@ -1270,10 +1270,250 @@ type Box struct {
 	// with `from:`, so the same `#CheckOnSet`.
 	On CheckOnSet `yaml:"on,omitempty" json:"on,omitempty"`
 
+	// default — the node form of a default (D-DEF-2), applied to the deployments made from this box
+	// (DESIGN §14.5). Core's linker consumes it; no box field is ever defaulted.
+	Default *NodeDefault `yaml:"default,omitempty" json:"default,omitempty"`
+
 	CheckLevel string `yaml:"check_level,omitempty" json:"check_level,omitempty"`
 
 	Shell *Shell `yaml:"shell,omitempty" json:"shell,omitempty"`
 }
+
+// D-DEF-2: the node form of a default — a partial of the fields a pod or vm writes. A box's, a candy's, a
+// cluster's and a document's `default:` all have this one shape. It never defaults identity or
+// authorization (`from`, `connect`, `disposable`, `preemptible`, `ephemeral`): those are not fields of it.
+type NodeDefault struct {
+	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
+
+	Mount map[string]Mount `yaml:"mount,omitempty" json:"mount,omitempty"`
+
+	Placement Placement `yaml:"placement,omitempty" json:"placement,omitempty"`
+
+	Need Need `yaml:"need,omitempty" json:"need,omitempty"`
+
+	Use Use `yaml:"use,omitempty" json:"use,omitempty"`
+
+	UpdateGate string `yaml:"update_gate,omitempty" json:"update_gate,omitempty"`
+
+	Concurrency Count `yaml:"concurrency,omitempty" json:"concurrency,omitempty"`
+}
+
+// Where a cluster places a workload (D-DEP-1): every field is the workload's own, so a cluster's
+// `default:` can supply it where the workload names none (§14.5).
+type Placement struct {
+	Namespace Name `yaml:"namespace,omitempty" json:"namespace,omitempty"`
+
+	NodeSelector map[string]Text `yaml:"node_selector,omitempty" json:"node_selector,omitempty"`
+
+	Priority Name `yaml:"priority,omitempty" json:"priority,omitempty"`
+
+	Toleration []Opaque `yaml:"toleration,omitempty" json:"toleration,omitempty"`
+
+	PullPolicy string `yaml:"pull_policy,omitempty" json:"pull_policy,omitempty"`
+
+	PullSecret []Name `yaml:"pull_secret,omitempty" json:"pull_secret,omitempty"`
+
+	Storage Name `yaml:"storage,omitempty" json:"storage,omitempty"`
+
+	Instancetype Name `yaml:"instancetype,omitempty" json:"instancetype,omitempty"`
+
+	Preference Name `yaml:"preference,omitempty" json:"preference,omitempty"`
+}
+
+type Need struct {
+	Env map[string]struct {
+	} `yaml:"env,omitempty" json:"env,omitempty"`
+
+	Parameter map[string]struct {
+		Description Text `yaml:"description,omitempty" json:"description,omitempty"`
+
+		One_of TextSet `yaml:"one_of,omitempty" json:"one_of,omitempty"`
+	} `yaml:"parameter,omitempty" json:"parameter,omitempty"`
+
+	Secret map[string]struct {
+	} `yaml:"secret,omitempty" json:"secret,omitempty"`
+
+	Endpoint map[string]struct {
+		Protocol string `yaml:"protocol,omitempty" json:"protocol"`
+	} `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
+
+	Network map[string]struct {
+	} `yaml:"network,omitempty" json:"network,omitempty"`
+
+	Harness map[string]struct {
+	} `yaml:"harness,omitempty" json:"harness,omitempty"`
+
+	Gpu map[string]struct {
+		Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
+
+		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+	} `yaml:"gpu,omitempty" json:"gpu,omitempty"`
+
+	Device map[string]struct {
+		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+	} `yaml:"device,omitempty" json:"device,omitempty"`
+
+	Cpu map[string]struct {
+		Count Count `yaml:"count,omitempty" json:"count"`
+
+		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+	} `yaml:"cpu,omitempty" json:"cpu,omitempty"`
+
+	Memory map[string]struct {
+		Size Size `yaml:"size,omitempty" json:"size"`
+
+		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+	} `yaml:"memory,omitempty" json:"memory,omitempty"`
+
+	Storage map[string]struct {
+		Size Size `yaml:"size,omitempty" json:"size"`
+
+		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+	} `yaml:"storage,omitempty" json:"storage,omitempty"`
+
+	Mount map[string]struct {
+		Host AbsPath `yaml:"host,omitempty" json:"host"`
+
+		Path AbsPath `yaml:"path,omitempty" json:"path"`
+
+		Writable bool `yaml:"writable,omitempty" json:"writable"`
+
+		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+	} `yaml:"mount,omitempty" json:"mount,omitempty"`
+
+	Nesting map[string]struct {
+	} `yaml:"nesting,omitempty" json:"nesting,omitempty"`
+
+	Isolation map[string]struct {
+	} `yaml:"isolation,omitempty" json:"isolation,omitempty"`
+
+	Privilege map[string]struct {
+	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
+
+	Driver_api map[string]struct {
+	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
+
+	Kind map[string]struct {
+	} `yaml:"kind,omitempty" json:"kind,omitempty"`
+
+	Verb map[string]struct {
+	} `yaml:"verb,omitempty" json:"verb,omitempty"`
+
+	Subcommand map[string]struct {
+	} `yaml:"subcommand,omitempty" json:"subcommand,omitempty"`
+
+	Type map[string]struct {
+	} `yaml:"type,omitempty" json:"type,omitempty"`
+
+	Api map[string]struct {
+	} `yaml:"api,omitempty" json:"api,omitempty"`
+}
+
+type TextSet []Text
+
+// #Count / #Text — DESIGN.cue:53-54's two scalar primitives, transcribed because this module had no
+// def for either and a stage's `attempt`, `concurrency` and `prompt` are exactly them. ONE definition
+// each (R2).
+type Count int64
+
+type Use struct {
+	Env map[string]struct {
+		Default InitNeutral `yaml:"default,omitempty" json:"default,omitempty"`
+	} `yaml:"env,omitempty" json:"env,omitempty"`
+
+	Parameter map[string]struct {
+		Default Text `yaml:"default,omitempty" json:"default,omitempty"`
+
+		Description Text `yaml:"description,omitempty" json:"description,omitempty"`
+
+		One_of TextSet `yaml:"one_of,omitempty" json:"one_of,omitempty"`
+	} `yaml:"parameter,omitempty" json:"parameter,omitempty"`
+
+	Secret map[string]struct {
+		Src AbsPath `yaml:"src,omitempty" json:"src,omitempty"`
+
+		Dst AbsPath `yaml:"dst,omitempty" json:"dst,omitempty"`
+
+		Optional bool `yaml:"optional,omitempty" json:"optional,omitempty"`
+	} `yaml:"secret,omitempty" json:"secret,omitempty"`
+
+	Endpoint map[string]struct {
+		Protocol string `yaml:"protocol,omitempty" json:"protocol"`
+	} `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
+
+	Network map[string]struct {
+	} `yaml:"network,omitempty" json:"network,omitempty"`
+
+	Harness map[string]struct {
+	} `yaml:"harness,omitempty" json:"harness,omitempty"`
+
+	Gpu map[string]struct {
+		Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
+
+		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+	} `yaml:"gpu,omitempty" json:"gpu,omitempty"`
+
+	Device map[string]struct {
+		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+	} `yaml:"device,omitempty" json:"device,omitempty"`
+
+	Cpu map[string]struct {
+		Count Count `yaml:"count,omitempty" json:"count"`
+
+		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+	} `yaml:"cpu,omitempty" json:"cpu,omitempty"`
+
+	Memory map[string]struct {
+		Size Size `yaml:"size,omitempty" json:"size"`
+
+		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+	} `yaml:"memory,omitempty" json:"memory,omitempty"`
+
+	Storage map[string]struct {
+		Size Size `yaml:"size,omitempty" json:"size"`
+
+		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+	} `yaml:"storage,omitempty" json:"storage,omitempty"`
+
+	Mount map[string]struct {
+		Host AbsPath `yaml:"host,omitempty" json:"host"`
+
+		Path AbsPath `yaml:"path,omitempty" json:"path"`
+
+		Writable bool `yaml:"writable,omitempty" json:"writable"`
+
+		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+	} `yaml:"mount,omitempty" json:"mount,omitempty"`
+
+	Nesting map[string]struct {
+	} `yaml:"nesting,omitempty" json:"nesting,omitempty"`
+
+	Isolation map[string]struct {
+	} `yaml:"isolation,omitempty" json:"isolation,omitempty"`
+
+	Privilege map[string]struct {
+	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
+
+	Driver_api map[string]struct {
+	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
+
+	Kind map[string]struct {
+	} `yaml:"kind,omitempty" json:"kind,omitempty"`
+
+	Verb map[string]struct {
+	} `yaml:"verb,omitempty" json:"verb,omitempty"`
+
+	Subcommand map[string]struct {
+	} `yaml:"subcommand,omitempty" json:"subcommand,omitempty"`
+
+	Type map[string]struct {
+	} `yaml:"type,omitempty" json:"type,omitempty"`
+
+	Api map[string]struct {
+	} `yaml:"api,omitempty" json:"api,omitempty"`
+}
+
+type InitNeutral string
 
 // #VolumeMount — a resolved named-volume mount (charly-<deploy>-<name> → container path).
 // In-memory only (never marshaled) → tags wire-irrelevant. deploykit.VolumeMount aliases this.
@@ -1599,102 +1839,6 @@ type BoxMetadata struct {
 
 	CheckLevel string `yaml:"check_level,omitempty" json:"check_level,omitempty"`
 }
-
-type Need struct {
-	Env map[string]struct {
-	} `yaml:"env,omitempty" json:"env,omitempty"`
-
-	Parameter map[string]struct {
-		Description Text `yaml:"description,omitempty" json:"description,omitempty"`
-
-		One_of TextSet `yaml:"one_of,omitempty" json:"one_of,omitempty"`
-	} `yaml:"parameter,omitempty" json:"parameter,omitempty"`
-
-	Secret map[string]struct {
-	} `yaml:"secret,omitempty" json:"secret,omitempty"`
-
-	Endpoint map[string]struct {
-		Protocol string `yaml:"protocol,omitempty" json:"protocol"`
-	} `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
-
-	Network map[string]struct {
-	} `yaml:"network,omitempty" json:"network,omitempty"`
-
-	Harness map[string]struct {
-	} `yaml:"harness,omitempty" json:"harness,omitempty"`
-
-	Gpu map[string]struct {
-		Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"gpu,omitempty" json:"gpu,omitempty"`
-
-	Device map[string]struct {
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"device,omitempty" json:"device,omitempty"`
-
-	Cpu map[string]struct {
-		Count Count `yaml:"count,omitempty" json:"count"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"cpu,omitempty" json:"cpu,omitempty"`
-
-	Memory map[string]struct {
-		Size Size `yaml:"size,omitempty" json:"size"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"memory,omitempty" json:"memory,omitempty"`
-
-	Storage map[string]struct {
-		Size Size `yaml:"size,omitempty" json:"size"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"storage,omitempty" json:"storage,omitempty"`
-
-	Mount map[string]struct {
-		Host AbsPath `yaml:"host,omitempty" json:"host"`
-
-		Path AbsPath `yaml:"path,omitempty" json:"path"`
-
-		Writable bool `yaml:"writable,omitempty" json:"writable"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"mount,omitempty" json:"mount,omitempty"`
-
-	Nesting map[string]struct {
-	} `yaml:"nesting,omitempty" json:"nesting,omitempty"`
-
-	Isolation map[string]struct {
-	} `yaml:"isolation,omitempty" json:"isolation,omitempty"`
-
-	Privilege map[string]struct {
-	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
-
-	Driver_api map[string]struct {
-	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
-
-	Kind map[string]struct {
-	} `yaml:"kind,omitempty" json:"kind,omitempty"`
-
-	Verb map[string]struct {
-	} `yaml:"verb,omitempty" json:"verb,omitempty"`
-
-	Subcommand map[string]struct {
-	} `yaml:"subcommand,omitempty" json:"subcommand,omitempty"`
-
-	Type map[string]struct {
-	} `yaml:"type,omitempty" json:"type,omitempty"`
-
-	Api map[string]struct {
-	} `yaml:"api,omitempty" json:"api,omitempty"`
-}
-
-type TextSet []Text
-
-// #Count / #Text — DESIGN.cue:53-54's two scalar primitives, transcribed because this module had no
-// def for either and a stage's `attempt`, `concurrency` and `prompt` are exactly them. ONE definition
-// each (R2).
-type Count int64
 
 // HooksConfig — lifecycle hook scripts.
 type CandyHook struct {
@@ -3245,8 +3389,6 @@ type CandyUse struct {
 	} `yaml:"api,omitempty" json:"api,omitempty"`
 }
 
-type InitNeutral string
-
 // CandyCapabilities — image-level facts a candy contributes (aggregated at
 // resolve time). oci_label is a genuine open string→string passthrough.
 type CandyCapability struct {
@@ -3939,6 +4081,10 @@ type Candy struct {
 	// `charly check run <candy>` (D-CHK-1, D-CHK-2). Optional (D-VAL-1): a candy without it is
 	// checked by the stacks that compose it.
 	On CheckOnSet `yaml:"on,omitempty" json:"on,omitempty"`
+
+	// default — the node form of a default (D-DEF-2): what applies to the deployments made from a box
+	// that composes this candy (DESIGN §14.5). Core's linker consumes it.
+	Default *NodeDefault `yaml:"default,omitempty" json:"default,omitempty"`
 
 	// --- maturity / engine ---
 	Status string `yaml:"status,omitempty" json:"status,omitempty"`
@@ -4680,103 +4826,6 @@ type LeaseFields struct {
 	Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
 }
 
-type Use struct {
-	Env map[string]struct {
-		Default InitNeutral `yaml:"default,omitempty" json:"default,omitempty"`
-	} `yaml:"env,omitempty" json:"env,omitempty"`
-
-	Parameter map[string]struct {
-		Default Text `yaml:"default,omitempty" json:"default,omitempty"`
-
-		Description Text `yaml:"description,omitempty" json:"description,omitempty"`
-
-		One_of TextSet `yaml:"one_of,omitempty" json:"one_of,omitempty"`
-	} `yaml:"parameter,omitempty" json:"parameter,omitempty"`
-
-	Secret map[string]struct {
-		Src AbsPath `yaml:"src,omitempty" json:"src,omitempty"`
-
-		Dst AbsPath `yaml:"dst,omitempty" json:"dst,omitempty"`
-
-		Optional bool `yaml:"optional,omitempty" json:"optional,omitempty"`
-	} `yaml:"secret,omitempty" json:"secret,omitempty"`
-
-	Endpoint map[string]struct {
-		Protocol string `yaml:"protocol,omitempty" json:"protocol"`
-	} `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
-
-	Network map[string]struct {
-	} `yaml:"network,omitempty" json:"network,omitempty"`
-
-	Harness map[string]struct {
-	} `yaml:"harness,omitempty" json:"harness,omitempty"`
-
-	Gpu map[string]struct {
-		Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"gpu,omitempty" json:"gpu,omitempty"`
-
-	Device map[string]struct {
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"device,omitempty" json:"device,omitempty"`
-
-	Cpu map[string]struct {
-		Count Count `yaml:"count,omitempty" json:"count"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"cpu,omitempty" json:"cpu,omitempty"`
-
-	Memory map[string]struct {
-		Size Size `yaml:"size,omitempty" json:"size"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"memory,omitempty" json:"memory,omitempty"`
-
-	Storage map[string]struct {
-		Size Size `yaml:"size,omitempty" json:"size"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"storage,omitempty" json:"storage,omitempty"`
-
-	Mount map[string]struct {
-		Host AbsPath `yaml:"host,omitempty" json:"host"`
-
-		Path AbsPath `yaml:"path,omitempty" json:"path"`
-
-		Writable bool `yaml:"writable,omitempty" json:"writable"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"mount,omitempty" json:"mount,omitempty"`
-
-	Nesting map[string]struct {
-	} `yaml:"nesting,omitempty" json:"nesting,omitempty"`
-
-	Isolation map[string]struct {
-	} `yaml:"isolation,omitempty" json:"isolation,omitempty"`
-
-	Privilege map[string]struct {
-	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
-
-	Driver_api map[string]struct {
-	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
-
-	Kind map[string]struct {
-	} `yaml:"kind,omitempty" json:"kind,omitempty"`
-
-	Verb map[string]struct {
-	} `yaml:"verb,omitempty" json:"verb,omitempty"`
-
-	Subcommand map[string]struct {
-	} `yaml:"subcommand,omitempty" json:"subcommand,omitempty"`
-
-	Type map[string]struct {
-	} `yaml:"type,omitempty" json:"type,omitempty"`
-
-	Api map[string]struct {
-	} `yaml:"api,omitempty" json:"api,omitempty"`
-}
-
 type EnvProvide struct {
 	Value InitNeutral `yaml:"value,omitempty" json:"value"`
 }
@@ -5434,47 +5483,6 @@ type PullAlt struct {
 type Url string
 
 type Sha256 string
-
-// Where a cluster places a workload (D-DEP-1): every field is the workload's own, so a cluster's
-// `default:` can supply it where the workload names none (§14.5).
-type Placement struct {
-	Namespace Name `yaml:"namespace,omitempty" json:"namespace,omitempty"`
-
-	NodeSelector map[string]Text `yaml:"node_selector,omitempty" json:"node_selector,omitempty"`
-
-	Priority Name `yaml:"priority,omitempty" json:"priority,omitempty"`
-
-	Toleration []Opaque `yaml:"toleration,omitempty" json:"toleration,omitempty"`
-
-	PullPolicy string `yaml:"pull_policy,omitempty" json:"pull_policy,omitempty"`
-
-	PullSecret []Name `yaml:"pull_secret,omitempty" json:"pull_secret,omitempty"`
-
-	Storage Name `yaml:"storage,omitempty" json:"storage,omitempty"`
-
-	Instancetype Name `yaml:"instancetype,omitempty" json:"instancetype,omitempty"`
-
-	Preference Name `yaml:"preference,omitempty" json:"preference,omitempty"`
-}
-
-// D-DEF-2: the node form of a default — a partial of the fields a pod or vm writes. A box's, a candy's, a
-// cluster's and a document's `default:` all have this one shape. It never defaults identity or
-// authorization (`from`, `connect`, `disposable`, `preemptible`, `ephemeral`): those are not fields of it.
-type NodeDefault struct {
-	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
-
-	Mount map[string]Mount `yaml:"mount,omitempty" json:"mount,omitempty"`
-
-	Placement Placement `yaml:"placement,omitempty" json:"placement,omitempty"`
-
-	Need Need `yaml:"need,omitempty" json:"need,omitempty"`
-
-	Use Use `yaml:"use,omitempty" json:"use,omitempty"`
-
-	UpdateGate string `yaml:"update_gate,omitempty" json:"update_gate,omitempty"`
-
-	Concurrency Count `yaml:"concurrency,omitempty" json:"concurrency,omitempty"`
-}
 
 type ImageRegistry string
 

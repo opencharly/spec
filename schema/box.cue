@@ -122,6 +122,9 @@ package schema
 	// on — the deployments this box's checks run on, as a candy's (D-CHK-1): a box is a candy
 	// with `from:`, so the same `#CheckOnSet`.
 	on?: #CheckOnSet
+	// default — the node form of a default (D-DEF-2), applied to the deployments made from this box
+	// (DESIGN §14.5). Core's linker consumes it; no box field is ever defaulted.
+	default?: #NodeDefault @go(Default,optional=nillable)
 	check_level?: *"noagent" | or(_checkLevelWord) @go(CheckLevel)
 
 	shell?: #Shell @go(Shell,optional=nillable)
