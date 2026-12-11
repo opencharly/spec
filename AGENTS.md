@@ -63,7 +63,8 @@ authority rule and C3 decide every disagreement, and this file only adds what `s
 - `charly task wire-gen` (alias `proto-gen`) — regenerate `proto/` from
   `protocol/schema/*.cue`.
 - `GOWORK=off go test ./...` / `go build ./...` — the module's Go gates. CI
-  (`.github/workflows/ci.yml`) runs build, test, gofmt and golangci-lint.
+  (`.github/workflows/ci.yml`) calls the shared Go gate and lint workflows, which run build, vet,
+  test, gofmt and golangci-lint.
   Run the lint under the toolchain `go.mod` declares (`go 1.26.0`, so go1.26.x),
   which is the one CI builds the pinned linter with — `GOTOOLCHAIN=go1.26.8
   golangci-lint run ./...`. `golangci-lint` v2.13.2 embeds a type-checker that
