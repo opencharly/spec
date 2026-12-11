@@ -25,4 +25,4 @@ jobs:
       working-directory: .
 
   lint:
-    uses: opencharly/.github/.github/workflows/lint.yml@main
+    uses: opencharly/.github/.github/workflows/lint.yml@v2026.345.1342
