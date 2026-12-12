@@ -5436,7 +5436,7 @@ type VolumeFields struct {
 
 	Config Opaque `yaml:"config,omitempty" json:"config,omitempty"`
 
-	Lease string `yaml:"lease,omitempty" json:"lease"`
+	Lease string `yaml:"lease,omitempty" json:"lease,omitempty"`
 
 	External bool `yaml:"external,omitempty" json:"external"`
 

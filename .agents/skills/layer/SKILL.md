@@ -25,8 +25,9 @@ description: Candy authoring, charly.yml, plan steps, pixi.toml, package.json, C
 5. **Secrets are image-owned and never authored inline**; a credential reaches a step through
    the `secret:` declaration (or `secret_accept`/`secret_require` for a cross-image contract)
    (`references/security-and-secrets.md`).
-6. **A volume declares its container `path` and its `sharing`** in the LAYER; `exclusive` is the
-   default and `shared` is only for concurrency-safe content (`references/storage-and-network.md`).
+6. **A mount point declares its guest `path` and its `lease`** in the candy; `exclusive` is the
+   default, `shared` only for content concurrent writers keep intact, and a shared store is named in
+   the candy's `default:` (`references/storage-and-network.md`).
 7. **A service declares its `service:` schema**: ports and the entrypoint are declared, never
    implied by a command line (`references/service.md`).
 8. **Variables go through `var:` / `${VAR}`** and resolve at deploy time; an authored value
@@ -56,7 +57,7 @@ description: Candy authoring, charly.yml, plan steps, pixi.toml, package.json, C
 | a file lands with the wrong content shape | `copy:` and `write:` were mixed up | use `copy:` for a tree and `write:` for literal content (`references/plan-verb-examples.md`) |
 | a step runs with a stale or hard-coded path | the value bypassed `var:`/`${VAR}` | declare it and let it resolve at deploy time (`references/substitution-and-order.md`) |
 | a service is unreachable from its host | the port or entrypoint was implied rather than declared | declare it in `service:` (`references/service.md`) |
-| a volume is missing or shared unexpectedly | the LAYER declared no `path`/`sharing`, or a LOCAL entry tried to define one | declare `path` and `sharing` in the LAYER (`references/storage-and-network.md`) |
+| a store is shared, or not, unexpectedly | the mount point's `lease`, or the `name` in the candy's `default:`, says otherwise | declare `lease: shared` and a `default:` name only for content concurrent writers keep intact (`references/storage-and-network.md`) |
 
 ## References
 

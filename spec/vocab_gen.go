@@ -314,3 +314,8 @@ var FieldCovers = map[string]FieldCover{
 	"mount":   {Kind: "declare", Name: "mount"},
 	"publish": {Kind: "provide", Name: "endpoint"},
 }
+
+// FieldDefaults is the schema's own step of the defaults chain (DESIGN §14.5, D-DEF-3): each #NodeDefault field's CUE default, keyed by field label, its value the default as JSON. The one resolver merges it under every other step, so the default is schema data and core names no field word (D-CORE-2).
+var FieldDefaults = map[string]string{
+	"mount": "{\"default\":{}}",
+}

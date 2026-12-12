@@ -268,6 +268,14 @@ func writeVocab(dir, out string) error {
 		return err
 	}
 
+	// fieldDefaults — the schema's own step of the defaults chain (D-DEF-3, its last step): each
+	// node-form field's CUE default. The linker merges this table under every other step, so a
+	// default the schema declares reaches the resolution, and core names no field word (D-CORE-2).
+	fieldDefaults, err := defaultTable(schema)
+	if err != nil {
+		return err
+	}
+
 	code := renderVocab(vocabSets{
 		kinds:               kinds,
 		resourceKinds:       resourceKinds,
@@ -291,6 +299,7 @@ func writeVocab(dir, out string) error {
 		rootfulModes:        rootfulModes,
 		vmBackends:          vmBackends,
 		fieldCovers:         fieldCovers,
+		fieldDefaults:       fieldDefaults,
 	})
 	formatted, err := format.Source([]byte(code))
 	if err != nil {
@@ -382,6 +391,33 @@ func kindValueDefs(schema cue.Value) (map[string]string, error) {
 	}
 	if len(out) == 0 {
 		return nil, fmt.Errorf("#KindValueDefs is empty — the host value gate would be empty")
+	}
+	return out, nil
+}
+
+// defaultTable collects the schema's own step of the defaults chain (D-DEF-3): the CUE default of
+// each field of #NodeDefault, the node form every step of the chain shares, as JSON. A field with
+// no default has no row; a default that does not marshal fails the generation.
+func defaultTable(schema cue.Value) (map[string]string, error) {
+	node := schema.LookupPath(cue.ParsePath("#NodeDefault"))
+	if !node.Exists() {
+		return nil, fmt.Errorf("#NodeDefault not found in the schema (D-DEF-2)")
+	}
+	fields, err := node.Fields(cue.Optional(true))
+	if err != nil {
+		return nil, fmt.Errorf("#NodeDefault fields: %w", err)
+	}
+	out := map[string]string{}
+	for fields.Next() {
+		d, ok := fields.Value().Default()
+		if !ok {
+			continue
+		}
+		j, err := d.MarshalJSON()
+		if err != nil {
+			return nil, fmt.Errorf("#NodeDefault.%s: its default does not marshal: %w", fields.Selector().Unquoted(), err)
+		}
+		out[fields.Selector().Unquoted()] = string(j)
 	}
 	return out, nil
 }
@@ -589,6 +625,7 @@ type vocabSets struct {
 	rootfulModes        []string
 	vmBackends          []string
 	fieldCovers         map[string]fieldCover
+	fieldDefaults       map[string]string
 }
 
 // fieldCover is one named-entry map's @covers marking (S9, D-DEF-6): the declaration
@@ -629,6 +666,7 @@ func renderVocab(s vocabSets) string {
 	writeStrSlice(&b, "RootfulModes", "the CLOSED rootful-launch vocabulary (#RootfulMode) — auto/machine/sudo/native, shared by engine.rootful, CHARLY_ENGINE_ROOTFUL and the per-deploy rootful: selector. A resolver validates a flag/env/settings value against it instead of carrying literals.", s.rootfulModes)
 	writeStrSlice(&b, "VmBackends", "the CLOSED VM-backend PROVIDER vocabulary (#VmBackendName) — libvirt/qemu/krun, excluding the auto resolution selector that #VmBackend adds as its default. A resolver validates --backend / CHARLY_VM_BACKEND / vm.backend against it instead of carrying literals.", s.vmBackends)
 	writeFieldCovers(&b, s.fieldCovers)
+	writeStrMap(&b, "FieldDefaults", "the schema's own step of the defaults chain (DESIGN §14.5, D-DEF-3): each #NodeDefault field's CUE default, keyed by field label, its value the default as JSON. The one resolver merges it under every other step, so the default is schema data and core names no field word (D-CORE-2).", s.fieldDefaults)
 	return b.String()
 }
 

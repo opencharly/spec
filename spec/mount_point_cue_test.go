@@ -49,9 +49,10 @@ func TestMountPointShape(t *testing.T) {
 	}
 }
 
-// TestMountPointLeaseDefaultsToShared pins DESIGN.cue's default: an authored mount point with no
-// `lease` resolves to `shared` — the case that fails if the `*"shared"` marker is removed.
-func TestMountPointLeaseDefaultsToShared(t *testing.T) {
+// TestMountPointLeaseDefaultsToExclusive pins DESIGN.cue's default: an authored mount point with
+// no `lease` resolves to `exclusive`, one writer, unless the box declares concurrent writers safe
+// (D-VOL-6) — the case that fails if the `*"exclusive"` marker is removed or changed.
+func TestMountPointLeaseDefaultsToExclusive(t *testing.T) {
 	schema := loadVmSchema(t)
 	def := schema.LookupPath(cue.ParsePath("#MountPoint"))
 	if err := def.Err(); err != nil {
@@ -69,8 +70,8 @@ func TestMountPointLeaseDefaultsToShared(t *testing.T) {
 	if err != nil {
 		t.Fatalf("lease is not a concrete string (a removed default shows here): %v", err)
 	}
-	if got != "shared" {
-		t.Fatalf("lease default = %q, want \"shared\" (DESIGN.cue:469)", got)
+	if got != "exclusive" {
+		t.Fatalf("lease default = %q, want \"exclusive\" (DESIGN.cue:477)", got)
 	}
 }
 
@@ -89,5 +90,45 @@ func TestCandyMountFieldIsTheOnlyVolumeShape(t *testing.T) {
 	}
 	if err := candy.Unify(ctx.CompileString(`{description: "a candy", volume: [{name: "workspace", path: "/workspace"}]}`)).Validate(); err == nil {
 		t.Fatal("a candy with the retired volume: list was accepted — the cutover did not close the shape")
+	}
+}
+
+// TestVolumeFieldsDefaults pins the volume node's defaults (D-VOL-3, D-VOL-6): a node that writes
+// no `type` resolves to `bind`, and a node that writes no `lease` carries none, because a node's
+// lease only tightens what its mount points declare. Each case fails if its default is changed.
+func TestVolumeFieldsDefaults(t *testing.T) {
+	schema := loadVmSchema(t)
+	def := schema.LookupPath(cue.ParsePath("#VolumeFields"))
+	if err := def.Err(); err != nil {
+		t.Fatalf("look up #VolumeFields: %v", err)
+	}
+	v := def.Unify(cuecontext.New().CompileString(`{}`))
+	if err := v.Validate(cue.Concrete(true)); err != nil {
+		t.Fatalf("validate an empty volume node: %v", err)
+	}
+	typ, err := v.LookupPath(cue.ParsePath("type")).String()
+	if err != nil {
+		t.Fatalf("type is not a concrete string (a removed default shows here): %v", err)
+	}
+	if typ != "bind" {
+		t.Fatalf("type default = %q, want \"bind\" (DESIGN.cue #VolumeFields)", typ)
+	}
+	if lease := v.LookupPath(cue.ParsePath("lease")); lease.Exists() {
+		if s, err := lease.String(); err == nil {
+			t.Fatalf("lease resolves to %q on a node that writes none; want no lease (D-VOL-6)", s)
+		}
+	}
+	for _, tc := range []struct {
+		node   string
+		reject bool
+	}{
+		{`{lease: "exclusive"}`, false},
+		{`{lease: "shared"}`, false},
+		{`{lease: "sole"}`, true},
+	} {
+		err := def.Unify(cuecontext.New().CompileString(tc.node)).Validate(cue.Concrete(true))
+		if (err != nil) != tc.reject {
+			t.Errorf("%s: reject=%v, err=%v", tc.node, tc.reject, err)
+		}
 	}
 }

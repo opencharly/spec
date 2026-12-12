@@ -401,7 +401,7 @@ package schema
 // (D-VOL-2).
 #MountPoint: {
 	path!:     #GuestPath
-	lease:     *"shared" | or(_leaseModeWord) // D-VOL-6: the mode a writer takes
+	lease:     *"exclusive" | or(_leaseModeWord) // D-VOL-6: the mode a writer takes; one writer unless the box declares concurrent writers safe
 	writable?: bool
 	pull?:     [...#Pull] // D-PULL-1: what fills a volume mounted here, in order
 }
