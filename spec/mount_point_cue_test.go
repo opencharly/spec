@@ -49,9 +49,10 @@ func TestMountPointShape(t *testing.T) {
 	}
 }
 
-// TestMountPointLeaseDefaultsToShared pins DESIGN.cue's default: an authored mount point with no
-// `lease` resolves to `shared` — the case that fails if the `*"shared"` marker is removed.
-func TestMountPointLeaseDefaultsToShared(t *testing.T) {
+// TestMountPointLeaseDefaultsToExclusive pins DESIGN.cue's default: an authored mount point with
+// no `lease` resolves to `exclusive`, one writer, unless the box declares concurrent writers safe
+// (D-VOL-6) — the case that fails if the `*"exclusive"` marker is removed or changed.
+func TestMountPointLeaseDefaultsToExclusive(t *testing.T) {
 	schema := loadVmSchema(t)
 	def := schema.LookupPath(cue.ParsePath("#MountPoint"))
 	if err := def.Err(); err != nil {
@@ -69,8 +70,8 @@ func TestMountPointLeaseDefaultsToShared(t *testing.T) {
 	if err != nil {
 		t.Fatalf("lease is not a concrete string (a removed default shows here): %v", err)
 	}
-	if got != "shared" {
-		t.Fatalf("lease default = %q, want \"shared\" (DESIGN.cue:469)", got)
+	if got != "exclusive" {
+		t.Fatalf("lease default = %q, want \"exclusive\" (DESIGN.cue:477)", got)
 	}
 }
 

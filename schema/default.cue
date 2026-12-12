@@ -37,10 +37,10 @@ package schema
 // says how the volume is used.
 #VolumeFields: { // D-VOL-5
 	from?:    #Ref @ref(source, box, volume) // optional — without it the volume starts empty (D-VOL-7)
-	type:     *"volume" | or(_deployVolumeTypeWord)
+	type:     *"bind" | or(_deployVolumeTypeWord) // D-VOL-3: a directory under the data root unless placed otherwise
 	host?:    #HostPath
 	config?:  #Opaque // S10: the backing's own options
-	lease:    *"shared" | or(_leaseModeWord) // D-VOL-6
+	lease?:   or(_leaseModeWord) // D-VOL-6: only `exclusive` takes effect; `shared` against an exclusive mount point is refused (D-VAL-18)
 	external: *false | bool
 	pull?:    [...#Pull]
 }
@@ -90,7 +90,7 @@ package schema
 // authorization (`from`, `connect`, `disposable`, `preemptible`, `ephemeral`): those are not fields of it.
 #NodeDefault: {
 	publish?:     {[#Name]: #Publication} @go(Publish,type=map[string]Publication) @covers(provide=endpoint) // D-DEF-6: its entry default covers the provided endpoints
-	mount?:       {[#Name]: #Mount} @go(Mount,type=map[string]Mount) @covers(declare=mount) // D-DEF-6: covers the mount points the composed candies declare
+	mount?:       *{default: {}} | {[#Name]: #Mount} @go(Mount,type=map[string]Mount) @covers(declare=mount) // D-DEF-6: covers the mount points the composed candies declare; D-VOL-2: the schema's own step mounts every one
 	placement?:   #Placement
 	need?:        #Need
 	use?:         #Use

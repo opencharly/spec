@@ -1,19 +1,24 @@
-## Volume Declaration
+## Mount points
 
 ```yaml
 my-app:
   candy:
-    volume:
-      - name: data
-        path: "~/.myapp"
-      - name: cache
-        path: "~/.cache/myapp"
-        sharing: shared
+    mount:
+      data: {path: ~/.myapp}                    # instance state: one store per deployment
+      cache: {path: ~/.cache/myapp, lease: shared}
+    default:
+      mount:
+        cache: {name: myapp-cache}              # shared: every deployment mounts this store
 ```
 
-Names must match `^[a-z0-9]+(-[a-z0-9]+)*$`. Docker/podman volume names become `charly-<image>-<name>`. Collected across the full image base chain; first declaration wins.
-
-`sharing:` chooses the store's scope (D-VOL-1, D-VOL-2, D-CANDY-8): `exclusive` (the DEFAULT) is one stored directory per realized deployment instance; `shared` is one stored directory per BOX, mounted by every deployment of that box. Sharing is orthogonal to backing — an encrypted store can be shared, as one box-scoped store. The image label carries the resolved volume list including `sharing`, so a pulled artifact keeps the contract; a deployment receives the resolved list and cannot add a volume the box does not declare.
+A candy declares mount points (D-VOL-1): the guest `path` (absolute, or `~/` for the box user's
+home), the `lease` a writer takes, `writable`, and `pull:` rows that fill it. `lease` is
+`exclusive` by default (one writer, such as a database) and `shared` only for content concurrent
+writers keep intact (models, caches). A store is shared by the name the candy's `default:` gives it
+(`mount: {<key>: {name: <store>}}`); a mount point with no name gets an implicit store per
+deployment, `<deployment>--<key>`. Every declared mount point is mounted. Where a store lives is the
+host's: the local document, written by `charly deploy add`, `charly config` and `charly migrate`,
+places it, and `bind` under `$CHARLY_DATA_HOME/volume/` is the default (D-VOL-2, D-VOL-3, D-DOC-4).
 
 ## port_relay
 

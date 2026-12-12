@@ -52,7 +52,7 @@ supervisord or a service wrapper inherits the image's `HOME`; a wrapper that fal
 
 A model cache is a cache root, so it belongs at `$XDG_CACHE_HOME/<app>` and must survive a
 container re-create. The two halves are separate: the PATH convention is the application's, and
-the PERSISTENCE is a charly `volume:` in the candy.
+the PERSISTENCE is a mount point the candy declares.
 
 Measured in the `openwebui` image (`huggingface_hub` 1.33.0, `sentence-transformers` 5.5.1),
 whose hub cache is the concrete instance:
@@ -70,39 +70,33 @@ HuggingFace ignores `XDG_CACHE_HOME` is wrong for this version — the variable 
 Inside a pod `XDG_*` are unset and `HOME` is the image home (measured `HOME=/home/user`), so the
 cache lands at `~/.cache/huggingface`, i.e. in the container's writable layer.
 
-To keep it warm, declare a volume over the cache home the app already uses rather than pinning
+To keep it warm, declare a mount point over the cache home the app already uses rather than pinning
 `XDG_CACHE_HOME`/`HF_HOME` in the deploy:
 
 ```yaml
-volume:
-  - name: cache
-    path: "~/.cache"           # `~/`, `~` or `$HOME`; NOT the braced `${HOME}`
-    sharing: shared            # one store per image box — every deployment of it mounts this cache
+mount:
+  hf: {path: ~/.cache/huggingface, lease: shared}
+default:
+  mount:
+    hf: {name: huggingface-cache}   # every box naming this store shares one cache
 ```
 
-A model/cache store is exactly what `sharing: shared` is for: one directory per image box,
-concurrent-safe content, no re-download per deployment. Per-instance writable state (a database,
-an index) stays `exclusive` (the default). The deploy entry only PLACES the volume (its backing
-`type` and `host`); it never restates the path or the sharing.
+A model or cache store is what `lease: shared` and a shared name are for: concurrent-safe content,
+fetched once for every deployment and every box that names the store. Per-instance writable state
+(a database, an index) declares no lease, so it is `exclusive` and private to each deployment.
+Where the store lives is the host's, written by `charly deploy add`; the repository writes no
+`host`.
 
-A candy volume path is expanded by `sdk/deploykit.expandVolumeHome`
-(`deploykit/volume_collect.go:51`), which resolves `~/`, `~` and `$HOME` from the image home and
-leaves the **braced `${HOME}`** form untouched — so a `${HOME}/…` path reaches podman literally and
-is rejected as non-absolute. MEASURED (opencharly/sdk#647): the witness bed's
-`hf-cache-on-the-volume` step FAILED on the `${HOME}/.cache` spelling and passed once it was
-written `~/.cache`. Do not cite `kit.ExpandPath` / `spec.ExpandPath`
-(`spec/spec/env_path.go`) here: that helper DOES expand `${HOME}`, but it is not the one a candy
-`volume.path` goes through, and reading it is what produced the wrong spelling.
-
-`pod-openwebui` declares `~/.cache` beside its `data` volume, and `opencharly/pod-openwebui#36` is
-the measured failure it fixes: with only `/opt/data` persisted, a re-created container re-fetched
-the 30-file embedding model (889 MB, 254 s to the first `200`).
+A mount point's guest `path` is absolute or starts with `~/`, the home of the box's user, and
+carries no variable (D-SCH-7): the schema refuses `$HOME/…` and `${HOME}/…`, so the one spelling of
+a home-relative cache is `~/.cache/…`. The witness that a cache persists is a re-created container
+that finds its model already fetched.
 
 An application that does NOT follow XDG gets its own documented root instead, never an invented
 `~/.cache/<app>` path it will not read: `ollama` writes `~/.ollama` (`OLLAMA_MODELS`), and
-`immich` keeps its ML models on a volume at `~/.immich/models` (named through `HF_HOME`, or
-`TRANSFORMERS_CACHE` in releases that predate the rename — the volume is what persists either
-way). A `torch`-based trainer may read only `HF_HOME`/`TORCH_HOME`, so check the installed source
+`immich` keeps its ML models on a mount point at `~/.immich/models` (named through `HF_HOME`, or
+`TRANSFORMERS_CACHE` in releases that predate the rename — the mount point is what persists
+either way). A `torch`-based trainer may read only `HF_HOME`/`TORCH_HOME`, so check the installed source
 before choosing. Whichever root is used, the witness is a runtime check that the cache directory
 is a MOUNT POINT (`grep " $cache " /proc/self/mountinfo`), and that the app's own resolver names a
 path under it; requiring the directory to be non-empty is only valid once the app has run, because

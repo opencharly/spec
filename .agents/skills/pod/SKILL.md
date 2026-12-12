@@ -15,31 +15,27 @@ A `pod` entity declares a co-scheduled set of containers and the volumes / netwo
 
 A host/remote deploy MUST use the `host:` FIELD on a `local:` (or `pod:`) deploy (`local: {from: <template>, host: <user@machine>}`) — there is NO `host:` venue KIND. `group:` here is the targetless deploy group — a set of member resources with no own workload.
 
-### Volumes — the layer declares, the deploy places
+### Mounts — the candy declares, the host places
 
-A volume's container `path` and its `sharing` are declared by the LAYER (the candy/box
-`volume: {path, sharing}`); the deploy node's `volume:` only PLACES a volume the layer declares:
+A candy declares each mount point's guest `path` and `lease` (`exclusive` by default), and names a
+store in its `default:` only to share it (`references` in the `layer` skill). A pod mounts every
+declared mount point; its `mount:` entry only changes what the defaults chose:
 
 ```yaml
-app:                                # deploy node
+app:                                # deploy node in the local document
   pod:
-    image: app
-    volume:
-      - name: models                # must be declared by the layer
-        type: bind                  # volume | bind | encrypted
-        host: /srv/models           # where the bytes live on this machine
+    from: app-box
+    mount:
+      data: {host: /srv/app-data}   # a private store placed elsewhere
+      cache: {name: other-cache}    # this deployment's own copy of a shared store
 ```
 
-The local entry never restates the path or the sharing and never adds a volume. `sharing:
-exclusive` (the default) is one stored directory per realized deployment, keyed by the deploy
-key; `sharing: shared` is ONE store per image box, mounted by every deployment of that box
-(`charly-shared-<image-box>-<name>`). A database data directory is always `exclusive`; a cache or
-model store is what `shared` is for. Encryption is the local backing choice (`type: encrypted`),
-orthogonal to sharing — an encrypted store can be shared.
-
-`<base>/<instance>` is one instance: it gets its OWN exclusive volumes and mounts the box's shared
-ones. `charly volume list` marks shared rows `(shared)`; `volume reset --shared` refuses while a
-sibling deployment of the box is configured.
+A mount without `name` is the deployment's own store, `<deployment>--<key>`, removed with the
+deployment; a second instance gets its own. A `name` mount uses a `volume` node, which alone holds
+the backing (`bind` by default, `volume`, `encrypted`) and its `host`; a node's `lease` only
+tightens, and a `shared` against an `exclusive` mount point is refused (D-VOL-2, D-VOL-6). The local
+document is written by `charly deploy add`, `charly config` and `charly migrate`, never by hand
+(D-DOC-4).
 
 Schema sources (read these for the canonical truth):
 
