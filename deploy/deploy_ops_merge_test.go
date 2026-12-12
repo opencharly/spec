@@ -11,8 +11,8 @@ import (
 // TestMergeDeployNodeMapsMergePerKey pins DESIGN §14.5 / D-DEF-3 for the overlay of a deploy node:
 // a map field merges per key, so a key only one side names survives, a key both name takes the
 // overlay's fields over the base's, and a map of scalar or opaque values replaces its entry per
-// key. Each map-typed field of the node has a row; the first row is the measured defect (a per-host
-// `mount:` entry that carried no `path` dropped the project's `path`).
+// key. Each map-typed field of the node has a row; the first row pins a per-host `mount:` entry that
+// supplies `type` and `host` while the project supplies `path`: the merged entry carries all three.
 func TestMergeDeployNodeMapsMergePerKey(t *testing.T) {
 	tests := []struct {
 		name string
