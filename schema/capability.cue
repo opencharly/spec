@@ -34,6 +34,12 @@ import "list"
 #TextSet:     [...#Text] & list.UniqueItems()
 #Repo:        =~"^([a-z0-9-]+\\.[a-z0-9.-]+/)?[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/" // D-REF-3: owner/name on GitHub, host/owner/name elsewhere
 #RepoSet:     [...#Repo] & list.UniqueItems()
+
+// #PluginRef — one entry of a document's `plugin:`: the reference map {repo, release, digest}
+// (D-PLUG-4, D-REF-3), the one authored form of a plugin declaration (D-LAW-1). `digest` is the
+// sha256 of the release's tree, verified on every fetch.
+#Release: =~"^v[0-9]{4}\\.[0-9]{3}\\.[0-9]{4}$"
+#PluginRef: {repo!: #Repo, release!: #Release, digest!: #Digest}
 #NativeRow:   {native?: #Text}
 
 // ── M4: the host words a need may name ──

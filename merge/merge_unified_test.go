@@ -92,3 +92,14 @@ func TestMergeUnified_CarriesDefaultAndSection(t *testing.T) {
 		t.Fatalf("the root document's default and section must win: %+v %+v", own.Default, own.Section.Build)
 	}
 }
+
+// TestMergeUnified_PluginDeclarationsUnionByName — an import adds its declarations; a name the
+// destination already declares keeps the destination's reference.
+func TestMergeUnified_PluginDeclarationsUnionByName(t *testing.T) {
+	dst := &spec.UnifiedFile{Plugin: map[string]spec.PluginRef{"a": {Release: "v2026.001.0000"}}}
+	src := &spec.UnifiedFile{Plugin: map[string]spec.PluginRef{"a": {Release: "v2026.002.0000"}, "b": {Release: "v2026.003.0000"}}}
+	MergeUnified(dst, src, "")
+	if dst.Plugin["a"].Release != "v2026.001.0000" || dst.Plugin["b"].Release != "v2026.003.0000" {
+		t.Fatalf("merged plugin declarations = %+v", dst.Plugin)
+	}
+}

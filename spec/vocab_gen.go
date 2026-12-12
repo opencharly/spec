@@ -68,6 +68,7 @@ var DocDirectives = []string{
 	"ledger",
 	"ovmf_distro_aliases",
 	"ovmf_paths",
+	"plugin",
 	"providers",
 	"provides",
 	"repo",

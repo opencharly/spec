@@ -138,6 +138,7 @@ package schema
 // against #NodeDoc is the load-time "validate-before-execute" gate.
 #NodeDoc: close({
 	repo?:     string & !=""
+	plugin?:   {[#Name]: #PluginRef} // D-PLUG-4
 	import?:   _
 	discover?: _
 	// default — the document's step of the defaults chain (DESIGN §14.5, D-DEF-2): the node form
