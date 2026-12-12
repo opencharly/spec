@@ -236,7 +236,10 @@ func DescriptionInfo(d string) string {
 }
 
 // MergeDeployNode overlays src onto dst: every authored (yaml-tagged, non-zero) field of src
-// wins, and the loader-DERIVED structural TREE fields (Target, the uniform ordered Member
+// wins, except that a map field merges per key (DESIGN §14.5, D-DEF-3: "Maps merge per key ...
+// and any other value is replaced"): a key only one side names is kept, a key both name takes
+// src's value, and where both values are structs their fields merge the same way, src's non-zero
+// fields winning. The loader-DERIVED structural TREE fields (Target, the uniform ordered Member
 // tree) merge explicitly (src non-zero wins). Pure (reflect over the spec.DeployNode value
 // type).
 func MergeDeployNode(dst, src spec.DeployNode) spec.DeployNode {
@@ -255,6 +258,10 @@ func MergeDeployNode(dst, src spec.DeployNode) spec.DeployNode {
 		if sv.IsZero() {
 			continue
 		}
+		if sv.Kind() == reflect.Map && !dstV.Field(i).IsZero() {
+			dstV.Field(i).Set(mergeMapPerKey(dstV.Field(i), sv))
+			continue
+		}
 		dstV.Field(i).Set(sv)
 	}
 	// Target + the uniform ordered Member tree are loader-DERIVED yet are real TREE DATA that
@@ -266,6 +273,38 @@ func MergeDeployNode(dst, src spec.DeployNode) spec.DeployNode {
 		dst.Member = src.Member
 	}
 	return dst
+}
+
+// mergeMapPerKey returns dst's map with src's keys layered over it: a key both name merges when
+// the values are structs (mergeStructFields) and takes src's value otherwise. Neither input is
+// mutated.
+func mergeMapPerKey(dst, src reflect.Value) reflect.Value {
+	out := reflect.MakeMapWithSize(dst.Type(), dst.Len()+src.Len())
+	for _, k := range dst.MapKeys() {
+		out.SetMapIndex(k, dst.MapIndex(k))
+	}
+	for _, k := range src.MapKeys() {
+		sv := src.MapIndex(k)
+		dv := out.MapIndex(k)
+		if dv.IsValid() && sv.Kind() == reflect.Struct {
+			merged := reflect.New(sv.Type()).Elem()
+			merged.Set(dv)
+			mergeStructFields(merged, sv)
+			sv = merged
+		}
+		out.SetMapIndex(k, sv)
+	}
+	return out
+}
+
+// mergeStructFields sets each field of dst to src's value where src's is non-zero.
+func mergeStructFields(dst, src reflect.Value) {
+	for i := 0; i < src.NumField(); i++ {
+		if !dst.Field(i).CanSet() || src.Field(i).IsZero() {
+			continue
+		}
+		dst.Field(i).Set(src.Field(i))
+	}
 }
 
 // --- candy-stage helpers ---
