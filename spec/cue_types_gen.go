@@ -6421,6 +6421,10 @@ type SaveDeployStateInput struct {
 	// env; nil leaves the entry's publish untouched. The realized side is publication (below).
 	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
 
+	// mount: the deployment's mount placements (D-VOL-2), persisted as the per-host entry's `mount:`
+	// like publish; nil leaves the entry's mount untouched.
+	Mount map[string]Mount `yaml:"mount,omitempty" json:"mount,omitempty"`
+
 	// secret_names lists env var names declared as secret_accepts / secret_requires on the image;
 	// saveDeployState defensively strips any matching KEY=VAL entries from both the input Env and
 	// the existing persisted entry before writing.
