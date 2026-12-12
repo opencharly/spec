@@ -129,7 +129,8 @@ func TestStreamLoad_SaveStartFailureDoesNotOrphanTheLoadChild(t *testing.T) {
 		// load.Process below safe against Start's write.
 		if !returned {
 			select {
-			case <-done: // the group kill let StreamLoad's Wait return
+			case err := <-done: // the group kill let StreamLoad's Wait return
+				t.Logf("StreamLoad returned after cancel: %v", err)
 			case <-time.After(10 * time.Second):
 				t.Errorf("StreamLoad still blocked 10s after cancel")
 				return

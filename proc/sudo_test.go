@@ -68,7 +68,13 @@ func TestSudoScriptEndsTheScriptsGroupWhenItsShellIsStopped(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
 	select {
-	case <-done:
+	case err := <-done:
+		// The relay shell stops on the signal: Wait reports its signalled exit, or nil when the
+		// shell traps TERM and exits cleanly. Any other error is a failure to wait at all.
+		var exitErr *exec.ExitError
+		if err != nil && !errors.As(err, &exitErr) {
+			t.Fatalf("waiting for the relay shell: %v", err)
+		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("the relay shell did not stop on SIGTERM")
 	}

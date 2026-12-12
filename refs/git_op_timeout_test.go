@@ -224,7 +224,8 @@ func TestGitOpBoundsSurvivingDescendantPipes(t *testing.T) {
 		verdict <- err
 	}()
 	select {
-	case <-verdict:
+	case err := <-verdict:
+		t.Logf("GitLatestTag returned: %v", err)
 		// Either the retry succeeded (the first held request consumed the
 		// deadline; the second request was served) or it errored. BOTH are
 		// correct — the regression is the PRE-fix behavior, where the op
