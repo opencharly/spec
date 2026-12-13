@@ -11987,6 +11987,772 @@ type ValidateWordSetsReply struct {
 	ContentKinds []string `yaml:"content_kinds,omitempty" json:"content_kinds,omitempty"`
 }
 
+type Label string
+
+type HeaderName string
+
+type FileMode string
+
+// D-VERB-7: each verb arm declares the phases it can observe, and the first is a check's phase
+// unless the check writes another. Every fact verb observes the built artifact as well as a
+// deployment, because the artifact's instance starts the init and services it declares; only a
+// protocol verb is pinned to a deployment, its endpoint existing nowhere before realize.
+type ArtifactPhase struct {
+	Phase string `yaml:"phase,omitempty" json:"phase"`
+}
+
+type DeploymentPhase struct {
+	Phase string `yaml:"phase,omitempty" json:"phase"`
+}
+
+// M7 — every check verb and its input (§23), in the fact-verb and protocol-verb tables. A fact verb observes the state
+// of the system its venue reaches; a protocol verb speaks one generic protocol to an endpoint.
+type FactVerbAlt struct {
+	Command struct {
+		Command Text `yaml:"command,omitempty" json:"command"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"command,omitempty" json:"command"`
+
+	File struct {
+		File FileCheck `yaml:"file,omitempty" json:"file"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"file,omitempty" json:"file"`
+
+	Package struct {
+		Package PackageCheck `yaml:"package,omitempty" json:"package"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"package,omitempty" json:"package"`
+
+	Service struct {
+		Service ServiceCheck `yaml:"service,omitempty" json:"service"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"service,omitempty" json:"service"`
+
+	Process struct {
+		Process ProcessCheck `yaml:"process,omitempty" json:"process"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"process,omitempty" json:"process"`
+
+	Port struct {
+		Port PortCheck `yaml:"port,omitempty" json:"port"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"port,omitempty" json:"port"`
+
+	User struct {
+		User UserCheck `yaml:"user,omitempty" json:"user"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"user,omitempty" json:"user"`
+
+	Group struct {
+		Group GroupCheck `yaml:"group,omitempty" json:"group"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"group,omitempty" json:"group"`
+
+	Mount struct {
+		Mount MountCheck `yaml:"mount,omitempty" json:"mount"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"mount,omitempty" json:"mount"`
+
+	Kernel_param struct {
+		Kernel_param KernelParamCheck `yaml:"kernel_param,omitempty" json:"kernel_param"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"kernel_param,omitempty" json:"kernel_param"`
+
+	Dns struct {
+		Dns DnsCheck `yaml:"dns,omitempty" json:"dns"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"dns,omitempty" json:"dns"`
+
+	Interface struct {
+		Interface InterfaceCheck `yaml:"interface,omitempty" json:"interface"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"interface,omitempty" json:"interface"`
+}
+
+type FileCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Path AbsPath `yaml:"path,omitempty" json:"path"`
+
+	Content Matcher `yaml:"content,omitempty" json:"content,omitempty"`
+
+	Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+	Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+	Group_of Name `yaml:"group_of,omitempty" json:"group_of,omitempty"`
+
+	Sha256 Matcher `yaml:"sha256,omitempty" json:"sha256,omitempty"`
+
+	Size Matcher `yaml:"size,omitempty" json:"size,omitempty"`
+
+	Link_target Matcher `yaml:"link_target,omitempty" json:"link_target,omitempty"`
+
+	Filetype string `yaml:"filetype,omitempty" json:"filetype,omitempty"`
+}
+
+type PackageCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Name Package `yaml:"name,omitempty" json:"name"`
+
+	Version Matcher `yaml:"version,omitempty" json:"version,omitempty"`
+
+	Package_map map[string]Package `yaml:"package_map,omitempty" json:"package_map,omitempty"`
+
+	Revision Matcher `yaml:"revision,omitempty" json:"revision,omitempty"`
+
+	Hash Matcher `yaml:"hash,omitempty" json:"hash,omitempty"`
+}
+
+// `revision` and `hash` are a MANAGER package's own identity: a helm release's revision and the digest of
+// the values it was rendered from. An OS package names neither.
+// `package_map` is the per-OS name override the check resolves BEFORE reading the package, so one
+// authored check spans operating systems whose package names differ (`openssh` here, `openssh-server` there).
+type ServiceCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Enabled bool `yaml:"enabled,omitempty" json:"enabled,omitempty"`
+
+	Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+	None_failed bool `yaml:"none_failed,omitempty" json:"none_failed,omitempty"`
+
+	Ignore NameSet `yaml:"ignore,omitempty" json:"ignore,omitempty"`
+}
+
+type ProcessCheck struct {
+	Name Text `yaml:"name,omitempty" json:"name"`
+
+	Present bool `yaml:"present,omitempty" json:"present"`
+}
+
+type PortCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Port Port `yaml:"port,omitempty" json:"port"`
+
+	Host Hostname `yaml:"host,omitempty" json:"host,omitempty"`
+
+	Reachable bool `yaml:"reachable,omitempty" json:"reachable,omitempty"`
+}
+
+type UserCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Uid Count `yaml:"uid,omitempty" json:"uid,omitempty"`
+
+	Gid Count `yaml:"gid,omitempty" json:"gid,omitempty"`
+
+	Group NameSet `yaml:"group,omitempty" json:"group,omitempty"`
+
+	Not_group NameSet `yaml:"not_group,omitempty" json:"not_group,omitempty"`
+
+	Home AbsPath `yaml:"home,omitempty" json:"home,omitempty"`
+
+	Shell AbsPath `yaml:"shell,omitempty" json:"shell,omitempty"`
+
+	Linger bool `yaml:"linger,omitempty" json:"linger,omitempty"`
+}
+
+type GroupCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Gid Count `yaml:"gid,omitempty" json:"gid,omitempty"`
+
+	User NameSet `yaml:"user,omitempty" json:"user,omitempty"`
+}
+
+type MountCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Path AbsPath `yaml:"path,omitempty" json:"path"`
+
+	Fstype Matcher `yaml:"fstype,omitempty" json:"fstype,omitempty"`
+
+	Writable bool `yaml:"writable,omitempty" json:"writable,omitempty"`
+
+	Opt TextSet `yaml:"opt,omitempty" json:"opt,omitempty"`
+
+	Source Text `yaml:"source,omitempty" json:"source,omitempty"`
+}
+
+type KernelParamCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Name Text `yaml:"name,omitempty" json:"name"`
+
+	Value Matcher `yaml:"value,omitempty" json:"value,omitempty"`
+}
+
+type DnsCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Name Hostname `yaml:"name,omitempty" json:"name"`
+
+	Address AddressChecks `yaml:"address,omitempty" json:"address,omitempty"`
+
+	Server Text `yaml:"server,omitempty" json:"server,omitempty"`
+}
+
+type AddressChecks any /* CUE disjunction: (list|struct) */
+
+type InterfaceCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Address AddressChecks `yaml:"address,omitempty" json:"address,omitempty"`
+
+	Mtu Matcher `yaml:"mtu,omitempty" json:"mtu,omitempty"`
+}
+
+type ProtocolVerbAlt struct {
+	Http struct {
+		Http HttpCheck `yaml:"http,omitempty" json:"http"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"http,omitempty" json:"http"`
+
+	Kube struct {
+		Kube KubeCheck `yaml:"kube,omitempty" json:"kube"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"kube,omitempty" json:"kube"`
+
+	Cdp struct {
+		Cdp CdpCheck `yaml:"cdp,omitempty" json:"cdp"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"cdp,omitempty" json:"cdp"`
+
+	Dbus struct {
+		Dbus DbusCheck `yaml:"dbus,omitempty" json:"dbus"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"dbus,omitempty" json:"dbus"`
+
+	Mcp struct {
+		Mcp McpCheck `yaml:"mcp,omitempty" json:"mcp"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"mcp,omitempty" json:"mcp"`
+
+	Display struct {
+		Display DisplayCheck `yaml:"display,omitempty" json:"display"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"display,omitempty" json:"display"`
+}
+
+type HttpCheck map[string]any
+
+type KubeCheck map[string]any
+
+type CdpCheck map[string]any
+
+type DbusCheck map[string]any
+
+type McpCheck map[string]any
+
+type DisplayCheck map[string]any
+
+type VerbAlt struct {
+	Command struct {
+		Command Text `yaml:"command,omitempty" json:"command"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"command,omitempty" json:"command"`
+
+	File struct {
+		File FileCheck `yaml:"file,omitempty" json:"file"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"file,omitempty" json:"file"`
+
+	Package struct {
+		Package PackageCheck `yaml:"package,omitempty" json:"package"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"package,omitempty" json:"package"`
+
+	Service struct {
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+
+		Service ServiceCheck `yaml:"service,omitempty" json:"service"`
+	} `yaml:"service,omitempty" json:"service"`
+
+	Process struct {
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+
+		Process ProcessCheck `yaml:"process,omitempty" json:"process"`
+	} `yaml:"process,omitempty" json:"process"`
+
+	Port struct {
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+
+		Port PortCheck `yaml:"port,omitempty" json:"port"`
+	} `yaml:"port,omitempty" json:"port"`
+
+	User struct {
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+
+		User UserCheck `yaml:"user,omitempty" json:"user"`
+	} `yaml:"user,omitempty" json:"user"`
+
+	Group struct {
+		Group GroupCheck `yaml:"group,omitempty" json:"group"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"group,omitempty" json:"group"`
+
+	Mount struct {
+		Mount MountCheck `yaml:"mount,omitempty" json:"mount"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"mount,omitempty" json:"mount"`
+
+	Kernel_param struct {
+		Kernel_param KernelParamCheck `yaml:"kernel_param,omitempty" json:"kernel_param"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"kernel_param,omitempty" json:"kernel_param"`
+
+	Dns struct {
+		Dns DnsCheck `yaml:"dns,omitempty" json:"dns"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"dns,omitempty" json:"dns"`
+
+	Interface struct {
+		Interface InterfaceCheck `yaml:"interface,omitempty" json:"interface"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"interface,omitempty" json:"interface"`
+
+	Http struct {
+		Http HttpCheck `yaml:"http,omitempty" json:"http"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"http,omitempty" json:"http"`
+
+	Kube struct {
+		Kube KubeCheck `yaml:"kube,omitempty" json:"kube"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"kube,omitempty" json:"kube"`
+
+	Cdp struct {
+		Cdp CdpCheck `yaml:"cdp,omitempty" json:"cdp"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"cdp,omitempty" json:"cdp"`
+
+	Dbus struct {
+		Dbus DbusCheck `yaml:"dbus,omitempty" json:"dbus"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"dbus,omitempty" json:"dbus"`
+
+	Mcp struct {
+		Mcp McpCheck `yaml:"mcp,omitempty" json:"mcp"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"mcp,omitempty" json:"mcp"`
+
+	Display struct {
+		Display DisplayCheck `yaml:"display,omitempty" json:"display"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"display,omitempty" json:"display"`
+}
+
+type Verb map[string]any
+
+// The verb inputs (S1), one definition per verb, named #<Verb>Check; an operation table is
+// #<Verb>CheckAlt (D-VERB-4). A fact verb's input is the thing it identifies, whether that thing is
+// `present` (exists and is active: installed, running, mounted, resolvable, up, listening), and a
+// matcher per attribute it observes (D-ROLE-5).
+type PresenceFields struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+}
+
+// D-VERB-8: an http check reaches a URL, or a provided endpoint by its name: the endpoint form takes
+// its scheme, host, port and path from that endpoint where the check runs, never from the author.
+type HttpRequestFields struct {
+	Request_method string `yaml:"request_method,omitempty" json:"request_method"`
+
+	Status int64 `yaml:"status,omitempty" json:"status,omitempty"`
+
+	Body Matcher `yaml:"body,omitempty" json:"body,omitempty"`
+
+	Header map[string]Matcher `yaml:"header,omitempty" json:"header,omitempty"`
+
+	Request_body Text `yaml:"request_body,omitempty" json:"request_body,omitempty"`
+
+	Allow_insecure bool `yaml:"allow_insecure,omitempty" json:"allow_insecure,omitempty"`
+
+	Follow_redirect bool `yaml:"follow_redirect,omitempty" json:"follow_redirect,omitempty"`
+
+	Ca_file AbsPath `yaml:"ca_file,omitempty" json:"ca_file,omitempty"`
+}
+
+type HttpCheckAlt struct {
+	Url struct {
+		Url Url `yaml:"url,omitempty" json:"url"`
+
+		Request_method string `yaml:"request_method,omitempty" json:"request_method"`
+
+		Status int64 `yaml:"status,omitempty" json:"status,omitempty"`
+
+		Body Matcher `yaml:"body,omitempty" json:"body,omitempty"`
+
+		Header map[string]Matcher `yaml:"header,omitempty" json:"header,omitempty"`
+
+		Request_body Text `yaml:"request_body,omitempty" json:"request_body,omitempty"`
+
+		Allow_insecure bool `yaml:"allow_insecure,omitempty" json:"allow_insecure,omitempty"`
+
+		Follow_redirect bool `yaml:"follow_redirect,omitempty" json:"follow_redirect,omitempty"`
+
+		Ca_file AbsPath `yaml:"ca_file,omitempty" json:"ca_file,omitempty"`
+	} `yaml:"url,omitempty" json:"url"`
+
+	Endpoint struct {
+		Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
+
+		Request_method string `yaml:"request_method,omitempty" json:"request_method"`
+
+		Status int64 `yaml:"status,omitempty" json:"status,omitempty"`
+
+		Body Matcher `yaml:"body,omitempty" json:"body,omitempty"`
+
+		Header map[string]Matcher `yaml:"header,omitempty" json:"header,omitempty"`
+
+		Request_body Text `yaml:"request_body,omitempty" json:"request_body,omitempty"`
+
+		Allow_insecure bool `yaml:"allow_insecure,omitempty" json:"allow_insecure,omitempty"`
+
+		Follow_redirect bool `yaml:"follow_redirect,omitempty" json:"follow_redirect,omitempty"`
+
+		Ca_file AbsPath `yaml:"ca_file,omitempty" json:"ca_file,omitempty"`
+	} `yaml:"endpoint,omitempty" json:"endpoint"`
+}
+
+// D-VERB-4: one operation key per multi-operation verb; a wait is the `retry` modifier.
+// D-VERB-4: the cluster check's operations are observations. A wait is the `retry` modifier and a
+// transition is a run step; what remains is the node list, a pod list, any resource the API serves
+// (an ingress, a storage pool, a service, a VirtualMachine, a DataVolume ...) and a raw read.
+type KubeCheckAlt struct {
+	Node struct {
+		Node KubeCheckNode `yaml:"node,omitempty" json:"node"`
+	} `yaml:"node,omitempty" json:"node"`
+
+	Pod struct {
+		Pod KubeCheckPod `yaml:"pod,omitempty" json:"pod"`
+	} `yaml:"pod,omitempty" json:"pod"`
+
+	Resource struct {
+		Resource KubeCheckResource `yaml:"resource,omitempty" json:"resource"`
+	} `yaml:"resource,omitempty" json:"resource"`
+
+	Raw struct {
+		Raw KubeCheckRaw `yaml:"raw,omitempty" json:"raw"`
+	} `yaml:"raw,omitempty" json:"raw"`
+}
+
+type KubeCheckNode struct {
+	Count Count `yaml:"count,omitempty" json:"count,omitempty"`
+}
+
+type KubeCheckPod struct {
+	Namespace Label `yaml:"namespace,omitempty" json:"namespace,omitempty"`
+}
+
+type KubeCheckResource struct {
+	Kind Text `yaml:"kind,omitempty" json:"kind"`
+
+	Name Text `yaml:"name,omitempty" json:"name"`
+
+	Namespace Label `yaml:"namespace,omitempty" json:"namespace,omitempty"`
+
+	Ready bool `yaml:"ready,omitempty" json:"ready"`
+
+	Value Matcher `yaml:"value,omitempty" json:"value,omitempty"`
+}
+
+type KubeCheckRaw struct {
+	Path Text `yaml:"path,omitempty" json:"path"`
+
+	Value Matcher `yaml:"value,omitempty" json:"value,omitempty"`
+}
+
+type CdpCheckAlt struct {
+	Status struct {
+		Status struct {
+		} `yaml:"status,omitempty" json:"status"`
+	} `yaml:"status,omitempty" json:"status"`
+
+	Tab struct {
+		Tab struct {
+		} `yaml:"tab,omitempty" json:"tab"`
+	} `yaml:"tab,omitempty" json:"tab"`
+
+	Open struct {
+		Open CdpCheckOpen `yaml:"open,omitempty" json:"open"`
+	} `yaml:"open,omitempty" json:"open"`
+
+	Text struct {
+		Text CdpCheckText `yaml:"text,omitempty" json:"text"`
+	} `yaml:"text,omitempty" json:"text"`
+
+	Screenshot struct {
+		Screenshot CdpCheckScreenshot `yaml:"screenshot,omitempty" json:"screenshot"`
+	} `yaml:"screenshot,omitempty" json:"screenshot"`
+
+	Session struct {
+		Session CdpCheckSession `yaml:"session,omitempty" json:"session"`
+	} `yaml:"session,omitempty" json:"session"`
+}
+
+type CdpCheckOpen struct {
+	Url Url `yaml:"url,omitempty" json:"url"`
+}
+
+type CdpCheckText struct {
+	Url Url `yaml:"url,omitempty" json:"url"`
+}
+
+type CdpCheckScreenshot struct {
+	Url Url `yaml:"url,omitempty" json:"url,omitempty"`
+}
+
+type CdpCheckSession struct {
+	Action string `yaml:"action,omitempty" json:"action"`
+
+	Fps Count `yaml:"fps,omitempty" json:"fps,omitempty"`
+
+	Tab Text `yaml:"tab,omitempty" json:"tab,omitempty"`
+}
+
+type DbusCheckAlt struct {
+	Name struct {
+		Name DbusCheckName `yaml:"name,omitempty" json:"name"`
+	} `yaml:"name,omitempty" json:"name"`
+
+	Property struct {
+		Property DbusCheckProperty `yaml:"property,omitempty" json:"property"`
+	} `yaml:"property,omitempty" json:"property"`
+}
+
+// `name` absent lists the bus's names; present asserts that name owns the bus (D-NAME-1).
+type DbusCheckName struct {
+	Bus string `yaml:"bus,omitempty" json:"bus"`
+
+	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
+}
+
+type DbusCheckProperty struct {
+	Bus string `yaml:"bus,omitempty" json:"bus"`
+
+	Service Text `yaml:"service,omitempty" json:"service"`
+
+	Path AbsPath `yaml:"path,omitempty" json:"path"`
+
+	Interface Text `yaml:"interface,omitempty" json:"interface"`
+
+	Name Text `yaml:"name,omitempty" json:"name"`
+}
+
+type McpCheckAlt struct {
+	Ping struct {
+		Ping McpCheckEndpoint `yaml:"ping,omitempty" json:"ping"`
+	} `yaml:"ping,omitempty" json:"ping"`
+
+	Tool struct {
+		Tool McpCheckTool `yaml:"tool,omitempty" json:"tool"`
+	} `yaml:"tool,omitempty" json:"tool"`
+
+	Call struct {
+		Call McpCheckCall `yaml:"call,omitempty" json:"call"`
+	} `yaml:"call,omitempty" json:"call"`
+}
+
+type McpCheckEndpoint struct {
+	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
+}
+
+// `name` absent lists the server's tools; present asserts that tool exists (D-NAME-1: a list-valued
+// observation keeps its singular key).
+type McpCheckTool struct {
+	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
+
+	Name Name `yaml:"name,omitempty" json:"name,omitempty"`
+}
+
+type McpCheckCall struct {
+	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
+
+	Tool Name `yaml:"tool,omitempty" json:"tool"`
+
+	Config Opaque `yaml:"config,omitempty" json:"config,omitempty"`
+}
+
+// One observation of a screen, over whatever display transport the venue serves (VNC, SPICE, a
+// compositor, an IP-KVM): its pixels or a window. A recording is `instrument`; a judgement about a
+// screen is a `harness_check` whose `evidence` includes `display`.
+// D-VERB-4: one operation key per arm. These are the operations authored documents dispatch
+// through the display check; a compositor-specific operation stays with the compositor that owns it.
+type DisplayCheckAlt struct {
+	Status struct {
+		Status struct {
+		} `yaml:"status,omitempty" json:"status"`
+	} `yaml:"status,omitempty" json:"status"`
+
+	Screenshot struct {
+		Screenshot DisplayScreenshot `yaml:"screenshot,omitempty" json:"screenshot"`
+	} `yaml:"screenshot,omitempty" json:"screenshot"`
+
+	Window struct {
+		Window DisplayWindow `yaml:"window,omitempty" json:"window"`
+	} `yaml:"window,omitempty" json:"window"`
+
+	Key struct {
+		Key DisplayKey `yaml:"key,omitempty" json:"key"`
+	} `yaml:"key,omitempty" json:"key"`
+
+	Type struct {
+		Type DisplayText `yaml:"type,omitempty" json:"type"`
+	} `yaml:"type,omitempty" json:"type"`
+
+	Click struct {
+		Click DisplayPointer `yaml:"click,omitempty" json:"click"`
+	} `yaml:"click,omitempty" json:"click"`
+
+	Mouse struct {
+		Mouse DisplayPointer `yaml:"mouse,omitempty" json:"mouse"`
+	} `yaml:"mouse,omitempty" json:"mouse"`
+
+	Focus struct {
+		Focus DisplayTarget `yaml:"focus,omitempty" json:"focus"`
+	} `yaml:"focus,omitempty" json:"focus"`
+
+	Close struct {
+		Close DisplayTarget `yaml:"close,omitempty" json:"close"`
+	} `yaml:"close,omitempty" json:"close"`
+
+	Minimize struct {
+		Minimize DisplayTarget `yaml:"minimize,omitempty" json:"minimize"`
+	} `yaml:"minimize,omitempty" json:"minimize"`
+
+	Clipboard struct {
+		Clipboard DisplayClipboard `yaml:"clipboard,omitempty" json:"clipboard"`
+	} `yaml:"clipboard,omitempty" json:"clipboard"`
+
+	Exec struct {
+		Exec DisplayCommand `yaml:"exec,omitempty" json:"exec"`
+	} `yaml:"exec,omitempty" json:"exec"`
+
+	Surface struct {
+		Surface DisplaySurface `yaml:"surface,omitempty" json:"surface"`
+	} `yaml:"surface,omitempty" json:"surface"`
+
+	Screen struct {
+		Screen DisplayScreen `yaml:"screen,omitempty" json:"screen"`
+	} `yaml:"screen,omitempty" json:"screen"`
+}
+
+type DisplayScreenshot struct {
+	Artifact AbsPath `yaml:"artifact,omitempty" json:"artifact,omitempty"`
+
+	Artifact_min_bytes Count `yaml:"artifact_min_bytes,omitempty" json:"artifact_min_bytes,omitempty"`
+
+	Artifact_min_dimensions Text `yaml:"artifact_min_dimensions,omitempty" json:"artifact_min_dimensions,omitempty"`
+
+	Artifact_not_uniform bool `yaml:"artifact_not_uniform,omitempty" json:"artifact_not_uniform,omitempty"`
+
+	Artifact_contains_text Text `yaml:"artifact_contains_text,omitempty" json:"artifact_contains_text,omitempty"`
+}
+
+type DisplayWindow struct {
+	App_id Text `yaml:"app_id,omitempty" json:"app_id,omitempty"`
+
+	Title Text `yaml:"title,omitempty" json:"title,omitempty"`
+}
+
+type DisplayKey struct {
+	Key Text `yaml:"key,omitempty" json:"key"`
+
+	Combo Text `yaml:"combo,omitempty" json:"combo,omitempty"`
+}
+
+type DisplayText struct {
+	Text Text `yaml:"text,omitempty" json:"text"`
+}
+
+type DisplayPointer struct {
+	X int64 `yaml:"x,omitempty" json:"x"`
+
+	Y int64 `yaml:"y,omitempty" json:"y"`
+
+	Button string `yaml:"button,omitempty" json:"button,omitempty"`
+}
+
+type DisplayTarget struct {
+	Target Text `yaml:"target,omitempty" json:"target"`
+}
+
+type DisplayClipboard struct {
+	Action string `yaml:"action,omitempty" json:"action"`
+
+	Text Text `yaml:"text,omitempty" json:"text,omitempty"`
+}
+
+type DisplayCommand struct {
+	Command Text `yaml:"command,omitempty" json:"command"`
+}
+
+// The compositor's own surfaces, named as CONCEPTS rather than as one compositor's operations: a
+// layer-shell surface (a bar, a background, an overlay, a launcher) and an output. The operation
+// that lists them is the compositor's; what the design asserts is the surface itself.
+type DisplaySurface struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
+
+	Width Count `yaml:"width,omitempty" json:"width,omitempty"`
+
+	Height Count `yaml:"height,omitempty" json:"height,omitempty"`
+}
+
+type DisplayScreen struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
+
+	Width Count `yaml:"width,omitempty" json:"width,omitempty"`
+
+	Height Count `yaml:"height,omitempty" json:"height,omitempty"`
+}
+
 // #VmBackendName — the CLOSED VM-backend PROVIDER vocabulary, with no
 // resolution selector. `charly task cue-gen` emits it as spec.VmBackends, so a
 // resolver validates `--backend` / `CHARLY_VM_BACKEND` / `vm.backend` against the

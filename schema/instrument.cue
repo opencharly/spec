@@ -22,7 +22,7 @@ package schema
 // PhasePrepare/PhaseInstall/PhaseCleanup), so the two referencing fields carry
 // explicit @go(type=) pins (`[]string` / `string`) instead — the scalar-collapse
 // contract of scalar_aliases.go (hand-written, never generated).
-#Phase: or(_phaseWord) @go(-)
+#Phase: or(_instrumentPhaseWord) @go(-)
 
 // #PipelineWord — ONE post-run pipeline stage: a single plugin-VERB dispatch,
 // authored in its sugar form `<word>: <input>` (the plan's
@@ -146,8 +146,8 @@ package schema
 // `<definition><Field>` when it is not; the comment above it names its site.
 
 // #Phase
-_phase: {build: {}, live: {}, update: {}, teardown: {}} @vocab(spec)
-_phaseWord: [for w, _ in _phase {w}]
+_instrumentPhase: {build: {}, live: {}, update: {}, teardown: {}} @vocab(spec)
+_instrumentPhaseWord: [for w, _ in _instrumentPhase {w}]
 // #EvidenceRow.origin
 _origin: {session: {}, step: {}, "sub-run": {}} @vocab(spec)
 _originWord: [for w, _ in _origin {w}]
