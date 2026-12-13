@@ -343,3 +343,21 @@ func (e *Executor) DescribeProvider(ctx context.Context, class, word string) (fo
 	}
 	return true, contract, nil
 }
+
+// Get is the host `get` (DESIGN §4.6): one entry by its store key, returned keyed by its store. The
+// host decides the permission from the call this executor serves (D-PROTO-12).
+func (e *Executor) Get(ctx context.Context, key spec.StoreKeyWire) (spec.StoreValueWire, error) {
+	in, err := json.Marshal(key)
+	if err != nil {
+		return spec.StoreValueWire{}, fmt.Errorf("encode #StoreKey: %w", err)
+	}
+	r, err := e.client.Get(ctx, &pb.StoreGetRequest{InputJson: in})
+	if err != nil {
+		return spec.StoreValueWire{}, err
+	}
+	var out spec.StoreValueWire
+	if err := json.Unmarshal(r.GetOutputJson(), &out); err != nil {
+		return spec.StoreValueWire{}, fmt.Errorf("decode #StoreValue: %w", err)
+	}
+	return out, nil
+}
