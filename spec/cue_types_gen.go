@@ -4308,6 +4308,8 @@ type Provide struct {
 		Path AbsPath `yaml:"path,omitempty" json:"path,omitempty"`
 
 		Host Hostname `yaml:"host,omitempty" json:"host,omitempty"`
+
+		Listen string `yaml:"listen,omitempty" json:"listen,omitempty"`
 	} `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
 
 	Network map[string]struct {
@@ -4926,7 +4928,8 @@ type MountNeed struct {
 }
 
 // An endpoint the content serves: its port and transport, and the protocol, path and host name it
-// is reached by. A deployment publishes endpoints by name (D-VAL-13).
+// is reached by. A deployment publishes endpoints by name (D-VAL-13). `listen: "loopback"` says the
+// server listens on its guest loopback only, and the realized deployment relays it (D-CAP-9).
 type Endpoint struct {
 	Port Port `yaml:"port,omitempty" json:"port"`
 
@@ -4937,6 +4940,8 @@ type Endpoint struct {
 	Path AbsPath `yaml:"path,omitempty" json:"path,omitempty"`
 
 	Host Hostname `yaml:"host,omitempty" json:"host,omitempty"`
+
+	Listen string `yaml:"listen,omitempty" json:"listen,omitempty"`
 }
 
 // CUE schema for the check-engine's per-step VERDICT envelope (FLOOR-SLIM Unit 4). NOT an

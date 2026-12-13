@@ -214,7 +214,10 @@ func TestTheEndpointShapeIsDesigns(t *testing.T) {
 	if err := ok.LookupPath(cue.ParsePath("transport")).Decode(&transport); err != nil || transport != "tcp" {
 		t.Errorf("transport = %q (err %v), want the DESIGN default \"tcp\"", transport, err)
 	}
-	for _, bad := range []string{`{port: 0}`, `{port: 65536}`, `{port: 8080, transport: "sctp"}`} {
+	if err := unifiesWith(ep, `{port: 8080, listen: "loopback"}`); err != nil {
+		t.Errorf("#Endpoint must accept listen: \"loopback\" (D-CAP-9): %v", err)
+	}
+	for _, bad := range []string{`{port: 0}`, `{port: 65536}`, `{port: 8080, transport: "sctp"}`, `{port: 8080, listen: "all"}`} {
 		if err := unifiesWith(ep, bad); err == nil {
 			t.Errorf("#Endpoint accepted %s — the port and transport vocabularies are closed", bad)
 		}
