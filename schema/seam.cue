@@ -1694,3 +1694,18 @@ _deployTargetDispatchRequestOp: {
 	rebuild: {}
 } @vocab(spec)
 _deployTargetDispatchRequestOpWord: [for w, _ in _deployTargetDispatchRequestOp {w}]
+
+// #MountFillPlan is the persisted fill plan of one deployment (D-PULL-1): the mounts whose `pull:`
+// has a `command` row, which runs in the deployment and so after its container is up. `charly
+// config` writes it under the state root; the deployment's unit runs it, with no project in scope.
+#MountFillPlan: {
+	mounts!: [#MountFill, ...#MountFill] @go(Mounts)
+}
+
+// #MountFill is one mount of a fill plan: the realized volume, which keys the volume node's lock
+// (D-VOL-4), the guest path it is mounted at, and its mount point's authored rows, in order.
+#MountFill: {
+	volume!: string @go(Volume)
+	path!:   string @go(Path)
+	pull!:   [#Pull, ...#Pull] @go(Pull)
+}
