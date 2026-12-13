@@ -4203,9 +4203,8 @@ type Candy struct {
 
 	// --- networking / routing ---
 	// A candy's ports are its provided endpoints (`provide: {endpoint: …}`, D-CAP-8); a
-	// deployment publishes them by name (D-PUB-1).
-	PortRelay []int `yaml:"port_relay,omitempty" json:"port_relay,omitempty"`
-
+	// deployment publishes them by name (D-PUB-1). A server listening on the guest loopback says
+	// `listen: "loopback"` on its endpoint (D-CAP-9).
 	Route *CandyRoute `yaml:"route,omitempty" json:"route,omitempty"`
 
 	// --- services / mounts / aliases / extract / data ---

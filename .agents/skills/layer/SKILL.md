@@ -71,7 +71,7 @@ description: Candy authoring, charly.yml, plan steps, pixi.toml, package.json, C
 | you are writing `var:`/`${VAR}` substitution, choosing explicit steps, reasoning about execution order or user resolution | `references/substitution-and-order.md` |
 | you are editing `charly.yml` fields or the `distro:` package surface | `references/fields-and-package.md` |
 | you are declaring a `service:` | `references/service.md` |
-| you are declaring volumes, `data`, `port_relay`, port protocols or cache mounts | `references/storage-and-network.md` |
+| you are declaring volumes, `data`, endpoints or cache mounts | `references/storage-and-network.md` |
 | you are touching security, `secrets`, `env_*`, `secret_*` or `mcp_*` | `references/security-and-secrets.md` |
 | you are following a common workflow or the style guide | `references/workflows.md` |
 | you are authoring the `shell:` init surface | `references/shell.md` |

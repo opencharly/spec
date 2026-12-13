@@ -224,6 +224,15 @@ func TestTheEndpointShapeIsDesigns(t *testing.T) {
 	}
 }
 
+// TestACandyHasNoPortRelayField pins that a relayed port is said only on its endpoint (D-CAP-9):
+// a candy authoring `port_relay` is refused.
+func TestACandyHasNoPortRelayField(t *testing.T) {
+	candy := compileShipped(t).LookupPath(cue.ParsePath("#Candy"))
+	if err := unifiesWith(candy, `{port_relay: [9222]}`); err == nil {
+		t.Error("#Candy accepted port_relay; a loopback listener is `listen` on the endpoint")
+	}
+}
+
 // TestCandyAndCandyModelCarryTheAskPair pins the wiring itself: the two Go structs carry `need`/`use`
 // as OPTIONAL pointers (the `@go(...,optional=nillable)` spelling beside .capability), and their JSON
 // keys are the authored words.
