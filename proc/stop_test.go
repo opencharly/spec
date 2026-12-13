@@ -312,3 +312,31 @@ func openPty(t *testing.T) (*os.File, *os.File) {
 	t.Cleanup(func() { _ = replica.Close() })
 	return master, replica
 }
+
+// A dead group member nobody has collected yet can no longer run, so the stop does not wait out
+// the grace for it.
+func TestStopDoesNotWaitForADeadUncollectedMember(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	grace := 10 * time.Second
+	cmd := exec.CommandContext(ctx, "sleep", "100")
+	s := Bind(cmd, grace)
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	member := exec.Command("true")
+	member.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pgid: cmd.Process.Pid}
+	if err := member.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = member.Wait() }()
+	if err := waitExitedUnreaped(member.Process.Pid); err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
+	cancel()
+	_ = s.Wait()
+	if took := time.Since(start); took >= grace {
+		t.Fatalf("Wait returned after %s: it waited out the grace for a dead process", took)
+	}
+}
