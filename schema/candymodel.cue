@@ -80,6 +80,7 @@ package schema
 	// --- plan + lowered ops ---
 	step?: [...#Step] @go(Step)
 	run_ops?: [...#Step] @go(RunOps)
+	file?: {[#AbsPath]: #File} @go(File,type=map[string]File)
 
 	// --- services / extract / data ---
 	// service — the candy's service declarations as OPAQUE BYTES, on the hook/extract/data pattern:

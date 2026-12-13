@@ -131,6 +131,9 @@ package schema
 	var?: #VarMap @go(Vars,type=map[string]string)
 	path_append?: [...(string & !="")] @go(PathAppend)
 
+	// file — the files the candy places, by destination path (D-IR-4).
+	file?: {[#AbsPath]: #File} @go(File,type=map[string]File)
+
 	// --- package surface (Calamares-aligned) ---
 	package?: [...#PackageItem]
 	distro?: {[string]: #DistroPackages} @go(Distro,type=map[string]*DistroPackages)

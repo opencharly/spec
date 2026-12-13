@@ -2811,6 +2811,8 @@ type CandyModel struct {
 
 	RunOps []Step `yaml:"run_ops,omitempty" json:"run_ops,omitempty"`
 
+	File map[string]File `yaml:"file,omitempty" json:"file,omitempty"`
+
 	// --- services / extract / data ---
 	// service — the candy's service declarations as OPAQUE BYTES, on the hook/extract/data pattern:
 	// the authored #CandyService stays in spec (it is #Candy's own field), and the IR carries the
@@ -3998,6 +4000,9 @@ type Candy struct {
 	Vars map[string]string `yaml:"var,omitempty" json:"var,omitempty"`
 
 	PathAppend []string `yaml:"path_append,omitempty" json:"path_append,omitempty"`
+
+	// file — the files the candy places, by destination path (D-IR-4).
+	File map[string]File `yaml:"file,omitempty" json:"file,omitempty"`
 
 	// --- package surface (Calamares-aligned) ---
 	Package []PackageItem `yaml:"package,omitempty" json:"package,omitempty"`
@@ -7124,6 +7129,14 @@ type FeatureEntity struct {
 	Step []Step `yaml:"step,omitempty" json:"step,omitempty"`
 }
 
+type FileMode string
+
+type Download struct {
+	Url Url `yaml:"url,omitempty" json:"url"`
+
+	Sha256 Sha256 `yaml:"sha256,omitempty" json:"sha256"`
+}
+
 // #FirecrackerPluginEnv is the host→plugin env for an internal Firecracker-resolution
 // RPC. machine_op selects the operation: list / machine-state / resolve-console /
 // mmds-internal / snapshot-internal / pool-state / doctor.
@@ -8527,12 +8540,6 @@ type OsPackage string
 type ManagerLocator string
 
 type Package string
-
-type Download struct {
-	Url Url `yaml:"url,omitempty" json:"url"`
-
-	Sha256 Sha256 `yaml:"sha256,omitempty" json:"sha256"`
-}
 
 // #OsInit names the init node per role, closed over _initRole so a typo in a role key
 // is a schema error rather than a silently-ignored service.
@@ -11837,8 +11844,6 @@ type ValidateWordSetsReply struct {
 type Label string
 
 type HeaderName string
-
-type FileMode string
 
 // D-VERB-7: each verb arm declares the phases it can observe, and the first is a check's phase
 // unless the check writes another. Every fact verb observes the built artifact as well as a
