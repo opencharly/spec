@@ -2,6 +2,7 @@ package statestore_test
 
 import (
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -90,7 +91,7 @@ func TestStateIsDeniedOutsideTheCallersKind(t *testing.T) {
 	}
 }
 
-// TestTheUnservedRowsAnswerUnimplementedNamingTheirIssue: content, secret and config refuse
+// TestTheUnservedRowsAnswerUnimplementedNamingTheirIssue: content and secret refuse
 // explicitly, naming the issue that tracks them — never a panic and never an empty value.
 func TestTheUnservedRowsAnswerUnimplementedNamingTheirIssue(t *testing.T) {
 	s := open(t)
@@ -98,7 +99,6 @@ func TestTheUnservedRowsAnswerUnimplementedNamingTheirIssue(t *testing.T) {
 	for name, key := range map[string]spec.StoreKeyWire{
 		"content": {Content: spec.Digest("sha256:" + "aa")},
 		"secret":  {Secret: "comfy-api-token"},
-		"config":  {Config: &struct{}{}},
 	} {
 		_, err := s.ServeGet(sc, &pb.StoreGetRequest{InputJson: mustJSON(t, key)})
 		if status.Code(err) != codes.Unimplemented || !strings.Contains(err.Error(), "opencharly/charly#1362") || !strings.Contains(err.Error(), name) {
@@ -128,5 +128,38 @@ func TestAnEmptyStateRecordIsServedAsAPresentArm(t *testing.T) {
 	_ = json.Unmarshal(got.GetOutputJson(), &gv)
 	if gv.State == nil || len(*gv.State) != 0 {
 		t.Fatalf("get returned %s, want a present, empty state arm", got.GetOutputJson())
+	}
+}
+
+// TestTheConfigRowServesTheCallersOwnSection: a `config` get answers exactly the section the host
+// resolved for the caller (D-STORE-2), permitted with no deployment scope (§4.6 "`config`: always").
+func TestTheConfigRowServesTheCallersOwnSection(t *testing.T) {
+	s := open(t)
+	own := spec.Opaque{"retention": map[string]any{"image": float64(3)}}
+	rep, err := s.ServeGet(&statestore.Scope{Config: own}, &pb.StoreGetRequest{InputJson: mustJSON(t, spec.StoreKeyWire{Config: &struct{}{}})})
+	if err != nil {
+		t.Fatalf("get config: %v", err)
+	}
+	var got spec.StoreValueWire
+	if err := json.Unmarshal(rep.GetOutputJson(), &got); err != nil {
+		t.Fatalf("decode #StoreValue: %v", err)
+	}
+	if got.Config == nil || !reflect.DeepEqual(*got.Config, own) || got.State != nil {
+		t.Fatalf("get config = %s, want exactly the caller's section %v", rep.GetOutputJson(), own)
+	}
+}
+
+// TestTheConfigRowOfACallerWithNoSectionIsAPresentEmptyArm: a caller with no section, and a request
+// the host scoped with nothing at all, get `{}` keyed by the config store, never an absent arm.
+func TestTheConfigRowOfACallerWithNoSectionIsAPresentEmptyArm(t *testing.T) {
+	s := open(t)
+	for name, sc := range map[string]*statestore.Scope{"no section": {}, "no scope": nil} {
+		rep, err := s.ServeGet(sc, &pb.StoreGetRequest{InputJson: mustJSON(t, spec.StoreKeyWire{Config: &struct{}{}})})
+		if err != nil {
+			t.Fatalf("%s: get config: %v", name, err)
+		}
+		if string(rep.GetOutputJson()) != `{"config":{}}` {
+			t.Errorf("%s: get config = %s, want {\"config\":{}}", name, rep.GetOutputJson())
+		}
 	}
 }

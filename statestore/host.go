@@ -11,8 +11,8 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
-// host.go — the host's `get`/`put`/`state_commit` (DESIGN §4.6) for the `state` row of the store
-// table, over the wire messages opencharly/spec#483 added to ExecutorService. charly's reverse server
+// host.go — the host's `get`/`put`/`state_commit` (DESIGN §4.6) for the `state` and `config` rows of
+// the store table, over the store messages of ExecutorService. charly's reverse server
 // delegates its three RPCs here, so the serving logic lives once, beside the store it serves.
 //
 // PERMISSION (D-PROTO-12, the §4.6 "Permitted when" column): a `state` get, put or commit is allowed
@@ -21,9 +21,14 @@ import (
 // Scope, or one naming a deployment the scope does not cover, is answered PermissionDenied: the
 // table's `denied`.
 //
-// THE OTHER ROWS. `content`, `secret` and `config` are rows of the same table but have no server-side
-// store yet; they answer Unimplemented naming opencharly/charly#1362, which tracks them — an explicit,
-// named refusal, never a nil-embedded panic and never a silent empty value.
+// CONFIG (the §4.6 `config` row, D-STORE-2): a `get` with the `config` key answers the caller's own
+// section of the local document, always permitted and read only. The host resolves that section from
+// the plugin the request's socket belongs to and hands it here in the Scope; a caller with no section
+// gets the empty record `{}`, a present arm.
+//
+// THE OTHER ROWS. `content` and `secret` are rows of the same table with no server-side store; they
+// answer Unimplemented naming opencharly/charly#1362, which tracks them — an explicit, named refusal,
+// never a nil-embedded panic and never a silent empty value.
 
 // unservedRows is the issue the unserved store rows name.
 const unservedRows = "opencharly/charly#1362"
@@ -32,6 +37,17 @@ const unservedRows = "opencharly/charly#1362"
 type Scope struct {
 	// OwnsKind reports whether the calling plugin owns the kind of the deployment named identity.
 	OwnsKind func(identity spec.Ref) bool
+	// Config is the calling plugin's own section of the local document, which the host resolves
+	// from the plugin the request's socket belongs to (D-PROTO-12, D-STORE-2); nil when it has none.
+	Config spec.Opaque
+}
+
+// section is the caller's own section the `config` row answers: the empty record when it has none.
+func (sc *Scope) section() spec.Opaque {
+	if sc == nil || sc.Config == nil {
+		return spec.Opaque{}
+	}
+	return sc.Config
 }
 
 func (sc *Scope) permits(identity spec.Ref) bool {
@@ -44,8 +60,16 @@ func (s *Store) ServeGet(scope *Scope, in *pb.StoreGetRequest) (*pb.StoreGetRepl
 	if err := json.Unmarshal(in.GetInputJson(), &key); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "decode #StoreKey: %v", err)
 	}
+	if key.Config != nil {
+		section := scope.section()
+		out, err := json.Marshal(spec.StoreValueWire{Config: &section})
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "encode #StoreValue: %v", err)
+		}
+		return &pb.StoreGetReply{OutputJson: out}, nil
+	}
 	if key.State == nil {
-		return nil, unserved(key.Content != "", key.Secret != "", key.Config != nil)
+		return nil, unserved(key.Content != "", key.Secret != "")
 	}
 	if !scope.permits(key.State.Identity) {
 		return nil, denied(key.State.Identity)
@@ -68,7 +92,7 @@ func (s *Store) ServePut(scope *Scope, in *pb.StorePutRequest) (*pb.StorePutRepl
 		return nil, status.Errorf(codes.InvalidArgument, "decode #PutInput: %v", err)
 	}
 	if put.State == nil {
-		return nil, unserved(put.Content != "", put.Secret != "", false)
+		return nil, unserved(put.Content != "", put.Secret != "")
 	}
 	raw, err := json.Marshal(put.Key)
 	if err != nil {
@@ -111,17 +135,15 @@ func denied(identity spec.Ref) error {
 	return status.Errorf(codes.PermissionDenied, "denied: the calling plugin does not own the kind of deployment %q (D-PROTO-12)", identity)
 }
 
-func unserved(content, secret, config bool) error {
+func unserved(content, secret bool) error {
 	row := "an empty"
 	switch {
 	case content:
 		row = "the content"
 	case secret:
 		row = "the secret"
-	case config:
-		row = "the config"
 	}
-	return status.Errorf(codes.Unimplemented, "%s store row is not served by this host yet (%s); only the state row is", row, unservedRows)
+	return status.Errorf(codes.Unimplemented, "%s store row is not served by this host (%s); it serves the state and config rows", row, unservedRows)
 }
 
 func grpcError(err error) error {
