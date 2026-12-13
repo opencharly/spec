@@ -14,7 +14,7 @@ package spec
 // coverage"): CUE-sourcing it would split-representation the IR envelope it belongs
 // to (its container InstallPlan is hand-written) and duplicate InstallStepView's
 // already-authored field set, for zero wire-contract gain. Relocated here from
-// sdk/deploykit (which now keeps thin `OpStep = spec.OpStep` aliases) so the IR
+// sdk/deploykit (which now keeps thin `RunStep = spec.RunStep` aliases) so the IR
 // envelope + the mechanisms that type-switch it live wholly in spec, importable by
 // any deploy front-end without charly core or the sdk mechanism kits.
 
@@ -204,124 +204,59 @@ func (s *BuilderStep) Reverse() []ReverseOp {
 }
 
 // ---------------------------------------------------------------------------
-// OpStep — one entry from the candy manifest's tasks: list.
+// RunStep — one run step of a candy.
 // ---------------------------------------------------------------------------
 
-// OpStep wraps a raw Op so the IR compiler doesn't have to transform
-// it further. The OCI target and host target both understand Op shapes
-// (cmd / mkdir / copy / write / link / download / setcap / build) and
-// emit the appropriate directives. CtxPath substitutes for /ctx/ in cmd
-// bodies on the host target (container RUN directives keep /ctx via
-// bind-mount, which doesn't exist on the host).
-type OpStep struct {
-	Op           *Op
+// RunStep carries a run step into the plan: its command or its render, which the OCI and host
+// targets emit. CtxPath substitutes for /ctx/ in a command on the host target (a container RUN
+// keeps /ctx through a bind mount, which the host lacks).
+type RunStep struct {
+	Step         *Step
 	CandyName    string
 	CandyDir     string
-	CtxPath      string // absolute layer-dir path replacing "/ctx/" on host
+	CtxPath      string // absolute candy-dir path replacing "/ctx/" on host
 	ResolvedUser string // uid:gid or "root" after resolveUserSpec
 
-	// To is the home-resolved copy/download destination for the DEPLOY path.
-	// The compiler tokenizes the task's `to:` (~ / ${HOME} / $HOME → {{.Home}})
-	// here; InstallPlan.ResolveHome substitutes the destination's real home at
-	// emit. execTask uses this (not the raw Task.To) for PutFile, so a
-	// `copy: to: ${HOME}/...` lands in the actual guest/host home instead of a
-	// literal "${HOME}" directory under sudo (HOME=/root). Empty when the task
-	// has no `to:`. The OCI build emitter reads Task.To directly (build-time
-	// ENV expands ${HOME}), so it is unaffected by this field.
-	To string
-
-	// CandyVars are the candy manifest `vars:` map propagated into the task
-	// script as exports. Build-time gets these via Containerfile ENV
-	// directives (emitVarsEnv); host/local-deploy time has no equivalent
-	// mechanism, so the renderer emits `export K=V` lines from this field.
-	// Without this, candies like `kubernetes` whose download URLs reference
-	// ${K3D_VERSION} fetched an empty path-component at deploy time and
-	// curl 404'd.
+	// CandyVars are the candy's `var:` map, exported into the command on a host target: a
+	// container build gets them as ENV, a host shell has no other source.
 	CandyVars map[string]string
 
-	// Distros is the image's distro tag chain (img.Tags), carried so the act-emit
-	// enabler can pass it to a state-provision plugin verb's RenderProvisionScript
-	// (e.g. the cross-distro package resolution). Empty for non-plugin ops; the
-	// unix_group act ignores it, but a future package/service state-provision plugin
-	// reads it.
+	// Distros is the image's distro tag chain, which a provision verb resolves package names
+	// against.
 	Distros []string
 }
 
-func (s *OpStep) Kind() StepKind { return StepKindOp }
+func (s *RunStep) Kind() StepKind { return StepKindRun }
 
-func (s *OpStep) Scope() Scope {
-	// Classify by the task's user context: anything at root is system;
-	// named users and numeric non-root UIDs are user scope.
+func (s *RunStep) Scope() Scope {
+	// Root is system scope; a named user or a non-root UID is user scope.
 	if s.ResolvedUser == "" || s.ResolvedUser == "root" || s.ResolvedUser == "0" || s.ResolvedUser == "0:0" {
 		return ScopeSystem
 	}
 	return ScopeUser
 }
 
-func (s *OpStep) Venue() Venue { return VenueHostNative }
+func (s *RunStep) Venue() Venue { return VenueHostNative }
 
-func (s *OpStep) RequiresGate() Gate {
-	// Free-form cmd bodies running as root can do anything; gate them.
-	// Structured verbs (mkdir/copy/write/link/download/setcap) are
-	// inspectable and don't need the gate. A command step is authored as
-	// `plugin: command` (command rides plugin_input) after the extraction, so gate
-	// that shape too — it renders the SAME free-form shell body via emitCmd.
-	if s.Scope() == ScopeSystem && s.Op != nil && (s.Op.Command != "" || s.Op.Plugin == "command") {
+func (s *RunStep) RequiresGate() Gate {
+	// A free-form command running as root can do anything; gate it. A render writes one named
+	// file and needs no gate.
+	if s.Scope() == ScopeSystem && s.Step != nil && s.Step.Command != "" {
 		return GateAllowRootTasks
 	}
 	return GateNone
 }
 
-func (s *OpStep) Reverse() []ReverseOp {
-	if s.Op == nil {
+// Reverse removes the rendered document. A command is opaque shell and records none.
+func (s *RunStep) Reverse() []ReverseOp {
+	if s.Step == nil || s.Step.Render == nil {
 		return nil
 	}
-	// Only structurally-reversible task verbs record reversal. Cmd tasks
-	// are opaque shell — we can't auto-reverse them.
-	switch {
-	case s.Op.Copy != "" || s.Op.Write != "":
-		dest := s.Op.To
-		if dest == "" {
-			dest = s.Op.Copy
-			if dest == "" {
-				dest = s.Op.Write
-			}
-		}
-		kind := ReverseOpRmFileUser
-		if s.Scope() == ScopeSystem {
-			kind = ReverseOpRmFileSystem
-		}
-		return []ReverseOp{{
-			Kind:    kind,
-			Targets: []string{dest},
-			Scope:   s.Scope(),
-		}}
-	case s.Op.Download != "":
-		// When the candy author declared an explicit uninstall list,
-		// use it — that's the correct target set for extract-into-a-
-		// shared-dir tasks (e.g. tarballs that land multiple binaries
-		// in /usr/local/bin/). Otherwise fall back to task.To.
-		targets := []string{s.Op.To}
-		if len(s.Op.Uninstall) > 0 {
-			targets = append([]string(nil), s.Op.Uninstall...)
-		}
-		return []ReverseOp{{
-			Kind:    reverseFileKindFor(s.Scope()),
-			Targets: targets,
-			Scope:   s.Scope(),
-		}}
-	case s.Op.Link != "":
-		return []ReverseOp{{
-			Kind:    reverseFileKindFor(s.Scope()),
-			Targets: []string{s.Op.Link},
-			Scope:   s.Scope(),
-		}}
-	case s.Op.Mkdir != "":
-		// Directories aren't auto-removed (might contain other files);
-		// only record paths for manual inspection via `charly deploy status`.
-		return nil
-	}
-	return nil
+	return []ReverseOp{{
+		Kind:    reverseFileKindFor(s.Scope()),
+		Targets: []string{string(s.Step.Render.Out)},
+		Scope:   s.Scope(),
+	}}
 }
 
 func reverseFileKindFor(sc Scope) ReverseOpKind {
@@ -332,13 +267,13 @@ func reverseFileKindFor(sc Scope) ReverseOpKind {
 }
 
 // ---------------------------------------------------------------------------
-// FileStep — structured file placement (distinct from OpStep copy/write).
+// FileStep — structured file placement (distinct from RunStep copy/write).
 // ---------------------------------------------------------------------------
 
 // FileStep places a single file. The compiler may emit these for
 // candy-declared file directives that aren't wrapped as tasks (e.g.
 // supervisord fragment assembly). Today's tasks.go handles most file
-// placement via OpStep; FileStep exists for cases where the compiler
+// placement via RunStep; FileStep exists for cases where the compiler
 // synthesizes file writes that weren't in the candy manifest (e.g. service unit
 // files, managed-block contents).
 type FileStep struct {
@@ -768,7 +703,7 @@ func (s *ExtractStep) Reverse() []ReverseOp { return nil }
 // ExternalPluginStep is the install-timeline IR node for a `run: plugin: <verb>`
 // step whose verb is served by an EXTERNAL (out-of-process) plugin — a grpcProvider,
 // not a built-in TypedStepProvider (package/service) or ProvisionActor (the
-// state-provision shell verbs) or the `command` install verb. constructOpStep (via the
+// state-provision shell verbs) or the `command` install verb. constructRunStep (via the
 // "construct-step" seam's registry consult) routes it here; the Invoke op is picked per
 // venue, placement-agnostic above the registry:
 //
@@ -794,7 +729,7 @@ func (s *ExtractStep) Reverse() []ReverseOp { return nil }
 // OpExecute reply at emit time, recorded by the host's RunHostStep handler into the
 // CandyRecord (the externalDeployTarget record-and-replay pattern).
 type ExternalPluginStep struct {
-	Op           *Op      // the run: step op — Plugin (verb word) + PluginInput + RunAs
+	Step         *Step    // the run step: its verb, verb input and run_as
 	CandyName    string   // owning candy (provenance + the ledger CandyRecord key)
 	ResolvedUser string   // uid:gid or "root" after resolveUserSpec — drives Scope
 	Distros      []string // the image's distro tag chain (img.Tags) for the build-emit BuildEnv
@@ -802,11 +737,11 @@ type ExternalPluginStep struct {
 
 func (s *ExternalPluginStep) Kind() StepKind { return StepKindExternalPlugin }
 
-// Scope classifies by the step's user context — the SAME rule OpStep uses
-// (OpStepScope): root/empty → system, a named/numeric non-root user → user. The
+// Scope classifies by the step's user context — the SAME rule RunStep uses
+// (RunStepScope): root/empty → system, a named/numeric non-root user → user. The
 // plugin then chooses RunSystem vs RunUser on the reverse channel per its own effect;
 // this scope drives only the ledger reverse-op privilege bookkeeping.
-func (s *ExternalPluginStep) Scope() Scope { return OpStepScope(s.ResolvedUser) }
+func (s *ExternalPluginStep) Scope() Scope { return RunStepScope(s.ResolvedUser) }
 
 func (s *ExternalPluginStep) Venue() Venue { return VenueHostNative }
 
@@ -821,7 +756,7 @@ func (s *ExternalPluginStep) RequiresGate() Gate { return GateNone }
 // CandyRecord), exactly like the external deploy target — never recomputed.
 func (s *ExternalPluginStep) Reverse() []ReverseOp { return nil }
 
-func OpStepScope(userDir string) Scope {
+func RunStepScope(userDir string) Scope {
 	if userDir == "" || userDir == "root" || userDir == "0" || userDir == "0:0" {
 		return ScopeSystem
 	}
@@ -858,7 +793,7 @@ func IsExternalStepKind(k StepKind) bool { return strings.HasPrefix(string(k), E
 // AllStepKinds is the fixed InstallStep IR vocabulary — the 14 compiled-in concrete
 // step kinds (external:<word> kinds are dynamic and not listed).
 var AllStepKinds = []StepKind{
-	StepKindSystemPackages, StepKindBuilder, StepKindOp, StepKindFile,
+	StepKindSystemPackages, StepKindBuilder, StepKindRun, StepKindFile,
 	StepKindServicePackaged, StepKindServiceCustom, StepKindShellHook,
 	StepKindShellSnippet, StepKindRepoChange,
 	StepKindLocalPkgInstall, StepKindReboot, StepKindExternalPlugin,
@@ -886,6 +821,6 @@ var PluginEmitStepWords = map[StepKind]string{
 	StepKindSystemPackages:  "system-packages",
 	StepKindBuilder:         "builder",
 	StepKindLocalPkgInstall: "local-pkg-install",
-	StepKindOp:              "op",
+	StepKindRun:             "run",
 	StepKindExtract:         "extract",
 }

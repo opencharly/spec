@@ -969,7 +969,7 @@ package schema
 	cloud_init?: #VmCloudInit   @go(CloudInit,optional=nillable)
 	libvirt?:    #LibvirtDomain @go(Libvirt,type=*LibvirtDomain)
 	krun?:       #VmKrun        @go(Krun,optional=nillable)
-	plan?: [...#Step]
+	step?: [...#DeploymentStep]
 	snapshot?: [...#VmSnapshot] @go(Snapshots)
 	raw?: bytes @go(Raw,type=RawBody)
 }

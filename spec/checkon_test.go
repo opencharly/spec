@@ -16,7 +16,7 @@ func TestCheckOnDecode(t *testing.T) {
 on:
   - node: web-shell
   - host: {}
-plan:
+step:
   - check: sshd answers in the VM guest
     command: "true"
     on: {node: web-shell-vm}
@@ -28,8 +28,8 @@ plan:
 	if len(c.On) != 2 || c.On[0].Node != "web-shell" || c.On[0].Host != nil || c.On[1].Host == nil || c.On[1].Node != "" {
 		t.Fatalf("on: decoded as %+v", c.On)
 	}
-	if len(c.Plan) != 1 || c.Plan[0].On.Node != "web-shell-vm" {
-		t.Fatalf("step on: decoded as %+v", c.Plan)
+	if len(c.Step) != 1 || c.Step[0].On.Node != "web-shell-vm" {
+		t.Fatalf("step on: decoded as %+v", c.Step)
 	}
 	out, err := yaml.Marshal(c.On)
 	if err != nil {
@@ -43,7 +43,7 @@ plan:
 // TestCheckOnAbsentStaysOutOfLabel: a step without `on:` encodes no `on` key, so the description
 // label (D-CANDY-8) of every existing step is byte-identical to the one before `on:` existed.
 func TestCheckOnAbsentStaysOutOfLabel(t *testing.T) {
-	b, err := json.Marshal(Step{Check: "c", Op: Op{Command: "true"}})
+	b, err := json.Marshal(Step{Check: "c", Verb: "command", Input: "true"})
 	if err != nil {
 		t.Fatal(err)
 	}

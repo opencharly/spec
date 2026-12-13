@@ -89,7 +89,7 @@ type StepKind string
 const (
 	StepKindSystemPackages  StepKind = "SystemPackages"
 	StepKindBuilder         StepKind = "Builder"
-	StepKindOp              StepKind = "Op"
+	StepKindRun             StepKind = "Run"
 	StepKindFile            StepKind = "File"
 	StepKindServicePackaged StepKind = "ServicePackaged"
 	StepKindServiceCustom   StepKind = "ServiceCustom"

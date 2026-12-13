@@ -23,7 +23,7 @@ package schema
 	install_opts?: #InstallOpts @go(InstallOpts,optional=nillable)
 	env?: {[string]: string} @go(Env)
 	description?: string @go(Description)
-	plan?: [...#Step] @go(Plan)
+	step?: [...#DeploymentStep] @go(Step)
 	// raw is the opaque authored body (the kernel passes it back unread where
 	// a verbatim template is needed).
 	raw?: bytes @go(Raw,type=RawBody)
@@ -38,7 +38,7 @@ package schema
 	sidecar?: [...#PodSidecar] @go(Sidecar)
 	secret?: [...#DeploySecret] @go(Secret)
 	env?: {[#EnvName]: #EnvUse} @go(Env,type=map[string]EnvUse) // an env the template supplies where the deployment sets none: its `default` (D-DEF-1)
-	plan?: [...#Step] @go(Plan)
+	step?: [...#DeploymentStep] @go(Step)
 	raw?: bytes @go(Raw,type=RawBody)
 }
 

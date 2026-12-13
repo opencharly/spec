@@ -28,5 +28,5 @@ package schema
 	kind!: string @go(Kind)
 	name!: string @go(Name)
 	description?: string @go(Description)
-	plan?: [...#Step] @go(Plan)
+	step?: [...#Step] @go(Step)
 }

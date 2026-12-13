@@ -196,7 +196,7 @@ package schema
 // seam in this file), not a provider-targeted Invoke — compileActOp's logic runs UNCHANGED
 // host-side inside the seam handler.
 #ConstructStepRequest: {
-	op!:               #Op    @go(Op)
+	step!:             #Step  @go(Step)
 	candy_name!:        string @go(CandyName)
 	candy_source_dir?:  string @go(CandySourceDir)
 	candy_vars?: {[string]: string} @go(CandyVars)
@@ -601,7 +601,7 @@ package schema
 	agent?:    string @go(Agent)
 	timeout?:  string @go(Timeout)
 	no_agent?: bool @go(NoAgent)
-	plan?: [...#Step] @go(Plan) // "score" mode: the substituted scoring plan pluginRunCheckLive walks
+	step?: [...#Step] @go(Step) // "score" mode: the substituted scoring plan pluginRunCheckLive walks
 
 	// --- snapshot-anchored check-run mode (§5.3.1) ---
 	// anchor: the snapshot name to revert before the checks (the golden disk).

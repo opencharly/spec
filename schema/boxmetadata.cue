@@ -28,7 +28,7 @@ package schema
 #LabeledDescription: {
 	origin!:      string @go(Origin)
 	description?: string @go(Description)
-	plan?: [...#Step] @go(Plan)
+	step?: [...#LabelStep] @go(Step)
 	// vars carries the declaring candy's authored `var:` block (the same one
 	// #CandyFields.var declares). It rides the RESOLVED description so a bed's check
 	// runner can substitute `${NAME}` from (auto-exports ∪ candy var:) -- the union

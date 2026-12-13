@@ -22,7 +22,7 @@ var ResourceKinds = []string{
 
 // PipelineClassRoutes is the class→route table (#PipelineClassRoutes) — how EVERY provider class is reached from inside a workflow. spec's own TestPipelineClassCoverage (spec/pipeline_test.go) iterates ProviderClasses and fails when a class has no row here — and when a row names a class that is not in the vocabulary — so adding a provider class forces the workflow route to be decided (R2). DERIVED from the CUE def, never a hand-maintained copy.
 var PipelineClassRoutes = map[string]string{
-	"agent-runtime": "plan: — the agent-run:/agent-check: intents",
+	"agent-runtime": "step: — the harness_check:/harness_run: intents",
 	"build":         "entities: candy/box + charly: [box, build|generate, <name>]",
 	"builder":       "inside those candy plans — a plan build:/<verb>: step reaches the builder legs host-side",
 	"command":       "charly: [argv…] — any command-class plugin, incl. nested command:<word>:<parent>",
@@ -31,10 +31,10 @@ var PipelineClassRoutes = map[string]string{
 	"kind":          "entities: — an inline node, or a project entity referenced by include:/task:/workflow:/charly:",
 	"loader":        "implicit — the generated charly.yml is loaded by the plugin loader on every charly step",
 	"refs":          "implicit — import:/@github… refs in the generated charly.yml resolve through it",
-	"step":          "plan: — the run:/check:/agent-run:/agent-check:/include: intents, with every #Op modifier",
+	"step":          "step: — the run:/check:/harness_check:/harness_run: intents, with each intent's fields",
 	"terminal":      "charly: [shell|tui, …] reaches the terminal providers",
 	"type":          "implicit — core binds a capability type at realize (DESIGN §8.3) for the needs, uses and provides of the entities: a workflow deploys; no step invokes bind directly",
-	"verb":          "plan: — a `<word>: <input>` step (single-step sugar is plan: with one step)",
+	"verb":          "step: — a `<word>: <input>` step (single-step sugar is step: with one step)",
 	"workflow":      "the engine plugin: from INSIDE a workflow, a `workflow:` sub-workflow step reaches another engine; the front-end reaches this class host-side via InvokeProvider(\"workflow\", <engine>, …)",
 }
 
@@ -144,12 +144,11 @@ var DistroOvmfFamilies = map[string]string{
 	"ubuntu":      "debian",
 }
 
-// StepKeywords is the plan-step intent keywords (#Step arms minus #Op fields).
+// StepKeywords is the plan-step intent keywords (#StepAlt arms).
 var StepKeywords = []string{
-	"agent-check",
-	"agent-run",
 	"check",
-	"include",
+	"harness_check",
+	"harness_run",
 	"run",
 }
 
@@ -158,109 +157,6 @@ var ContextWords = []string{
 	"build",
 	"deploy",
 	"runtime",
-}
-
-// OpFields is every #Op verb/modifier field name (the flat Op vocabulary).
-var OpFields = []string{
-	"build",
-	"cache",
-	"caps",
-	"command",
-	"comment",
-	"config",
-	"content",
-	"context",
-	"copy",
-	"depends_on",
-	"description",
-	"download",
-	"env",
-	"eventually",
-	"exclude_distro",
-	"exit_status",
-	"extract",
-	"extract_include",
-	"id",
-	"intent_do",
-	"link",
-	"mkdir",
-	"mode",
-	"on",
-	"origin",
-	"plugin",
-	"plugin_input",
-	"retry_interval",
-	"run_as",
-	"setcap",
-	"skip",
-	"stage",
-	"stderr",
-	"stdout",
-	"strip_components",
-	"tag",
-	"target",
-	"timeout",
-	"to",
-	"uninstall",
-	"unless_exists",
-	"validate",
-	"venue",
-	"write",
-}
-
-// OpVerbs is the verb DISCRIMINATOR vocabulary (#OpVerb) — the exactly-one-set verb subset of #Op fields (Op.Kind() + the VerbCatalog dispatch table gate against it).
-var OpVerbs = []string{
-	"mkdir",
-	"copy",
-	"write",
-	"link",
-	"download",
-	"setcap",
-	"build",
-	"config",
-	"plugin",
-}
-
-// AuthoringVerbs is the AUTHORABLE #Op field vocabulary (#Op fields minus the never-authored origin/venue/intent_do/plugin/plugin_input/command).
-var AuthoringVerbs = []string{
-	"build",
-	"cache",
-	"caps",
-	"comment",
-	"config",
-	"content",
-	"context",
-	"copy",
-	"depends_on",
-	"description",
-	"download",
-	"env",
-	"eventually",
-	"exclude_distro",
-	"exit_status",
-	"extract",
-	"extract_include",
-	"id",
-	"link",
-	"mkdir",
-	"mode",
-	"on",
-	"retry_interval",
-	"run_as",
-	"setcap",
-	"skip",
-	"stage",
-	"stderr",
-	"stdout",
-	"strip_components",
-	"tag",
-	"target",
-	"timeout",
-	"to",
-	"uninstall",
-	"unless_exists",
-	"validate",
-	"write",
 }
 
 // KindValueDefs is the word→#<Kind>Value CUE-def map the host uses to closedness-gate a substrate/candy node's authored VALUE (validateKindValueCUE). READ from the #KindValueDefs table (node.cue; never from the def name alone: DESIGN's host protocol names #StoreValue), so a new value-gated kind is one table row.

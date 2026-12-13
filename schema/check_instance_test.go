@@ -27,12 +27,12 @@ func TestCheckInstanceSchema(t *testing.T) {
 		{"design example: on: three boxes and deployments, a check step on one of them", "#Candy", `{
 			description: "Ripgrep in the shell, checked on the box alone, as a pod and as a VM."
 			on: [{node: "web-shell"}, {node: "web-shell-pod"}, {node: "web-shell-vm"}]
-			plan: [
+			step: [
 				{check: "ripgrep runs", command: "rg --version"},
 				{check: "sshd answers in the VM guest", on: {node: "web-shell-vm"}, command: "true"},
 			]
 		}`},
-		{"D-VAL-1: on: is optional", "#Candy", `{description: "d", plan: [{run: "r", command: "true"}]}`},
+		{"D-VAL-1: on: is optional", "#Candy", `{description: "d", step: [{run: "r", command: "true", guard: {unless: "true"}}]}`},
 		{"D-CHK-1: host realizes nothing", "#Candy", `{description: "d", on: [{host: {}}]}`},
 		{"D-CHK-1: an inner node reference is a well-formed #Ref (D-VAL-20 refuses it later)", "#Candy", `{description: "d", on: [{node: "web.helper"}]}`},
 		{"D-CHK-1: a box takes on: as a candy does", "#Box", `{description: "d", on: [{node: "web-shell-pod"}, {host: {}}]}`},

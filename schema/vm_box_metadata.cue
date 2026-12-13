@@ -56,7 +56,7 @@ package schema
 	// plan — the baked check plan (the SAME #Step the #LabeledDescription plan
 	// carries): the acceptance surface `charly check live` walks after a from-box
 	// vm: deploy — the VM analog of the pod box's baked plan.
-	plan?: [...#Step] @go(Plan)
+	step?: [...#LabelStep] @go(Step)
 }
 
 // #VmBoxSource — provenance of a VM box's artifact: the source kind that produced it

@@ -79,7 +79,7 @@ package schema
 	// above (cross-candy CollectBoxAlias) — these are the box entity's raw authored entries the plugin
 	// re-validates, so the whole validateOps/validateAliases move to plugin-box (ruling-a: grow the
 	// envelope rather than keep the R-rule in core).
-	plan?: [...#Step] @go(Plan)
+	step?: [...#Step] @go(Step)
 	authored_aliases?: [...#BoxAlias] @go(AuthoredAliases)
 
 	// box-AUTHORED deploy-overlay surfaces ExportAllBox reads (K5-Unit-1, the #67 keystone): the
@@ -279,7 +279,7 @@ package schema
 	// box arm produced. A plugin cannot recompute it (base-chain + candy-order + bakeable filter
 	// are host resolve Mechanisms over the runtime Candy), so the resolve engine ships it. Only
 	// boxes with a non-empty flattened plan appear.
-	box_plans?: {[string]: [...#Step]} @go(BoxPlans)
+	box_steps?: {[string]: [...#Step]} @go(BoxSteps)
 	// global_order — the popularity-weighted GLOBAL candy order (GlobalCandyOrder) the
 	// build RENDER reads (deploykit Generator.GlobalOrderForBox → per-box candy sequence for
 	// cache-optimal layering). A host resolve Mechanism over the runtime Candy graph, so the

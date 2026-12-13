@@ -14,7 +14,7 @@
 //	                           cuelang.org/go API and emit spec/vocab_gen.go
 //	                           — the single-source vocabulary lists (kind keywords,
 //	                           document directives, step keywords, contexts, the
-//	                           flat #Op verb/modifier field set, and the live-verb
+//	                           step intent keywords, and the live-verb
 //	                           method allowlists).
 //
 // CONCATENATION CONTRACT (R3): concatSchema replicates EXACTLY the mechanism the
@@ -195,11 +195,7 @@ func writeVocab(dir, out string) error {
 	if err != nil {
 		return err
 	}
-	opFields, err := fieldLabels(schema, "#Op")
-	if err != nil {
-		return err
-	}
-	stepKeywords, err := stepKeywordLabels(schema, opFields)
+	stepKeywords, err := stepKeywordLabels(schema)
 	if err != nil {
 		return err
 	}
@@ -244,17 +240,6 @@ func writeVocab(dir, out string) error {
 	if err != nil {
 		return err
 	}
-	opVerbs, err := enumValues(schema, "#OpVerb")
-	if err != nil {
-		return err
-	}
-	// AuthoringVerbs — the AUTHORABLE #Op field vocabulary: every #Op field MINUS
-	// the runtime-derived fields that are never authored (origin is OCI-label
-	// reporting state; venue is stamped from a step's deploy-tree position;
-	// intent_do is stamped from the step keyword). The #Step arms forbid venue +
-	// intent_do, and origin is yaml:"-" in Go — none is an authoring surface.
-	authoringVerbs := excludeFrom(opFields, opRuntimeDerivedFields)
-
 	kindValues, err := kindValueDefs(schema)
 	if err != nil {
 		return err
@@ -288,9 +273,6 @@ func writeVocab(dir, out string) error {
 		directives:          directives,
 		stepKeywords:        stepKeywords,
 		contexts:            contexts,
-		opFields:            opFields,
-		opVerbs:             opVerbs,
-		authoringVerbs:      authoringVerbs,
 		kindValueDefs:       kindValues,
 		engineNames:         engineNames,
 		engineBinaries:      engineBinaries,
@@ -306,31 +288,6 @@ func writeVocab(dir, out string) error {
 		return fmt.Errorf("gofmt generated vocab: %w\n%s", err, code)
 	}
 	return os.WriteFile(out, formatted, 0o644)
-}
-
-// opRuntimeDerivedFields are the #Op fields that are NEVER authored — excluded
-// from AuthoringVerbs. origin is OCI-label reporting state (yaml:"-"); venue is
-// stamped from a step's deploy-tree position; intent_do is stamped from the step
-// keyword; plugin/plugin_input are the INTERNAL wire pair the parse-time desugar
-// rewrites every `<word>: <input>` sugar key into (authoring them is a hard load
-// error); command is the internal rehydration target the command plugin's
-// install-emit fills from plugin_input (authored `command:` is that plugin's
-// sugar key, consumed by the desugar).
-var opRuntimeDerivedFields = []string{"origin", "venue", "intent_do", "plugin", "plugin_input", "command"}
-
-// excludeFrom returns vals with every name in exclude removed (order preserved).
-func excludeFrom(vals []string, exclude []string) []string {
-	drop := map[string]bool{}
-	for _, e := range exclude {
-		drop[e] = true
-	}
-	out := make([]string, 0, len(vals))
-	for _, v := range vals {
-		if !drop[v] {
-			out = append(out, v)
-		}
-	}
-	return out
 }
 
 // nodeDiscriminators returns the kind keywords — the concrete discriminator key
@@ -468,7 +425,7 @@ func coverTable(schema cue.Value) (map[string]fieldCover, error) {
 }
 
 // fieldLabels returns the sorted regular (non-pattern) field labels of a struct
-// def — used for #Op (verb/modifier vocabulary) and #NodeDoc (directives).
+// def — used for #StepAlt (intents) and #NodeDoc (directives).
 func fieldLabels(schema cue.Value, def string) ([]string, error) {
 	v := schema.LookupPath(cue.ParsePath(def))
 	if v.Err() != nil {
@@ -485,32 +442,9 @@ func fieldLabels(schema cue.Value, def string) ([]string, error) {
 	return sortedKeys(seen), nil
 }
 
-// stepKeywordLabels returns the step intent keywords — the labels that appear in
-// some #Step arm but are NOT #Op fields (run / check / agent-run / … / include).
-func stepKeywordLabels(schema cue.Value, opFields []string) ([]string, error) {
-	opSet := map[string]bool{}
-	for _, f := range opFields {
-		opSet[f] = true
-	}
-	step := schema.LookupPath(cue.ParsePath("#Step"))
-	if step.Err() != nil {
-		return nil, fmt.Errorf("#Step not found: %w", step.Err())
-	}
-	_, args := step.Expr()
-	seen := map[string]bool{}
-	for _, arm := range args {
-		it, err := arm.Fields(cue.Optional(true), cue.Definitions(false))
-		if err != nil {
-			continue
-		}
-		for it.Next() {
-			label := it.Selector().Unquoted()
-			if !opSet[label] {
-				seen[label] = true
-			}
-		}
-	}
-	return sortedKeys(seen), nil
+// stepKeywordLabels returns the step intent keywords: the arm names of #StepAlt (D-VERB-5).
+func stepKeywordLabels(schema cue.Value) ([]string, error) {
+	return fieldLabels(schema, "#StepAlt")
 }
 
 // enumValues returns the string-literal arms of a pure string-disjunction def
@@ -614,9 +548,6 @@ type vocabSets struct {
 	directives          []string
 	stepKeywords        []string
 	contexts            []string
-	opFields            []string
-	opVerbs             []string
-	authoringVerbs      []string
 	kindValueDefs       map[string]string
 	engineNames         []string
 	engineBinaries      map[string]string
@@ -653,11 +584,8 @@ func renderVocab(s vocabSets) string {
 	writeStrMap(&b, "DistroFormats", "each distro id's native package format (#Distros[id].format). The SINGLE table — hostenv.FormatForDistroID reads it; there is no hand-written Go copy.", s.distroFormats)
 	writeStrMap(&b, "DistroSSHUnits", "each distro id's OpenSSH service name (#Distros[id].ssh_unit) — `ssh` on Debian-family, `sshd` elsewhere. Replaces a hardcoded Go switch.", s.distroSSHUnits)
 	writeStrMap(&b, "DistroOvmfFamilies", "each distro id's OVMF firmware family (#Distros[id].ovmf_family), for the ids that declare one. Replaces the hand-maintained ovmf_distro_aliases: map that was kept in two byte-identical copies. An id with no entry keeps the all-families fallback.", s.distroOvmfFamilies)
-	writeStrSlice(&b, "StepKeywords", "the plan-step intent keywords (#Step arms minus #Op fields).", s.stepKeywords)
+	writeStrSlice(&b, "StepKeywords", "the plan-step intent keywords (#StepAlt arms).", s.stepKeywords)
 	writeStrSlice(&b, "ContextWords", "the plan-step execution contexts (#Context).", s.contexts)
-	writeStrSlice(&b, "OpFields", "every #Op verb/modifier field name (the flat Op vocabulary).", s.opFields)
-	writeStrSlice(&b, "OpVerbs", "the verb DISCRIMINATOR vocabulary (#OpVerb) — the exactly-one-set verb subset of #Op fields (Op.Kind() + the VerbCatalog dispatch table gate against it).", s.opVerbs)
-	writeStrSlice(&b, "AuthoringVerbs", "the AUTHORABLE #Op field vocabulary (#Op fields minus the never-authored origin/venue/intent_do/plugin/plugin_input/command).", s.authoringVerbs)
 	writeStrMap(&b, "KindValueDefs", "the word→#<Kind>Value CUE-def map the host uses to closedness-gate a substrate/candy node's authored VALUE (validateKindValueCUE). READ from the #KindValueDefs table (node.cue; never from the def name alone: DESIGN's host protocol names #StoreValue), so a new value-gated kind is one table row.", s.kindValueDefs)
 	writeStrSlice(&b, "EngineNames", "the CLOSED container-engine vocabulary (#EngineName) — podman/docker/containerd. The authored candy.engine/deploy.engine union and IsEngineName derive from it; EngineBinary/EngineCapabilityFor answer from the capability table keyed by these same words. Adding an engine is one edit to #EngineName plus one table row, then charly task cue-gen.", s.engineNames)
 	writeStrMap(&b, "EngineBinaries", "the engine WORD → CLI BINARY mapping (#EngineBinaries) — containerd is driven through nerdctl, so the engine word is not the binary. container.engineCapabilities and exec's jump read this ONE table; it lives in the contract module so neither package needs to import the other.", s.engineBinaries)

@@ -33,8 +33,8 @@ package schema
 #PipelineClassRoutes: {
 	"kind":          "entities: — an inline node, or a project entity referenced by include:/task:/workflow:/charly:"
 	"deploy":        "entities: + charly: [deploy, add|del|show|status, <name>] / charly: [start|stop|remove, <box>] / charly: [check, run, <bed>]"
-	"verb":          "plan: — a `<word>: <input>` step (single-step sugar is plan: with one step)"
-	"step":          "plan: — the run:/check:/agent-run:/agent-check:/include: intents, with every #Op modifier"
+	"verb":          "step: — a `<word>: <input>` step (single-step sugar is step: with one step)"
+	"step":          "step: — the run:/check:/harness_check:/harness_run: intents, with each intent's fields"
 	"build":         "entities: candy/box + charly: [box, build|generate, <name>]"
 	"builder":       "inside those candy plans — a plan build:/<verb>: step reaches the builder legs host-side"
 	"command":       "charly: [argv…] — any command-class plugin, incl. nested command:<word>:<parent>"
@@ -42,7 +42,7 @@ package schema
 	"workflow":      "the engine plugin: from INSIDE a workflow, a `workflow:` sub-workflow step reaches another engine; the front-end reaches this class host-side via InvokeProvider(\"workflow\", <engine>, …)"
 	"loader":        "implicit — the generated charly.yml is loaded by the plugin loader on every charly step"
 	"refs":          "implicit — import:/@github… refs in the generated charly.yml resolve through it"
-	"agent-runtime": "plan: — the agent-run:/agent-check: intents"
+	"agent-runtime": "step: — the harness_check:/harness_run: intents"
 	"terminal":      "charly: [shell|tui, …] reaches the terminal providers"
 	"type":          "implicit — core binds a capability type at realize (DESIGN §8.3) for the needs, uses and provides of the entities: a workflow deploys; no step invokes bind directly"
 } @go(-)

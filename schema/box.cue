@@ -118,7 +118,7 @@ package schema
 	merge?: #BoxMerge @go(Merge,optional=nillable)
 	alias?: [...#BoxAlias]
 
-	plan?: [...#Step]
+	step?: [...#Step]
 	// on — the deployments this box's checks run on, as a candy's (D-CHK-1): a box is a candy
 	// with `from:`, so the same `#CheckOnSet`.
 	on?: #CheckOnSet

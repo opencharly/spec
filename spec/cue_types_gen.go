@@ -27,8 +27,6 @@ type AbsPath string
 
 type Text string
 
-type Guard map[string]any
-
 type Ref string
 
 // #CheckOnSet — a candy's `on:`: the entries its checks run on, none named twice (D-CHK-1).
@@ -62,194 +60,6 @@ type NameSet []Name
 // deploy.cue), and schema/capability_port_test.go pins each word set exactly.
 // ── the primitives this contract names, ported from DESIGN.cue ──
 type Name string
-
-// #Op is the unified operation vocabulary (Go: charly/checkspec.go Op) AFTER
-// the parse-time desugar: the builtin install verbs + the genuinely SHARED step
-// modifiers + the internal plugin/plugin_input pair every plugin-verb sugar key
-// desugars into. CLOSED: an unknown key on the desugared step is a typo (a
-// plugin word never reaches this def — the desugar consumed it). Per-verb
-// fields live in each plugin's own input def, served over Describe.
-type Op struct {
-	// --- verb discriminators (exactly one set; Go Kind() enforces) ---
-	Mkdir string `yaml:"mkdir,omitempty" json:"mkdir,omitempty"`
-
-	Copy string `yaml:"copy,omitempty" json:"copy,omitempty"`
-
-	Write string `yaml:"write,omitempty" json:"write,omitempty"`
-
-	Link string `yaml:"link,omitempty" json:"link,omitempty"`
-
-	Download string `yaml:"download,omitempty" json:"download,omitempty"`
-
-	Setcap string `yaml:"setcap,omitempty" json:"setcap,omitempty"`
-
-	Build string `yaml:"build,omitempty" json:"build,omitempty"`
-
-	// config — the CONFIG-RENDER verb: `config: <dest-path>` renders a config
-	// file from the candy's declared values. Unlike write:, config SUBSTITUTES
-	// ${VAR} refs in content: at generate time (candy var: ∪ auto-exports;
-	// unresolved refs fail `charly box validate`). Rendered bytes are staged
-	// content-addressed and delivered via COPY — no shell, exactly the write:
-	// safety contract (substitution happens in the generator, never bash).
-	// validate: names a vendored CUE format schema the rendered file must satisfy.
-	Config string `yaml:"config,omitempty" json:"config,omitempty"`
-
-	// plugin — the generic PLUGIN-VERB discriminator, INTERNAL-ONLY: the
-	// parse-time desugar rewrites every authored `<word>: <input>` sugar key
-	// into this plugin/plugin_input pair, and authoring plugin:/plugin_input:
-	// directly in a step is a hard load error (run: charly migrate). The pair
-	// stays on #Op because it is the wire/label form (the desugared tree this
-	// def validates, the ai.opencharly.description JSON) and the Go dispatch
-	// surface (providerRegistry.ResolveVerb). plugin_input is validated by the
-	// PLUGIN's own served CUE schema (not base #Op).
-	Plugin string `yaml:"plugin,omitempty" json:"plugin,omitempty"`
-
-	// --- shared modifiers ---
-	ID string `yaml:"id,omitempty" json:"id,omitempty"`
-
-	Description string `yaml:"description,omitempty" json:"description,omitempty"`
-
-	Skip bool `yaml:"skip,omitempty" json:"skip,omitempty"`
-
-	Timeout Duration `yaml:"timeout,omitempty" json:"timeout,omitempty"`
-
-	// stage — the shared STAGE-GROUPING step modifier (Cutover C task 3): a bed's
-	// plan step may declare the stage it belongs to. When a bed carries stages,
-	// the check walk groups steps by stage and executes the stage groups in
-	// first-seen order; within a stage, steps on DIFFERENT members run as
-	// INDEPENDENT Runner instances CONCURRENTLY (A4 — never share one Runner),
-	// same-member steps keep authored order. Dot-free: '.' is reserved (like
-	// deployment keys, dotted-path addressing). All-or-nothing per bed: if any
-	// step of a bed carries stage:, every step of that bed must (validated at
-	// load).
-	Stage string `yaml:"stage,omitempty" json:"stage,omitempty"`
-
-	// command — INTERNAL-ONLY rehydration target (never authored): the `command`
-	// plugin verb's INSTALL-EMIT copies plugin_input.command here for emitCmd
-	// (build) / renderOpCommand (deploy). Authored `command:` on a step IS the
-	// command plugin's sugar key (scalar = the primary shorthand), consumed by
-	// the parse-time desugar before this def validates; the wl/libvirt argv
-	// moved into those plugins' own input defs.
-	Command string `yaml:"command,omitempty" json:"command,omitempty"`
-
-	Context []Context `yaml:"context,omitempty" json:"context,omitempty"`
-
-	// `pod:` (per-step container venue) is RETIRED — a step's execution venue is
-	// derived ENTIRELY from its position in the deploy tree (flattenVenuesByPosition
-	// → Op.venue, yaml:"-"). Authoring it is a closed-schema rejection (run:
-	// charly migrate).
-	DependsOn []string `yaml:"depends_on,omitempty" json:"depends_on,omitempty"`
-
-	// plugin_input — generic params for a `plugin:` verb. Opaque to base #Op
-	// (accepts any shape); the plugin's own spliced CUE schema validates it.
-	PluginInput map[string]any `yaml:"plugin_input,omitempty" json:"plugin_input,omitempty"`
-
-	// --- install/build modifiers ---
-	RunAs string `yaml:"run_as,omitempty" json:"run_as,omitempty"`
-
-	To string `yaml:"to,omitempty" json:"to,omitempty"`
-
-	Target string `yaml:"target,omitempty" json:"target,omitempty"`
-
-	Caps string `yaml:"caps,omitempty" json:"caps,omitempty"`
-
-	Content string `yaml:"content,omitempty" json:"content,omitempty"`
-
-	Extract string `yaml:"extract,omitempty" json:"extract,omitempty"`
-
-	ExtractInclude []string `yaml:"extract_include,omitempty" json:"extract_include,omitempty"`
-
-	// unless_exists — capability GATE for an install step: when the named path already
-	// exists in the image, the step is a no-op. It exists because a plan step has no
-	// build-time distro filter (`exclude_distro:` is read by the CHECK runner, never by
-	// the emitter), so a candy whose artifact is supplied by the distro package on SOME
-	// distros and by an upstream archive on the rest had no declarative way to express
-	// "fetch only where the package did not already provide this". Without it the only
-	// recourse was to abandon the verb and hand-roll `curl`, which silently forfeits what
-	// the verb provides: the content-addressed /tmp/downloads cache, the atomic .part
-	// rename, and `cache:` mounts. Detection rather than a distro name, so any distro that
-	// later gains the package is picked up with no edit.
-	UnlessExists string `yaml:"unless_exists,omitempty" json:"unless_exists,omitempty"`
-
-	StripComponents int `yaml:"strip_components,omitempty" json:"strip_components,omitempty"`
-
-	Uninstall []string `yaml:"uninstall,omitempty" json:"uninstall,omitempty"`
-
-	Comment string `yaml:"comment,omitempty" json:"comment,omitempty"`
-
-	Cache []string `yaml:"cache,omitempty" json:"cache,omitempty"`
-
-	Env StrMap `yaml:"env,omitempty" json:"env,omitempty"`
-
-	// --- step modifiers ---
-	Eventually Duration `yaml:"eventually,omitempty" json:"eventually,omitempty"`
-
-	RetryInterval Duration `yaml:"retry_interval,omitempty" json:"retry_interval,omitempty"`
-
-	// on — where a CHECK runs (D-VERB-3, D-CHK-3): absent, in the root of each entry's check
-	// instance; `{host: {}}`, the host venue; `{node: <ref>}`, only in the check instance that is
-	// that node or holds it as an inner or beside node, in that node's venue there. #Step admits it
-	// on the `check` arm alone. A pointer, so an absent `on:` stays out of the description label.
-	On *CheckOn `yaml:"on,omitempty" json:"on,omitempty"`
-
-	Tag []string `yaml:"tag,omitempty" json:"tag,omitempty"`
-
-	// Origin is populated at collection time (candy:<name>/box:<name>/deploy-*),
-	// NEVER authored (Go yaml:"-"), but it TRAVELS in the ai.opencharly.description
-	// OCI-label JSON (Go json:"origin") — so the generated spec.Op MUST carry it
-	// for a faithful drop-in (do NOT @go(-) it). gengotypes emits
-	// `yaml:"origin,omitempty" json:"origin,omitempty"`, matching the hand tag.
-	Origin string `yaml:"origin,omitempty" json:"origin,omitempty"`
-
-	// venue + intent_do are RUNTIME-DERIVED, never authored: venue is stamped
-	// from a step's deploy-tree position (flattenVenuesByPosition), intent_do from
-	// the enclosing Step's keyword (run→act / check→assert / agent→instruct).
-	// They are generated onto the Go struct (the check runner persists them on
-	// the Op-by-value passed to runOne / EffectiveDo), but the #Step authoring
-	// arms forbid them (`venue?: _|_, intent_do?: _|_`) so authoring either is a
-	// closed-schema rejection — exactly the contract the retired `pod:`/`on:`
-	// fields enforced. yaml:"-" (never read from YAML); json omits them when
-	// empty (the bake-time state, so they never leak into the description label).
-	Venue string `yaml:"venue,omitempty" json:"venue,omitempty"`
-
-	IntentDo string `yaml:"intent_do,omitempty" json:"intent_do,omitempty"`
-
-	// --- file/copy/write SHARED modifier ---
-	// `mode` is the SHARED octal-permission modifier: the copy/write install verbs read
-	// Op.Mode at deploy (the external local/vm deploy walk via kit.ParseTaskMode),
-	// so it STAYS in #Op. The file-EXCLUSIVE fields (file/exists/owner/group_of/filetype/
-	// contains/sha256) LEFT #Op — they are read ONLY by the `file` plugin verb and now live
-	// in its #FileInput (candy/plugin-file, with the contains-default semantic
-	// reproduced via the candy's decodeContainsList). The state-provision migrator MOVES `mode` into a
-	// file step's plugin_input while LEAVING it here for copy/write (the shared-companion
-	// pattern, like gid between unix_group and user).
-	Mode string `yaml:"mode,omitempty" json:"mode,omitempty"`
-
-	// validate — the shared CONFIG-VERB modifier: names a vendored CUE format
-	// schema (the egress schema set, e.g. "crabbox-yaml") that the rendered
-	// config's bytes are validated against at GENERATE time (R3: the same
-	// ValidateEgress machinery the deploy-time writers use). Read only by the
-	// config verb — other verbs ignore it. Must be non-empty when set.
-	Validate string `yaml:"validate,omitempty" json:"validate,omitempty"`
-
-	// exclude_distro — a SHARED step-level skip filter read by the generic runOne for
-	// EVERY verb (skip the step when any image distro tag intersects the list), NOT a
-	// package-exclusive field, so it STAYS on #Op. The `package`-exclusive fields
-	// (installed/version/package_map) MOVED into #PackageInput when `package` extracted.
-	ExcludeDistros []string `yaml:"exclude_distro,omitempty" json:"exclude_distro,omitempty"`
-
-	// --- shared assertion matchers (SHARED via matchAll: the command/http probe
-	// plugins + every live-verb plugin assert exit_status/stdout/stderr off the
-	// marshalled step Op, so they STAY in #Op; verb-exclusive request/input
-	// fields live in each plugin's input def) ---
-	ExitStatus *int `yaml:"exit_status,omitempty" json:"exit_status,omitempty"`
-
-	Stdout Matcher `yaml:"stdout,omitempty" json:"stdout,omitempty"`
-
-	Stderr Matcher `yaml:"stderr,omitempty" json:"stderr,omitempty"`
-}
-
-type StrVal any /* CUE disjunction: (bool|string|number) */
 
 // D-VERB-3: a matcher is exactly one comparison (S4); `not` and `json` compose any matcher.
 // The Go type is the hand-written spec.Matcher (spec/union_types.go).
@@ -331,6 +141,8 @@ type PublicationRecord struct {
 // and they must accept exactly the same names, so the predicate lives here once rather
 // than being re-typed at each (R2).
 type VarMap map[string]StrVal
+
+type StrVal any /* CUE disjunction: (bool|string|number) */
 
 // ---------------------------------------------------------------------------
 // Container security (SecurityConfig) — shared by box / candy / deploy / sidecar.
@@ -1260,7 +1072,7 @@ type Box struct {
 
 	Alias []BoxAlias `yaml:"alias,omitempty" json:"alias,omitempty"`
 
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []Step `yaml:"step,omitempty" json:"step,omitempty"`
 
 	// on — the deployments this box's checks run on, as a candy's (D-CHK-1): a box is a candy
 	// with `from:`, so the same `#CheckOnSet`.
@@ -1529,7 +1341,7 @@ type LabeledDescription struct {
 
 	Description string `yaml:"description,omitempty" json:"description,omitempty"`
 
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []LabelStep `yaml:"step,omitempty" json:"step,omitempty"`
 
 	// vars carries the declaring candy's authored `var:` block (the same one
 	// #CandyFields.var declares). It rides the RESOLVED description so a bed's check
@@ -2598,7 +2410,7 @@ type ResolvedProject struct {
 	// box arm produced. A plugin cannot recompute it (base-chain + candy-order + bakeable filter
 	// are host resolve Mechanisms over the runtime Candy), so the resolve engine ships it. Only
 	// boxes with a non-empty flattened plan appear.
-	BoxPlans map[string][]Step `yaml:"box_plans,omitempty" json:"box_plans,omitempty"`
+	BoxSteps map[string][]Step `yaml:"box_steps,omitempty" json:"box_steps,omitempty"`
 
 	// global_order — the popularity-weighted GLOBAL candy order (GlobalCandyOrder) the
 	// build RENDER reads (deploykit Generator.GlobalOrderForBox → per-box candy sequence for
@@ -2730,7 +2542,7 @@ type ResolvedBoxView struct {
 	// above (cross-candy CollectBoxAlias) — these are the box entity's raw authored entries the plugin
 	// re-validates, so the whole validateOps/validateAliases move to plugin-box (ruling-a: grow the
 	// envelope rather than keep the R-rule in core).
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []Step `yaml:"step,omitempty" json:"step,omitempty"`
 
 	AuthoredAliases []BoxAlias `yaml:"authored_aliases,omitempty" json:"authored_aliases,omitempty"`
 
@@ -2995,9 +2807,9 @@ type CandyModel struct {
 	HasInstallFiles bool `yaml:"has_install_files,omitempty" json:"has_install_files,omitempty"`
 
 	// --- plan + lowered ops ---
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []Step `yaml:"step,omitempty" json:"step,omitempty"`
 
-	RunOps []Op `yaml:"run_ops,omitempty" json:"run_ops,omitempty"`
+	RunOps []Step `yaml:"run_ops,omitempty" json:"run_ops,omitempty"`
 
 	// --- services / extract / data ---
 	// service — the candy's service declarations as OPAQUE BYTES, on the hook/extract/data pattern:
@@ -3775,14 +3587,12 @@ type InstallStepView struct {
 	// local_pkg is shared by BuilderStep (aur) + LocalPkgInstallStep.
 	LocalPkg *LocalPkg `yaml:"local_pkg,omitempty" json:"local_pkg,omitempty"`
 
-	// OpStep + ExternalPluginStep (Op + the shared user/ctx/distro fields).
-	Op *Op `yaml:"op,omitempty" json:"op,omitempty"`
+	// RunStep + ExternalPluginStep (the step + the shared user/ctx/distro fields).
+	Step *Step `yaml:"step,omitempty" json:"step,omitempty"`
 
 	CtxPath string `yaml:"ctx_path,omitempty" json:"ctx_path,omitempty"`
 
 	ResolvedUser string `yaml:"resolved_user,omitempty" json:"resolved_user,omitempty"`
-
-	To string `yaml:"to,omitempty" json:"to,omitempty"`
 
 	CandyVars map[string]string `yaml:"candy_vars,omitempty" json:"candy_vars,omitempty"`
 
@@ -4076,7 +3886,7 @@ type Candy struct {
 
 	Description string `yaml:"description,omitempty" json:"description"`
 
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []Step `yaml:"step,omitempty" json:"step,omitempty"`
 
 	// on — the deployments this candy's checks run on, each realized as a check instance by
 	// `charly check run <candy>` (D-CHK-1, D-CHK-2). Optional (D-VAL-1): a candy without it is
@@ -4943,7 +4753,7 @@ type Endpoint struct {
 // (@go(Elapsed,type=time.Duration)) — the RDD spike (T-P12, cited in /charly-internals:go)
 // proved a custom-scalar @go(,type=…) override generates faithfully.
 type CheckResult struct {
-	Op *Op `yaml:"op,omitempty" json:"op"`
+	Step *Step `yaml:"step,omitempty" json:"step"`
 
 	Verb string `yaml:"verb,omitempty" json:"verb"`
 
@@ -5040,7 +4850,7 @@ type CheckEnv struct {
 // (plan/venue are spec envelope types; StepResult.Result is #CheckResult by value) →
 // gengotypes-faithful, no @go(-).
 type VerifyChecksRequest struct {
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []Step `yaml:"step,omitempty" json:"step,omitempty"`
 
 	Mode string `yaml:"mode,omitempty" json:"mode,omitempty"`
 
@@ -5798,7 +5608,7 @@ type Deploy struct {
 
 	ForwardSSHAgent *bool `yaml:"forward_ssh_agent,omitempty" json:"forward_ssh_agent,omitempty"`
 
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []DeploymentStep `yaml:"step,omitempty" json:"step,omitempty"`
 
 	Iterate *Iterate `yaml:"iterate,omitempty" json:"iterate,omitempty"`
 
@@ -5844,8 +5654,6 @@ type Deploy struct {
 	Expose *DeployExpose `yaml:"expose,omitempty" json:"expose,omitempty"`
 
 	Storage []DeployStorage `yaml:"storage,omitempty" json:"storage,omitempty"`
-
-	Probes *DeployProbes `yaml:"probes,omitempty" json:"probes,omitempty"`
 
 	FromSnapshot string `yaml:"from_snapshot,omitempty" json:"from_snapshot,omitempty"`
 
@@ -6071,15 +5879,6 @@ type DeployStorage struct {
 	Access string `yaml:"access,omitempty" json:"access,omitempty"`
 
 	Path string `yaml:"path,omitempty" json:"path,omitempty"`
-}
-
-// DeployProbes (deploy.go) — each probe is an inline Op (the check verb vocab).
-type DeployProbes struct {
-	Liveness *Op `yaml:"liveness,omitempty" json:"liveness,omitempty"`
-
-	Readiness *Op `yaml:"readiness,omitempty" json:"readiness,omitempty"`
-
-	Startup *Op `yaml:"startup,omitempty" json:"startup,omitempty"`
 }
 
 // #Instrument — one run-scoped observation entry on a substrate-node body
@@ -7322,7 +7121,7 @@ type FeatureEntity struct {
 
 	Description string `yaml:"description,omitempty" json:"description,omitempty"`
 
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []Step `yaml:"step,omitempty" json:"step,omitempty"`
 }
 
 // #FirecrackerPluginEnv is the host→plugin env for an internal Firecracker-resolution
@@ -9344,7 +9143,7 @@ type DeployPluginsConnectReply struct {
 // seam in this file), not a provider-targeted Invoke — compileActOp's logic runs UNCHANGED
 // host-side inside the seam handler.
 type ConstructStepRequest struct {
-	Op Op `yaml:"op,omitempty" json:"op"`
+	Step Step `yaml:"step,omitempty" json:"step"`
 
 	CandyName string `yaml:"candy_name,omitempty" json:"candy_name"`
 
@@ -9848,7 +9647,7 @@ type CheckRunRequest struct {
 
 	NoAgent bool `yaml:"no_agent,omitempty" json:"no_agent,omitempty"`
 
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []Step `yaml:"step,omitempty" json:"step,omitempty"`
 
 	// --- snapshot-anchored check-run mode (§5.3.1) ---
 	// anchor: the snapshot name to revert before the checks (the golden disk).
@@ -10905,7 +10704,7 @@ type ResolvedVm struct {
 
 	Krun *VmKrun `yaml:"krun,omitempty" json:"krun,omitempty"`
 
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []DeploymentStep `yaml:"step,omitempty" json:"step,omitempty"`
 
 	Snapshots []VmSnapshot `yaml:"snapshot,omitempty" json:"snapshot,omitempty"`
 
@@ -11666,6 +11465,54 @@ type SubstrateStatusReply struct {
 	Single DeploymentStatus `yaml:"single,omitempty" json:"single,omitempty"`
 }
 
+// The document a run step renders: the schema it is checked against, the value the schema shapes, and
+// where it is written. `config` is S10's open struct because the value map is the schema's, not ours.
+type RenderFields struct {
+	Config Opaque `yaml:"config,omitempty" json:"config"`
+
+	Out AbsPath `yaml:"out,omitempty" json:"out"`
+
+	Var map[string]Text `yaml:"var,omitempty" json:"var,omitempty"`
+
+	Format string `yaml:"format,omitempty" json:"format,omitempty"`
+
+	Strict bool `yaml:"strict,omitempty" json:"strict,omitempty"`
+
+	Report Opaque `yaml:"report,omitempty" json:"report,omitempty"`
+}
+
+// What a harness is shown besides the deployment's state: the venue accesses it may read.
+// A per-call model override: the harness node carries the default, a step may narrow it for one call.
+// What a run may reuse: the directory it keeps, the key that identifies a result, and the field of the
+// reply the key is read from.
+type AgentCache struct {
+	Path HostPath `yaml:"path,omitempty" json:"path"`
+
+	Key Text `yaml:"key,omitempty" json:"key"`
+
+	Field Text `yaml:"field,omitempty" json:"field,omitempty"`
+}
+
+type Llm struct {
+	Base_url Text `yaml:"base_url,omitempty" json:"base_url,omitempty"`
+
+	Model Text `yaml:"model,omitempty" json:"model,omitempty"`
+
+	Timeout Duration `yaml:"timeout,omitempty" json:"timeout,omitempty"`
+
+	Request Opaque `yaml:"request,omitempty" json:"request,omitempty"`
+}
+
+// The redo policy a harness step may carry: which outcomes trigger a re-run, how many times, and after
+// how many failures the run escalates instead of repeating itself.
+type Redo struct {
+	On_fail []Name `yaml:"on_fail,omitempty" json:"on_fail,omitempty"`
+
+	Max Count `yaml:"max,omitempty" json:"max,omitempty"`
+
+	Escalate_after Count `yaml:"escalate_after,omitempty" json:"escalate_after,omitempty"`
+}
+
 // #Base64 — binary data on the JSON wire (D-GEN-6). DESIGN.cue:67, byte for byte.
 type Base64 string
 
@@ -11717,7 +11564,7 @@ type ResolvedLocal struct {
 
 	Description string `yaml:"description,omitempty" json:"description,omitempty"`
 
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []DeploymentStep `yaml:"step,omitempty" json:"step,omitempty"`
 
 	// raw is the opaque authored body (the kernel passes it back unread where
 	// a verbatim template is needed).
@@ -11737,7 +11584,7 @@ type ResolvedPod struct {
 
 	Env map[string]EnvUse `yaml:"env,omitempty" json:"env,omitempty"`
 
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []DeploymentStep `yaml:"step,omitempty" json:"step,omitempty"`
 
 	Raw RawBody `yaml:"raw,omitempty" json:"raw,omitempty"`
 }
@@ -13671,7 +13518,7 @@ type VmBoxMetadata struct {
 	// plan — the baked check plan (the SAME #Step the #LabeledDescription plan
 	// carries): the acceptance surface `charly check live` walks after a from-box
 	// vm: deploy — the VM analog of the pod box's baked plan.
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []LabelStep `yaml:"step,omitempty" json:"step,omitempty"`
 }
 
 // #VmBoxSource — provenance of a VM box's artifact: the source kind that produced it

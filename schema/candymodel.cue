@@ -78,8 +78,8 @@ package schema
 	has_install_files?: bool @go(HasInstallFiles)
 
 	// --- plan + lowered ops ---
-	plan?: [...#Step] @go(Plan)
-	run_ops?: [...#Op] @go(RunOps)
+	step?: [...#Step] @go(Step)
+	run_ops?: [...#Step] @go(RunOps)
 
 	// --- services / extract / data ---
 	// service — the candy's service declarations as OPAQUE BYTES, on the hook/extract/data pattern:

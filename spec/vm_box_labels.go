@@ -35,7 +35,7 @@ var VmBoxLabelMap = map[string]string{
 
 	// Disk provenance + the baked check plan.
 	"Source": LabelVmBox,
-	"Plan":   LabelVmBox,
+	"Step":   LabelVmBox,
 
 	// The in-image layout of a box that delivers MORE than one file — the microVM
 	// shape, which carries a root drive and a kernel together. It rides the same

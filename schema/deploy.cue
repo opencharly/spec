@@ -208,7 +208,7 @@ package schema
 	forward_gpg_agent?: bool @go(ForwardGpgAgent,type=*bool)
 	forward_ssh_agent?: bool @go(ForwardSSHAgent,type=*bool)
 
-	plan?: [...#Step]
+	step?: [...#DeploymentStep]
 	iterate?: #Iterate @go(Iterate,optional=nillable)
 
 	// add_candy: the extra candies this deploy composes on top of its image. It uses
@@ -247,7 +247,6 @@ package schema
 	resources?: #DeployResources @go(Resources,optional=nillable)
 	expose?:    #DeployExpose    @go(Expose,optional=nillable)
 	storage?: [...#DeployStorage]
-	probes?: #DeployProbes @go(Probes,optional=nillable)
 
 	from_snapshot?:    string & !=""  @go(FromSnapshot)
 	cloud_init_clean?: bool           @go(CloudInitClean)
@@ -386,13 +385,6 @@ package schema
 // PortScope (tunnel.go): "all" scalar | a list of container ports | a
 // port→hostname map (PortMap). Ports are ints; hostnames strings.
 #PortScope: ("all" | [...int] | {[=~"^[0-9]+$"]: string}) @go(-) // gengotypes: hand PortScope
-
-// DeployProbes (deploy.go) — each probe is an inline Op (the check verb vocab).
-#DeployProbes: {
-	liveness?:  #Op @go(Liveness,optional=nillable)
-	readiness?: #Op @go(Readiness,optional=nillable)
-	startup?:   #Op @go(Startup,optional=nillable)
-}
 
 // VmDeployState (deploy.go) — MACHINE-WRITTEN runtime state, never authored.
 // Forward-evolving; the open `...` tail is the justified hatch for a state
@@ -730,7 +722,7 @@ package schema
 // SUPERSET struct: each kind populates the subset of fields it carries, all
 // optional so the wire stays compact.
 #InstallStepView: {
-	kind!: string @go(Kind) // the StepKind discriminator ("File","ShellHook","Op",…)
+	kind!: string @go(Kind) // the StepKind discriminator ("File","ShellHook","Run",…)
 
 	// Derived ADVISORY fields (Scope()/Venue()/RequiresGate() results).
 	scope?: int    @go(Scope,type=Scope)
@@ -775,11 +767,10 @@ package schema
 	// local_pkg is shared by BuilderStep (aur) + LocalPkgInstallStep.
 	local_pkg?: #LocalPkg @go(LocalPkg,optional=nillable)
 
-	// OpStep + ExternalPluginStep (Op + the shared user/ctx/distro fields).
-	op?:            #Op    @go(Op,type=*Op)
+	// RunStep + ExternalPluginStep (the step + the shared user/ctx/distro fields).
+	step?:          #Step  @go(Step,type=*Step)
 	ctx_path?:      string @go(CtxPath)
 	resolved_user?: string @go(ResolvedUser)
-	to?:            string @go(To)
 	candy_vars?: {[string]: string} @go(CandyVars)
 	distros?: [...string] @go(Distros)
 

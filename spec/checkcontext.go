@@ -121,7 +121,7 @@ type CheckContext interface {
 	Distros() []string
 	// AddBackground registers a host-side background process PID with the active plan run
 	// so plan teardown reaps it (SIGTERM). A no-op when the engine has no scenario context
-	// (a bare-Op run) or pid<=0. Used by a verb that fire-and-forgets a host process
+	// (a bare-step run) or pid<=0. Used by a verb that fire-and-forgets a host process
 	// (the `command` verb's background path).
 	AddBackground(pid int)
 	// InvokeProvider dispatches a provider invocation over the SAME single-broker
@@ -159,7 +159,7 @@ type CheckHTTPResponse struct {
 }
 
 // CheckVerbResult is a host-coupled verb's verdict. charly converts it to its internal
-// CheckResult (stamping the Op/Verb/timing) at the dispatch boundary.
+// CheckResult (stamping the step, verb and timing) at the dispatch boundary.
 type CheckVerbResult struct {
 	Status  Status
 	Message string
@@ -179,5 +179,5 @@ type CheckVerbResult struct {
 // (decode it into the candy's CUE-generated params struct).
 type CheckVerbProvider interface {
 	Reserved() string
-	RunVerb(ctx context.Context, cc CheckContext, op *Op) CheckVerbResult
+	RunVerb(ctx context.Context, cc CheckContext, step *Step) CheckVerbResult
 }

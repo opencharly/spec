@@ -35,7 +35,7 @@ package schema
 // (@go(Elapsed,type=time.Duration)) — the RDD spike (T-P12, cited in /charly-internals:go)
 // proved a custom-scalar @go(,type=…) override generates faithfully.
 #CheckResult: {
-	op!:             #Op    @go(Op, type=*Op)
+	step!:             #Step  @go(Step, type=*Step)
 	verb!:           string @go(Verb)
 	status!:         int    @go(Status, type=Status)
 	message!:        string @go(Message)
@@ -116,7 +116,7 @@ package schema
 // (plan/venue are spec envelope types; StepResult.Result is #CheckResult by value) →
 // gengotypes-faithful, no @go(-).
 #VerifyChecksRequest: {
-	plan?:        [...#Step]        @go(Plan)
+	step?:        [...#Step]        @go(Step)
 	mode?:        string            @go(Mode) // "live" | "box"
 	box?:         string            @go(Box)
 	instance?:    string            @go(Instance)
