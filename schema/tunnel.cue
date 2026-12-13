@@ -10,7 +10,7 @@ package schema
 // SINGLE-SOURCED here per the SDD wire-type mandate: `charly task cue-gen` produces the
 // Go structs (spec.TunnelConfig / spec.TunnelPort). A plugin that needs the wire carrier
 // IMPORTS these defs from this schema; it does not re-declare them. NOT an authoring kind
-// (never in #Node/#Op) — a pure generated wire param type, like #BuildStageContext
+// (never in #Node/#Step) — a pure generated wire param type, like #BuildStageContext
 // (buildctx.cue). @go names match the Go field names the quadlet emitter + tunnel runtime
 // reference; the json keys are the wire contract.
 

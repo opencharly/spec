@@ -52,7 +52,7 @@ instead of the pinned version above.
 declaration both the in-process generator and every composing consumer evaluate
 under; `TestFSDeclaresTheCueModule` holds the two equal. Under v0.18.0 a closed
 definition embedded beside further fields is refused (`field not allowed`), so a
-shared shape is composed by spreading it (`{#Op..., run: …}`), as DESIGN.cue writes
+shared shape is composed by spreading it (`{#CheckFields..., …}`), as DESIGN.cue writes
 it (§10.1, S6).
 
 ## Vocabulary tables (S3)
@@ -118,8 +118,7 @@ depends on `wire-gen` (which in turn depends on `bootstrap-protoc`):
    generated from the CUE Go API → `spec/cue_types_gen.go`. No `cue` CLI is
    provisioned or executed.
 3. **`schemagen -mode=vocab`** → `spec/vocab_gen.go`
-   (`KindWords`, `DocDirectives`, `StepKeywords`, `ContextWords`, `OpFields`,
-   `OpVerbs`, `AuthoringVerbs`, … — all read straight from the compiled schema
+   (`KindWords`, `DocDirectives`, `StepKeywords`, `ContextWords`, … — all read straight from the compiled schema
    via the cue API).
 4. **`gofmt`** the committed generated files.
 

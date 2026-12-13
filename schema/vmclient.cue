@@ -4,7 +4,7 @@ package schema
 // internal-op RPC types charly-core's thin dispatch wrapper (invokeVmPluginEnv,
 // charly/vm_plugin_client.go) sends to candy/plugin-vm's verb:libvirt provider for
 // domain-state/list-domains/resolve-spice/resolve-vnc/snapshot-internal ops (NOT
-// authored config — never in #Node/#Op). These were HAND-WRITTEN Go structs in charly-core (an
+// authored config — never in #Node/#Step). These were HAND-WRITTEN Go structs in charly-core (an
 // SDD violation — wire types are CUE-sourced without exception) mirrored by an independent
 // hand-written twin in candy/plugin-vm (vm_target.go's DisplayEndpoint decoded the identical
 // shape by field name). Single-sourcing here closes both: charly-core's decode structs AND

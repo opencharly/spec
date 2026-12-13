@@ -15,7 +15,7 @@ package schema
 // #CandyView — composed with the existing #Deploy tree.
 //
 // `package schema`; concatenated into the spec compilation unit. NOT an authoring kind (never in
-// #Node/#Op) — pure generated wire/projection types, single-sourced here so `charly task cue-gen` produces
+// #Node/#Step) — pure generated wire/projection types, single-sourced here so `charly task cue-gen` produces
 // the Go structs (charly aliases them via vmshared/spec_aliases.go). Shared defs (#BoxMerge,
 // #CandyRef, #CandyMCPProvide, #Deploy) come from box.cue / 00_common.cue / candy.cue / deploy.cue.
 
@@ -73,7 +73,7 @@ package schema
 	aliases?: bytes @go(Aliases,type=RawBody)
 	engine?: string @go(Engine)
 
-	// box-AUTHORED surfaces the validate ENGINE checks (task #60): the box's OWN authored `plan:`
+	// box-AUTHORED surfaces the validate ENGINE checks (task #60): the box's OWN authored `step:`
 	// (validateOps box-arm — every Op validated for authoring errors) and `alias:` (validateAliases
 	// box-arm — name char-set + cross-entry dedup). Distinct from the resolved `aliases` AGGREGATE
 	// above (cross-candy CollectBoxAlias) — these are the box entity's raw authored entries the plugin

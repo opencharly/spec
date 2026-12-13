@@ -23,7 +23,7 @@ package schema
 // the P2 runtime-Candy decision — re-judged at P15/P16 after the loader fold.
 //
 // `package schema`; concatenated into the spec compilation unit. NOT authoring kinds
-// (never in #Node/#Op) — pure generated wire types, single-sourced here so
+// (never in #Node/#Step) — pure generated wire types, single-sourced here so
 // `charly task cue-gen` produces the Go structs (WIRE TYPES ARE CUE-SOURCED WITHOUT
 // EXCEPTION, CLAUDE.md SDD). All fields are plain scalars/lists/nested structs
 // that `cue exp gengotypes` generates faithfully — no disjunction, no RawBody

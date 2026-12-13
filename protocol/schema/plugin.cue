@@ -1257,7 +1257,7 @@ protocol: {
 				deploy/step plugin walking an InstallPlan that hits one of the HOST-ENGINE step kinds —
 				BuilderStep (pixi/npm/cargo/aur), LocalPkgInstallStep (makepkg + pacman/dnf/apt),
 				SystemPackagesStep (the format's host install template, rendered from the project
-				DistroConfig), an act-verb OpStep (a `run: plugin: <verb>` whose builtin ProvisionActor
+				DistroConfig), an act-verb RunStep (a `run: plugin: <verb>` whose builtin ProvisionActor
 				shell needs the in-proc registry), or an ExternalPluginStep (a `run: plugin: <verb>`
 				served by ANOTHER out-of-process plugin, dispatched over a NESTED reverse channel) —
 				dials BACK to RunHostStep. The host reconstructs the step from its serializable view,
@@ -1319,7 +1319,7 @@ protocol: {
 					"name":     "RunHostStep"
 					"request":  "HostStepRequest"
 					"response": "HostStepReply"
-					"doc":      "run a HOST-ENGINE step (Builder/LocalPkgInstall/SystemPackages/act-OpStep/ExternalPlugin) on the host engine + apply onto the venue"
+					"doc":      "run a HOST-ENGINE step (Builder/LocalPkgInstall/SystemPackages/act-RunStep/ExternalPlugin) on the host engine + apply onto the venue"
 				},
 				{
 					"name":     "InvokeProvider"

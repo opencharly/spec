@@ -2,9 +2,9 @@ package schema
 
 // CUE schema for the `deploy` AND `check` kinds. Both validate ONE
 // DeployNode (charly/deploy.go): a `deploy:` map entry, or a `kind: check`
-// bed (disposable:true + usually iterate:/plan:). #Deploy is the base node;
+// bed (disposable:true + usually iterate:/step:). #Deploy is the base node;
 // #Check narrows it to the bed invariants. CLOSED. Shared defs REFERENCED, not
-// redefined (R3): #Step/#Op/#Security/#InstallOpts/#Duration/
+// redefined (R3): #Step/#Security/#InstallOpts/#Duration/
 // #EntityRef/#Publication/#VmSize/#Sidecar/#ShellSpec live in 00_common.cue / sidecar.cue.
 
 // #DeployTraits is a SUBSTRATE kind's DECLARED deploy behaviour (P9): a substrate plugin
@@ -312,16 +312,8 @@ package schema
 	// when a bed carries stages, stages dominate (stage groups execute in order;
 	// within a stage, members run concurrently ALWAYS, by construction).
 	parallel?:    bool @go(Parallel,type=bool)
-	// instrument — run-scoped observation entries on this SUBSTRATE-NODE body
-	// (the nested-capture instrument surface, Cutover A): each entry carries a
-	// capture verb (ANY plugin word, authored as the `<word>: <input>` sugar),
-	// a run-phase bracket, and an optional post-run pipeline. Owned by the bed
-	// runner across run phases; evidence lands in
-	// .check/<bed>/<calver>/evidence.yml. Valid on ANY deployable node body —
-	// pod and vm venues alike; each entry validates against its venue kind
-	// through the verb's OWN served context rules (the runner never branches on
-	// capture kind).
-	instrument?: [...#Instrument]
+	// instrument — the recordings attached to the deployment's run, by name.
+	instrument?: {[#Name]: #Instrument} @go(Instrument,type=map[string]Instrument)
 	lifecycle?:   or(_lifecycleWord)
 	ephemeral?:   #Ephemeral   @go(Ephemeral,type=*EphemeralLifetime)
 	preemptible?: #Preemptible @go(Preemptible,type=*PreemptibleConfig)

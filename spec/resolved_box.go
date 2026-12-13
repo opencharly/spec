@@ -5,7 +5,7 @@ import "slices"
 // resolved_box.go — the hand-written METHODS for the CUE-generated #ResolvedBox
 // (schema/resolvedbox.cue → cue_types_gen.go). gengotypes has no construct for behavior, so
 // SupportsTag/SupportsBuild (and BuilderMap's BuilderFor/HasBuilder/AllBuilder, below) stay
-// hand-written here alongside the generated types (the Op.Kind()-style exception; #55 step3
+// hand-written here alongside the generated types (the Step.StepKind()-style exception; #55 step3
 // unit 3a).
 
 // SupportsTag returns true if this image has the given tag.

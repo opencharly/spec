@@ -3,7 +3,7 @@ package schema
 // feature.cue — wire types for the externalized `charly feature` command plugin
 // (candy/plugin-feature; SDD conversion, per the standing operator directive: a
 // hand-written wire struct not yet CUE-sourced is conversion-in-progress, never a
-// sanctioned exception). NOT authoring kinds (never in #Node/#Op) — pure generated
+// sanctioned exception). NOT authoring kinds (never in #Node/#Step) — pure generated
 // wire structs. The command LOGIC (the list/pending/validate grammar + output
 // formatting, INCLUDING the plan-to-summary transform: keyword/text/agent/check
 // flattening + validatePlanSteps) lives in the plugin (kit.KeywordOf /

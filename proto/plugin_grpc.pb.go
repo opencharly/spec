@@ -458,7 +458,7 @@ type ExecutorServiceClient interface {
 	RunStream(ctx context.Context, in *RunRequest, opts ...grpc.CallOption) (*LiveReply, error)
 	// read a venue file (e.g. a record/screenshot artifact pulled back to the host)
 	GetFile(ctx context.Context, in *GetFileRequest, opts ...grpc.CallOption) (*GetFileReply, error)
-	// run a HOST-ENGINE step (Builder/LocalPkgInstall/SystemPackages/act-OpStep/ExternalPlugin) on the host engine + apply onto the venue
+	// run a HOST-ENGINE step (Builder/LocalPkgInstall/SystemPackages/act-RunStep/ExternalPlugin) on the host engine + apply onto the venue
 	RunHostStep(ctx context.Context, in *HostStepRequest, opts ...grpc.CallOption) (*HostStepReply, error)
 	// F10 plugin↔plugin: the host resolves another provider by (class,word) + Invokes it on the calling plugin's behalf (threading the SAME venue executor) — the generalization of the RunHostStep ExternalPlugin arm to ANY class/op
 	InvokeProvider(ctx context.Context, in *InvokeProviderRequest, opts ...grpc.CallOption) (*InvokeReply, error)
@@ -634,7 +634,7 @@ type ExecutorServiceServer interface {
 	RunStream(context.Context, *RunRequest) (*LiveReply, error)
 	// read a venue file (e.g. a record/screenshot artifact pulled back to the host)
 	GetFile(context.Context, *GetFileRequest) (*GetFileReply, error)
-	// run a HOST-ENGINE step (Builder/LocalPkgInstall/SystemPackages/act-OpStep/ExternalPlugin) on the host engine + apply onto the venue
+	// run a HOST-ENGINE step (Builder/LocalPkgInstall/SystemPackages/act-RunStep/ExternalPlugin) on the host engine + apply onto the venue
 	RunHostStep(context.Context, *HostStepRequest) (*HostStepReply, error)
 	// F10 plugin↔plugin: the host resolves another provider by (class,word) + Invokes it on the calling plugin's behalf (threading the SAME venue executor) — the generalization of the RunHostStep ExternalPlugin arm to ANY class/op
 	InvokeProvider(context.Context, *InvokeProviderRequest) (*InvokeReply, error)

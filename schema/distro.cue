@@ -151,7 +151,7 @@ package schema
 // (per the plan); the plugin owns the distro KNOWLEDGE (schema/typed
 // shape/validation). PrimaryFormat()/LocalPkgFormat() are pure Go METHODS —
 // CUE cannot express them — and stay hand-written in spec/distro_methods.go
-// (mirrors Op.Kind() in spec/charly_methods.go: a method, not a type).
+// (mirrors Step.StepKind() in spec/charly_methods.go: a method, not a type).
 #ResolvedDistro: {
 	inherits?:         string @go(Inherits)
 	inherit_packages?: bool   @go(InheritPackages)

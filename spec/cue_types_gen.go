@@ -1346,7 +1346,7 @@ type LabeledDescription struct {
 	// vars carries the declaring candy's authored `var:` block (the same one
 	// #CandyFields.var declares). It rides the RESOLVED description so a bed's check
 	// runner can substitute `${NAME}` from (auto-exports ∪ candy var:) -- the union
-	// #Op's config: comment already states, and which `check:` steps never received.
+	// a `render:` step substitutes, and which `check:` steps never received.
 	// It is NOT an OCI label: it is authoring data read from the resolved project.
 	Vars map[string]string `yaml:"vars,omitempty" json:"vars,omitempty"`
 }
@@ -2094,7 +2094,7 @@ type BuildResolveBox struct {
 // (per the plan); the plugin owns the distro KNOWLEDGE (schema/typed
 // shape/validation). PrimaryFormat()/LocalPkgFormat() are pure Go METHODS —
 // CUE cannot express them — and stay hand-written in spec/distro_methods.go
-// (mirrors Op.Kind() in spec/charly_methods.go: a method, not a type).
+// (mirrors Step.StepKind() in spec/charly_methods.go: a method, not a type).
 type ResolvedDistro struct {
 	Inherits string `yaml:"inherits,omitempty" json:"inherits,omitempty"`
 
@@ -2536,7 +2536,7 @@ type ResolvedBoxView struct {
 
 	Engine string `yaml:"engine,omitempty" json:"engine,omitempty"`
 
-	// box-AUTHORED surfaces the validate ENGINE checks (task #60): the box's OWN authored `plan:`
+	// box-AUTHORED surfaces the validate ENGINE checks (task #60): the box's OWN authored `step:`
 	// (validateOps box-arm — every Op validated for authoring errors) and `alias:` (validateAliases
 	// box-arm — name char-set + cross-entry dedup). Distinct from the resolved `aliases` AGGREGATE
 	// above (cross-candy CollectBoxAlias) — these are the box entity's raw authored entries the plugin
@@ -4724,7 +4724,7 @@ type Endpoint struct {
 }
 
 // CUE schema for the check-engine's per-step VERDICT envelope (FLOOR-SLIM Unit 4). NOT an
-// authoring kind (never in #Node/#Op) — a pure generated wire/render struct, single-sourced
+// authoring kind (never in #Node/#Step) — a pure generated wire/render struct, single-sourced
 // here so `charly task cue-gen` produces the Go struct charly core's registry-coupled floor files
 // (provider.go/provider_verb.go/verb_builtins.go/unified_targets.go/provider_checkenv.go)
 // reference directly (spec.CheckResult), with zero new sdk/kit import.
@@ -4963,7 +4963,7 @@ type StepPass struct {
 
 // #CheckRunResults / #StepScore / #ScoreSummary — the AI-harness SCORING result model
 // (originally P12 Wave-2; the mode's walk moved plugin-side in K1-unblock wave arm 3).
-// pluginRunCheckLive returns a *CheckRunResults (the scored check:/agent-check: verdicts, keyed
+// pluginRunCheckLive returns a *CheckRunResults (the scored check:/harness_check: verdicts, keyed
 // by step id for plateau tracking); it doubles as the `charly check box --format yaml` payload
 // the harness scorer parses (ParseCharlyTestOutput). These are plain structs — the gengotypes
 // workhorse — CUE-sourced so the "score"-mode reply's Score field and the plugin scorer that
@@ -4982,7 +4982,7 @@ type CheckRunResults struct {
 	Summary ScoreSummary `yaml:"summary,omitempty" json:"summary"`
 }
 
-// #StepScore — the scorer's verdict for one check:/agent-check: step, keyed by step id.
+// #StepScore — the scorer's verdict for one check:/harness_check: step, keyed by step id.
 type StepScore struct {
 	ID string `yaml:"id,omitempty" json:"id"`
 
@@ -5733,16 +5733,8 @@ type Deploy struct {
 	// within a stage, members run concurrently ALWAYS, by construction).
 	Parallel bool `yaml:"parallel,omitempty" json:"parallel,omitempty"`
 
-	// instrument — run-scoped observation entries on this SUBSTRATE-NODE body
-	// (the nested-capture instrument surface, Cutover A): each entry carries a
-	// capture verb (ANY plugin word, authored as the `<word>: <input>` sugar),
-	// a run-phase bracket, and an optional post-run pipeline. Owned by the bed
-	// runner across run phases; evidence lands in
-	// .check/<bed>/<calver>/evidence.yml. Valid on ANY deployable node body —
-	// pod and vm venues alike; each entry validates against its venue kind
-	// through the verb's OWN served context rules (the runner never branches on
-	// capture kind).
-	Instrument []Instrument `yaml:"instrument,omitempty" json:"instrument,omitempty"`
+	// instrument — the recordings attached to the deployment's run, by name.
+	Instrument map[string]Instrument `yaml:"instrument,omitempty" json:"instrument,omitempty"`
 
 	Lifecycle string `yaml:"lifecycle,omitempty" json:"lifecycle,omitempty"`
 
@@ -5884,63 +5876,6 @@ type DeployStorage struct {
 	Access string `yaml:"access,omitempty" json:"access,omitempty"`
 
 	Path string `yaml:"path,omitempty" json:"path,omitempty"`
-}
-
-// #Instrument — one run-scoped observation entry on a substrate-node body
-// (`instrument:` beside `disposable:`). CLOSED: a misspelled field is a typo.
-// The capture verb is the generic plugin sugar `<word>: <input>` — the same
-// discriminator pattern #Step uses: the parse-time desugar rewrites it into
-// the internal plugin/plugin_input pair BEFORE this def validates, so a plugin
-// word never appears here (authoring plugin:/plugin_input: directly is a hard
-// load error, run: charly migrate) and exactly-one-verb-per-instrument is the
-// parse-time + closedness discipline (a second verb sugar key is an unknown
-// field). The venue an instrument captures is DERIVED from its node's
-// deploy-tree position (like a step's venue) — never authored here.
-type Instrument struct {
-	// id — the authored observation identity; the bed runner scopes it per
-	// venue (`<bed>.<member>.<id>`).
-	ID string `yaml:"id,omitempty" json:"id,omitempty"`
-
-	// phase — the run-phase brackets this instrument captures in. Default
-	// ["live"] (the common single-run observation); a [live, update] span
-	// yields TWO evidence segments across the R10 rebuild (the venue is
-	// recreated — honest, never re-attached).
-	Phase []string `yaml:"phase,omitempty" json:"phase,omitempty"`
-
-	// pipeline — post-run word dispatches over the instrument's artifacts
-	// (e.g. `- transcode: {to: mp4}` → plugin-media), executed in the
-	// evidence phase BEFORE venue teardown. Blind dispatches: the runner owns
-	// zero format knowledge; a new pipeline verb joins by serving its own
-	// schema, with no core change.
-	Pipeline []PipelineWord `yaml:"pipeline,omitempty" json:"pipeline,omitempty"`
-
-	// --- the desugared verb pair — INTERNAL-ONLY, mirroring #Op's exact
-	// declarations (the authored `<word>: <input>` sugar rewrites here) ---
-	Plugin string `yaml:"plugin,omitempty" json:"plugin,omitempty"`
-
-	PluginInput map[string]any `yaml:"plugin_input,omitempty" json:"plugin_input,omitempty"`
-
-	// --- the shared modifiers an instrument meaningfully shares with #Op ---
-	Timeout Duration `yaml:"timeout,omitempty" json:"timeout,omitempty"`
-
-	Context []Context `yaml:"context,omitempty" json:"context,omitempty"`
-}
-
-// #PipelineWord — ONE post-run pipeline stage: a single plugin-VERB dispatch,
-// authored in its sugar form `<word>: <input>` (the plan's
-// `pipeline: [{transcode: {to: mp4}}]` shape — a map whose single key is the
-// verb and whose value is that verb's own input) and desugared at parse time
-// into the internal plugin/plugin_input pair below — the EXACT desugar
-// contract plan steps use (see #Op's pair in 00_common.cue). CLOSED: the
-// desugar consumed the OPEN verb word, so the desugared entry validates
-// against just the pair; a two-verb-key entry is at-most-one-verb-violating
-// and cannot reach this def (the parse-time desugar hard-errors it — the same
-// exactly-one-verb discipline #Step/#Op enforce). plugin_input is validated by
-// the PLUGIN's own served CUE schema (not this def).
-type PipelineWord struct {
-	Plugin string `yaml:"plugin,omitempty" json:"plugin,omitempty"`
-
-	PluginInput map[string]any `yaml:"plugin_input,omitempty" json:"plugin_input,omitempty"`
 }
 
 // #Member is ONE entry in a deploy node's uniform ordered member tree (Cutover C
@@ -7747,6 +7682,11 @@ type InitResolveRequest struct {
 	Config *InitResolveInput `yaml:"config,omitempty" json:"config,omitempty"`
 }
 
+// #Instrument is one recording attached to a run: what it records.
+type Instrument struct {
+	Record string `yaml:"record,omitempty" json:"record"`
+}
+
 // #EvidenceRow — ONE machine-written evidence-manifest row
 // (.check/<bed>/<calver>/evidence.yml), emitted by the bed runner + the
 // session providers through the shared evidence path. CLOSED: a misspelled
@@ -7768,7 +7708,7 @@ type EvidenceRow struct {
 	Verb string `yaml:"verb,omitempty" json:"verb"`
 
 	// venue — the deploy-tree venue identity the capture ran on (the derived
-	// venue word, matching the step venue vocabulary #Op.venue).
+	// venue word, matching the step venue vocabulary the runner's step venue).
 	Venue string `yaml:"venue,omitempty" json:"venue"`
 
 	// phase — the run-phase bracket the capture segment sat in.
@@ -7782,10 +7722,6 @@ type EvidenceRow struct {
 	// word ("mjpeg"|"mp4"|"cast"|"gif"|... — never a closed enum: new capture
 	// kinds join the model freely) + optional validator expectations.
 	Artifact []EvidenceArtifact `yaml:"artifact,omitempty" json:"artifact,omitempty"`
-
-	// pipeline — the post-run word dispatches executed over these artifacts
-	// (the executed form of the instrument's pipeline; same desugared shape).
-	Pipeline []PipelineWord `yaml:"pipeline,omitempty" json:"pipeline,omitempty"`
 }
 
 // #EvidenceSegment — ONE capture span (start → stop) with optional frame/byte
@@ -9138,7 +9074,7 @@ type DeployPluginsConnectReply struct {
 // mechanism, never reachable from a plugin directly) to decide whether it lowers into a typed
 // InstallStep (TypedStepProvider.ConstructStep, an in-proc-only Go method today — no change),
 // an ExternalPluginStep (an out-of-process executorInvoker verb), an ExternalStep (a class:step
-// provider's declared StepContract), or the generic OpStep fallthrough. Everything ELSE
+// provider's declared StepContract), or the generic RunStep fallthrough. Everything ELSE
 // compileActOp used to read off `layer`/`img` is ALREADY portable sdk/deploykit-side (CandyModel,
 // *buildkit.ResolvedBox, deploykit.ResolveUserSpec) and never needs to cross this wire — the
 // caller (deploykit.BuildDeployPlan, now ctx/exec-threaded) resolves those PORTABLE pieces
@@ -11283,7 +11219,7 @@ type StageAlt struct {
 // The payload arms (every arm but `candy`, which is the list itself): the scheduling fields live on
 // #StageAlt above.
 type StageStep struct {
-	Step []Step `yaml:"step,omitempty" json:"step"`
+	Step []DeploymentStep `yaml:"step,omitempty" json:"step"`
 }
 
 type StagePipeline struct {

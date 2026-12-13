@@ -1,7 +1,7 @@
 package schema
 
 // CUE schema for the check-engine's per-step VERDICT envelope (FLOOR-SLIM Unit 4). NOT an
-// authoring kind (never in #Node/#Op) — a pure generated wire/render struct, single-sourced
+// authoring kind (never in #Node/#Step) — a pure generated wire/render struct, single-sourced
 // here so `charly task cue-gen` produces the Go struct charly core's registry-coupled floor files
 // (provider.go/provider_verb.go/verb_builtins.go/unified_targets.go/provider_checkenv.go)
 // reference directly (spec.CheckResult), with zero new sdk/kit import.

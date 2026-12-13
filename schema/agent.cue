@@ -25,7 +25,7 @@ package schema
 	optional?: bool
 }
 
-// #Duration now lives in 00_common.cue (shared by agent + deploy + #Op).
+// #Duration now lives in 00_common.cue (shared by agent + deploy + #Step).
 
 // --- resolve-to-envelope wire types (Cutover E; SDD conversion, per the
 // standing operator directive: a hand-written wire struct not yet CUE-sourced

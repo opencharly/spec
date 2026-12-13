@@ -12,7 +12,7 @@ package schema
 // gate); pod (P11) + deploy (P13) reuse the same seams.
 //
 // `package schema`; concatenated into the spec compilation unit. NOT authoring kinds
-// (never in #Node/#Op) — pure generated wire types, single-sourced here so
+// (never in #Node/#Step) — pure generated wire types, single-sourced here so
 // `charly task cue-gen` produces the Go structs (WIRE TYPES ARE CUE-SOURCED WITHOUT
 // EXCEPTION, CLAUDE.md SDD). Fields that carry a hand-written runtime type with
 // NO CUE def (*ResolvedVm, map[string]*ResolvedResource) travel as opaque
@@ -184,7 +184,7 @@ package schema
 // mechanism, never reachable from a plugin directly) to decide whether it lowers into a typed
 // InstallStep (TypedStepProvider.ConstructStep, an in-proc-only Go method today — no change),
 // an ExternalPluginStep (an out-of-process executorInvoker verb), an ExternalStep (a class:step
-// provider's declared StepContract), or the generic OpStep fallthrough. Everything ELSE
+// provider's declared StepContract), or the generic RunStep fallthrough. Everything ELSE
 // compileActOp used to read off `layer`/`img` is ALREADY portable sdk/deploykit-side (CandyModel,
 // *buildkit.ResolvedBox, deploykit.ResolveUserSpec) and never needs to cross this wire — the
 // caller (deploykit.BuildDeployPlan, now ctx/exec-threaded) resolves those PORTABLE pieces
@@ -625,7 +625,7 @@ package schema
 
 // #CheckRunResults / #StepScore / #ScoreSummary — the AI-harness SCORING result model
 // (originally P12 Wave-2; the mode's walk moved plugin-side in K1-unblock wave arm 3).
-// pluginRunCheckLive returns a *CheckRunResults (the scored check:/agent-check: verdicts, keyed
+// pluginRunCheckLive returns a *CheckRunResults (the scored check:/harness_check: verdicts, keyed
 // by step id for plateau tracking); it doubles as the `charly check box --format yaml` payload
 // the harness scorer parses (ParseCharlyTestOutput). These are plain structs — the gengotypes
 // workhorse — CUE-sourced so the "score"-mode reply's Score field and the plugin scorer that
@@ -641,7 +641,7 @@ package schema
 	summary!: #ScoreSummary @go(Summary)
 }
 
-// #StepScore — the scorer's verdict for one check:/agent-check: step, keyed by step id.
+// #StepScore — the scorer's verdict for one check:/harness_check: step, keyed by step id.
 #StepScore: {
 	id!:             string @go(ID)
 	origin?:         string @go(Origin)

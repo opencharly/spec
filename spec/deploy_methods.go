@@ -4,7 +4,7 @@ package spec
 // CUE-generated deploy-wire types (sdk/schema/deploy.cue, seam.cue ->
 // spec/cue_types_gen.go). `cue exp gengotypes` has no construct for a method
 // or a hand conversion function — it generates ONLY field shapes — so these
-// stay hand-written here, mirroring Op.Kind() in spec/charly_methods.go: a
+// stay hand-written here, mirroring Step.StepKind() in spec/charly_methods.go: a
 // method, not a type. Ported verbatim from the former hand-written
 // deploy_wire.go (deleted by the SDD conversion).
 

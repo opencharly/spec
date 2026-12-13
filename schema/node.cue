@@ -5,11 +5,11 @@ package schema
 //
 // THE COMPACT GRAMMAR. An entity is a mapping with EXACTLY ONE kind-word key whose
 // value is the COMPLETE per-kind body — scalars, collections, and the ordered
-// `plan:` step list all INLINE (the schema-compaction cutover deleted the former
+// `step:` list all INLINE (the schema-compaction cutover deleted the former
 // named data/step child-node layer). The only other children an entity may carry
 // are sub-ENTITY members, and only under a deployable (#ResourceKind) kind — the
 // member NAME is load-bearing (tree-position venue + `${HOST:member}` addressing).
-// A plan step is one intent keyword (run/check/agent-run/agent-check/include)
+// A plan step is one intent keyword (run/check/harness_run/harness_check/include)
 // plus at most one verb-position key: a builtin install verb, or the generic
 // plugin sugar `<word>: <input>` that the loader's parse-time desugar rewrites
 // into the internal plugin/plugin_input pair before #Step validates it.
@@ -57,7 +57,7 @@ package schema
 
 // ---------------------------------------------------------------------------
 // Per-kind node VALUES — the COMPLETE per-kind def, authored INLINE: the kind
-// value IS the full body (scalars + collections + `plan:`), validated directly
+// value IS the full body (scalars + collections + `step:`), validated directly
 // against the closed def. CUE owns closed-typo / unknown-field strictness.
 // ---------------------------------------------------------------------------
 // EDGE-INHERIT cutover D: `box:` merges INTO `candy:`. A `candy:` node is EITHER a

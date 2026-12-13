@@ -34,7 +34,7 @@
 // defines the node-disjunction wrappers (#Node/#NodeDoc/#*Arm/#*Value), which
 // the generator degrades to `map[string]any` and which are NOT charly param structs.
 // (The egress validation schemas moved to candy/plugin-egress in M16, so they no
-// longer live here to exclude.) The entity defs (#Box/#Deploy/#Op/#Vm/…) do not
+// longer live here to exclude.) The entity defs (#Box/#Deploy/#Step/#Vm/…) do not
 // reference node.cue, so the exclusion is compile-clean. Both modes share the ONE concatSchema helper
 // (R3); only the file filter differs.
 package main

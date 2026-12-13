@@ -4,7 +4,7 @@ package schema
 // #BuildStageContext are the data an image build's format/builder Go
 // text/template renders against — host-computed, and (future) handed to a
 // builder plugin over OpResolve. `package schema`; concatenated into the spec
-// compilation unit. NOT authoring kinds (never in #Node/#Op) — pure generated
+// compilation unit. NOT authoring kinds (never in #Node/#Step) — pure generated
 // param types, single-sourced here so `charly task cue-gen` produces the Go structs
 // (charly aliases them via vmshared/spec_aliases.go). #CacheMount is shared
 // (00_common.cue). @go names match the Go field names the templates reference.
