@@ -136,7 +136,7 @@ package schema
 // #NodeDoc — a whole charly.yml document in unified node-form: the reserved DOCUMENT
 // directives plus a flat map of name-first entity nodes. Validating a document
 // against #NodeDoc is the load-time "validate-before-execute" gate.
-#NodeDoc: close({
+#NodeDoc: {
 	repo?:     string & !=""
 	plugin?:   {[#Name]: #PluginRef} // D-PLUG-4
 	import?:   _
@@ -150,7 +150,7 @@ package schema
 	// it with `field not allowed` and `charly migrate` moves its fields to their homes.
 	// section — each plugin's own section of the LOCAL document (D-STORE-2), by plugin name. The
 	// plugin that owns a section validates it against its own schema.
-	section?: close({[#Name]: #Opaque}) // S10: each plugin's own section, under its own schema
+	section?: {[#Name]: #Opaque} // S10: each plugin's own section, under its own schema
 	provides?: _
 	// cache — the per-host LOCAL cache status (git metadata cache: latest tags,
 	// default branches, resolved refs, downloads). Lives in the per-host charly.yml
@@ -219,7 +219,7 @@ package schema
 	// their own independent copies as plain (non-#NodeDoc) embedded YAML — see
 	// candy/plugin-gpu/data.yml and candy/plugin-doctor/data.yml.
 	{[!~"^(repo|import|discover|default|defaults|section|provides|cache|ledger|system|providers|compiled_plugins|context_ignore_baseline|ovmf_paths|ovmf_distro_aliases)$"]: #Node}
-})
+}
 
 // --- vocabulary tables (S3) --------------------------------------------------
 // Every closed set of words is a table keyed by word, `<x>Word` is derived from it,
