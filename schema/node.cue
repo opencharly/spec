@@ -148,9 +148,9 @@ package schema
 	// `defaults` is the retired repository-wide block (D-DEF-1: no `defaults` block exists): it is
 	// excluded from the node-name pattern below and declared nowhere, so the closed document rejects
 	// it with `field not allowed` and `charly migrate` moves its fields to their homes.
-	// section — each plugin's own section of the LOCAL document (D-STORE-2): the build plugin's
-	// #BuildSection (D-STORE-15) and the operations plugin's #OperationsSection (D-STORE-16).
-	section?: {#DocumentSection, [!~"^(build|operations)$"]: _}
+	// section — each plugin's own section of the LOCAL document (D-STORE-2), by plugin name. The
+	// plugin that owns a section validates it against its own schema.
+	section?: close({[#Name]: #Opaque}) // S10: each plugin's own section, under its own schema
 	provides?: _
 	// cache — the per-host LOCAL cache status (git metadata cache: latest tags,
 	// default branches, resolved refs, downloads). Lives in the per-host charly.yml

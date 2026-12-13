@@ -41,9 +41,8 @@ type UnifiedFile struct {
 	// Default is the document's `default:` (#DocumentDefault, DESIGN §14.5, D-DEF-2): the node form
 	// plus image_registry (D-CANDY-10). A box's own fields are never defaulted.
 	Default *DocumentDefault `yaml:"default,omitempty" json:"default,omitempty"`
-	// Section is each plugin's own section of the LOCAL document (#DocumentSection, D-STORE-2):
-	// the build plugin's (D-STORE-15) and the operations plugin's (D-STORE-16).
-	Section *DocumentSection `yaml:"section,omitempty" json:"section,omitempty"`
+	// Section is each plugin's own section of the LOCAL document, by plugin name (D-STORE-2).
+	Section map[string]Opaque `yaml:"section,omitempty" json:"section,omitempty"`
 	// Box is the generic kind-keyed IMAGE map (P6): name → opaque marshaled BoxConfig.
 	Box BoxMap `yaml:"box,omitempty" json:"box,omitempty"`
 	// Candy is the generic kind-keyed LAYER map: name → opaque marshaled InlineCandy.

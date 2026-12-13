@@ -11160,15 +11160,6 @@ type SecretUse struct {
 	Optional bool `yaml:"optional,omitempty" json:"optional,omitempty"`
 }
 
-// #DocumentSection is the first-party half of the `section:` directive: each plugin's own section
-// under its own schema. #NodeDoc admits any other plugin's section beside these, which that
-// plugin's own module types.
-type DocumentSection struct {
-	Build *BuildSection `yaml:"build,omitempty" json:"build,omitempty"`
-
-	Operations *OperationsSection `yaml:"operations,omitempty" json:"operations,omitempty"`
-}
-
 // D-STORE-15: the build plugin's section — how this machine builds. Every field is optional, and the
 // build plugin's own default applies where it is absent.
 type BuildSection struct {
