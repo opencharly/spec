@@ -244,20 +244,16 @@ type Op struct {
 	// fields live in each plugin's input def) ---
 	ExitStatus *int `yaml:"exit_status,omitempty" json:"exit_status,omitempty"`
 
-	Stdout MatcherList `yaml:"stdout,omitempty" json:"stdout,omitempty"`
+	Stdout Matcher `yaml:"stdout,omitempty" json:"stdout,omitempty"`
 
-	Stderr MatcherList `yaml:"stderr,omitempty" json:"stderr,omitempty"`
+	Stderr Matcher `yaml:"stderr,omitempty" json:"stderr,omitempty"`
 }
 
 type StrVal any /* CUE disjunction: (bool|string|number) */
 
-// Matcher operators (validMatcherOps, validate_check.go). A matcher is a scalar
-// (implicit equals), or a single-operator map; #MatcherList accepts a single
-// matcher OR a list. (The base no longer carries a contains-default list def — that
-// shape left with the `file` verb's `contains` field and is now reproduced standalone
-// in the file plugin's #FileContains, decoded with the substring default via
-// decodeContainsList; no base #Op field uses it anymore.)
-type MatchOpMap map[string]any
+// D-VERB-3: a matcher is exactly one comparison (S4); `not` and `json` compose any matcher.
+// The Go type is the hand-written spec.Matcher (spec/union_types.go).
+type Scalar any /* CUE disjunction: (bool|string|number) */
 
 // A BuildKit cache mount. dst is the absolute in-builder cache path; sharing is
 // the BuildKit sharing mode; owned renders a uid/gid-owned cache.
@@ -4876,11 +4872,6 @@ type EndpointNeed struct {
 	Protocol string `yaml:"protocol,omitempty" json:"protocol"`
 }
 
-// The leasable shapes declare `exclusive` themselves, beside the `#LeaseFields...` spread `#Need`
-// and `#Use` add for a `lease: true` row (DESIGN's `{c.need..., #LeaseFields...}`). Both spell the
-// same field with the same default, so the CUE value is DESIGN's. The declaration is what keeps the
-// generated Go a NAMED type: without it the per-capability entry is an anonymous struct whose field
-// order differs between #Need and #Use, and spec/need_convert.go cannot assign one to the other.
 type CountNeed struct {
 	Count Count `yaml:"count,omitempty" json:"count"`
 }
@@ -4889,8 +4880,6 @@ type SizeNeed struct {
 	Size Size `yaml:"size,omitempty" json:"size"`
 }
 
-// D-HW-11: a gpu need (or use) may name the device memory it needs on the card. Declares
-// `exclusive` itself for the same reason the leasable shapes above do.
 type GpuNeed struct {
 	Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
 }

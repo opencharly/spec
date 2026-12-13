@@ -1,18 +1,10 @@
-// matchers.go — the goss-style matcher EVALUATION engine, sliced out of the
-// spec contract module's spec/spec catch-all (#55 CHECK-ENGINE cone Option A —
-// the check-verb matcher engine). The matcher VALUE types (Matcher, MatcherList)
-// stay in spec/spec (union_types.go, #Matcher / #MatcherList); the evaluation
-// logic lives HERE in spec/matchers, importing only stdlib regexp/strconv/fmt/
-// strings, NO cuelang/grpc/go-plugin. sdk/kit re-exports the exported helpers
-// (`var MatchAll = matchers.MatchAll`, etc.) so the core check runner + out-of-tree
-// verb plugins compile UNCHANGED; the private matchOne / matchNumeric move here
-// and are exercised by this package's matchers_test.go (a private symbol cannot
-// be reached cross-package, so its tests move with it — the standard Go
-// pattern).
-
+// Package matchers evaluates a spec.Matcher against an observed value: the one
+// matcher engine core and the verb plugins share (D-ROLE-5). The value type lives in
+// spec/spec (#Matcher); this package imports only the standard library.
 package matchers
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -21,93 +13,97 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
-// ---------------------------------------------------------------------------
-// Matcher evaluation
-//
-// These goss-style matcher helpers are the SINGLE matcher implementation,
-// shared by charly's core check runner AND out-of-tree verb plugins (which reach
-// them through the sdk re-exports). One implementation, two consumers — no
-// duplication (R3).
-// ---------------------------------------------------------------------------
-
-// MatchAll returns nil if every matcher succeeds against the value. The first
-// failure wins (reports the specific unmet expectation).
-//
-// Takes []Matcher rather than MatcherList so callers can pass any named slice
-// type whose underlying element is Matcher (e.g. ContainsList) without an
-// explicit conversion at every call site.
-//
-// Shared by the core check runner and out-of-tree verb plugins.
-func MatchAll(value string, matchers []spec.Matcher) error {
-	for _, m := range matchers {
-		if err := matchOne(value, m); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// matchOne evaluates a single matcher. The operator set here must stay in
-// lockstep with #MatchOpMap (the CUE matcher-operator authority in 00_common.cue)
-// — if the schema accepts an op, the runner must handle it.
-func matchOne(value string, m spec.Matcher) error {
+// Match returns nil when value satisfies the matcher, and otherwise the unmet
+// expectation. The zero matcher is absent and matches every value.
+func Match(value string, m spec.Matcher) error {
 	switch m.Op {
+	case "":
+		return nil
 	case "equals":
-		want := MatchValueString(m.Value)
+		want := ValueString(m.Scalar)
 		if strings.TrimRight(value, "\r\n") != want {
 			return fmt.Errorf("expected exactly %q", want)
 		}
-	case "not_equals":
-		want := MatchValueString(m.Value)
-		if strings.TrimRight(value, "\r\n") == want {
-			return fmt.Errorf("expected NOT to equal %q", want)
-		}
 	case "contains":
-		for _, want := range MatchValueStrings(m.Value) {
-			if !strings.Contains(value, want) {
-				return fmt.Errorf("expected to contain %q", want)
-			}
-		}
-	case "not_contains":
-		for _, want := range MatchValueStrings(m.Value) {
-			if strings.Contains(value, want) {
-				return fmt.Errorf("expected NOT to contain %q", want)
-			}
+		if !strings.Contains(value, m.Text) {
+			return fmt.Errorf("expected to contain %q", m.Text)
 		}
 	case "matches":
-		re, err := regexp.Compile(MatchValueString(m.Value))
+		re, err := regexp.Compile(m.Text)
 		if err != nil {
-			return fmt.Errorf("bad regex %v: %w", m.Value, err)
+			return fmt.Errorf("bad regex %q: %w", m.Text, err)
 		}
 		if !re.MatchString(value) {
 			return fmt.Errorf("expected to match /%s/", re.String())
 		}
-	case "not_matches":
-		re, err := regexp.Compile(MatchValueString(m.Value))
-		if err != nil {
-			return fmt.Errorf("bad regex %v: %w", m.Value, err)
+	case "not":
+		if m.Not == nil || m.Not.Op == "" {
+			return fmt.Errorf("not: no matcher to negate")
 		}
-		if re.MatchString(value) {
-			return fmt.Errorf("expected NOT to match /%s/", re.String())
+		if Match(value, *m.Not) == nil {
+			return fmt.Errorf("expected NOT to satisfy %s", describe(*m.Not))
 		}
+	case "json":
+		return matchJSON(value, m.Path)
 	case "lt", "le", "gt", "ge":
 		return matchNumeric(value, m)
 	default:
-		return fmt.Errorf("unsupported matcher op %q", m.Op)
+		return fmt.Errorf("unsupported matcher %q", m.Op)
 	}
 	return nil
 }
 
-// matchNumeric compares both sides as float64. Used for HTTP status codes,
-// kernel-param integers, port counts — anywhere an ordering-aware matcher
-// makes sense. String values with leading/trailing whitespace (like
-// `sysctl -n` output) are trimmed before parsing.
-func matchNumeric(value string, m spec.Matcher) error {
-	wantStr := MatchValueString(m.Value)
-	want, err := strconv.ParseFloat(strings.TrimSpace(wantStr), 64)
-	if err != nil {
-		return fmt.Errorf("%s: operand %q not numeric: %w", m.Op, wantStr, err)
+// matchJSON applies the matcher at a dotted path of a JSON document; a numeric
+// segment indexes a list.
+func matchJSON(value string, m *spec.JSONMatch) error {
+	if m == nil {
+		return fmt.Errorf("json: no path")
 	}
+	var at any
+	if err := json.Unmarshal([]byte(value), &at); err != nil {
+		return fmt.Errorf("json: observed value is not JSON: %w", err)
+	}
+	for _, segment := range strings.Split(m.Path, ".") {
+		found := false
+		switch node := at.(type) {
+		case map[string]any:
+			at, found = node[segment]
+		case []any:
+			if n, err := strconv.Atoi(segment); err == nil && n >= 0 && n < len(node) {
+				at, found = node[n], true
+			}
+		}
+		if !found {
+			return fmt.Errorf("json: no %q in the document", m.Path)
+		}
+	}
+	if m.Match == nil {
+		return nil
+	}
+	observed, ok := at.(string)
+	if !ok {
+		data, err := json.Marshal(at)
+		if err != nil {
+			return fmt.Errorf("json: %q: %w", m.Path, err)
+		}
+		observed = string(data)
+	}
+	if err := Match(observed, *m.Match); err != nil {
+		return fmt.Errorf("json %q: %w", m.Path, err)
+	}
+	return nil
+}
+
+func describe(m spec.Matcher) string {
+	data, err := json.Marshal(m)
+	if err != nil {
+		return m.Op
+	}
+	return string(data)
+}
+
+// matchNumeric compares the observed value, trimmed, with the number.
+func matchNumeric(value string, m spec.Matcher) error {
 	got, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
 	if err != nil {
 		return fmt.Errorf("%s: observed %q not numeric: %w", m.Op, value, err)
@@ -115,26 +111,26 @@ func matchNumeric(value string, m spec.Matcher) error {
 	var ok bool
 	switch m.Op {
 	case "lt":
-		ok = got < want
+		ok = got < m.Number
 	case "le":
-		ok = got <= want
+		ok = got <= m.Number
 	case "gt":
-		ok = got > want
+		ok = got > m.Number
 	case "ge":
-		ok = got >= want
+		ok = got >= m.Number
 	}
 	if !ok {
-		return fmt.Errorf("expected %s %v (got %v)", m.Op, want, got)
+		return fmt.Errorf("expected %s %v (got %v)", m.Op, m.Number, got)
 	}
 	return nil
 }
 
-// MatchValueString coerces a matcher's stored Value (any) to a string. For
+// ValueString renders a scalar as the text it is compared as. For
 // numeric types it renders canonically; for everything else it falls back
 // to fmt.Sprint.
 //
 // Shared by the core check runner and out-of-tree verb plugins.
-func MatchValueString(v any) string {
+func ValueString(v any) string {
 	switch x := v.(type) {
 	case string:
 		return x
@@ -150,19 +146,4 @@ func MatchValueString(v any) string {
 		return ""
 	}
 	return fmt.Sprint(v)
-}
-
-// MatchValueStrings handles list-valued matchers like {contains: [a, b]}.
-// A scalar value becomes a singleton list.
-//
-// Shared by the core check runner and out-of-tree verb plugins.
-func MatchValueStrings(v any) []string {
-	if list, ok := v.([]any); ok {
-		out := make([]string, 0, len(list))
-		for _, e := range list {
-			out = append(out, MatchValueString(e))
-		}
-		return out
-	}
-	return []string{MatchValueString(v)}
 }

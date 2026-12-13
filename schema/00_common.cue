@@ -267,22 +267,27 @@ _ipcModeWord: [for w, _ in _ipcMode {w}]
 	// marshalled step Op, so they STAY in #Op; verb-exclusive request/input
 	// fields live in each plugin's input def) ---
 	exit_status?: int @go(ExitStatus,type=*int)
-	stdout?:      #MatcherList
-	stderr?:      #MatcherList
+	stdout?:      #Matcher @go(Stdout,optional=nillable)
+	stderr?:      #Matcher @go(Stderr,optional=nillable)
 
 }
 
-// Matcher operators (validMatcherOps, validate_check.go). A matcher is a scalar
-// (implicit equals), or a single-operator map; #MatcherList accepts a single
-// matcher OR a list. (The base no longer carries a contains-default list def — that
-// shape left with the `file` verb's `contains` field and is now reproduced standalone
-// in the file plugin's #FileContains, decoded with the substring default via
-// decodeContainsList; no base #Op field uses it anymore.)
-#MatchOpMap: {equals: _} | {not_equals: _} | {contains: _} | {not_contains: _} | {matches: _} | {not_matches: _} | {lt: _} | {le: _} | {gt: _} | {ge: _}
-
-#Matcher: (string | bool | number | #MatchOpMap) @go(-) // gengotypes: hand Matcher (spec/union_types.go, ported from checkspec.go)
-
-#MatcherList: (#Matcher | [...#Matcher]) @go(-) // gengotypes: hand MatcherList
+// D-VERB-3: a matcher is exactly one comparison (S4); `not` and `json` compose any matcher.
+// The Go type is the hand-written spec.Matcher (spec/union_types.go).
+#Scalar: string | number | bool
+#MatcherAlt: {
+	equals:   {equals!: #Scalar}
+	contains: {contains!: #Text}
+	matches:  {matches!: #Text}
+	not:      {not!: #Matcher}
+	json:     {json!: #JsonMatch}
+	lt:       {lt!: number}
+	le:       {le!: number}
+	gt:       {gt!: number}
+	ge:       {ge!: number}
+} @go(-)
+#Matcher: or([for _, a in #MatcherAlt {a}]) @go(-)
+#JsonMatch: {path!: #Text, match?: #Matcher} @go(-) // a dotted path; no `match`: the path exists
 
 // ---------------------------------------------------------------------------
 // Build-vocabulary shared shapes (distro formats + builders).

@@ -129,163 +129,125 @@ func (s *Step) KeywordText() string {
 func (s *Step) IsAgent() bool { return s.AgentRun != "" || s.AgentCheck != "" }
 
 // ---------------------------------------------------------------------------
-// Matcher / MatcherList — #Matcher / #MatcherList (checkspec.go). The custom
-// (Un)Marshal logic is ported verbatim.
+// Matcher — #Matcher: exactly one comparison (D-VERB-3).
 // ---------------------------------------------------------------------------
 
-// Matcher is a goss-style matcher: a scalar (implicit equality) or an
-// operator map ({equals: X}, {contains: […]}, {matches: R}, {lt: N}, …).
+// Matcher is one comparison, written as a one-key map: {equals: X}, {contains: S},
+// {matches: R}, {not: M}, {json: {path: P, match: M}}, {lt: N}, {le: N}, {gt: N},
+// {ge: N}. Op is the key; the field its value lives in follows from the key. The
+// zero Matcher is an absent one.
 type Matcher struct {
-	Op    string `json:"op"`
-	Value any    `json:"value,omitempty"`
+	Op     string
+	Scalar any        // equals
+	Text   string     // contains, matches
+	Number float64    // lt, le, gt, ge
+	Not    *Matcher   // not
+	Path   *JSONMatch // json
 }
 
-// MarshalYAML emits the canonical operator-map form so round-tripping is stable.
-func (m Matcher) MarshalYAML() (any, error) { //nolint:unparam // error return kept for interface/API stability
-	if m.Op == "equals" {
-		return m.Value, nil
+// JSONMatch applies a matcher at a dotted path of a JSON document; without a
+// matcher the path must exist.
+type JSONMatch struct {
+	Path  string   `yaml:"path" json:"path"`
+	Match *Matcher `yaml:"match,omitempty" json:"match,omitempty"`
+}
+
+// operand returns the value the comparison's key carries.
+func (m Matcher) operand() (any, error) {
+	switch m.Op {
+	case "equals":
+		return m.Scalar, nil
+	case "contains", "matches":
+		return m.Text, nil
+	case "lt", "le", "gt", "ge":
+		return m.Number, nil
+	case "not":
+		return m.Not, nil
+	case "json":
+		return m.Path, nil
 	}
-	return map[string]any{m.Op: m.Value}, nil
+	return nil, fmt.Errorf("unsupported matcher %q", m.Op)
 }
 
-// MarshalJSON makes the JSON write path the exact inverse of UnmarshalJSON. A ZERO
-// (absent) matcher — Op=="" — marshals to `null`, which UnmarshalJSON maps back to the
-// zero value; without this, the default struct marshal emitted `{"op":""}`, which
-// UnmarshalJSON's single-key-map branch misread as Op="op" (an asymmetry that corrupted
-// every zero matcher round-tripped through JSON — e.g. the all-zero check-matcher fields
-// of an install Op carried in the per-step IR, or a baked-label Plan step). A NON-zero
-// matcher marshals to the SAME canonical `{"op":...,"value":...}` form the default
-// marshaler produced, so real matchers (and existing baked labels) are byte-unchanged.
-func (m Matcher) MarshalJSON() ([]byte, error) {
+// MarshalYAML emits the authored one-key map.
+func (m Matcher) MarshalYAML() (any, error) {
 	if m.Op == "" {
-		return []byte("null"), nil
+		return nil, nil
 	}
-	type alias Matcher // break the MarshalJSON recursion; emit the canonical struct form
-	return json.Marshal(alias(m))
+	v, err := m.operand()
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{m.Op: v}, nil
 }
 
-// UnmarshalJSON accepts the canonical `{"op":"...","value":...}` form, an
-// operator-map (`{"equals": X}`), a bare scalar (`"PONG"` → equals), and `null` /
-// empty (→ the zero matcher, the inverse of MarshalJSON's zero case).
+// MarshalJSON emits the authored one-key map, and `null` for the zero matcher.
+func (m Matcher) MarshalJSON() ([]byte, error) {
+	v, err := m.MarshalYAML()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(v)
+}
+
+// UnmarshalJSON reads the one-key map; `null` is the zero matcher.
 func (m *Matcher) UnmarshalJSON(data []byte) error {
-	s := bytes.TrimSpace(data)
-	if len(s) == 0 || string(s) == "null" {
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return fmt.Errorf("a matcher is one comparison, written as a one-key map: %w", err)
+	}
+	if raw == nil {
+		*m = Matcher{}
 		return nil
 	}
-	if s[0] == '{' {
-		var tmp struct {
-			Op    string `json:"op"`
-			Value any    `json:"value"`
-		}
-		if err := json.Unmarshal(data, &tmp); err == nil && tmp.Op != "" {
-			m.Op = tmp.Op
-			m.Value = tmp.Value
-			return nil
-		}
-		var raw map[string]any
-		if err := json.Unmarshal(data, &raw); err != nil {
-			return err
-		}
-		if len(raw) != 1 {
-			return fmt.Errorf("matcher map must have exactly one operator key, got %d", len(raw))
-		}
-		for k, v := range raw {
-			m.Op = k
-			m.Value = v
-		}
-		return nil
+	if len(raw) != 1 {
+		return fmt.Errorf("a matcher is exactly one comparison, got %d keys", len(raw))
 	}
-	var v any
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
+	for op, value := range raw {
+		return m.decode(op, value)
 	}
-	m.Op = "equals"
-	m.Value = v
 	return nil
 }
 
-// UnmarshalYAML accepts the SAME forms UnmarshalJSON does — the canonical
-// `{op: ..., value: ...}` mapping, an operator-map (`{equals: X}`), a bare
-// scalar (`PONG` → equals), and `null` / empty (→ the zero matcher) — so an
-// authored #Matcher decoded through the YAML decoder keeps its operator and value.
-// Without it, the decoder decodes only the struct's `op`/`value` field names and
-// silently drops the authored operator-map, so e.g. #Answer.expect
-// (D-FLOW-3) arrives zero with no error.
+func (m *Matcher) decode(op string, value json.RawMessage) error {
+	out := Matcher{Op: op}
+	var into any
+	switch op {
+	case "equals":
+		into = &out.Scalar
+	case "contains", "matches":
+		into = &out.Text
+	case "lt", "le", "gt", "ge":
+		into = &out.Number
+	case "not":
+		into = &out.Not
+	case "json":
+		into = &out.Path
+	default:
+		return fmt.Errorf("unsupported matcher %q", op)
+	}
+	if string(bytes.TrimSpace(value)) == "null" {
+		return fmt.Errorf("matcher %q needs a value", op)
+	}
+	if err := json.Unmarshal(value, into); err != nil {
+		return fmt.Errorf("matcher %q: %w", op, err)
+	}
+	*m = out
+	return nil
+}
+
+// UnmarshalYAML reads the same one-key map the JSON path does.
 func (m *Matcher) UnmarshalYAML(value *yaml.Node) error {
-	if value.Kind == yaml.AliasNode && value.Alias != nil {
-		value = value.Alias
-	}
-	switch value.Kind {
-	case 0:
-		return nil
-	case yaml.ScalarNode:
-		if value.Tag == "!!null" {
-			return nil
-		}
-		var v any
-		if err := value.Decode(&v); err != nil {
-			return err
-		}
-		m.Op = "equals"
-		m.Value = v
-		return nil
-	case yaml.MappingNode:
-		var tmp struct {
-			Op    string `yaml:"op"`
-			Value any    `yaml:"value"`
-		}
-		if err := value.Decode(&tmp); err == nil && tmp.Op != "" {
-			m.Op = tmp.Op
-			m.Value = tmp.Value
-			return nil
-		}
-		var raw map[string]any
-		if err := value.Decode(&raw); err != nil {
-			return err
-		}
-		if len(raw) != 1 {
-			return fmt.Errorf("matcher map must have exactly one operator key, got %d", len(raw))
-		}
-		for k, v := range raw {
-			m.Op = k
-			m.Value = v
-		}
-		return nil
-	}
-	return fmt.Errorf("unexpected YAML node type for matcher")
-}
-
-// MatcherList lets users write scalar/single-map shorthand where a list of
-// Matchers is expected. `stdout: PONG` and `stdout: [PONG]` decode identically.
-type MatcherList []Matcher
-
-// UnmarshalJSON mirrors the scalar-shorthand behavior for the JSON read path.
-func (ml *MatcherList) UnmarshalJSON(data []byte) error {
-	s := bytes.TrimSpace(data)
-	if len(s) == 0 {
-		*ml = nil
-		return nil
-	}
-	if s[0] == '[' {
-		var list []Matcher
-		if err := json.Unmarshal(data, &list); err != nil {
-			return err
-		}
-		*ml = list
-		return nil
-	}
-	var m Matcher
-	if err := m.UnmarshalJSON(data); err != nil {
+	var raw any
+	if err := value.Decode(&raw); err != nil {
 		return err
 	}
-	*ml = []Matcher{m}
-	return nil
+	data, err := json.Marshal(raw)
+	if err != nil {
+		return err
+	}
+	return m.UnmarshalJSON(data)
 }
-
-// (The former ContainsList — a MatcherList variant whose bare scalars defaulted to
-// Op="contains" — left the base schema with the `file` verb's `contains` field. It is
-// now reproduced standalone in the file plugin's #FileContains and decoded with that
-// default via decodeContainsList; no base #Op field uses it anymore.)
 
 // ---------------------------------------------------------------------------
 // PackageItem — #PackageItem. Bare scalar XOR object form; the bare-scalar
