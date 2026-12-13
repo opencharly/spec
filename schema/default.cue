@@ -108,7 +108,7 @@ _hostPattern:   "[a-z0-9]([a-z0-9.-]*[a-z0-9])?"
 // the one chain core's linker resolves (D-DEF-3). A box's own fields are never defaulted: a repository
 // shares them through a base box or candy its boxes compose (`from:`, `require:`).
 #DocumentDefault: {
-	#NodeDefault
+	#NodeDefault...
 	image_registry?: #ImageRegistry @go(ImageRegistry)
 }
 

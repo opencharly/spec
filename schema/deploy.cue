@@ -90,7 +90,7 @@ package schema
 	host_rooted?: bool @go(HostRooted)
 	// the plugin-DECLARED substrate traits (P9), stamped in by kit.StampDescent — the consult
 	// sites read these instead of switching on the substrate kind word.
-	#DeployTraits
+	#DeployTraits...
 }
 
 #Deploy: {

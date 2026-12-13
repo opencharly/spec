@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // TestCandyModelCarriesOwnedSkillNames is the coverage for opencharly/spec#254: the wire

@@ -34,6 +34,7 @@ import (
 	"testing"
 
 	"cuelang.org/go/cue"
+	"cuelang.org/go/cue/cuecontext"
 
 	"github.com/opencharly/spec/spec"
 )
@@ -122,7 +123,7 @@ func TestTheCapabilityVocabulariesAreDesigns(t *testing.T) {
 // plain Validate() accepts it (measured: a candy parameter without `one_of` validates clean and only
 // fails under cue.Concrete).
 func unifiesWith(def cue.Value, expr string) error {
-	probe := def.Context().CompileString(expr)
+	probe := cuecontext.New().CompileString(expr)
 	if probe.Err() != nil {
 		return probe.Err()
 	}
@@ -170,7 +171,7 @@ func TestTheLeaseFieldIsOnlyOnLeasableTypes(t *testing.T) {
 	v := compileShipped(t)
 	need := v.LookupPath(cue.ParsePath("#Need"))
 
-	cpu := need.Unify(need.Context().CompileString(`{cpu: {core: {count: 2}}}`))
+	cpu := need.Unify(cuecontext.New().CompileString(`{cpu: {core: {count: 2}}}`))
 	if err := cpu.Validate(); err != nil {
 		t.Fatalf("a cpu need with a count must validate: %v", err)
 	}
@@ -178,7 +179,7 @@ func TestTheLeaseFieldIsOnlyOnLeasableTypes(t *testing.T) {
 		t.Error("cpu.core carries no `exclusive` — a leasable type's entry must (D-HW-8)")
 	}
 
-	env := need.Unify(need.Context().CompileString(`{env: {FOO: {}}}`))
+	env := need.Unify(cuecontext.New().CompileString(`{env: {FOO: {}}}`))
 	if err := env.Validate(); err != nil {
 		t.Fatalf("an env need must validate: %v", err)
 	}
@@ -206,7 +207,7 @@ func TestACandyParameterNeedMustCarryOneOf(t *testing.T) {
 func TestTheEndpointShapeIsDesigns(t *testing.T) {
 	v := compileShipped(t)
 	ep := v.LookupPath(cue.ParsePath("#Endpoint"))
-	ok := ep.Unify(ep.Context().CompileString(`{port: 8080}`))
+	ok := ep.Unify(cuecontext.New().CompileString(`{port: 8080}`))
 	if err := ok.Validate(); err != nil {
 		t.Fatalf("#Endpoint{port: 8080} must validate: %v", err)
 	}

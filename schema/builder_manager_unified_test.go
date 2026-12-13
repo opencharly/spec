@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"cuelang.org/go/cue"
+	"cuelang.org/go/cue/cuecontext"
 )
 
 // builder_manager_unified_test.go — the schema half of the unified builder mechanism
@@ -25,7 +26,7 @@ func unifyWith(t *testing.T, def, doc string, concrete bool) error {
 	if !d.Exists() {
 		t.Fatalf("%s is not defined in the shipped schema", def)
 	}
-	u := d.Unify(v.Context().CompileString(doc))
+	u := d.Unify(cuecontext.New().CompileString(doc))
 	if u.Err() != nil {
 		return u.Err()
 	}

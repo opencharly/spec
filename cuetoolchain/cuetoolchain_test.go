@@ -3,6 +3,8 @@ package cuetoolchain
 import (
 	"strings"
 	"testing"
+
+	"cuelang.org/go/cue"
 )
 
 // TestPinnedArchIsCompleteAndVerifiable pins the contract a caller relies on: for
@@ -44,5 +46,15 @@ func TestUnpinnedArchIsReportedNotGuessed(t *testing.T) {
 		if tb := Tarball(arch); tb != "" {
 			t.Errorf("Tarball(%q) = %q, want \"\" for an unpinned arch", arch, tb)
 		}
+	}
+}
+
+// TestVersionIsTheLinkedLibrary holds the CLI pin to the cuelang.org/go release
+// this module links: the CLI that generates the Go types and the library that
+// evaluates the schema in-process are one CUE version, so a go.mod bump that
+// leaves the CLI behind (or the reverse) fails here.
+func TestVersionIsTheLinkedLibrary(t *testing.T) {
+	if got, want := Version, cue.LanguageVersion(); got != want {
+		t.Fatalf("cuetoolchain.Version = %q, but the linked cuelang.org/go speaks %q", got, want)
 	}
 }

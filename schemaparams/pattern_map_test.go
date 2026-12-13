@@ -17,12 +17,12 @@ package schemaparams
 // it stays byte-for-byte true. What this file adds is a test OF A CASE THE ORACLE NEVER
 // COVERED, plus a measurement of the divergence so it cannot silently drift:
 //
-//	$ cue v0.16.1 exp gengotypes .        # on the fixture below
+//	$ cue v0.18.0 exp gengotypes .        # on the fixture below
 //	type Inline struct {
 //	}                                     <-- the payload is gone
 //
 // The branch that does that lives upstream in
-// cuelang.org/go@v0.16.1/internal/encoding/gotypes/generate.go:387, under `internal/`: no
+// cuelang.org/go@v0.18.0/internal/encoding/gotypes/generate.go:402, under `internal/`: no
 // external module can import it, let alone patch it. That is why the divergence is OURS to
 // own, and why deleting this branch to "match the oracle" would restore the defect.
 

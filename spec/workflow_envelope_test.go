@@ -58,7 +58,7 @@ func unifyDef(t *testing.T, schema cue.Value, defName, value string) error {
 	if err := def.Err(); err != nil {
 		t.Fatalf("lookup %s: %v", defName, err)
 	}
-	val := schema.Context().CompileString(value)
+	val := cuecontext.New().CompileString(value)
 	if err := val.Err(); err != nil {
 		t.Fatalf("compile value: %v", err)
 	}

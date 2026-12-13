@@ -4,16 +4,12 @@ package spec
 //
 // The map branch (spec#271) turns a pattern-keyed collection into a real map, which SURFACES
 // whatever the element type really is. For the four LEASABLE capability types (cpu, memory,
-// storage, mount) the element used to evaluate to BOTTOM -- `exclusive: field not allowed` --
-// because `#Need`/`#Use` merge the lease fields into a CLOSED need shape, which is legal only
-// with the postfix `...` DESIGN writes at the embedding site (refused by the pinned CUE v0.16.1
-// without @experiment(explicitopen)). The generator could then spell the element only
-// `map[string]any`, so a CPU need carried its KEY and nothing about what it asked for.
-//
-// schema/capability.cue now declares the lease field on the three leasable shapes, which is the
-// CUE-v0.16.1 spelling of the same net shape. These assertions read the GENERATED types, so they
-// fail if that schema ever regresses to a bottom element: `any` is not a struct, so the payload
-// checks below cannot pass by accident.
+// storage, mount) an element that evaluates to BOTTOM -- `exclusive: field not allowed` -- would be
+// spelled only `map[string]any`, so a CPU need would carry its KEY and nothing about what it
+// asked for. `#Need`/`#Use` spread the lease fields into the need shape (`#LeaseFields...`), as
+// DESIGN.cue writes them. These assertions read the GENERATED types, so they fail if that schema
+// ever regresses to a bottom element: `any` is not a struct, so the payload checks below cannot
+// pass by accident.
 
 import (
 	"reflect"

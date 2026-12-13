@@ -21,11 +21,11 @@ import (
 	"strconv"
 	"strings"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // StrMap is the Go shape of #StrMap (`{[string]: #StrVal}`). charly decodes every
-// env / var / parameter / oci_label map into map[string]string — yaml.v3 coerces
+// env / var / parameter / oci_label map into map[string]string — the YAML decoder coerces
 // an unquoted scalar (`PORT: 8080`) to its literal text, so the map stays
 // string→string. Source: the StrMap usage across charly/*.go.
 type StrMap = map[string]string
@@ -207,10 +207,10 @@ func (m *Matcher) UnmarshalJSON(data []byte) error {
 // UnmarshalYAML accepts the SAME forms UnmarshalJSON does — the canonical
 // `{op: ..., value: ...}` mapping, an operator-map (`{equals: X}`), a bare
 // scalar (`PONG` → equals), and `null` / empty (→ the zero matcher) — so an
-// authored #Matcher decoded through yaml.v3 keeps its operator and value.
-// Without it, yaml.v3 decoded only the struct's `op`/`value` field names and
-// silently dropped the authored operator-map, so e.g. #Answer.expect
-// (D-FLOW-3) arrived zero with no error.
+// authored #Matcher decoded through the YAML decoder keeps its operator and value.
+// Without it, the decoder decodes only the struct's `op`/`value` field names and
+// silently drops the authored operator-map, so e.g. #Answer.expect
+// (D-FLOW-3) arrives zero with no error.
 func (m *Matcher) UnmarshalYAML(value *yaml.Node) error {
 	if value.Kind == yaml.AliasNode && value.Alias != nil {
 		value = value.Alias

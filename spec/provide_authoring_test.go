@@ -37,7 +37,7 @@ func validateCandy(t *testing.T, doc string) error {
 	if !def.Exists() {
 		t.Fatal("#Candy does not resolve in the shipped schema")
 	}
-	probe := v.Context().CompileString(doc)
+	probe := cuecontext.New().CompileString(doc)
 	if probe.Err() != nil {
 		return probe.Err()
 	}

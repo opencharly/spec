@@ -123,7 +123,7 @@ package schema
 	// --- runtime env / local vars / PATH ---
 	// env forbids PATH (validate.go: use path_append instead). Values are
 	// Go-coerced scalars (#StrVal) — an unquoted `PORT: 8080` is a string. The Go
-	// field is map[string]string (yaml.v3 coerces the scalar), so pin the shape
+	// field is map[string]string (the YAML decoder coerces the scalar), so pin the shape
 	// (gengotypes degrades the #StrVal value to `any`).
 	env?: {PATH?: _|_, [string]: #StrVal} @go(Env,type=map[string]string)
 	// var: Go field is `Vars map[string]string`; gengotypes degrades the

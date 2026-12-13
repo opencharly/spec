@@ -8,7 +8,7 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 
 	"github.com/opencharly/spec/schemaconcat"
 )
@@ -38,7 +38,7 @@ func assertStepDefRejectAccept(t *testing.T, schema cue.Value, defPath, label, v
 	if err := def.Err(); err != nil {
 		t.Fatalf("lookup %s: %v", defPath, err)
 	}
-	val := schema.Context().CompileString(value)
+	val := cuecontext.New().CompileString(value)
 	if err := val.Err(); err != nil {
 		t.Fatalf("compile value: %v", err)
 	}

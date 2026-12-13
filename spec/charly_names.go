@@ -5,7 +5,7 @@
 // package must EXPOSE every param type under its charly name. The DEFMAP names
 // the (cue-def → charly) mapping.
 //
-// MECHANISM (RDD finding): `cue exp gengotypes` v0.16.1 does NOT propagate a
+// MECHANISM (RDD finding): `cue exp gengotypes` (v0.18.0) does NOT propagate a
 // def-level `@go(CharlyName)` rename to the FIELDS that reference that def — the
 // referencing field keeps the original def name and the emitted Go dangles
 // (uncompilable). Verified on a live spike. So the charly NAME is exposed here

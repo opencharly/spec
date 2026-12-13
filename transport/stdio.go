@@ -99,14 +99,14 @@ func DialProvider(ctx context.Context, target spec.TargetSpec, opts DialOptions)
 	_ = stdinR.Close()
 	_ = stdoutW.Close()
 	processConn := newProcessConn(cmd, stdoutR, stdinW)
-	return dialProviderConn(ctx, processConn, opts.ExtraGRPC)
+	return dialProviderConn(processConn, opts.ExtraGRPC)
 }
 
 // DialProcessProvider opens gRPC over a process supplied by a deployment
 // executor. This is the placement-neutral sibling of DialProvider: the same
 // protocol runs over local exec, SSH, containers, VMs, and recursively nested
 // venues without teaching the gRPC layer about any of them.
-func DialProcessProvider(ctx context.Context, process spec.Process, opts DialOptions) (*grpc.ClientConn, pb.ProviderClient, error) {
+func DialProcessProvider(process spec.Process, opts DialOptions) (*grpc.ClientConn, pb.ProviderClient, error) {
 	if process == nil {
 		return nil, nil, errors.New("targetkit: nil process")
 	}
@@ -116,21 +116,24 @@ func DialProcessProvider(ctx context.Context, process spec.Process, opts DialOpt
 	}
 	go func() { _, _ = io.Copy(stderr, process.Stderr()) }()
 	processConn := newExternalProcessConn(process)
-	return dialProviderConn(ctx, processConn, opts.ExtraGRPC)
+	return dialProviderConn(processConn, opts.ExtraGRPC)
 }
 
-func dialProviderConn(ctx context.Context, processConn net.Conn, extra []grpc.DialOption) (*grpc.ClientConn, pb.ProviderClient, error) {
+func dialProviderConn(processConn net.Conn, extra []grpc.DialOption) (*grpc.ClientConn, pb.ProviderClient, error) {
 	dialOpts := make([]grpc.DialOption, 0, 2+len(extra))
 	dialOpts = append(dialOpts,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return processConn, nil }),
 	)
 	dialOpts = append(dialOpts, extra...)
-	conn, err := grpc.DialContext(ctx, "passthrough:///charly-target-stdio", dialOpts...)
+	conn, err := grpc.NewClient("passthrough:///charly-target-stdio", dialOpts...)
 	if err != nil {
 		_ = processConn.Close()
 		return nil, nil, err
 	}
+	// Leave idle now, so the process connection is taken at dial time rather than at the
+	// first RPC.
+	conn.Connect()
 	return conn, pb.NewProviderClient(conn), nil
 }
 

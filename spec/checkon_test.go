@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // TestCheckOnDecode pins the Go side of #CheckOn (D-CHK-1, D-VERB-3): a candy's `on:` decodes into

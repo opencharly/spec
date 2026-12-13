@@ -75,11 +75,11 @@ _ipcModeWord: [for w, _ in _ipcMode {w}]
 // never authored — see #Op). Only the `check` arm takes `on:` (D-VERB-3, D-CHK-3): where a
 // check runs is a property of a check, so every other arm refuses it.
 #Step:
-	{#Op, run: string & !="", check?: _|_, "agent-run"?: _|_, "agent-check"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_, on?: _|_} |
-	{#Op, check: string & !="", run?: _|_, "agent-run"?: _|_, "agent-check"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_} |
-	{#Op, "agent-run": string & !="", run?: _|_, check?: _|_, "agent-check"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_, on?: _|_} |
-	{#Op, "agent-check": string & !="", run?: _|_, check?: _|_, "agent-run"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_, on?: _|_} |
-	{#Op, include: string & !="", run?: _|_, check?: _|_, "agent-run"?: _|_, "agent-check"?: _|_, venue?: _|_, intent_do?: _|_, on?: _|_} @go(-) // gengotypes: hand-written Step (spec/union_types.go) embeds the generated Op
+	{#Op..., run: string & !="", check?: _|_, "agent-run"?: _|_, "agent-check"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_, on?: _|_} |
+	{#Op..., check: string & !="", run?: _|_, "agent-run"?: _|_, "agent-check"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_} |
+	{#Op..., "agent-run": string & !="", run?: _|_, check?: _|_, "agent-check"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_, on?: _|_} |
+	{#Op..., "agent-check": string & !="", run?: _|_, check?: _|_, "agent-run"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_, on?: _|_} |
+	{#Op..., include: string & !="", run?: _|_, check?: _|_, "agent-run"?: _|_, "agent-check"?: _|_, venue?: _|_, intent_do?: _|_, on?: _|_} @go(-) // gengotypes: hand-written Step (spec/union_types.go) embeds the generated Op
 
 // D-IR-2: an install step declares its idempotence: `creates` or `unless`. A pull command
 // carries the same guard (D-PULL-1).
@@ -378,7 +378,7 @@ _publicationModeWord: [for w, _ in _publicationMode {w}]
 
 // An env entry: KEY=VALUE (value may be empty / contain =).
 // A YAML scalar Go decodes into a string (map[string]string / string field):
-// yaml.v3 coerces an unquoted int/bool/float to its literal text, so an
+// the YAML decoder (go.yaml.in/yaml/v4) coerces an unquoted int/bool/float to its literal text, so an
 // idiomatic `PORT: 8080` is a valid string value. #StrMap is the matching map.
 // #VarMap is the ONE declaration of a candy's `var:` shape: NAME (an uppercase
 // identifier) to value. Three shapes carry it — #CandyFields.var (what an author

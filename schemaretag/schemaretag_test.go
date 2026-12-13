@@ -3,6 +3,8 @@ package schemaretag
 import (
 	"strings"
 	"testing"
+
+	"go.yaml.in/yaml/v4"
 )
 
 const generated = "package params\n\ntype Foo struct {\n" +
@@ -59,5 +61,32 @@ func TestNormalizeLeavesNonTagTextAlone(t *testing.T) {
 	got := string(Normalize(src))
 	if !strings.Contains(got, "// json:\"not-a-tag\" in a comment") {
 		t.Errorf("a comment mentioning a json tag was rewritten:\n%s", got)
+	}
+}
+
+// TestNormalizeWritesAnOptionalFieldAsOmitempty: `cue exp gengotypes` marks an
+// optional field `,omitzero`, which go.yaml.in/yaml/v4 refuses as a tag flag. The
+// contract writes it `,omitempty` in the json tag and in the yaml tag it doubles, and
+// the result marshals as YAML.
+func TestNormalizeWritesAnOptionalFieldAsOmitempty(t *testing.T) {
+	src := "package params\n\ntype Foo struct {\n\tName string `json:\"name,omitzero\"`\n}\n"
+	got := string(Normalize([]byte(src)))
+	if want := "`yaml:\"name,omitempty\" json:\"name,omitempty\"`"; !strings.Contains(got, want) {
+		t.Fatalf("Normalize output is missing %s\n--- got ---\n%s", want, got)
+	}
+	if strings.Contains(got, "omitzero") {
+		t.Fatalf("Normalize left an omitzero flag:\n%s", got)
+	}
+	type foo struct {
+		Name string `yaml:"name,omitempty" json:"name,omitempty"`
+	}
+	type bad struct {
+		Name string `yaml:"name,omitzero" json:"name,omitzero"`
+	}
+	if _, err := yaml.Marshal(foo{}); err != nil {
+		t.Fatalf("the normalized tag does not marshal: %v", err)
+	}
+	if _, err := yaml.Marshal(bad{}); err == nil {
+		t.Fatal("the yaml library accepted an omitzero tag flag: the mapping above is no longer needed")
 	}
 }

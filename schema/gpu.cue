@@ -33,7 +33,7 @@ package schema
 // (`VFIOGpu{Addr: d.Addr, ...}`). Fixed at every call site in the same
 // cutover (candy/plugin-gpu, charly test fixtures).
 #VFIOGpu: {
-	#VFIOPCIDevice
+	#VFIOPCIDevice...
 	group_members!: [...#VFIOPCIDevice] @go(GroupMembers)
 }
 

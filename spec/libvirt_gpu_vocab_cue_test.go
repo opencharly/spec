@@ -71,7 +71,7 @@ func TestLibvirtVideoVocabulariesAreClosed(t *testing.T) {
 			}
 			// The value must be compiled in the SAME context as the schema; unifying
 			// across contexts is not meaningful.
-			val := schema.Context().CompileString(tc.value)
+			val := cuecontext.New().CompileString(tc.value)
 			if err := val.Err(); err != nil {
 				t.Fatalf("compile value: %v", err)
 			}

@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"cuelang.org/go/cue"
+	"cuelang.org/go/cue/cuecontext"
 )
 
 func TestPodBodyDefsAreNotInTheContract(t *testing.T) {
@@ -60,7 +61,7 @@ func TestPodBodyDefsAreNotInTheContract(t *testing.T) {
 	// The envelope still RESOLVES #PodSidecar, so the keeper is not merely present but wired:
 	// a #ResolvedPod carrying one sidecar entry must still validate.
 	resolved := schema.LookupPath(cue.ParsePath("#ResolvedPod"))
-	probe := schema.Context().CompileString(`sidecar: [{sidecar: {}}]`)
+	probe := cuecontext.New().CompileString(`sidecar: [{sidecar: {}}]`)
 	if err := probe.Err(); err != nil {
 		t.Fatalf("compile the #ResolvedPod probe: %v", err)
 	}

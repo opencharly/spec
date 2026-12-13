@@ -180,10 +180,10 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 // be set — never a field of the entry. Only a `use:` entry carries a `default`.
 #LeaseFields: {exclusive: *false | bool} // D-HW-8
 #Need: {for t, c in _capability if c.need != _|_ {
-	(t)?: {[c.key]: {c.need, if c.lease {#LeaseFields}}}
+	(t)?: {[c.key]: {c.need..., if c.lease {#LeaseFields...}}}
 }}
 #Use: {for t, c in _capability if c.use != _|_ {
-	(t)?: {[c.key]: {c.use, if c.lease {#LeaseFields}}}
+	(t)?: {[c.key]: {c.use..., if c.lease {#LeaseFields...}}}
 }}
 #Provide: {for t, c in _capability if c.provide != _|_ {(t)?: {[c.key]: c.provide}}}
 
@@ -193,29 +193,18 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 // A parameter: a value a node takes from whoever references it. A candy's is a bounded choice,
 // never a substitution (D-SCH-7); a pipeline's is any text.
 #ParameterNeed:    {description?: #Text, one_of?: #TextSet}
-#ParameterUse:     {#ParameterNeed, default?: #Text}
+#ParameterUse:     {#ParameterNeed..., default?: #Text}
 #ParameterProvide: {value!: #Text}
 // D-SCH-7: a candy's parameter is a bounded choice, so its entry carries `one_of`.
-#CandyParameterNeed: {#ParameterNeed, one_of!: #TextSet}
-#CandyParameterUse:  {#ParameterUse, one_of!: #TextSet}
-#CandyNeed: {#Need, parameter?: {[#Name]: #CandyParameterNeed}} // D-SCH-7
-#CandyUse:  {#Use, parameter?: {[#Name]: #CandyParameterUse}}   // D-SCH-7
+#CandyParameterNeed: {#ParameterNeed..., one_of!: #TextSet}
+#CandyParameterUse:  {#ParameterUse..., one_of!: #TextSet}
+#CandyNeed: {#Need..., parameter?: {[#Name]: #CandyParameterNeed}} // D-SCH-7
+#CandyUse:  {#Use..., parameter?: {[#Name]: #CandyParameterUse}}   // D-SCH-7
 
 #EndpointNeed: {protocol!: or(_protocolWord)}
-// The three LEASABLE shapes declare `exclusive` themselves, and that is the port of DESIGN's
-// `{c.need..., #LeaseFields...}` rather than a weakening of it. DESIGN opens the closed
-// definition AT THE EMBEDDING SITE with the postfix `...`, which the pinned CUE v0.16.1 refuses
-// without @experiment(explicitopen); merging `#LeaseFields` into a CLOSED definition without it
-// evaluates to `exclusive: field not allowed` -- a BOTTOM need entry, which the generator can
-// only spell `map[string]any` and which would make every `need: {cpu: ...}` document
-// unvalidatable. Declaring the lease field on the definition is the CUE-v0.16.1 spelling of the
-// same net shape: `#Need`/`#Use` still add it only for a `lease: true` row, and these four rows
-// (cpu, memory, storage, mount) are exactly the leasable ones.
-#CountNeed:    {count!: #Count, exclusive: *false | bool}
-#SizeNeed:     {size!: #Size, exclusive: *false | bool}
-// D-HW-11: a gpu need (or use) may name the device memory it needs on the card. Declares
-// `exclusive` itself for the same CUE-v0.16.1 reason the leasable shapes above do.
-#GpuNeed: {memory?: #Size, exclusive: *false | bool}
+#CountNeed: {count!: #Count}
+#SizeNeed: {size!: #Size}
+#GpuNeed: {memory?: #Size} // D-HW-11: the device memory a deployment needs on the card
 #MountNeed: {
 	host!:      #AbsPath
 	path!:      #AbsPath

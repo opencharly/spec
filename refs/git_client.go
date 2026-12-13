@@ -54,7 +54,7 @@ import (
 
 	"github.com/opencharly/spec/perhost"
 	"github.com/opencharly/spec/spec"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // Cache TTLs. ONE default — the eval-batch reality: a 16-lane, multi-phase check run re-resolves

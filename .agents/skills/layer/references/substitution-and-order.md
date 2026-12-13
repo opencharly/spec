@@ -52,7 +52,7 @@ Everything else (paths, URLs, modes, `to`, `target`, `user`, etc.) resolves via 
 
 ## Style: Explicit Plan Steps, No YAML Anchors
 
-Every `run:` step — root or user — must be written out in full. Do **not** use YAML anchors (`&name`, `<<: *name`) to share `run_as:` / `mode:` across steps. `gopkg.in/yaml.v3` parses anchors correctly, but the repo convention is that every `charly.yml` plan step reads end-to-end without indirection.
+Every `run:` step — root or user — must be written out in full. Do **not** use YAML anchors (`&name`, `<<: *name`) to share `run_as:` / `mode:` across steps. The YAML decoder (`go.yaml.in/yaml/v4`) parses anchors correctly, but the repo convention is that every `charly.yml` plan step reads end-to-end without indirection.
 
 ```yaml
 # Style across the repo — root and user steps look identical in shape:

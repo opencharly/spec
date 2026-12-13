@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"cuelang.org/go/cue"
+	"cuelang.org/go/cue/cuecontext"
 	"gopkg.in/yaml.v3"
 )
 
@@ -16,7 +17,7 @@ func TestPluginDeclarationIsTheReferenceMap(t *testing.T) {
 	digest := "sha256:" + strings.Repeat("a", 64)
 	entry := func(body string) string { return `{plugin: {"plugin-x": ` + body + `}}` }
 	good := entry(`{repo: "opencharly/plugin-x", release: "v2026.276.1100", digest: "` + digest + `"}`)
-	if err := gate.Unify(gate.Context().CompileString(good)).Validate(cue.Concrete(false)); err != nil {
+	if err := gate.Unify(cuecontext.New().CompileString(good)).Validate(cue.Concrete(false)); err != nil {
 		t.Fatalf("the reference map was rejected: %v", err)
 	}
 	for name, doc := range map[string]string{
@@ -25,7 +26,7 @@ func TestPluginDeclarationIsTheReferenceMap(t *testing.T) {
 		"a host spelling":  entry(`{repo: "github.com/opencharly/plugin-x", release: "v2026.276.1100", digest: "` + digest + `"}`),
 		"a branch":         entry(`{repo: "opencharly/plugin-x", release: "main", digest: "` + digest + `"}`),
 	} {
-		v := gate.Unify(gate.Context().CompileString(doc))
+		v := gate.Unify(cuecontext.New().CompileString(doc))
 		if v.Validate(cue.Concrete(true)) == nil {
 			t.Errorf("%s was accepted", name)
 		}

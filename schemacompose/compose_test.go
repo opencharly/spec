@@ -30,6 +30,7 @@ import (
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
+	cueerrors "cuelang.org/go/cue/errors"
 	"cuelang.org/go/cue/format"
 
 	"github.com/opencharly/spec/schemaconcat"
@@ -93,7 +94,9 @@ func renderServedValue(t *testing.T, v cue.Value) string {
 }
 
 // judgeServedDoc unifies a document with a def of a composed schema and returns the verdict
-// as a string ("<nil>" for a document the schema accepts, the error text otherwise).
+// as a string ("<nil>" for a document the schema accepts, otherwise every error the validation
+// reports, without source positions — the first error alone depends on the evaluator's
+// reporting order).
 func judgeServedDoc(t *testing.T, schema cue.Value, doc string) string {
 	t.Helper()
 	d := schema.LookupPath(cue.ParsePath(servedInputDef))
@@ -106,7 +109,12 @@ func judgeServedDoc(t *testing.T, schema cue.Value, doc string) string {
 		t.Fatalf("test document does not compile: %v", in.Err())
 	}
 	if err := d.Unify(in).Validate(cue.Concrete(true)); err != nil {
-		return err.Error()
+		errs := cueerrors.Errors(err)
+		msgs := make([]string, 0, len(errs))
+		for _, e := range errs {
+			msgs = append(msgs, e.Error())
+		}
+		return strings.Join(msgs, "; ")
 	}
 	return "<nil>"
 }
@@ -233,7 +241,7 @@ func TestServedSchemaUsesThePluginsOwnModule(t *testing.T) {
 		"cue.mod/module.cue": &fstest.MapFile{Data: []byte(`module: "github.com/opencharly/plugin-tunnel"
 
 language: {
-	version: "v0.16.1"
+	version: "v0.18.0"
 }
 
 deps: {
@@ -279,7 +287,7 @@ language: {
 	if err == nil {
 		t.Fatal("a plugin module declaring a different language.version than the spec module must be refused")
 	}
-	for _, want := range []string{"v0.17.1", "v0.16.1"} {
+	for _, want := range []string{"v0.17.1", "v0.18.0"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Fatalf("the refusal must name both versions (%q); got: %v", want, err)
 		}
@@ -318,7 +326,7 @@ func TestServedSchemaRefusesAnUnservableDependency(t *testing.T) {
 		"cue.mod/module.cue": &fstest.MapFile{Data: []byte(`module: "github.com/opencharly/plugin-tunnel"
 
 language: {
-	version: "v0.16.1"
+	version: "v0.18.0"
 }
 
 deps: {

@@ -6,7 +6,7 @@ import (
 	"reflect"
 
 	"cuelang.org/go/cue"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // loader_seam.go — the hand-written CONTRACT types for the unified-config loader seam (K1/#46).

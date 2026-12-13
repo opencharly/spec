@@ -11,7 +11,7 @@
 // CalVer/EntityRef field just works — exactly the charly drop-in semantics.
 //
 // MECHANISM (RDD finding, mirrors spec/charly_names.go): `cue exp gengotypes`
-// v0.16.1 does NOT propagate a def-level rename/suppression to the FIELDS that
+// (v0.18.0) does NOT propagate a def-level rename/suppression to the FIELDS that
 // reference the def, so a bare `@go(-)` leaves the field dangling on the deleted
 // name. Exposing the name as a Go alias here makes every reference compile while
 // collapsing the Go type to the builtin.

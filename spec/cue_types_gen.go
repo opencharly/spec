@@ -327,7 +327,7 @@ type PublicationRecord struct {
 
 // An env entry: KEY=VALUE (value may be empty / contain =).
 // A YAML scalar Go decodes into a string (map[string]string / string field):
-// yaml.v3 coerces an unquoted int/bool/float to its literal text, so an
+// the YAML decoder (go.yaml.in/yaml/v4) coerces an unquoted int/bool/float to its literal text, so an
 // idiomatic `PORT: 8080` is a valid string value. #StrMap is the matching map.
 // #VarMap is the ONE declaration of a candy's `var:` shape: NAME (an uppercase
 // identifier) to value. Three shapes carry it — #CandyFields.var (what an author
@@ -412,6 +412,13 @@ type DistroPackages struct {
 
 	AUR *AUR `yaml:"aur,omitempty" json:"aur,omitempty"`
 }
+
+// ── the primitives these shapes name ──
+//
+// #Word, #Ref and #Text are already declared in this package (audit.cue, stage.cue) and are reused
+// rather than re-spelled: a port that redefines a primitive is not a port. #Opaque is DESIGN.cue:93's
+// `{...}` — a shape that is deliberately undecided here because its authority is the type's owner.
+type Opaque map[string]any
 
 type AUR struct {
 	Package []PackageItem `yaml:"package,omitempty" json:"package,omitempty"`
@@ -1100,13 +1107,6 @@ type BindNeed struct {
 
 	Config Opaque `yaml:"config,omitempty" json:"config"`
 }
-
-// ── the primitives these shapes name ──
-//
-// #Word, #Ref and #Text are already declared in this package (audit.cue, stage.cue) and are reused
-// rather than re-spelled: a port that redefines a primitive is not a port. #Opaque is DESIGN.cue:93's
-// `{...}` — a shape that is deliberately undecided here because its authority is the type's owner.
-type Opaque map[string]any
 
 // #BindInput — the `bind` method's input. DESIGN.cue:1288.
 //
@@ -3204,11 +3204,7 @@ type EnvConfig struct {
 }
 
 type CandyNeed struct {
-	Parameter map[string]struct {
-		Description Text `yaml:"description,omitempty" json:"description,omitempty"`
-
-		One_of []Text `yaml:"one_of,omitempty" json:"one_of"`
-	} `yaml:"parameter,omitempty" json:"parameter,omitempty"`
+	Parameter map[string]CandyParameterNeed `yaml:"parameter,omitempty" json:"parameter,omitempty"`
 
 	Env map[string]struct {
 	} `yaml:"env,omitempty" json:"env,omitempty"`
@@ -3227,9 +3223,9 @@ type CandyNeed struct {
 	} `yaml:"harness,omitempty" json:"harness,omitempty"`
 
 	Gpu map[string]struct {
-		Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
-
 		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+
+		Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
 	} `yaml:"gpu,omitempty" json:"gpu,omitempty"`
 
 	Device map[string]struct {
@@ -3243,15 +3239,15 @@ type CandyNeed struct {
 	} `yaml:"cpu,omitempty" json:"cpu,omitempty"`
 
 	Memory map[string]struct {
-		Size Size `yaml:"size,omitempty" json:"size"`
-
 		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+
+		Size Size `yaml:"size,omitempty" json:"size"`
 	} `yaml:"memory,omitempty" json:"memory,omitempty"`
 
 	Storage map[string]struct {
-		Size Size `yaml:"size,omitempty" json:"size"`
-
 		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+
+		Size Size `yaml:"size,omitempty" json:"size"`
 	} `yaml:"storage,omitempty" json:"storage,omitempty"`
 
 	Mount map[string]struct {
@@ -3292,14 +3288,15 @@ type CandyNeed struct {
 	} `yaml:"api,omitempty" json:"api,omitempty"`
 }
 
+// D-SCH-7: a candy's parameter is a bounded choice, so its entry carries `one_of`.
+type CandyParameterNeed struct {
+	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
+
+	One_of TextSet `yaml:"one_of,omitempty" json:"one_of"`
+}
+
 type CandyUse struct {
-	Parameter map[string]struct {
-		Default Text `yaml:"default,omitempty" json:"default,omitempty"`
-
-		Description Text `yaml:"description,omitempty" json:"description,omitempty"`
-
-		One_of []Text `yaml:"one_of,omitempty" json:"one_of"`
-	} `yaml:"parameter,omitempty" json:"parameter,omitempty"`
+	Parameter map[string]CandyParameterUse `yaml:"parameter,omitempty" json:"parameter,omitempty"`
 
 	Env map[string]struct {
 		Default InitNeutral `yaml:"default,omitempty" json:"default,omitempty"`
@@ -3324,9 +3321,9 @@ type CandyUse struct {
 	} `yaml:"harness,omitempty" json:"harness,omitempty"`
 
 	Gpu map[string]struct {
-		Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
-
 		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+
+		Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
 	} `yaml:"gpu,omitempty" json:"gpu,omitempty"`
 
 	Device map[string]struct {
@@ -3340,15 +3337,15 @@ type CandyUse struct {
 	} `yaml:"cpu,omitempty" json:"cpu,omitempty"`
 
 	Memory map[string]struct {
-		Size Size `yaml:"size,omitempty" json:"size"`
-
 		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+
+		Size Size `yaml:"size,omitempty" json:"size"`
 	} `yaml:"memory,omitempty" json:"memory,omitempty"`
 
 	Storage map[string]struct {
-		Size Size `yaml:"size,omitempty" json:"size"`
-
 		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+
+		Size Size `yaml:"size,omitempty" json:"size"`
 	} `yaml:"storage,omitempty" json:"storage,omitempty"`
 
 	Mount map[string]struct {
@@ -3387,6 +3384,14 @@ type CandyUse struct {
 
 	Api map[string]struct {
 	} `yaml:"api,omitempty" json:"api,omitempty"`
+}
+
+type CandyParameterUse struct {
+	Default Text `yaml:"default,omitempty" json:"default,omitempty"`
+
+	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
+
+	One_of TextSet `yaml:"one_of,omitempty" json:"one_of"`
 }
 
 // CandyCapabilities — image-level facts a candy contributes (aggregated at
@@ -4178,7 +4183,7 @@ type Candy struct {
 	// --- runtime env / local vars / PATH ---
 	// env forbids PATH (validate.go: use path_append instead). Values are
 	// Go-coerced scalars (#StrVal) — an unquoted `PORT: 8080` is a string. The Go
-	// field is map[string]string (yaml.v3 coerces the scalar), so pin the shape
+	// field is map[string]string (the YAML decoder coerces the scalar), so pin the shape
 	// (gengotypes degrades the #StrVal value to `any`).
 	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
 
@@ -4856,63 +4861,38 @@ type ParameterNeed struct {
 }
 
 type ParameterUse struct {
-	Default Text `yaml:"default,omitempty" json:"default,omitempty"`
-
 	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
 
 	One_of TextSet `yaml:"one_of,omitempty" json:"one_of,omitempty"`
+
+	Default Text `yaml:"default,omitempty" json:"default,omitempty"`
 }
 
 type ParameterProvide struct {
 	Value Text `yaml:"value,omitempty" json:"value"`
 }
 
-// D-SCH-7: a candy's parameter is a bounded choice, so its entry carries `one_of`.
-type CandyParameterNeed struct {
-	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
-
-	One_of []Text `yaml:"one_of,omitempty" json:"one_of"`
-}
-
-type CandyParameterUse struct {
-	Default Text `yaml:"default,omitempty" json:"default,omitempty"`
-
-	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
-
-	One_of []Text `yaml:"one_of,omitempty" json:"one_of"`
-}
-
 type EndpointNeed struct {
 	Protocol string `yaml:"protocol,omitempty" json:"protocol"`
 }
 
-// The three LEASABLE shapes declare `exclusive` themselves, and that is the port of DESIGN's
-// `{c.need..., #LeaseFields...}` rather than a weakening of it. DESIGN opens the closed
-// definition AT THE EMBEDDING SITE with the postfix `...`, which the pinned CUE v0.16.1 refuses
-// without @experiment(explicitopen); merging `#LeaseFields` into a CLOSED definition without it
-// evaluates to `exclusive: field not allowed` -- a BOTTOM need entry, which the generator can
-// only spell `map[string]any` and which would make every `need: {cpu: ...}` document
-// unvalidatable. Declaring the lease field on the definition is the CUE-v0.16.1 spelling of the
-// same net shape: `#Need`/`#Use` still add it only for a `lease: true` row, and these four rows
-// (cpu, memory, storage, mount) are exactly the leasable ones.
+// The leasable shapes declare `exclusive` themselves, beside the `#LeaseFields...` spread `#Need`
+// and `#Use` add for a `lease: true` row (DESIGN's `{c.need..., #LeaseFields...}`). Both spell the
+// same field with the same default, so the CUE value is DESIGN's. The declaration is what keeps the
+// generated Go a NAMED type: without it the per-capability entry is an anonymous struct whose field
+// order differs between #Need and #Use, and spec/need_convert.go cannot assign one to the other.
 type CountNeed struct {
 	Count Count `yaml:"count,omitempty" json:"count"`
-
-	Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
 }
 
 type SizeNeed struct {
 	Size Size `yaml:"size,omitempty" json:"size"`
-
-	Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
 }
 
 // D-HW-11: a gpu need (or use) may name the device memory it needs on the card. Declares
-// `exclusive` itself for the same CUE-v0.16.1 reason the leasable shapes above do.
+// `exclusive` itself for the same reason the leasable shapes above do.
 type GpuNeed struct {
 	Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
-
-	Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
 }
 
 type MountNeed struct {
@@ -5481,7 +5461,7 @@ type PullAlt struct {
 
 		Background bool `yaml:"background,omitempty" json:"background"`
 
-		Timeout string `yaml:"timeout,omitempty" json:"timeout"`
+		Timeout Duration `yaml:"timeout,omitempty" json:"timeout"`
 
 		Run_as Name `yaml:"run_as,omitempty" json:"run_as,omitempty"`
 	} `yaml:"command,omitempty" json:"command"`
@@ -5504,8 +5484,6 @@ type ImageRegistry string
 // the one chain core's linker resolves (D-DEF-3). A box's own fields are never defaulted: a repository
 // shares them through a base box or candy its boxes compose (`from:`, `require:`).
 type DocumentDefault struct {
-	ImageRegistry ImageRegistry `yaml:"image_registry,omitempty" json:"image_registry,omitempty"`
-
 	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
 
 	Mount map[string]Mount `yaml:"mount,omitempty" json:"mount,omitempty"`
@@ -5519,6 +5497,8 @@ type DocumentDefault struct {
 	UpdateGate string `yaml:"update_gate,omitempty" json:"update_gate,omitempty"`
 
 	Concurrency Count `yaml:"concurrency,omitempty" json:"concurrency,omitempty"`
+
+	ImageRegistry ImageRegistry `yaml:"image_registry,omitempty" json:"image_registry,omitempty"`
 }
 
 // #DeployTraits is a SUBSTRATE kind's DECLARED deploy behaviour (P9): a substrate plugin
@@ -6964,7 +6944,7 @@ type Doc struct {
 
 	HandAuthored []string `yaml:"hand_authored,omitempty" json:"hand_authored,omitempty"`
 
-	Landing string `yaml:"landing,omitempty" json:"landing"`
+	Landing Text `yaml:"landing,omitempty" json:"landing"`
 }
 
 // #CredentialHealth is the credential-store health snapshot. Rendered into the
@@ -7534,8 +7514,6 @@ type VFIOPCIDevice struct {
 type VFIOGpu struct {
 	Addr string `yaml:"addr,omitempty" json:"addr"`
 
-	GroupMembers []VFIOPCIDevice `yaml:"group_members,omitempty" json:"group_members"`
-
 	VendorID string `yaml:"vendor_id,omitempty" json:"vendor_id"`
 
 	DeviceID string `yaml:"device_id,omitempty" json:"device_id"`
@@ -7547,6 +7525,8 @@ type VFIOGpu struct {
 	Driver string `yaml:"driver,omitempty" json:"driver"`
 
 	IOMMUGroup int `yaml:"iommu_group,omitempty" json:"iommu_group"`
+
+	GroupMembers []VFIOPCIDevice `yaml:"group_members,omitempty" json:"group_members"`
 }
 
 // #VFIOReport summarizes host readiness for VFIO GPU passthrough.
@@ -11433,7 +11413,7 @@ type Retry struct {
 
 	Attempt Count `yaml:"attempt,omitempty" json:"attempt,omitempty"`
 
-	Interval string `yaml:"interval,omitempty" json:"interval"`
+	Interval Duration `yaml:"interval,omitempty" json:"interval"`
 }
 
 type Lane struct {
@@ -11480,7 +11460,7 @@ type StageAlt struct {
 
 	Lane Lane `yaml:"lane,omitempty" json:"lane,omitempty"`
 
-	Concurrency int64 `yaml:"concurrency,omitempty" json:"concurrency"`
+	Concurrency Count `yaml:"concurrency,omitempty" json:"concurrency"`
 
 	Step StageStep `yaml:"step,omitempty" json:"step,omitempty"`
 

@@ -4,20 +4,20 @@ import (
 	"reflect"
 	"testing"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // answerDoc is the authored #Answer shape (DESIGN.cue: `#Answer: {expect?: #Matcher,
-// unanswered: *"refused" | or(_answerWord)}`), decoded through yaml.v3 exactly as
+// unanswered: *"refused" | or(_answerWord)}`), decoded through the YAML decoder exactly as
 // the pipeline loader decodes a project file.
 type answerDoc struct {
 	Expect Matcher `yaml:"expect"`
 }
 
-// TestMatcherUnmarshalYAML_OperatorMap is the regression for opencharly/spec#457:
-// yaml.v3 silently dropped the authored operator-map form because Matcher carried
-// only json tags, so `expect: {equals: "yes"}` lowered to the zero Matcher and
-// #Answer.expect (D-FLOW-3) arrived empty.
+// TestMatcherUnmarshalYAML_OperatorMap: without Matcher's UnmarshalYAML the YAML decoder
+// reads only the json-tagged `op`/`value` fields, so the authored operator-map form
+// `expect: {equals: "yes"}` lowers to the zero Matcher and #Answer.expect (D-FLOW-3) is
+// empty with no error.
 func TestMatcherUnmarshalYAML_OperatorMap(t *testing.T) {
 	var d answerDoc
 	if err := yaml.Unmarshal([]byte("expect:\n  equals: \"yes\"\n"), &d); err != nil {

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"cuelang.org/go/cue"
+	"cuelang.org/go/cue/cuecontext"
 )
 
 // ref_grammar_cue_test.go — the ref grammar's closure and ITS ONE PAIRING INVARIANT.
@@ -35,7 +36,7 @@ func defAccepts(t *testing.T, schema cue.Value, def, expr string) error {
 	if err := d.Err(); err != nil {
 		t.Fatalf("lookup %s: %v", def, err)
 	}
-	val := schema.Context().CompileString(expr)
+	val := cuecontext.New().CompileString(expr)
 	if err := val.Err(); err != nil {
 		t.Fatalf("compile value %s: %v", expr, err)
 	}

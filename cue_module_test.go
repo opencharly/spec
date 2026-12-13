@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"testing"
 
+	"cuelang.org/go/cue"
 	"cuelang.org/go/mod/modfile"
 
 	specmodule "github.com/opencharly/spec"
@@ -44,9 +45,9 @@ func TestFSDeclaresTheCueModule(t *testing.T) {
 		t.Fatalf("the module file declares module %q, want %q — a consumer resolves the schema package against this path", got, want)
 	}
 	if f.Language == nil || f.Language.Version == "" {
-		t.Fatal("the module file declares no language.version — the schema does NOT evaluate under the toolchain's default semantics: its close() + embedded-definition idiom (#Op's arms) is legal through v0.17 and rejected by v0.18's")
+		t.Fatal("the module file declares no language.version — a consumer composing the module would evaluate the schema under its own toolchain's default semantics")
 	}
-	if got, want := f.Language.Version, "v0.16.1"; got != want {
-		t.Fatalf("the module pins language version %q, want %q — this is a SEMANTIC pin, not a toolchain bump: raising it is the §10.1 pattern rewrite (TODO 2.16), and a consumer composing this module would otherwise evaluate the schema under different semantics", got, want)
+	if got, want := f.Language.Version, cue.LanguageVersion(); got != want {
+		t.Fatalf("the module pins language version %q, but the cuelang.org/go this module links (go.mod) speaks %q — the schema's text is also compiled in-process (schemaconcat, climodel) under the library's own version, so the two must be one version", got, want)
 	}
 }

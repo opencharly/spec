@@ -3,7 +3,7 @@ package hostenv
 // runtime_config.go — the user-level runtime configuration subsystem (RELOCATED from sdk/kit,
 // #55 host-env fabric extraction). Resolving which container engine / run-mode / storage paths to
 // use from env > config-file > defaults is a HOST-ENVIRONMENT primitive a plugin cannot hold, so
-// it homes in spec/hostenv (the existing host-probe slice), carrying gopkg.in/yaml.v3 + os/exec in
+// it homes in spec/hostenv (the existing host-probe slice), carrying go.yaml.in/yaml/v4 + os/exec in
 // this slice. sdk/kit re-exports the types + funcs so the ~23 kit.ResolveRuntime / kit.RuntimeConfig
 // / … call sites are untouched. The two test-injection SEAM vars (RuntimeConfigPath /
 // SystemdUserRuntimeDir) live HERE ONLY — a live var that callers reassign cannot be value-copied
@@ -21,7 +21,7 @@ import (
 
 	"github.com/opencharly/spec/container"
 	"github.com/opencharly/spec/storeroot"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 var configPermWarningOnce sync.Once

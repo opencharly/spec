@@ -4,13 +4,14 @@ import (
 	"testing"
 
 	"cuelang.org/go/cue"
+	"cuelang.org/go/cue/cuecontext"
 )
 
 // A candy and a box may carry `default:`, the node form of a default (D-DEF-2, DESIGN.cue
 // #CandyFields): a partial of the fields a pod or vm writes, closed like #NodeDefault itself.
 func TestCandyAndBoxNodeDefault(t *testing.T) {
 	v := compileShipped(t)
-	ctx := v.Context()
+	ctx := cuecontext.New()
 	for def, base := range map[string]string{
 		"#Candy": `description: "d"`,
 		"#Box":   `from: "builder:pac"`,

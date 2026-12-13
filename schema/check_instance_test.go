@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"cuelang.org/go/cue"
+	"cuelang.org/go/cue/cuecontext"
 )
 
 // DESIGN §16.7 (D-CHK-1, D-CHK-3), D-VERB-3 and D-FLOW-1 as schema: a candy's (and a box's) `on:`
@@ -14,7 +15,7 @@ import (
 // charly creates (D-VAL-20) needs the whole project, so it is the check plugin's rule and not here.
 func TestCheckInstanceSchema(t *testing.T) {
 	v := compileShipped(t)
-	ctx := v.Context()
+	ctx := cuecontext.New()
 	check := func(def, lit string, concrete bool) error {
 		u := v.LookupPath(cue.ParsePath(def)).Unify(ctx.CompileString(lit))
 		if u.Err() != nil {

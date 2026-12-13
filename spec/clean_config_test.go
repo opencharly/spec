@@ -21,7 +21,7 @@ import (
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 
 	"github.com/opencharly/spec/schema"
 	"github.com/opencharly/spec/schemaconcat"
@@ -52,7 +52,7 @@ func cleanDoc(t *testing.T) cue.Value {
 // same document was an unknown key.
 func TestCleanSectionPassesTheNodeDocGate(t *testing.T) {
 	gate := cleanDoc(t)
-	doc := gate.Context().CompileString(`{
+	doc := cuecontext.New().CompileString(`{
 		clean: {
 			store_budget: {
 				bytes: 274877906944
@@ -82,7 +82,7 @@ func TestCleanSectionIsClosedAndBounded(t *testing.T) {
 		{"negative budget", `{clean: {store_budget: {bytes: -1}}}`},
 	} {
 		t.Run(arm.name, func(t *testing.T) {
-			doc := gate.Context().CompileString(arm.doc)
+			doc := cuecontext.New().CompileString(arm.doc)
 			if err := doc.Err(); err != nil {
 				t.Fatalf("the arm's own document does not compile: %v", err)
 			}
