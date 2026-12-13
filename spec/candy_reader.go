@@ -62,7 +62,7 @@ type CandyReader interface {
 	// avoid a field/method name collision on the charly *Candy implementer.
 	HasInit(initName string) bool // this candy contributes to the named init system
 	ServiceFiles() []string       // file_copy-model service unit paths (globbed)
-	RelayPorts() []int            // port_relay: ports (init-agnostic)
+	RelayPorts() []RelayPort      // port_relay: ports (init-agnostic)
 
 	// P8 writeCandySteps accessors.
 	HasTasks() bool // the candy has any tasks: (runOps non-empty)

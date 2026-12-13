@@ -233,6 +233,20 @@ func TestACandyHasNoPortRelayField(t *testing.T) {
 	}
 }
 
+// TestARelayedPortCarriesItsTransport pins #RelayPort: the relay is on the endpoint's port and
+// transport (D-CAP-9), so neither may be absent.
+func TestARelayedPortCarriesItsTransport(t *testing.T) {
+	relay := compileShipped(t).LookupPath(cue.ParsePath("#RelayPort"))
+	if err := unifiesWith(relay, `{port: 9222, transport: "udp"}`); err != nil {
+		t.Errorf("#RelayPort refused a udp relay: %v", err)
+	}
+	for _, bad := range []string{`{port: 9222}`, `{transport: "tcp"}`, `{port: 9222, transport: "sctp"}`} {
+		if err := unifiesWith(relay, bad); err == nil {
+			t.Errorf("#RelayPort accepted %s", bad)
+		}
+	}
+}
+
 // TestCandyAndCandyModelCarryTheAskPair pins the wiring itself: the two Go structs carry `need`/`use`
 // as OPTIONAL pointers (the `@go(...,optional=nillable)` spelling beside .capability), and their JSON
 // keys are the authored words.

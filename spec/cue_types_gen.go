@@ -1781,7 +1781,7 @@ type BoxMetadata struct {
 
 	Engine string `yaml:"engine,omitempty" json:"engine,omitempty"`
 
-	PortRelay []int `yaml:"port_relay,omitempty" json:"port_relay,omitempty"`
+	PortRelay []RelayPort `yaml:"port_relay,omitempty" json:"port_relay,omitempty"`
 
 	Skills []LabelSkillEntry `yaml:"skills,omitempty" json:"skills,omitempty"`
 
@@ -1846,6 +1846,16 @@ type CandyHook struct {
 
 	PreRemove string `yaml:"pre_remove,omitempty" json:"pre_remove,omitempty"`
 }
+
+// A port the realized deployment relays from the guest's interface to its loopback, on the
+// transport of the endpoint that listens there (D-CAP-9).
+type RelayPort struct {
+	Port Port `yaml:"port,omitempty" json:"port"`
+
+	Transport string `yaml:"transport,omitempty" json:"transport"`
+}
+
+type Port int64
 
 // EnvDependency (layers.go) — ONE Go type reused for env_require/env_accept,
 // secret_accept/secret_require, AND mcp_require/mcp_accept. The hand struct is a
@@ -1956,7 +1966,7 @@ type BakedLabelSet struct {
 
 	Service []CapabilityService `yaml:"service,omitempty" json:"service,omitempty"`
 
-	PortRelay []int `yaml:"port_relay,omitempty" json:"port_relay,omitempty"`
+	PortRelay []RelayPort `yaml:"port_relay,omitempty" json:"port_relay,omitempty"`
 
 	// contributed — OCI labels a kind's owned content adds (#OwnedContentReply.labels, ops.OpContent):
 	// key -> JSON value, written by the JSON label writer. The ai.opencharly.skill label arrives here
@@ -2916,7 +2926,7 @@ type CandyView struct {
 	// sdk/deploykit.specCandyAdapter.HasInit, which reads this field directly.
 	InitSystems map[string]bool `yaml:"init_systems,omitempty" json:"init_systems,omitempty"`
 
-	PortRelayPorts []int `yaml:"port_relay,omitempty" json:"port_relay,omitempty"`
+	PortRelayPorts []RelayPort `yaml:"port_relay,omitempty" json:"port_relay,omitempty"`
 
 	// capabilities — the per-candy capability surface the validate ENGINE reads (task #60,
 	// ruling a). The projector fills it from the candy's `capabilities:` block; the validate
@@ -3083,7 +3093,7 @@ type CandyModel struct {
 	// candy.cue's note; CollectLibvirtSnippets, its only reader, was already dead.)
 	Engine string `yaml:"engine,omitempty" json:"engine,omitempty"`
 
-	PortRelayPorts []int `yaml:"port_relay,omitempty" json:"port_relay,omitempty"`
+	PortRelayPorts []RelayPort `yaml:"port_relay,omitempty" json:"port_relay,omitempty"`
 
 	ServiceFiles []string `yaml:"service_files,omitempty" json:"service_files,omitempty"`
 
@@ -4329,8 +4339,6 @@ type Provide struct {
 	Api map[string]struct {
 	} `yaml:"api,omitempty" json:"api,omitempty"`
 }
-
-type Port int64
 
 type Hostname string
 

@@ -211,7 +211,7 @@ package schema
 	// pass PopulateCandyInitSystem runs (once, after every candy is scanned) — see
 	// sdk/deploykit.specCandyAdapter.HasInit, which reads this field directly.
 	init_systems?: {[string]: bool} @go(InitSystems)
-	port_relay?: [...int] @go(PortRelayPorts,type=[]int)
+	port_relay?: [...#RelayPort] @go(PortRelayPorts)
 
 	// capabilities — the per-candy capability surface the validate ENGINE reads (task #60,
 	// ruling a). The projector fills it from the candy's `capabilities:` block; the validate

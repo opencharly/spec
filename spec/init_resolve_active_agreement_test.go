@@ -13,7 +13,7 @@ type fakeInitCandy struct {
 }
 
 func (f fakeInitCandy) HasInit(name string) bool       { return f.inits[name] }
-func (f fakeInitCandy) RelayPorts() []int              { return nil }
+func (f fakeInitCandy) RelayPorts() []RelayPort        { return nil }
 func (f fakeInitCandy) Capabilities() *CandyCapability { return f.caps }
 
 // TestResolveInitSystemAlwaysNamesAnActiveInit pins the invariant EmitInitAssembly
