@@ -153,7 +153,10 @@ func runGitOp(transfer bool, dir string, tee io.Writer, args ...string) ([]byte,
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		var stderr bytes.Buffer
-		cmd := exec.CommandContext(ctx, "git", args...)
+		// core.autocrlf is off for every fetch: a checkout that rewrote line endings would change
+		// the tree TreeDigest reads, so one release would digest differently per host. A `-c`
+		// setting also reaches submodule clones.
+		cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.autocrlf=false"}, args...)...)
 		stop := proc.Bind(cmd, gitOpGrace)
 		cmd.Env = nonInteractiveGitEnv()
 		if dir != "" {

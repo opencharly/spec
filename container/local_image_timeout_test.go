@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/opencharly/spec/proc"
 )
 
 // TestDefaultListLocalImages_FailsFastOnHungEngine is the regression guard for the
@@ -16,8 +18,9 @@ func TestDefaultListLocalImages_FailsFastOnHungEngine(t *testing.T) {
 	listLocalImagesTimeout = 200 * time.Millisecond
 	defer func() { listLocalImagesTimeout = old }()
 
-	// A fake engine binary that never answers, the shape of a saturated store.
-	fakeEngine(t, "#!/bin/sh\nsleep 60\n")
+	// A fake engine binary that never answers and ignores the stop request, the shape of a
+	// saturated store: the call ends at the deadline plus the stop sequence's grace.
+	fakeEngine(t, "#!/bin/sh\ntrap '' TERM\nsleep 60\n")
 
 	done := make(chan error, 1)
 	go func() {
@@ -37,7 +40,7 @@ func TestDefaultListLocalImages_FailsFastOnHungEngine(t *testing.T) {
 		if !strings.Contains(err.Error(), "prune") {
 			t.Errorf("error does not tell the operator how to recover: %v", err)
 		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("defaultListLocalImages did not return within 10s — the call is still unbounded")
+	case <-time.After(listLocalImagesTimeout + proc.CallGrace + 5*time.Second):
+		t.Fatal("defaultListLocalImages outlived its deadline and the stop grace — the call is unbounded")
 	}
 }

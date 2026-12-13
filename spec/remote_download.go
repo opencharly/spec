@@ -8,6 +8,9 @@ type RemoteDownload struct {
 	RepoPath string
 	Version  string
 	Refs     []string // bare refs to import (e.g. "github.com/org/repo/candy/name")
+	// Digest is the digest a `plugin:` entry declares for this release (D-REF-3), empty for a
+	// fetch no declaration names. The scan verifies the fetched tree against it.
+	Digest string
 	// RefReferrers maps each bare ref in Refs to the SCOPE labels that named it
 	// ("box=<name>", "layer=<name>", "kind:local=<tpl>"). The ref
 	// collector sees the reachability context; the post-fetch arbiter

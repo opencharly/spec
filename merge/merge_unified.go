@@ -36,6 +36,15 @@ func MergeUnified(dst, src *spec.UnifiedFile, srcDir string) {
 	if src.Repo != "" && dst.Repo == "" {
 		dst.Repo = src.Repo
 	}
+	// Plugin declarations union by name; the first declaration wins (root before imports).
+	for name, ref := range src.Plugin {
+		if _, ok := dst.Plugin[name]; !ok {
+			if dst.Plugin == nil {
+				dst.Plugin = map[string]spec.PluginRef{}
+			}
+			dst.Plugin[name] = ref
+		}
+	}
 	// Discover entries concatenate (not overwrite). Resolve relative
 	// paths to absolute against srcDir so an included file's discover
 	// roots remain anchored to the included file's directory rather
