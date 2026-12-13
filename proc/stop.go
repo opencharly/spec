@@ -207,8 +207,9 @@ func waitExitedUnreaped(pid int) error {
 	}
 }
 
-// groupHasOtherMembers reports whether a process other than the group's leader still belongs
-// to process group pgid. The leader is exited and unreaped, so pgid still names this group. A
+// groupHasOtherMembers reports whether a process other than the group's leader, one that can
+// still run, belongs to process group pgid. A dead process its parent has not collected yet
+// (state Z or X) does not count. The leader is exited and unreaped, so pgid still names this group. A
 // process table that cannot be listed counts as members left, so the sequence keeps its
 // SIGKILL.
 func groupHasOtherMembers(pgid int) bool {
@@ -229,7 +230,7 @@ func groupHasOtherMembers(pgid int) bool {
 			continue
 		}
 		fields := strings.Fields(string(data[end+1:]))
-		if len(fields) >= 3 && fields[2] == leader && pid != leader {
+		if len(fields) >= 3 && fields[0] != "Z" && fields[0] != "X" && fields[2] == leader && pid != leader {
 			return true
 		}
 	}
