@@ -11173,6 +11173,23 @@ type BoxFetchResolveReply struct {
 	Path string `yaml:"path,omitempty" json:"path,omitempty"`
 }
 
+// #MountFillPlan is the persisted fill plan of one deployment (D-PULL-1): the mounts whose `pull:`
+// has a `command` row, which runs in the deployment and so after its container is up. `charly
+// config` writes it under the state root; the deployment's unit runs it, with no project in scope.
+type MountFillPlan struct {
+	Mounts []MountFill `yaml:"mounts,omitempty" json:"mounts"`
+}
+
+// #MountFill is one mount of a fill plan: the realized volume, which keys the volume node's lock
+// (D-VOL-4), the guest path it is mounted at, and its mount point's authored rows, in order.
+type MountFill struct {
+	Volume string `yaml:"volume,omitempty" json:"volume"`
+
+	Path string `yaml:"path,omitempty" json:"path"`
+
+	Pull []Pull `yaml:"pull,omitempty" json:"pull"`
+}
+
 // #SecretUse — what a `use:` entry on a secret carries. DESIGN.cue:474-480.
 //
 // `src` is the host file the value is read from; `dst` is where it lands in the venue. Both are
