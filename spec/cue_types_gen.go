@@ -3592,14 +3592,10 @@ type InstallStepView struct {
 
 	Distros []string `yaml:"distros,omitempty" json:"distros,omitempty"`
 
-	// FileStep.
-	Source string `yaml:"source,omitempty" json:"source,omitempty"`
-
+	// FileStep: the destination and the `file:` entry placed there.
 	Dest string `yaml:"dest,omitempty" json:"dest,omitempty"`
 
-	Mode uint32 `yaml:"mode,omitempty" json:"mode,omitempty"`
-
-	Owner string `yaml:"owner,omitempty" json:"owner,omitempty"`
+	FileEntry *File `yaml:"file_entry,omitempty" json:"file_entry,omitempty"`
 
 	// ServicePackagedStep + ServiceCustomStep.
 	Unit string `yaml:"unit,omitempty" json:"unit,omitempty"`

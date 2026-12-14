@@ -57,11 +57,10 @@ func TestStepView_RoundTrip(t *testing.T) {
 			Distros:      []string{"fedora:43", "fedora"},
 		}},
 		{"File", &FileStep{
-			Source:    "/proj/.build/_inline/x",
 			Dest:      "/etc/charly/x.conf",
-			Mode:      0o640,
-			Owner:     "root",
+			File:      File{Copy: "x.conf", Mode: "0640", Owner: "root", LinuxCapability: []string{"cap_net_bind_service"}},
 			CandyName: "mycandy",
+			CandyDir:  "/proj/candy/mycandy",
 		}},
 		{"ServicePackaged", &ServicePackagedStep{
 			Unit:          "postgresql.service",

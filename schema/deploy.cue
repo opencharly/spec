@@ -766,11 +766,9 @@ package schema
 	candy_vars?: {[string]: string} @go(CandyVars)
 	distros?: [...string] @go(Distros)
 
-	// FileStep.
-	source?: string @go(Source)
-	dest?:   string @go(Dest)
-	mode?:   int    @go(Mode,type=uint32) // os.FileMode underlying value
-	owner?:  string @go(Owner)
+	// FileStep: the destination and the `file:` entry placed there.
+	dest?:       string @go(Dest)
+	file_entry?: #File  @go(FileEntry,type=*File)
 
 	// ServicePackagedStep + ServiceCustomStep.
 	unit?:           string @go(Unit)           // packaged unit name

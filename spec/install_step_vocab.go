@@ -20,7 +20,6 @@ package spec
 
 import (
 	"encoding/json"
-	"os"
 	"strings"
 )
 
@@ -267,21 +266,17 @@ func reverseFileKindFor(sc Scope) ReverseOpKind {
 }
 
 // ---------------------------------------------------------------------------
-// FileStep — structured file placement (distinct from RunStep copy/write).
+// FileStep — one entry of a candy's `file:`.
 // ---------------------------------------------------------------------------
 
-// FileStep places a single file. The compiler may emit these for
-// candy-declared file directives that aren't wrapped as tasks (e.g.
-// supervisord fragment assembly). Today's tasks.go handles most file
-// placement via RunStep; FileStep exists for cases where the compiler
-// synthesizes file writes that weren't in the candy manifest (e.g. service unit
-// files, managed-block contents).
+// FileStep places what one `file:` entry names at its destination path. File carries the
+// entry as the schema declares it, with its one effect (D-IR-4); a relative copy: source is
+// read from CandyDir.
 type FileStep struct {
-	Source    string      // path to source content (under layer dir or .build/_inline/)
-	Dest      string      // absolute destination path
-	Mode      os.FileMode // permissions
-	Owner     string      // "root" or "uid:gid" or the invoking user's name
-	CandyName string      // for ledger
+	Dest      string // absolute destination path
+	File      File
+	CandyName string // for ledger
+	CandyDir  string
 }
 
 func (s *FileStep) Kind() StepKind { return StepKindFile }
@@ -296,7 +291,12 @@ func (s *FileStep) Scope() Scope {
 func (s *FileStep) Venue() Venue       { return VenueHostNative }
 func (s *FileStep) RequiresGate() Gate { return GateNone }
 
+// Reverse removes what the step placed. A directory may have existed before and an extracted
+// tree merges into its destination, so dir: and extract: declare no reverse (D-IR-2).
 func (s *FileStep) Reverse() []ReverseOp {
+	if s.File.Dir || s.File.Extract != nil {
+		return nil
+	}
 	return []ReverseOp{{
 		Kind:    reverseFileKindFor(s.Scope()),
 		Targets: []string{s.Dest},

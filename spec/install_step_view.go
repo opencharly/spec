@@ -18,7 +18,6 @@ package spec
 
 import (
 	"fmt"
-	"os"
 	"strings"
 )
 
@@ -75,11 +74,10 @@ func StepToView(step InstallStep) InstallStepView {
 		v.CandyVars = s.CandyVars
 		v.Distros = s.Distros
 	case *FileStep:
-		v.Source = s.Source
 		v.Dest = s.Dest
-		v.Mode = uint32(s.Mode)
-		v.Owner = s.Owner
+		v.FileEntry = &s.File
 		v.CandyName = s.CandyName
+		v.CandyDir = s.CandyDir
 	case *ServicePackagedStep:
 		v.Unit = s.Unit
 		v.TargetScope = s.TargetScope
@@ -195,13 +193,10 @@ func StepFromView(v InstallStepView) (InstallStep, error) {
 			Distros:      v.Distros,
 		}, nil
 	case StepKindFile:
-		return &FileStep{
-			Source:    v.Source,
-			Dest:      v.Dest,
-			Mode:      os.FileMode(v.Mode),
-			Owner:     v.Owner,
-			CandyName: v.CandyName,
-		}, nil
+		if v.FileEntry == nil {
+			return nil, fmt.Errorf("file step %q carries no file_entry", v.Dest)
+		}
+		return &FileStep{Dest: v.Dest, File: *v.FileEntry, CandyName: v.CandyName, CandyDir: v.CandyDir}, nil
 	case StepKindServicePackaged:
 		return &ServicePackagedStep{
 			Unit:          v.Unit,
