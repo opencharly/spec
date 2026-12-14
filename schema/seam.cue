@@ -319,7 +319,7 @@ package schema
 
 // (The `charly deploy import`/`reset` deploy-state WRITE host seam was DELETED in #55 K4 —
 // command:deploy now performs the SAVE plugin-side via deploykit.SaveDeployConfig with its own
-// loader-backed reader + loader-threaded Primaries, so no host seam remains for it.)
+// loader-backed reader and loader-threaded facts, so no host seam remains for it.)
 
 // (The per-kind entity-resolution wrapper the former #DeployEntityResolveReply.entity field
 // carried — was DELETED in W0, ahead of the whole "deploy-entity-resolve" seam's own deletion in
@@ -1276,7 +1276,7 @@ package schema
 
 // (The terminal per-deploy persist WRITE seam — its request/reply wire types — was DELETED in
 // #55 K4: candy/plugin-fleet AND candy/plugin-deploy-pod now call deploykit.SaveDeployState
-// directly, plugin-side, with their own loader-backed reader + loader-threaded Primaries, so no
+// directly, plugin-side, with their own loader-backed reader and loader-threaded facts, so no
 // host seam carries the SaveDeployStateInput across the wire anymore.)
 
 // #PodConfigCleanDeployEntryRequest / Reply: deploykit.CleanDeployEntry(box, instance,

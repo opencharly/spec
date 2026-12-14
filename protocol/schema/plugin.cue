@@ -99,6 +99,8 @@ protocol: {
 				validates authored plugin_input against `base ++ served` without ever reading a
 				candy's schema/ dir. `input_def` is explicit (no Title-case naming convention).
 				"""
+			"reserved_names": ["primary"]
+			"reserved_numbers": [10]
 			"fields": [
 				{
 					"name":   "class"
@@ -153,12 +155,6 @@ protocol: {
 					"type":   "string"
 					"number": 9
 					"doc":    "F9: the plugin lifecycle PHASE (sdk.Phase*; \"\" =\u003e runtime default) — the ordered point at which the kernel loads/invokes the plugin; \"bootstrap\" runs BEFORE config validation/migration"
-				},
-				{
-					"name":   "primary"
-					"type":   "string"
-					"number": 10
-					"doc":    "set ONLY for class=\"verb\": the input field the scalar sugar shorthand targets (`file: /x` -\u003e plugin_input: {\u003cprimary\u003e: \"/x\"}); \"\" =\u003e map input only"
 				},
 				{
 					"name":   "deploy_traits"

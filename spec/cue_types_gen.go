@@ -2431,17 +2431,6 @@ type ResolvedProject struct {
 	// it off THIS envelope instead retires that seam, leaving `resources` (this field) as the single
 	// source both the arbiter plugin and any other resolved-project consumer share (R3).
 	Resources map[string]*ResolvedResource `yaml:"resources,omitempty" json:"resources,omitempty"`
-
-	// primaries — the plugin-verb PRIMARY-field D-fact: a plugin verb WORD → its declared primary
-	// input field (`cdp` → `method`, `file` → `file`), the SAME registry-derived kind-recognition
-	// DATA the LOAD path already snapshots as spec.Threaded.Primaries (loaderThreaded), carried here
-	// SAVE-side too. The deploy-state WRITER needs
-	// this map to write a single-primary input as its scalar shorthand; carrying it on the
-	// envelope lets a plugin holding this projection write steps WITHOUT dialing the host
-	// provider registry (the K4 keystone that unblocks moving the deploy-state marshal
-	// plugin-side). clause-D
-	// word-recognition DATA consulted BY WORD, never a per-kind branch; filled on every resolve path.
-	Primaries map[string]string `yaml:"primaries,omitempty" json:"primaries,omitempty"`
 }
 
 // #ResolvedBoxView — the resolved box METADATA a consumer reads: EXACTLY the non-json:"-" fields of
@@ -4187,13 +4176,6 @@ type Plugin struct {
 	// absent peer a skip rather than a load failure. Applied identically in every
 	// placement (compiled-in, project-declared external, demand-loaded).
 	Requires []PluginRequirement `yaml:"requires,omitempty" json:"requires,omitempty"`
-
-	// primary: verb word → the input field its scalar sugar shorthand targets
-	// (`file: /x` is `file: {<primary>: "/x"}`). Declared in the MANIFEST so
-	// the byte-gated prescan registers it BEFORE the out-of-process provider
-	// connects (the parse needs it before it runs); the served
-	// ProvidedCapability.Primary mirrors it for the compiled-in placement.
-	Primary map[string]string `yaml:"primary,omitempty" json:"primary,omitempty"`
 }
 
 // RouteYAML — generic service-route metadata (traefik / tunnel).

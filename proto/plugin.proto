@@ -48,6 +48,8 @@ message PluginRequirement {
 // validates authored plugin_input against `base ++ served` without ever reading a
 // candy's schema/ dir. `input_def` is explicit (no Title-case naming convention).
 message ProvidedCapability {
+  reserved "primary";
+  reserved 10;
   // "verb" / "kind" / "deploy" / "step" / "builder"
   string class = 1;
   // the reserved word, e.g. "externalprobe"
@@ -66,8 +68,6 @@ message ProvidedCapability {
   bool validates = 8;
   // F9: the plugin lifecycle PHASE (sdk.Phase*; "" => runtime default) — the ordered point at which the kernel loads/invokes the plugin; "bootstrap" runs BEFORE config validation/migration
   string phase = 9;
-  // set ONLY for class="verb": the input field the scalar sugar shorthand targets (`file: /x` -> plugin_input: {<primary>: "/x"}); "" => map input only
-  string primary = 10;
   // set ONLY for class="kind" (P9): a SUBSTRATE kind's DECLARED deploy behaviour traits, the SINGLE plugin-declared source kit.StampDescent stamps onto node.Descent — the consult sites read the traits off node.Descent instead of switching on the substrate kind word
   DeployTraits deploy_traits = 11;
   // set ONLY for class="command": the plugin's DECLARED one-level-deep CLI subcommand catalog (name+help). Lets the host build a REAL nested Kong grammar (in place of the opaque `[<args>...]` pass-through holder every command-class capability otherwise gets) and synthesize a dotted "<word>.<name>" CLI-model leaf per entry for `charly __cli-model` / MCP tool generation. Empty (the default) preserves today's flat pass-through behavior byte-for-byte.

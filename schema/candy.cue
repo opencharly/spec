@@ -584,12 +584,6 @@ package schema
 	// absent peer a skip rather than a load failure. Applied identically in every
 	// placement (compiled-in, project-declared external, demand-loaded).
 	requires?: [...#PluginRequirement] @go(Requires)
-	// primary: verb word → the input field its scalar sugar shorthand targets
-	// (`file: /x` is `file: {<primary>: "/x"}`). Declared in the MANIFEST so
-	// the byte-gated prescan registers it BEFORE the out-of-process provider
-	// connects (the parse needs it before it runs); the served
-	// ProvidedCapability.Primary mirrors it for the compiled-in placement.
-	primary?: {[string]: string & !=""}
 })
 
 // #GithubRef — the canonical github module/candy SOURCE shape

@@ -248,8 +248,6 @@ type ProvidedCapability struct {
 	Validates bool `protobuf:"varint,8,opt,name=validates,proto3" json:"validates,omitempty"`
 	// F9: the plugin lifecycle PHASE (sdk.Phase*; "" => runtime default) — the ordered point at which the kernel loads/invokes the plugin; "bootstrap" runs BEFORE config validation/migration
 	Phase string `protobuf:"bytes,9,opt,name=phase,proto3" json:"phase,omitempty"`
-	// set ONLY for class="verb": the input field the scalar sugar shorthand targets (`file: /x` -> plugin_input: {<primary>: "/x"}); "" => map input only
-	Primary string `protobuf:"bytes,10,opt,name=primary,proto3" json:"primary,omitempty"`
 	// set ONLY for class="kind" (P9): a SUBSTRATE kind's DECLARED deploy behaviour traits, the SINGLE plugin-declared source kit.StampDescent stamps onto node.Descent — the consult sites read the traits off node.Descent instead of switching on the substrate kind word
 	DeployTraits *DeployTraits `protobuf:"bytes,11,opt,name=deploy_traits,json=deployTraits,proto3" json:"deploy_traits,omitempty"`
 	// set ONLY for class="command": the plugin's DECLARED one-level-deep CLI subcommand catalog (name+help). Lets the host build a REAL nested Kong grammar (in place of the opaque `[<args>...]` pass-through holder every command-class capability otherwise gets) and synthesize a dotted "<word>.<name>" CLI-model leaf per entry for `charly __cli-model` / MCP tool generation. Empty (the default) preserves today's flat pass-through behavior byte-for-byte.
@@ -355,13 +353,6 @@ func (x *ProvidedCapability) GetValidates() bool {
 func (x *ProvidedCapability) GetPhase() string {
 	if x != nil {
 		return x.Phase
-	}
-	return ""
-}
-
-func (x *ProvidedCapability) GetPrimary() string {
-	if x != nil {
-		return x.Primary
 	}
 	return ""
 }
@@ -2971,7 +2962,7 @@ const file_plugin_proto_rawDesc = "" +
 	"\x04word\x18\x02 \x01(\tR\x04word\x12\x16\n" +
 	"\x06source\x18\x03 \x01(\tR\x06source\x12\x1a\n" +
 	"\boptional\x18\x04 \x01(\bR\boptional\x12%\n" +
-	"\x0ecommand_parent\x18\x05 \x01(\tR\rcommandParent\"\xdb\x04\n" +
+	"\x0ecommand_parent\x18\x05 \x01(\tR\rcommandParent\"\xd0\x04\n" +
 	"\x12ProvidedCapability\x12\x14\n" +
 	"\x05class\x18\x01 \x01(\tR\x05class\x12\x12\n" +
 	"\x04word\x18\x02 \x01(\tR\x04word\x12\x1b\n" +
@@ -2985,15 +2976,14 @@ const file_plugin_proto_rawDesc = "" +
 	"preresolve\x18\a \x01(\bR\n" +
 	"preresolve\x12\x1c\n" +
 	"\tvalidates\x18\b \x01(\bR\tvalidates\x12\x14\n" +
-	"\x05phase\x18\t \x01(\tR\x05phase\x12\x18\n" +
-	"\aprimary\x18\n" +
-	" \x01(\tR\aprimary\x12?\n" +
+	"\x05phase\x18\t \x01(\tR\x05phase\x12?\n" +
 	"\rdeploy_traits\x18\v \x01(\v2\x1a.charlyplugin.DeployTraitsR\fdeployTraits\x12=\n" +
 	"\vsubcommands\x18\f \x03(\v2\x1b.charlyplugin.CLISubcommandR\vsubcommands\x12,\n" +
 	"\x12command_model_json\x18\r \x01(\fR\x10commandModelJson\x12 \n" +
 	"\vinteractive\x18\x0e \x01(\bR\vinteractive\x12%\n" +
 	"\x0ecommand_parent\x18\x0f \x01(\tR\rcommandParent\x12\x1a\n" +
-	"\bcontents\x18\x10 \x01(\bR\bcontents\"O\n" +
+	"\bcontents\x18\x10 \x01(\bR\bcontentsJ\x04\b\n" +
+	"\x10\vR\aprimary\"O\n" +
 	"\rCLISubcommand\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04help\x18\x02 \x01(\tR\x04help\x12\x16\n" +
