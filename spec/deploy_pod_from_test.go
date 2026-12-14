@@ -1,20 +1,24 @@
 package spec
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
-// TestPodFromNamesItsBox pins D-DEP-9 for a pod: a `from:` that names no other pod is the box the
-// pod runs, carried resolved to its readers; one that names another pod is an instance.
+// TestPodFromNamesItsBox pins that a pod's `from:` that names no other pod is the box it runs,
+// carried resolved to its readers, and that one naming another pod is refused: an instance takes
+// no box from its source (spec#655).
 func TestPodFromNamesItsBox(t *testing.T) {
 	deploy := map[string]DeployNode{
 		"web":   {Target: "pod", From: "web-box"},
 		"self":  {Target: "pod", From: "self"},
 		"other": {Target: "pod", From: "web"},
 	}
-	if err := ValidateDeployRequiresBox(map[string]DeployNode{"web": deploy["web"], "self": deploy["self"]}); err != nil {
+	if err := ResolvePodBox(map[string]DeployNode{"web": deploy["web"], "self": deploy["self"]}); err != nil {
 		t.Fatalf("a pod naming its box with from: was refused: %v", err)
 	}
-	if err := ValidateDeployRequiresBox(deploy); err == nil {
-		t.Fatal("an instance without a resolved box was accepted")
+	if err := ResolvePodBox(deploy); err == nil || !strings.Contains(err.Error(), "names another pod") {
+		t.Fatalf("other: want the instance refusal, got %v", err)
 	}
 	if got := deploy["web"].Image; got != "web-box" {
 		t.Errorf("web: resolved box = %q, want web-box", got)
@@ -29,7 +33,7 @@ func TestPodFromNamesItsBox(t *testing.T) {
 
 // TestPodWithoutFromIsRefused pins that a leaf pod naming nothing is refused by name.
 func TestPodWithoutFromIsRefused(t *testing.T) {
-	err := ValidateDeployRequiresBox(map[string]DeployNode{"bare": {Target: "pod"}})
+	err := ResolvePodBox(map[string]DeployNode{"bare": {Target: "pod"}})
 	if err == nil {
 		t.Fatal("a pod with no from: was accepted")
 	}

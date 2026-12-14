@@ -147,22 +147,22 @@ func TestValidateDeploymentMembers(t *testing.T) {
 	}
 }
 
-// TestValidateDeployRequiresBoxMemberExemption pins the group exemption over the
+// TestResolvePodBoxMemberExemption pins the group exemption over the
 // uniform list: a pod node carrying members (a venue, no own workload) needs no
 // box; a pod LEAF without one is rejected.
-func TestValidateDeployRequiresBoxMemberExemption(t *testing.T) {
+func TestResolvePodBoxMemberExemption(t *testing.T) {
 	group := map[string]DeployNode{
 		"venue": {Target: "pod", Member: []Member{
 			{Name: "svc", Position: PositionInSubstrate, Node: &Deploy{Target: "pod", Image: "img"}},
 		}},
 	}
-	if err := ValidateDeployRequiresBox(group); err != nil {
+	if err := ResolvePodBox(group); err != nil {
 		t.Fatalf("member-bearing venue rejected: %v", err)
 	}
 	leaf := map[string]DeployNode{
 		"lonely": {Target: "pod"},
 	}
-	if err := ValidateDeployRequiresBox(leaf); err == nil {
+	if err := ResolvePodBox(leaf); err == nil {
 		t.Fatal("pod leaf without image must be rejected")
 	}
 }

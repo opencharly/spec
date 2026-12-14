@@ -21,7 +21,7 @@ import (
 //     non-empty segments, optionally suffixed with `/<instance>`
 //     (ValidateDeploymentName). Dots ARE legal — they separate the
 //     namespace/member path (that is what a qualified key means).
-//   - Every explicit pod deploy names its box or source pod with `from:` (ValidateDeployRequiresBox).
+//   - Every explicit pod deploy names its box or source pod with `from:` (ResolvePodBox).
 //
 // Errors include the offending path so the user sees exactly which entry needs
 // to be fixed.
@@ -37,20 +37,20 @@ func ValidateDeploymentTree(deploy map[string]DeployNode) error {
 			return err
 		}
 	}
-	if err := ValidateDeployRequiresBox(deploy); err != nil {
+	if err := ResolvePodBox(deploy); err != nil {
 		return err
 	}
 	return nil
 }
 
-// ValidateDeployRequiresBox resolves every pod deploy's box from its `from:` and refuses a pod
-// with none. A pod's `from:` names the box it runs, or another pod it is an instance of
-// (D-DEP-9); where it names no other pod it is the box, and the resolved node carries it in
-// Image, which is what a plugin reads (D-DEF-3).
+// ResolvePodBox resolves every pod deploy's box from its `from:` and refuses a pod that
+// resolves none. A `from:` that names no other pod is the box, and the resolved node carries it
+// in Image, which is what a plugin reads (D-DEF-3). A `from:` naming another pod would make it
+// an instance (D-DEP-9), which is not resolved here, so such a pod takes no box and is refused.
 //
 // Scope: target pod. A vm names its source with `from:`, local is candy-driven, and a
 // kubernetes deployment names its box with `image:`, its `from:` being the cluster.
-func ValidateDeployRequiresBox(deploy map[string]DeployNode) error {
+func ResolvePodBox(deploy map[string]DeployNode) error {
 	for name, node := range deploy {
 		if node.Target == "pod" && node.Image == "" && node.From != "" && !namesOtherPod(deploy, name, node.From) {
 			node.Image = node.From
@@ -88,8 +88,11 @@ func ValidateDeployRequiresBox(deploy map[string]DeployNode) error {
 			if len(node.Member) > 0 {
 				continue
 			}
+			if node.From != "" {
+				return fmt.Errorf("deploy entry %q: from: %q names another pod, and an instance takes no box from its source yet (opencharly/spec#655) — name the box with from", name, node.From)
+			}
 			return fmt.Errorf(
-				"deploy entry %q lacks `from:` — a pod names the box it runs (or the pod it is an instance of) with `from:` (the check runner reads the declared intent, not the running container's stale label)",
+				"deploy entry %q lacks `from:` — a pod names the box it runs with `from:` (the check runner reads the declared intent, not the running container's stale label)",
 				name,
 			)
 		}
