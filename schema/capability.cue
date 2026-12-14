@@ -224,11 +224,13 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 }
 
 // An endpoint the content serves: its port and transport, and the protocol, path and host name it
-// is reached by. A deployment publishes endpoints by name (D-VAL-13).
+// is reached by. A deployment publishes endpoints by name (D-VAL-13). `listen: "loopback"` says the
+// server listens on its guest loopback only, and the realized deployment relays it (D-CAP-9).
 #Endpoint: {
 	port!:     #Port
 	transport: *"tcp" | or(_transportWord)
 	protocol?: or(_protocolWord)
 	path?:     #AbsPath
 	host?:     #Hostname
+	listen?:   "loopback" // D-CAP-9: the server listens on the guest loopback only, and is relayed
 }
