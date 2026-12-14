@@ -260,6 +260,21 @@ func (s *Step) keywords() map[StepKeyword]string {
 	return map[StepKeyword]string{KwRun: s.Run, KwCheck: s.Check, KwHarnessCheck: s.HarnessCheck, KwHarnessRun: s.HarnessRun}
 }
 
+// CheckPhase is what a check or harness_check observes: the phase it writes, else the artifact
+// when its verb can observe one and the deployment otherwise (D-VERB-7). It is empty for a step
+// that is not a check.
+func (s *Step) CheckPhase() string {
+	switch {
+	case s.Phase != "":
+		return s.Phase
+	case s.HarnessCheck != "" || (s.Check != "" && slices.Contains(ProtocolVerbs, s.Verb)):
+		return "deployment"
+	case s.Check != "":
+		return "artifact"
+	}
+	return ""
+}
+
 // StepKind returns the step's intent keyword, and an error if zero or several are set.
 func (s *Step) StepKind() (StepKeyword, error) {
 	var set []string
