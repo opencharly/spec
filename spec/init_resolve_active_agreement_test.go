@@ -3,7 +3,7 @@ package spec
 import "testing"
 
 // fakeInitCandy implements only the CandyReader methods the init-resolution path
-// touches (Capabilities, HasInit, RelayPorts). The embedded interface supplies the
+// touches (Capabilities, HasInit). The embedded interface supplies the
 // rest and is nil, so any other call panics loudly rather than returning a zero
 // value that would quietly change what is under test.
 type fakeInitCandy struct {
@@ -13,7 +13,6 @@ type fakeInitCandy struct {
 }
 
 func (f fakeInitCandy) HasInit(name string) bool       { return f.inits[name] }
-func (f fakeInitCandy) RelayPorts() []RelayPort        { return nil }
 func (f fakeInitCandy) Capabilities() *CandyCapability { return f.caps }
 
 // TestResolveInitSystemAlwaysNamesAnActiveInit pins the invariant EmitInitAssembly

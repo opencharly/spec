@@ -232,12 +232,4 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 	protocol?: or(_protocolWord)
 	path?:     #AbsPath
 	host?:     #Hostname
-	listen?:   "loopback" // D-CAP-9: the server listens on the guest loopback only, and is relayed
-}
-
-// A port the realized deployment relays from the guest's interface to its loopback, on the
-// transport of the endpoint that listens there (D-CAP-9).
-#RelayPort: {
-	port!:      #Port
-	transport!: or(_transportWord)
 }

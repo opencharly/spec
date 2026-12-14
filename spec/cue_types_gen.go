@@ -2891,8 +2891,8 @@ type CandyView struct {
 
 	// per-candy list-subcommand sources: `charly box list routes|volumes|aliases|services`.
 	// route/volumes/aliases carry the authored detail each subcommand prints (their presence IS
-	// the RouteCandy/VolumeCandy/AliasCandy predicate). has_init + port_relay reconstruct the
-	// InitCandy predicate (HasAnyInit() || PortRelayPorts>0) for `list services`.
+	// the RouteCandy/VolumeCandy/AliasCandy predicate). has_init reconstructs the
+	// InitCandy predicate (HasAnyInit()) for `list services`.
 	Route *RouteConfig `yaml:"route,omitempty" json:"route,omitempty"`
 
 	// volumes / aliases — OPAQUE BYTES, same reasoning: an opaque body is not validated against an authored
@@ -2911,8 +2911,6 @@ type CandyView struct {
 	// pass PopulateCandyInitSystem runs (once, after every candy is scanned) — see
 	// sdk/deploykit.specCandyAdapter.HasInit, which reads this field directly.
 	InitSystems map[string]bool `yaml:"init_systems,omitempty" json:"init_systems,omitempty"`
-
-	PortRelayPorts []RelayPort `yaml:"port_relay,omitempty" json:"port_relay,omitempty"`
 
 	// capabilities — the per-candy capability surface the validate ENGINE reads (task #60,
 	// ruling a). The projector fills it from the candy's `capabilities:` block; the validate
@@ -2953,16 +2951,6 @@ type RouteConfig struct {
 
 	Port string `yaml:"port,omitempty" json:"port,omitempty"`
 }
-
-// A port the realized deployment relays from the guest's interface to its loopback, on the
-// transport of the endpoint that listens there (D-CAP-9).
-type RelayPort struct {
-	Port Port `yaml:"port,omitempty" json:"port"`
-
-	Transport string `yaml:"transport,omitempty" json:"transport"`
-}
-
-type Port int64
 
 // #CandyCapabilitiesView — the per-candy capability surface a consumer reads off the envelope.
 // Carries exactly the caps the validate ENGINE consumes (preserve_user today); grow it only when
@@ -3088,8 +3076,6 @@ type CandyModel struct {
 	// (the candy-level `libvirt:` field was removed here alongside #Candy — see
 	// candy.cue's note; CollectLibvirtSnippets, its only reader, was already dead.)
 	Engine string `yaml:"engine,omitempty" json:"engine,omitempty"`
-
-	PortRelayPorts []RelayPort `yaml:"port_relay,omitempty" json:"port_relay,omitempty"`
 
 	ServiceFiles []string `yaml:"service_files,omitempty" json:"service_files,omitempty"`
 
@@ -4313,8 +4299,6 @@ type Provide struct {
 		Path AbsPath `yaml:"path,omitempty" json:"path,omitempty"`
 
 		Host Hostname `yaml:"host,omitempty" json:"host,omitempty"`
-
-		Listen string `yaml:"listen,omitempty" json:"listen,omitempty"`
 	} `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
 
 	Network map[string]struct {
@@ -4335,6 +4319,8 @@ type Provide struct {
 	Api map[string]struct {
 	} `yaml:"api,omitempty" json:"api,omitempty"`
 }
+
+type Port int64
 
 type Hostname string
 
@@ -4943,8 +4929,6 @@ type Endpoint struct {
 	Path AbsPath `yaml:"path,omitempty" json:"path,omitempty"`
 
 	Host Hostname `yaml:"host,omitempty" json:"host,omitempty"`
-
-	Listen string `yaml:"listen,omitempty" json:"listen,omitempty"`
 }
 
 // CUE schema for the check-engine's per-step VERDICT envelope (FLOOR-SLIM Unit 4). NOT an
@@ -7691,8 +7675,6 @@ type Init struct {
 
 	FragmentDir string `yaml:"fragment_dir,omitempty" json:"fragment_dir,omitempty"`
 
-	RelayTemplate string `yaml:"relay_template,omitempty" json:"relay_template,omitempty"`
-
 	StageName string `yaml:"stage_name,omitempty" json:"stage_name,omitempty"`
 
 	StageHeaderCopy string `yaml:"stage_header_copy,omitempty" json:"stage_header_copy,omitempty"`
@@ -7899,8 +7881,6 @@ type ResolvedInit struct {
 	HeaderFile string `yaml:"header_file,omitempty" json:"header_file,omitempty"`
 
 	FragmentDir string `yaml:"fragment_dir,omitempty" json:"fragment_dir,omitempty"`
-
-	RelayTemplate string `yaml:"relay_template,omitempty" json:"relay_template,omitempty"`
 
 	StageName string `yaml:"stage_name,omitempty" json:"stage_name,omitempty"`
 

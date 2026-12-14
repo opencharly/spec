@@ -24,15 +24,15 @@ places it, and `bind` under `$CHARLY_DATA_HOME/volume/` is the default (D-VOL-2,
 
 A port a candy serves is an endpoint it provides, by name; a deployment publishes it
 (D-CAP-8, D-PUB-1). `transport` is `tcp` (default) or `udp`, and `protocol` names what speaks on
-it. A server that listens on the guest loopback only says `listen: loopback`, and the realized
-deployment relays it with `socat` (D-CAP-9).
+it. A server that listens on the guest loopback only is reached through a relay the candy runs as
+a `service:`, such as `relay-wrapper <port>` from the `socat` candy.
 
 ```yaml
 my-app:
   candy:
     provide:
       endpoint:
-        cdp: {port: 9222, listen: loopback}
+        cdp: {port: 9222}
         stream: {port: 47998, transport: udp}
 ```
 
