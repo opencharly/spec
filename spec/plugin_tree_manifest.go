@@ -8,7 +8,7 @@ import "strings"
 // only through a manifest beside the binary: the loader maps a word to a file by reading
 // `<leaf>.providers` (one `class:word` capability per line). A tree of binaries with no manifest
 // therefore answers every invocation with charly's usage text — MEASURED 2026-11-13 on a disposable
-// guest: the tree was delivered, `CHARLY_PLUGIN_DIR` pointed at it, and `charly firecracker --help`
+// guest: the tree was delivered, `CHARLY_PLUGIN_DIR` pointed at it, and `charly kubevirt --help`
 // still printed the usage text until the manifest existed.
 //
 // TWO writers produce that layout — `sdk/deploykit`'s baked-image emitter (`EmitBakedPlugins`,

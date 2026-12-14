@@ -59,9 +59,8 @@ _initRoleWord: [for w, _ in _initRole {w}]
 _firmware: {uefi: {}, bios: {}, uefi_secure: {}} @vocab(spec)
 _firmwareWord: [for w, _ in _firmware {w}]
 
-// #Boot — the boot content of the disk form: the firmware it boots under, and the
-// kernel a microVM hypervisor boots beside a root drive (DESIGN §14.2).
-#Boot: {firmware: *"uefi" | or(_firmwareWord), kernel?: #AbsPath, initrd?: #AbsPath, command_line?: #Text}
+// #Boot — the boot content of the disk form: the firmware it boots under (DESIGN §14.2).
+#Boot: {firmware: *"uefi" | or(_firmwareWord)}
 
 // #OsBootstrap — the command that fills a root filesystem of this os.
 #OsBootstrap: {install?: #Text, package?: [...#Package], cache_mount?: [...#AbsPath]}
