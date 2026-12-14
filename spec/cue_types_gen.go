@@ -5721,7 +5721,9 @@ type Deploy struct {
 	//	       so `from: base:golden` == `from: base` + `from_snapshot: golden`. A VM entity
 	//	       name may not contain `:` — the split is unambiguous. Pod/kubernetes/image
 	//	       refs (ImageBacked) are NOT split (image tags legitimately contain `:`).
-	//	image — the box/OCI artifact a pod/kubernetes RUNS (the former `box:`).
+	//	A pod's `from:` names the box it runs, or the pod it is an instance of (D-DEP-9).
+	//	image — the box a pod runs, resolved from its `from:`; a kubernetes deployment authors
+	//	       it, its `from:` being the cluster.
 	//
 	// Per-substrate validity (image⊻from, source⊻from) is enforced in Go
 	// (classifyTarget / validateDeploy), not CUE, so a `vm:` node is a VmSpec template

@@ -21,7 +21,7 @@ import (
 //     non-empty segments, optionally suffixed with `/<instance>`
 //     (ValidateDeploymentName). Dots ARE legal — they separate the
 //     namespace/member path (that is what a qualified key means).
-//   - Every explicit pod deploy must declare `box:` (ValidateDeployRequiresBox).
+//   - Every explicit pod deploy names its box or source pod with `from:` (ValidateDeployRequiresBox).
 //
 // Errors include the offending path so the user sees exactly which entry needs
 // to be fixed.
@@ -43,24 +43,20 @@ func ValidateDeploymentTree(deploy map[string]DeployNode) error {
 	return nil
 }
 
-// ValidateDeployRequiresBox enforces the 2026-05-12 schema rule:
-// every `target: pod` deploy entry MUST declare its `box:` field.
-// Pre-cutover the check runner silently fell back to inspecting the
-// running container's image ref via `containerImageRef`, which read
-// stale OCI labels off volume-pinned containers and dropped any
-// probes added after the seed image. The hard-required field forces
-// operator intent to be explicit; the check runner now resolves the
-// ref ONLY from this field.
+// ValidateDeployRequiresBox resolves every pod deploy's box from its `from:` and refuses a pod
+// with none. A pod's `from:` names the box it runs, or another pod it is an instance of
+// (D-DEP-9); where it names no other pod it is the box, and the resolved node carries it in
+// Image, which is what a plugin reads (D-DEF-3).
 //
-// Scope: target: pod (or empty — pod is the default). target: vm
-// uses `vm:`, target: local is candy-driven, target: kubernetes
-// CLUSTER definitions live in the `kubernetes:` section (not deploy:).
-//
-// Remediation: `charly migrate` (idempotent) walks every
-// affected deploy and injects the field, inferring the value from
-// the deploy key (`<base>` for `<base>/<instance>` keys; the key
-// itself otherwise).
+// Scope: target pod. A vm names its source with `from:`, local is candy-driven, and a
+// kubernetes deployment names its box with `image:`, its `from:` being the cluster.
 func ValidateDeployRequiresBox(deploy map[string]DeployNode) error {
+	for name, node := range deploy {
+		if node.Target == "pod" && node.Image == "" && node.From != "" && !namesOtherPod(deploy, name, node.From) {
+			node.Image = node.From
+			deploy[name] = node
+		}
+	}
 	for name, node := range deploy {
 		// An iterate: benchmark (the former kind:score) composes its scored
 		// subject via plan `include:` steps + the iterate.sandbox, NOT a single
@@ -93,12 +89,18 @@ func ValidateDeployRequiresBox(deploy map[string]DeployNode) error {
 				continue
 			}
 			return fmt.Errorf(
-				"deploy entry %q lacks required `box:` field — a pod-target deploy must declare `box:` explicitly (the check runner reads the operator's declared intent, not the running container's stale label)",
+				"deploy entry %q lacks `from:` — a pod names the box it runs (or the pod it is an instance of) with `from:` (the check runner reads the declared intent, not the running container's stale label)",
 				name,
 			)
 		}
 	}
 	return nil
+}
+
+// namesOtherPod reports whether from names a pod deployment other than name itself.
+func namesOtherPod(deploy map[string]DeployNode, name, from string) bool {
+	other, ok := deploy[from]
+	return ok && from != name && other.Target == "pod"
 }
 
 // ValidateDeploymentMembers recurses the SEGMENT rule over node's uniform ordered
