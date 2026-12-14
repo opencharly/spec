@@ -301,16 +301,6 @@ package schema
 	// it off THIS envelope instead retires that seam, leaving `resources` (this field) as the single
 	// source both the arbiter plugin and any other resolved-project consumer share (R3).
 	resources?: {[string]: #ResolvedResource} @go(Resources,type=map[string]*ResolvedResource)
-	// primaries — the plugin-verb PRIMARY-field D-fact: a plugin verb WORD → its declared primary
-	// input field (`cdp` → `method`, `file` → `file`), the SAME registry-derived kind-recognition
-	// DATA the LOAD path already snapshots as spec.Threaded.Primaries (loaderThreaded), carried here
-	// SAVE-side too. The deploy-state WRITER needs
-	// this map to write a single-primary input as its scalar shorthand; carrying it on the
-	// envelope lets a plugin holding this projection write steps WITHOUT dialing the host
-	// provider registry (the K4 keystone that unblocks moving the deploy-state marshal
-	// plugin-side). clause-D
-	// word-recognition DATA consulted BY WORD, never a per-kind branch; filled on every resolve path.
-	primaries?: {[string]: string} @go(Primaries)
 }
 
 // #ProjectTemplates — the bare pod:/vm:/local:/kubernetes:/kindcluster:/kubevirt: template maps

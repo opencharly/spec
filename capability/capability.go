@@ -74,13 +74,6 @@ type ProvidedCapability struct {
 	// declare it for a capability that must load/run early (migrate, egress). The kernel loads +
 	// invokes plugins in PhaseOrder.
 	Phase string
-	// Primary is set ONLY for Class=="verb": the input field the scalar sugar
-	// shorthand targets (`file: /x` is `file: {<Primary>: "/x"}`). "" → the
-	// verb takes a map input only. The host registers it into the parse-time
-	// parse-time primary registry (compiled-in at init; an EXTERNAL plugin
-	// additionally declares it in its candy manifest's plugin.primary map so the
-	// byte-gated prescan knows it BEFORE the provider connects).
-	Primary string
 	// DeployTraits is set ONLY for Class=="kind" on a SUBSTRATE kind (P9): the kind's
 	// DECLARED deploy behaviour (venue + image_backed/image_context/machine_venue/
 	// exclusive_venue/leaf_only). kit.StampDescent stamps it onto every node's

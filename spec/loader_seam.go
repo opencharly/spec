@@ -45,10 +45,9 @@ type KindGate struct {
 // scalar-sugar primary field. The host snapshots it before the parse; the parse never touches the
 // registry.
 type Threaded struct {
-	Kinds            map[string]bool   // recognizedKind
-	DeploySubstrates map[string]bool   // recognizedDeploySubstrate
-	StructuralKinds  map[string]bool   // externalKindMayNestMembers
-	Primaries        map[string]string // pluginPrimaryFor: verb word → scalar-sugar primary field
+	Kinds            map[string]bool // recognizedKind
+	DeploySubstrates map[string]bool // recognizedDeploySubstrate
+	StructuralKinds  map[string]bool // externalKindMayNestMembers
 	// DeployTraits is the substrate word → DECLARED #DeployTraits map (K1-LOADER RELOCATION): the
 	// descent stamp reads THIS registry-derived DATA snapshot instead of querying the provider
 	// registry live, so the venue-hop descent stamp (loaderkit.StampDeployDescents) is registry-free
@@ -326,8 +325,7 @@ type ProjectLoader interface {
 	// ValidateEntityCUE is the CONCRETE twin of the above — closedness PLUS missing-required
 	// fields and unresolved disjunctions. The schema-tightening corpus (charly's
 	// cue_tighten_test.go) drives it as the regression guard that the modeled subtrees stay
-	// strict; it needs the host's registry-derived verb primaries to parse its candy cases, so it
-	// runs host-side and reaches the loader's compiled schema through this seam.
+	// strict; it runs host-side and reaches the loader's compiled schema through this seam.
 	ValidateEntityCUE(kind, label string, entity cue.Value) error
 	// ValidateEntityCUEWithGates is the same check resolved through the host's THREADED kind
 	// gates: a kind whose authored body moved into a plugin is reachable only through its

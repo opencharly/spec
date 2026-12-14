@@ -73,7 +73,6 @@ var DocDirectives = []string{
 	"repo",
 	"section",
 	"system",
-	"verb_primaries",
 }
 
 // DistroIDs is the CLOSED guest-distro id vocabulary, derived from #Distros' own keys (schema/distro_vocab.cue).

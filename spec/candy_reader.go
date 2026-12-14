@@ -63,8 +63,9 @@ type CandyReader interface {
 	ServiceFiles() []string       // file_copy-model service unit paths (globbed)
 
 	// P8 writeCandySteps accessors.
-	HasTasks() bool // the candy has any tasks: (runOps non-empty)
-	RunOps() []Step // the candy's steps lowered to build-mode run steps
+	HasTasks() bool        // the candy has any tasks: (runOps non-empty)
+	RunOps() []Step        // the candy's steps lowered to build-mode run steps
+	File() map[string]File // the files the candy places, by destination path (D-IR-4)
 
 	// OCI-label-collector surface (CollectSecurity/CollectHooks/layer_secrets):
 	// per-candy security/hooks + the six env/secret/mcp dependency lists.
