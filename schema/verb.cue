@@ -58,7 +58,8 @@ _busWord: [for w, _ in _bus {w}]
 }
 #VerbAlt: {#FactVerbAlt..., #ProtocolVerbAlt...} // D-VERB-6: a verb is a fact or a protocol, nothing else
 #Verb: or([for _, a in #VerbAlt {a}])
-#AddressChecks: (#Matcher | [...#Matcher]) // one comparison or a list of required addresses
+#AddressAlt:    {one: #Matcher, list: [...#Matcher]} @go(-)
+#AddressChecks: or([for _, a in #AddressAlt {a}]) // one comparison or a list of required addresses
 // The verb inputs (S1), one definition per verb, named #<Verb>Check; an operation table is
 // #<Verb>CheckAlt (D-VERB-4). A fact verb's input is the thing it identifies, whether that thing is
 // `present` (exists and is active: installed, running, mounted, resolvable, up, listening), and a

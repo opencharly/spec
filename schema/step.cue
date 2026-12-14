@@ -58,13 +58,17 @@ import "list"
 
 #Llm: {base_url?: #Text, model?: #Text, timeout?: #Duration, request?: #Opaque} // S10: the request body is the model server's shape
 
+// the media types a harness is shown; the external identifier is the row's native (D-NAME-3)
+_imageType: [#Word]: #NativeRow
+_imageType: {png: {native: "image/png"}, jpeg: {native: "image/jpeg"}, webp: {native: "image/webp"}, gif: {native: "image/gif"}} @vocab(spec)
+_imageTypeWord: [for w, _ in _imageType {w}]
 #HarnessStepFields: {
 	harness?:  #Ref @ref(harness)
 	evidence?: [...or(_accessWord)] & list.UniqueItems()
 	fail_on?:  [...#Name] // the outcome names that count as a failure; anything else is a pass
 	artifact?: #AbsPath // the image the harness is shown; a judgement about a screen is still a harness step
 	image?:    [...#AbsPath] // further images shown beside `artifact`
-	mime?:     "image/png" | "image/jpeg" | "image/webp" | "image/gif" // what the images are
+	mime?:     or(_imageTypeWord) // what the images are
 	expect?:   #Matcher // what the reply must match, in the one matcher vocabulary
 	llm?:      #Llm // this call's model and request knobs, where they differ from the harness node's
 	skill?:    [...#Ref] // the skills the run is given, by name

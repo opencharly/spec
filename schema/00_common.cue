@@ -69,9 +69,11 @@ _ipcModeWord: [for w, _ in _ipcMode {w}]
 // #NameSet — names, none twice (D-NEST-4). A pull command's `after:` is the services it waits for.
 #NameSet: [...#Name] & list.UniqueItems()
 
+#ScalarAlt: {text: string, num: number, flag: bool} @go(-)
+
 // D-VERB-3: a matcher is exactly one comparison (S4); `not` and `json` compose any matcher.
 // The Go type is the hand-written spec.Matcher (spec/union_types.go).
-#Scalar: string | number | bool
+#Scalar: or([for _, a in #ScalarAlt {a}])
 #MatcherAlt: {
 	equals:   {equals!: #Scalar}
 	contains: {contains!: #Text}
