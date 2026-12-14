@@ -5721,7 +5721,7 @@ type Deploy struct {
 	//	       so `from: base:golden` == `from: base` + `from_snapshot: golden`. A VM entity
 	//	       name may not contain `:` — the split is unambiguous. Pod/kubernetes/image
 	//	       refs (ImageBacked) are NOT split (image tags legitimately contain `:`).
-	//	A pod's `from:` names the box it runs, or the pod it is an instance of (D-DEP-9).
+	//	A pod's `from:` names the box it runs.
 	//	image — the box a pod runs, resolved from its `from:`; a kubernetes deployment authors
 	//	       it, its `from:` being the cluster.
 	//

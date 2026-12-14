@@ -6,8 +6,7 @@ import (
 )
 
 // TestPodFromNamesItsBox pins that a pod's `from:` that names no other pod is the box it runs,
-// carried resolved to its readers, and that one naming another pod is refused: an instance takes
-// no box from its source (spec#655).
+// carried resolved to its readers, and that the name of another pod is not taken as a box.
 func TestPodFromNamesItsBox(t *testing.T) {
 	deploy := map[string]DeployNode{
 		"web":   {Target: "pod", From: "web-box"},
@@ -17,8 +16,8 @@ func TestPodFromNamesItsBox(t *testing.T) {
 	if err := ResolvePodBox(map[string]DeployNode{"web": deploy["web"], "self": deploy["self"]}); err != nil {
 		t.Fatalf("a pod naming its box with from: was refused: %v", err)
 	}
-	if err := ResolvePodBox(deploy); err == nil || !strings.Contains(err.Error(), "names another pod") {
-		t.Fatalf("other: want the instance refusal, got %v", err)
+	if err := ResolvePodBox(deploy); err == nil || !strings.Contains(err.Error(), "resolves no box") {
+		t.Fatalf("other: want the no-box refusal, got %v", err)
 	}
 	if got := deploy["web"].Image; got != "web-box" {
 		t.Errorf("web: resolved box = %q, want web-box", got)
@@ -27,7 +26,7 @@ func TestPodFromNamesItsBox(t *testing.T) {
 		t.Errorf("self: a deployment named like its box resolved %q, want self", got)
 	}
 	if got := deploy["other"].Image; got != "" {
-		t.Errorf("other: an instance of a pod resolved the box %q from a deployment name", got)
+		t.Errorf("other: resolved the box %q from a deployment name", got)
 	}
 }
 
