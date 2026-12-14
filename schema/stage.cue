@@ -30,7 +30,8 @@ import "list"
 // (DESIGN.cue:563-567), not a top-level field.
 #Retry: {
 	until?:   #Duration
-	attempt?: #Count
+	attempt?: #Count // D-FLOW-2
+	stall?:   #Count // D-FLOW-2: end after this many tries in a row that pass no more checks than the best before them
 	interval: *"2s" | #Duration
 }
 

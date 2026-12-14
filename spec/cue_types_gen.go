@@ -11156,6 +11156,8 @@ type Retry struct {
 
 	Attempt Count `yaml:"attempt,omitempty" json:"attempt,omitempty"`
 
+	Stall Count `yaml:"stall,omitempty" json:"stall,omitempty"`
+
 	Interval Duration `yaml:"interval,omitempty" json:"interval"`
 }
 
