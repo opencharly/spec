@@ -117,7 +117,10 @@ const imageCacheTTL = 5 * time.Minute
 // image list from the charly dir store when fresh, else re-fetches via
 // `{podman,docker} images --format json` and caches the result.
 func cachedListLocalImages(engine string) ([]LocalImageInfo, error) {
-	store := imageCacheStore()
+	store, err := imageCacheStore()
+	if err != nil {
+		return nil, err
+	}
 	if images, ok := readImageCache(store, engine); ok {
 		return images, nil
 	}
@@ -134,7 +137,9 @@ func cachedListLocalImages(engine string) ([]LocalImageInfo, error) {
 		fmt.Fprintf(os.Stderr, "charly: listed %d local images in %s — consider pruning the image store\n",
 			len(images), el.Round(time.Millisecond))
 	}
-	writeImageCache(store, engine, images)
+	if err := writeImageCache(store, engine, images); err != nil {
+		return nil, err
+	}
 	return images, nil
 }
 
@@ -142,14 +147,20 @@ func cachedListLocalImages(engine string) ([]LocalImageInfo, error) {
 // build and deploy commands (charly box build / deploy add / update) — every
 // operation that creates or pulls an image — so the next status run re-fetches
 // the fresh image list instead of serving a stale cache.
-func InvalidateImageCache() {
-	_ = imageCacheStore().Clear()
+func InvalidateImageCache() error {
+	store, err := imageCacheStore()
+	if err != nil {
+		return err
+	}
+	if err := store.Clear(); err != nil {
+		return fmt.Errorf("clearing the image-list cache: %w", err)
+	}
+	return nil
 }
 
 // imageCacheStore opens the persistent image-list Store under the charly dir
-// ($XDG_CACHE_HOME/charly/images/). An inert store (no config dir) makes every
-// lookup a miss without error.
-func imageCacheStore() *cache.Layout {
+// ($XDG_CACHE_HOME/charly/images/).
+func imageCacheStore() (*cache.Layout, error) {
 	return cache.OpenNamedLayout("images")
 }
 
@@ -173,13 +184,16 @@ func readImageCache(store *cache.Layout, engine string) ([]LocalImageInfo, bool)
 	return v.Images, true
 }
 
-// writeImageCache persists the image list (best-effort).
-func writeImageCache(store *cache.Layout, engine string, images []LocalImageInfo) {
+// writeImageCache persists the image list.
+func writeImageCache(store *cache.Layout, engine string, images []LocalImageInfo) error {
 	raw, err := json.Marshal(imageCacheValue{Engine: engine, Images: images})
 	if err != nil {
-		return
+		return fmt.Errorf("caching the image list: %w", err)
 	}
-	_ = store.Put(engine, cache.Entry{Payload: raw})
+	if err := store.Put(engine, cache.Entry{Payload: raw}); err != nil {
+		return fmt.Errorf("caching the image list: %w", err)
+	}
+	return nil
 }
 
 // listLocalImagesTimeout bounds the image enumeration. `podman images --format json`
@@ -536,7 +550,9 @@ func ResolveLocalImage(engine, input string) (LocalImageResolution, error) {
 	// once more. The cost is one enumeration on a path that was already about to fail,
 	// and it cannot mask a real absence — the second gather is authoritative.
 	if len(labelCands) == 0 && len(nameCands) == 0 {
-		InvalidateImageCache()
+		if err := InvalidateImageCache(); err != nil {
+			return LocalImageResolution{}, err
+		}
 		if fresh, ferr := ListLocalImages(engine); ferr == nil {
 			labelCands, nameCands = gatherResolverCandidates(fresh, shortName, requestedTag)
 		}

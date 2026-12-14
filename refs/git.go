@@ -570,22 +570,22 @@ func ReadRepoCacheProvenance(cachePath string) (RepoCacheProvenance, bool) {
 // its own tree is there — that is the whole content its reader asked for. The
 // two never share a cache path, so this predicate is never asked to judge one
 // mode's export by the other mode's contract.
-func repoCacheFreshMode(cachePath, commit string, mode fetchMode) bool {
+func repoCacheFreshMode(cachePath, commit string, mode fetchMode) (bool, error) {
 	if commit == "" {
-		return false
+		return false, nil
 	}
 	if st, err := os.Stat(cachePath); err != nil || !st.IsDir() {
-		return false
+		return false, nil
 	}
 	p, ok := ReadRepoCacheProvenance(cachePath)
 	if !ok || p.Commit != commit {
-		return false
+		return false, nil
 	}
 	if mode == fetchFiles {
 		// A files-only export is produced by a clone of exactly this commit and
 		// published by an atomic rename, so its tree IS complete by construction;
 		// the submodule verdict says nothing about the content it certified.
-		return true
+		return true, nil
 	}
 	return submodulesPopulated(cachePath)
 }
@@ -608,18 +608,24 @@ var submodulesPopulatedCache sync.Map // cachePath -> bool
 // rather than a second hand-rolled INI reader that could disagree with it. An
 // unreadable or absent .gitmodules means nothing to verify, which keeps a
 // non-submodule repo on the pure cache-hit path.
-func submodulesPopulated(cachePath string) bool {
+func submodulesPopulated(cachePath string) (bool, error) {
 	if v, ok := submodulesPopulatedCache.Load(cachePath); ok {
-		return v.(bool)
+		return v.(bool), nil
 	}
-	if v, ok := readSubmoduleCache(cachePath); ok {
+	v, ok, err := readSubmoduleCache(cachePath)
+	if err != nil {
+		return false, err
+	}
+	if ok {
 		submodulesPopulatedCache.Store(cachePath, v)
-		return v
+		return v, nil
 	}
 	result := submodulesPopulatedUncached(cachePath)
+	if err := writeSubmoduleCache(cachePath, result); err != nil {
+		return false, err
+	}
 	submodulesPopulatedCache.Store(cachePath, result)
-	writeSubmoduleCache(cachePath, result)
-	return result
+	return result, nil
 }
 
 // submoduleCacheTTL is how long a cached submodule-populated verdict is trusted.
@@ -634,33 +640,43 @@ type submoduleCacheValue struct {
 }
 
 // submoduleCacheStore opens the persistent submodule-verdict Store (the ONE
-// shared cache mechanism). An inert store (no config dir) makes every lookup a
-// miss without error.
-func submoduleCacheStore() *cache.Layout {
+// shared cache mechanism).
+func submoduleCacheStore() (*cache.Layout, error) {
 	return cache.OpenNamedLayout("submodules")
 }
 
 // readSubmoduleCache returns the cached verdict for cachePath if fresh, else
 // (false, false). A corrupt/absent entry is a cache miss.
-func readSubmoduleCache(cachePath string) (bool, bool) {
-	e, ok := submoduleCacheStore().Get(cachePath)
+func readSubmoduleCache(cachePath string) (bool, bool, error) {
+	store, err := submoduleCacheStore()
+	if err != nil {
+		return false, false, err
+	}
+	e, ok := store.Get(cachePath)
 	if !ok || !e.FreshTTL(submoduleCacheTTL) {
-		return false, false
+		return false, false, nil
 	}
 	var v submoduleCacheValue
 	if !e.Decode(&v) {
-		return false, false
+		return false, false, nil
 	}
-	return v.Populated, true
+	return v.Populated, true, nil
 }
 
-// writeSubmoduleCache persists the verdict (best-effort).
-func writeSubmoduleCache(cachePath string, populated bool) {
+// writeSubmoduleCache persists the verdict.
+func writeSubmoduleCache(cachePath string, populated bool) error {
+	store, err := submoduleCacheStore()
+	if err != nil {
+		return err
+	}
 	raw, err := json.Marshal(submoduleCacheValue{Populated: populated})
 	if err != nil {
-		return
+		return fmt.Errorf("caching the submodule verdict: %w", err)
 	}
-	_ = submoduleCacheStore().Put(cachePath, cache.Entry{Payload: raw})
+	if err := store.Put(cachePath, cache.Entry{Payload: raw}); err != nil {
+		return fmt.Errorf("caching the submodule verdict: %w", err)
+	}
+	return nil
 }
 
 func submodulesPopulatedUncached(cachePath string) bool {
@@ -786,7 +802,11 @@ func downloadRepoFromMode(repoURL, repoPath, version string, mode fetchMode) (st
 	}
 	defer func() { _ = release() }()
 
-	if repoCacheFreshMode(cachePath, commit, mode) {
+	fresh, err := repoCacheFreshMode(cachePath, commit, mode)
+	if err != nil {
+		return "", err
+	}
+	if fresh {
 		return cachePath, nil
 	}
 
