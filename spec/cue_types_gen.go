@@ -8066,6 +8066,26 @@ type MarketplaceMCPServer struct {
 	Args []string `yaml:"args,omitempty" json:"args,omitempty"`
 }
 
+// #Resolved — one linked reference, as the linker resolved it: the kind of the node it names, the
+// digest of that node's resolved value, and the value. S10: the value is the referenced kind's own
+// schema, which the contract does not know.
+type Resolved struct {
+	Kind Word `yaml:"kind,omitempty" json:"kind"`
+
+	Digest Digest `yaml:"digest,omitempty" json:"digest"`
+
+	Value Opaque `yaml:"value,omitempty" json:"value"`
+}
+
+// #NodeInput — the input of every kind method.
+type NodeInput struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
+}
+
 // #MergeRequest — the host resolves the box (image ref + merge limits + engine) and
 // hands the OCI plugin everything it needs to run the go-containerregistry layer
 // merge, so the plugin never imports charly core config-loading.
