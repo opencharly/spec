@@ -228,7 +228,10 @@ func TestTheEndpointShapeIsDesigns(t *testing.T) {
 // a candy authoring `port_relay` is refused.
 func TestACandyHasNoPortRelayField(t *testing.T) {
 	candy := compileShipped(t).LookupPath(cue.ParsePath("#Candy"))
-	if err := unifiesWith(candy, `{port_relay: [9222]}`); err == nil {
+	if err := unifiesWith(candy, `{description: "x"}`); err != nil {
+		t.Fatalf("control: #Candy refused a minimal candy: %v", err)
+	}
+	if err := unifiesWith(candy, `{description: "x", port_relay: [9222]}`); err == nil {
 		t.Error("#Candy accepted port_relay; a loopback listener is `listen` on the endpoint")
 	}
 }
@@ -305,12 +308,20 @@ func jsonField(t reflect.Type, key string) (reflect.StructField, bool) {
 	return reflect.StructField{}, false
 }
 
-// TestTheArtifactLabelsCarryNoRelay pins D-CANDY-8: the relay has no label of its own.
+// TestTheArtifactLabelsCarryNoRelay pins D-CANDY-8: the relay has no label of its own. The probes are
+// not asked to be concrete, so the only refusal they can meet is the closed definition's.
 func TestTheArtifactLabelsCarryNoRelay(t *testing.T) {
 	shipped := compileShipped(t)
 	for _, def := range []string{"#BoxMetadata", "#BakedLabelSet"} {
-		if err := unifiesWith(shipped.LookupPath(cue.ParsePath(def)), `{port_relay: [{port: 9222, transport: "tcp"}]}`); err == nil {
-			t.Errorf("%s accepted port_relay; DESIGN's #Labels has no such label", def)
+		label := shipped.LookupPath(cue.ParsePath(def))
+		if err := label.Unify(label.Context().CompileString(`{}`)).Validate(); err != nil {
+			t.Fatalf("control: %s refused an empty value: %v", def, err)
+		}
+		// a bare port and a relayed port: a label field of either element type accepts one of them
+		for _, relay := range []string{`{port_relay: [9222]}`, `{port_relay: [{port: 9222, transport: "tcp"}]}`} {
+			if err := label.Unify(label.Context().CompileString(relay)).Validate(); err == nil {
+				t.Errorf("%s accepted %s; DESIGN's #Labels has no such label", def, relay)
+			}
 		}
 	}
 }
