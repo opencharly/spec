@@ -231,13 +231,6 @@ func ExtractMetadata(engine, imageRef string) (*spec.BoxMetadata, error) {
 		}
 	}
 
-	// Port relay
-	if v := labels[spec.LabelPortRelay]; v != "" {
-		if err := json.Unmarshal([]byte(v), &meta.PortRelay); err != nil {
-			return nil, fmt.Errorf("parsing %s: %w", spec.LabelPortRelay, err)
-		}
-	}
-
 	// Skills (the composed candies' skill definitions — an image is self-describing)
 	if v := labels[spec.LabelSkill]; v != "" {
 		if err := json.Unmarshal([]byte(v), &meta.Skills); err != nil {

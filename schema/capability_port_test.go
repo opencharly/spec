@@ -304,3 +304,13 @@ func jsonField(t reflect.Type, key string) (reflect.StructField, bool) {
 	}
 	return reflect.StructField{}, false
 }
+
+// TestTheArtifactLabelsCarryNoRelay pins D-CANDY-8: the relay has no label of its own.
+func TestTheArtifactLabelsCarryNoRelay(t *testing.T) {
+	shipped := compileShipped(t)
+	for _, def := range []string{"#BoxMetadata", "#BakedLabelSet"} {
+		if err := unifiesWith(shipped.LookupPath(cue.ParsePath(def)), `{port_relay: [{port: 9222, transport: "tcp"}]}`); err == nil {
+			t.Errorf("%s accepted port_relay; DESIGN's #Labels has no such label", def)
+		}
+	}
+}

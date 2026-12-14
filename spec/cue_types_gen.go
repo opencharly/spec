@@ -1781,8 +1781,6 @@ type BoxMetadata struct {
 
 	Engine string `yaml:"engine,omitempty" json:"engine,omitempty"`
 
-	PortRelay []RelayPort `yaml:"port_relay,omitempty" json:"port_relay,omitempty"`
-
 	Skills []LabelSkillEntry `yaml:"skills,omitempty" json:"skills,omitempty"`
 
 	Status string `yaml:"status,omitempty" json:"status,omitempty"`
@@ -1846,16 +1844,6 @@ type CandyHook struct {
 
 	PreRemove string `yaml:"pre_remove,omitempty" json:"pre_remove,omitempty"`
 }
-
-// A port the realized deployment relays from the guest's interface to its loopback, on the
-// transport of the endpoint that listens there (D-CAP-9).
-type RelayPort struct {
-	Port Port `yaml:"port,omitempty" json:"port"`
-
-	Transport string `yaml:"transport,omitempty" json:"transport"`
-}
-
-type Port int64
 
 // EnvDependency (layers.go) — ONE Go type reused for env_require/env_accept,
 // secret_accept/secret_require, AND mcp_require/mcp_accept. The hand struct is a
@@ -1965,8 +1953,6 @@ type BakedLabelSet struct {
 	ServiceNames []string `yaml:"service_names,omitempty" json:"service_names,omitempty"`
 
 	Service []CapabilityService `yaml:"service,omitempty" json:"service,omitempty"`
-
-	PortRelay []RelayPort `yaml:"port_relay,omitempty" json:"port_relay,omitempty"`
 
 	// contributed — OCI labels a kind's owned content adds (#OwnedContentReply.labels, ops.OpContent):
 	// key -> JSON value, written by the JSON label writer. The ai.opencharly.skill label arrives here
@@ -2967,6 +2953,16 @@ type RouteConfig struct {
 
 	Port string `yaml:"port,omitempty" json:"port,omitempty"`
 }
+
+// A port the realized deployment relays from the guest's interface to its loopback, on the
+// transport of the endpoint that listens there (D-CAP-9).
+type RelayPort struct {
+	Port Port `yaml:"port,omitempty" json:"port"`
+
+	Transport string `yaml:"transport,omitempty" json:"transport"`
+}
+
+type Port int64
 
 // #CandyCapabilitiesView — the per-candy capability surface a consumer reads off the envelope.
 // Carries exactly the caps the validate ENGINE consumes (preserve_user today); grow it only when
