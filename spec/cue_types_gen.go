@@ -8358,13 +8358,16 @@ type LoadedDoc struct {
 
 // #ParsedProject — the whole parse result: the schema version (for the post-parse gate), the
 // decomposed reserved-word nodes, and the resolved import refs (already fetched + merged by
-// the plugin's import walk). Discover results are decomposed into the same nodes list.
+// the plugin's import walk). Discover results are decomposed into the same nodes list. `words` are
+// the plugin words the document writes, in document order.
 type ParsedProject struct {
 	Version string `yaml:"version,omitempty" json:"version,omitempty"`
 
 	Nodes []ParsedNode `yaml:"nodes,omitempty" json:"nodes,omitempty"`
 
 	Imports []string `yaml:"imports,omitempty" json:"imports,omitempty"`
+
+	Words []WordUse `yaml:"words,omitempty" json:"words,omitempty"`
 }
 
 // #ParsedNode — one decomposed reserved-word node: its name, kind discriminator, the opaque
@@ -8379,6 +8382,18 @@ type ParsedNode struct {
 	Body RawBody `yaml:"body,omitempty" json:"body,omitempty"`
 
 	Children []*ParsedNode `yaml:"children,omitempty" json:"children,omitempty"`
+}
+
+// #WordUse — one plugin word a document writes, as the parse classified it, with the line it is
+// written on (DESIGN D-PLUG-4: an undeclared word is an error at its `file:line`; D-VAL-16 names
+// the classes). The file is the enclosing document's: a #ParsedProject is one document, and a
+// scanned candy names its manifest. `class` is the word's provider class.
+type WordUse struct {
+	Class string `yaml:"class,omitempty" json:"class"`
+
+	Word string `yaml:"word,omitempty" json:"word"`
+
+	Line int64 `yaml:"line,omitempty" json:"line"`
 }
 
 // #DiscoveredManifest — one discovered entity directory's manifest (a `discover:` walk hit),
