@@ -171,13 +171,13 @@ func OpenLayoutLimited(dir string, maxEntries int) *Layout {
 
 // OpenNamedLayout opens the named layout under the charly cache root
 // (its <name>/ directory, with CHARLY_CACHE_DIR overriding the root). A
-// path-resolution failure yields an inert store, so a caller never guards it.
-func OpenNamedLayout(name string) *Layout {
+// root that cannot be resolved is the caller's error (D-LAW-5).
+func OpenNamedLayout(name string) (*Layout, error) {
 	dir, err := StoreDir(name)
 	if err != nil {
-		return OpenLayout("")
+		return nil, fmt.Errorf("opening cache store %q: %w", name, err)
 	}
-	return OpenLayout(dir)
+	return OpenLayout(dir), nil
 }
 
 // StoreDir returns the cache DIRECTORY for a named store under the cache root

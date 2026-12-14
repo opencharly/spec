@@ -604,9 +604,16 @@ func (g *GitClient) Download(repoPath, version string, download func(repoPath, v
 	// lookup" AND as the operator's on-demand truth for "a moved branch", and this is precisely the
 	// moved-branch cache. It read the flag on no arm before this cutover.
 	if !g.disabled {
-		if v, ok := g.downloads[key]; ok && IsCertifiedExport(v) {
-			g.mu.Unlock()
-			return v, nil
+		if v, ok := g.downloads[key]; ok {
+			certified, err := IsCertifiedExport(v)
+			if err != nil {
+				g.mu.Unlock()
+				return "", err
+			}
+			if certified {
+				g.mu.Unlock()
+				return v, nil
+			}
 		}
 	}
 	g.mu.Unlock()

@@ -232,9 +232,10 @@ type Materializer interface {
 // single-candy-directory scan risks confusion once both exist side by side during the cutover.
 type CandyScanner interface {
 	// ParseCandyManifest is the candy-MANIFEST parse the two scan methods below take as their
-	// `parseManifest` seam. It relocated OUT of charly core in K-wave 2 cone R1 (A2 unit 2) into
-	// sdk/loaderkit, so a plugin driving its own scan (candy/plugin-build's remote-repo fetch) can
-	// parse manifests ITSELF instead of round-tripping to the host for every candy directory.
+	// `parseManifest` seam; beside the candy it returns the plugin words the manifest writes,
+	// which the scan carries on ScannedCandy. It lives in sdk/loaderkit, so a plugin driving its
+	// own scan (candy/plugin-build's remote-repo fetch) parses manifests itself instead of
+	// round-tripping to the host for every candy directory.
 	//
 	// It reaches core through this seam because charly/ may not import sdk/loaderkit (import
 	// purity); core's parseCandyYAML is the thin wrapper that supplies the two values the mechanism
@@ -243,14 +244,14 @@ type CandyScanner interface {
 	// on this path: an RDD spike over the whole 324-manifest corpus proved the pre-move
 	// pn->genericNode->pn round trip through it was an identity (321 node-form manifests plus all 3
 	// error paths, byte-identical).
-	ParseCandyManifest(path string, t Threaded, vocab CandyVocab) (*Candy, error)
+	ParseCandyManifest(path string, t Threaded, vocab CandyVocab) (*Candy, []WordUse, error)
 	// ProjectCandiesScanned scans or synthesizes a candy per uf.Candy entry off an ALREADY-LOADED
 	// project — the local candy scan's body, relocated to sdk/loaderkit in K-wave 2 cone R1 (A2 unit
 	// 3) so a plugin holding a *UnifiedFile no longer round-trips to the host to turn it into a
 	// ScannedCandy map. Reaches core through this seam for the same import-purity reason
 	// ParseCandyManifest does.
-	ProjectCandiesScanned(uf *UnifiedFile, rootDir string, parseDoc func(path string) (*Candy, error)) (map[string]ScannedCandy, error)
-	ScanCandyManifest(path, name, manifestName string, parseManifest func(path string) (*Candy, error)) (CandyModel, CandyView, CandyRefs, error)
+	ProjectCandiesScanned(uf *UnifiedFile, rootDir string, parseDoc func(path string) (*Candy, []WordUse, error)) (map[string]ScannedCandy, error)
+	ScanCandyManifest(path, name, manifestName string, parseManifest func(path string) (*Candy, []WordUse, error)) (CandyModel, CandyView, CandyRefs, error)
 	// ScanInlineCandy builds the two views for a candy declared INLINE in a unified charly.yml —
 	// ly is already the parsed body (no manifest file, no parseManifest seam needed). sourceDir is
 	// the charly.yml's own directory.
@@ -261,7 +262,7 @@ type CandyScanner interface {
 	// (QualifyRemoteSiblingDeps) before returning, mirroring the pre-move charly/layers.go
 	// ScanRemoteCandy, which did the same two things (post-scan.Remote/RepoPath/SubPathPrefix
 	// mutation, then qualifyRemoteSiblingDeps) on the live *Candy it had just built.
-	ScanRemoteCandy(repoDir, repoPath string, wantRefs map[string]bool, parseManifest func(path string) (*Candy, error)) (map[string]ScannedCandy, error)
+	ScanRemoteCandy(repoDir, repoPath string, wantRefs map[string]bool, parseManifest func(path string) (*Candy, []WordUse, error)) (map[string]ScannedCandy, error)
 }
 
 // LoaderExecutor is the typed host-leg contract for the registry-/host-coupled loader steps the
@@ -626,4 +627,9 @@ type ScannedCandy struct {
 	Model CandyModel
 	View  CandyView
 	Refs  CandyRefs
+	// Manifest is the path of the manifest the candy was scanned from, and Words the plugin words
+	// that manifest writes (#WordUse): together they give each word's `file:line`. A candy declared
+	// inline has neither — its words are its document's ParsedProject.Words.
+	Manifest string
+	Words    []WordUse
 }

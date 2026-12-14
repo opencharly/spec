@@ -41,28 +41,28 @@ func TestRepoCacheFresh(t *testing.T) {
 	cachePath := filepath.Join(dir, "repo@main")
 	commit := "2d731456b0b8cfbe2e19b64de75b4d652d2fc94c"
 
-	if repoCacheFreshMode(cachePath, commit, fetchProject) {
+	if mustFresh(t, cachePath, commit, fetchProject) {
 		t.Fatal("missing export must be stale")
 	}
 	if err := os.MkdirAll(cachePath, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if repoCacheFreshMode(cachePath, commit, fetchProject) {
+	if mustFresh(t, cachePath, commit, fetchProject) {
 		t.Fatal("export without provenance sidecar (pre-contract cache) must be stale")
 	}
 	if err := WriteRepoCacheProvenance(cachePath, "aaa111bbb222aaa111bbb222aaa111bbb222aaa111"); err != nil {
 		t.Fatal(err)
 	}
-	if repoCacheFreshMode(cachePath, commit, fetchProject) {
+	if mustFresh(t, cachePath, commit, fetchProject) {
 		t.Fatal("sidecar naming a different commit (moved ref) must be stale")
 	}
 	if err := WriteRepoCacheProvenance(cachePath, commit); err != nil {
 		t.Fatal(err)
 	}
-	if !repoCacheFreshMode(cachePath, commit, fetchProject) {
+	if !mustFresh(t, cachePath, commit, fetchProject) {
 		t.Fatal("export with matching provenance must be fresh")
 	}
-	if repoCacheFreshMode(cachePath, "", fetchProject) {
+	if mustFresh(t, cachePath, "", fetchProject) {
 		t.Fatal("empty commit is never fresh")
 	}
 }
