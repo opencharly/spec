@@ -74,7 +74,7 @@ package schema
 	aliases?: bytes @go(Aliases,type=RawBody)
 	engine?: string @go(Engine)
 
-	// box-AUTHORED surfaces the validate ENGINE checks (task #60): the box's OWN authored `step:`
+	// box-AUTHORED surfaces the validate ENGINE checks: the box's OWN authored `step:`
 	// (validateOps box-arm — every Op validated for authoring errors) and `alias:` (validateAliases
 	// box-arm — name char-set + cross-entry dedup). Distinct from the resolved `aliases` AGGREGATE
 	// above (cross-candy CollectBoxAlias) — these are the box entity's raw authored entries the plugin

@@ -87,6 +87,6 @@ func TestNormalizeWritesAnOptionalFieldAsOmitempty(t *testing.T) {
 		t.Fatalf("the normalized tag does not marshal: %v", err)
 	}
 	if _, err := yaml.Marshal(bad{}); err == nil {
-		t.Fatal("the yaml library accepted an omitzero tag flag: the mapping above is no longer needed")
+		t.Fatal("the yaml library accepted an omitzero tag flag: the mapping above is not needed")
 	}
 }
