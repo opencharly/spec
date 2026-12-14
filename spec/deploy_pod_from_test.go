@@ -6,7 +6,7 @@ import (
 )
 
 // TestPodFromNamesItsBox pins that a pod's `from:` that names no other pod is the box it runs,
-// carried resolved to its readers, and that the name of another pod is not taken as a box.
+// carried resolved to its readers, and that the name of another pod or vm is not taken as a box.
 func TestPodFromNamesItsBox(t *testing.T) {
 	deploy := map[string]DeployNode{
 		"web":   {Target: "pod", From: "web-box"},
@@ -27,6 +27,20 @@ func TestPodFromNamesItsBox(t *testing.T) {
 	}
 	if got := deploy["other"].Image; got != "" {
 		t.Errorf("other: resolved the box %q from a deployment name", got)
+	}
+}
+
+// TestPodFromNamingAVMIsNotABox pins that a vm deployment's name is not read as a box either.
+func TestPodFromNamingAVMIsNotABox(t *testing.T) {
+	deploy := map[string]DeployNode{
+		"machine": {Target: "vm", From: "cloud-source"},
+		"web":     {Target: "pod", From: "machine"},
+	}
+	if err := ResolvePodBox(deploy); err == nil || !strings.Contains(err.Error(), "resolves no box") {
+		t.Fatalf("web: want the no-box refusal, got %v", err)
+	}
+	if got := deploy["web"].Image; got != "" {
+		t.Errorf("web: resolved the box %q from a vm deployment's name", got)
 	}
 }
 

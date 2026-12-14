@@ -45,13 +45,13 @@ func ValidateDeploymentTree(deploy map[string]DeployNode) error {
 
 // ResolvePodBox resolves every pod deploy's box from its `from:` and refuses a pod that
 // resolves none. A `from:` that names no other pod is the box, and the resolved node carries it
-// in Image, which is what a plugin reads (D-DEF-3). The name of another pod is not a box.
+// in Image, which is what a plugin reads (D-DEF-3). The name of another pod or vm is not a box.
 //
 // Scope: target pod. A vm names its source with `from:`, local is candy-driven, and a
 // kubernetes deployment names its box with `image:`, its `from:` being the cluster.
 func ResolvePodBox(deploy map[string]DeployNode) error {
 	for name, node := range deploy {
-		if node.Target == "pod" && node.Image == "" && node.From != "" && !namesOtherPod(deploy, name, node.From) {
+		if node.Target == "pod" && node.Image == "" && node.From != "" && !namesOtherMachine(deploy, name, node.From) {
 			node.Image = node.From
 			deploy[name] = node
 		}
@@ -96,10 +96,10 @@ func ResolvePodBox(deploy map[string]DeployNode) error {
 	return nil
 }
 
-// namesOtherPod reports whether from names a pod deployment other than name itself.
-func namesOtherPod(deploy map[string]DeployNode, name, from string) bool {
+// namesOtherMachine reports whether from names a pod or vm deployment other than name itself.
+func namesOtherMachine(deploy map[string]DeployNode, name, from string) bool {
 	other, ok := deploy[from]
-	return ok && from != name && other.Target == "pod"
+	return ok && from != name && (other.Target == "pod" || other.Target == "vm")
 }
 
 // ValidateDeploymentMembers recurses the SEGMENT rule over node's uniform ordered
