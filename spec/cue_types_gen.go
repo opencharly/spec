@@ -4767,8 +4767,9 @@ type Repo string
 
 type RepoSet []Repo
 
-// #PluginRef — one entry of a document's `plugin:`: the reference map {repo, release, digest}
-// (D-PLUG-4, D-REF-3), the one authored form of a plugin declaration (D-LAW-1). `digest` is the
+// #PluginRef — one entry of a document's `plugin:` (D-PLUG-4, D-REF-3): its repository and its
+// release, the one authored form of a plugin declaration (D-LAW-1). `digest` is optional: without
+// one the tag is trusted and the tree fetched at it is the plugin's source; with one it is the
 // sha256 of the release's tree, verified on every fetch.
 type Release string
 
@@ -4777,7 +4778,7 @@ type PluginRef struct {
 
 	Release Release `yaml:"release,omitempty" json:"release"`
 
-	Digest Digest `yaml:"digest,omitempty" json:"digest"`
+	Digest Digest `yaml:"digest,omitempty" json:"digest,omitempty"`
 }
 
 type NativeRow struct {
