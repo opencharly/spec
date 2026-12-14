@@ -4983,6 +4983,17 @@ type ScoreSummary struct {
 	Skip int `yaml:"skip,omitempty" json:"skip"`
 }
 
+// D-ROLE-5: what one check call observed. Core applies the step's modifiers and step-level matchers.
+type CheckOutput struct {
+	ExitStatus int `yaml:"exit_status,omitempty" json:"exit_status,omitempty"`
+
+	Stdout string `yaml:"stdout,omitempty" json:"stdout,omitempty"`
+
+	Stderr string `yaml:"stderr,omitempty" json:"stderr,omitempty"`
+
+	Observed Opaque `yaml:"observed,omitempty" json:"observed,omitempty"`
+}
+
 // #CleanSection is the per-host `clean:` block — the LOCAL, machine-scoped knobs of
 // the retention surface, beside `cache:`, `ledger:` and `system:` in
 // $XDG_CONFIG_HOME/charly/charly.yml. CLOSED, and recognized as a document directive
