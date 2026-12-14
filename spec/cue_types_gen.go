@@ -8359,13 +8359,16 @@ type LoadedDoc struct {
 
 // #ParsedProject — the whole parse result: the schema version (for the post-parse gate), the
 // decomposed reserved-word nodes, and the resolved import refs (already fetched + merged by
-// the plugin's import walk). Discover results are decomposed into the same nodes list.
+// the plugin's import walk). Discover results are decomposed into the same nodes list. `words` are
+// the plugin words the document writes, in document order.
 type ParsedProject struct {
 	Version string `yaml:"version,omitempty" json:"version,omitempty"`
 
 	Nodes []ParsedNode `yaml:"nodes,omitempty" json:"nodes,omitempty"`
 
 	Imports []string `yaml:"imports,omitempty" json:"imports,omitempty"`
+
+	Words []WordUse `yaml:"words,omitempty" json:"words,omitempty"`
 }
 
 // #ParsedNode — one decomposed reserved-word node: its name, kind discriminator, the opaque
@@ -8381,6 +8384,20 @@ type ParsedNode struct {
 
 	Children []*ParsedNode `yaml:"children,omitempty" json:"children,omitempty"`
 }
+
+// #WordUse — one plugin word a document writes, as the parse classified it, with the line it is
+// written on (DESIGN D-PLUG-4: an undeclared word is an error at its `file:line`). The file is the
+// enclosing document's: a #ParsedProject is one document, and a scanned candy names its manifest.
+type WordUse struct {
+	Class string `yaml:"class,omitempty" json:"class"`
+
+	Word Word `yaml:"word,omitempty" json:"word"`
+
+	Line Line `yaml:"line,omitempty" json:"line"`
+}
+
+// #Line — a line of a document (DESIGN.cue #Line).
+type Line int64
 
 // #DiscoveredManifest — one discovered entity directory's manifest (a `discover:` walk hit),
 // applied by the host AFTER the docs (explicit-entry-wins). `dir`/`rootDir`/`manifest` let the
