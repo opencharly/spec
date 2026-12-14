@@ -287,8 +287,7 @@ package schema
 	exec?:         string & !=""
 	// distro restricts this entry to the named distros — a bare distro name
 	// ("debian") or a versioned tag ("debian:13"). Empty = every distro (the
-	// backward-compatible default). The service analogue of a check step's
-	// exclude_distros: — it lets ONE candy carry per-distro-DIVERGENT packaged
+	// backward-compatible default). It lets ONE candy carry per-distro-DIVERGENT packaged
 	// units / exec daemons (the modular virtqemud.socket + virtnetworkd.socket
 	// on Fedora/Arch vs the monolithic libvirtd.socket on Debian/Ubuntu, whose
 	// libvirt is built without the split daemons) WITHOUT a <name>-host sibling
@@ -586,9 +585,9 @@ package schema
 	// placement (compiled-in, project-declared external, demand-loaded).
 	requires?: [...#PluginRequirement] @go(Requires)
 	// primary: verb word → the input field its scalar sugar shorthand targets
-	// (`file: /x` → plugin_input: {<primary>: "/x"}). Declared in the MANIFEST so
+	// (`file: /x` is `file: {<primary>: "/x"}`). Declared in the MANIFEST so
 	// the byte-gated prescan registers it BEFORE the out-of-process provider
-	// connects (the parse-time desugar needs it pre-parse); the served
+	// connects (the parse needs it before it runs); the served
 	// ProvidedCapability.Primary mirrors it for the compiled-in placement.
 	primary?: {[string]: string & !=""}
 })

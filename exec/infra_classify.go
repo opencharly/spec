@@ -21,7 +21,7 @@ import (
 // classifier the probe path laundered any positive podman exit into a "check result"
 // (RunCaptureCmd returned it as (code, nil)), so a transient container-setup race became
 // a reproducible RED check step. This classifier lets the container executor return a
-// MARKED infra error instead — which the eventually.go bounded retry re-attempts (a probe
+// MARKED infra error instead — which the retry.go bounded retry re-attempts (a probe
 // that never RAN is re-run, exactly like the signal-kill class) and which the check-box
 // exit mapping routes to the INFRA exit class (1), never checks-failed (2).
 //
@@ -41,7 +41,7 @@ const PodmanInfraExitCode = 125
 
 // ContainerInfraErrMarker is the stable substring the container executor stamps into a
 // container-setup infra error, mirroring SignalKillErrMarker. probeWasContainerInfra
-// (eventually.go), the check-box exit mapping, and the reporter all key on it — one
+// (retry.go), the check-box exit mapping, and the reporter all key on it — one
 // literal, no parallel copies (R3).
 const ContainerInfraErrMarker = "container-setup infra failure"
 

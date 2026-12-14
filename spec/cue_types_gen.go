@@ -1334,7 +1334,7 @@ type VolumeMount struct {
 	Sharing string `yaml:"sharing,omitempty" json:"sharing,omitempty"`
 }
 
-// #LabeledDescription — one origin's plan-shaped self-description (MARSHALED into
+// #LabeledDescription — one origin's self-description (MARSHALED into
 // ai.opencharly.description). origin is REQUIRED (json:"origin", no omitempty). kit aliases it.
 type LabeledDescription struct {
 	Origin string `yaml:"origin,omitempty" json:"origin"`
@@ -2353,7 +2353,7 @@ type ResolvedProject struct {
 
 	Candies map[string]CandyView `yaml:"candies,omitempty" json:"candies,omitempty"`
 
-	// candy_models — the serializable candy BUILD models (validate, the plan-include splicer, K3-D)
+	// candy_models — the serializable candy BUILD models (validate, K3-D)
 	// keyed by name, distinct from candies (identity/graph). See candymodel.cue.
 	CandyModels map[string]CandyModel `yaml:"candy_models,omitempty" json:"candy_models,omitempty"`
 
@@ -2368,7 +2368,7 @@ type ResolvedProject struct {
 
 	Init map[string]*ResolvedInit `yaml:"init,omitempty" json:"init,omitempty"`
 
-	// kind templates (validate localtemplates + check-include pod/vm arms + status kubernetes enumeration).
+	// kind templates (validate localtemplates + status kubernetes enumeration).
 	Templates *ProjectTemplates `yaml:"templates,omitempty" json:"templates,omitempty"`
 
 	// kind:agent catalog (the harness AI-CLI pick — plugin-check reads it off this envelope; charly feature list-agent).
@@ -2398,14 +2398,13 @@ type ResolvedProject struct {
 	//	the exact set the build/deploy kit asks for owned content, by word.
 	ContentKinds []string `yaml:"content_kinds,omitempty" json:"content_kinds,omitempty"`
 
-	// box_plans — the include-ready FLATTENED acceptance plan per box (the `include: box:<name>`
-	// arm of the plan-composition splicer). The host projector runs the SAME base-chain walk
-	// CollectDescriptions uses (candy-chain bakeable steps + the box-level bakeable plan) and
-	// flattens the three sections into one ordered []Step, keyed by the QUALIFIED box name
-	// (namespaced boxes like `fedora.jupyter` included) — the exact result the former in-core
-	// box arm produced. A plugin cannot recompute it (base-chain + candy-order + bakeable filter
-	// are host resolve Mechanisms over the runtime Candy), so the resolve engine ships it. Only
-	// boxes with a non-empty flattened plan appear.
+	// box_steps — the flattened acceptance steps per box: the host projector runs the SAME
+	// base-chain walk CollectDescriptions uses (candy-chain bakeable steps + the box's own
+	// bakeable steps) and flattens the three sections into one ordered []Step, keyed by the
+	// QUALIFIED box name (namespaced boxes like `fedora.jupyter` included). A plugin cannot
+	// recompute it (base-chain, candy order and the bakeable filter are host resolve
+	// mechanisms over the runtime Candy), so the resolve engine ships it. Only boxes with
+	// steps appear.
 	BoxSteps map[string][]Step `yaml:"box_steps,omitempty" json:"box_steps,omitempty"`
 
 	// global_order — the popularity-weighted GLOBAL candy order (GlobalCandyOrder) the
@@ -2436,11 +2435,11 @@ type ResolvedProject struct {
 	// primaries — the plugin-verb PRIMARY-field D-fact: a plugin verb WORD → its declared primary
 	// input field (`cdp` → `method`, `file` → `file`), the SAME registry-derived kind-recognition
 	// DATA the LOAD path already snapshots as spec.Threaded.Primaries (loaderThreaded), carried here
-	// SAVE-side too. The deploy-state WRITER's plan RESUGAR (deploy_nodeform.go's resugarPlan —
-	// collapsing an internal plugin/plugin_input pair back to the authored `<word>: <input>` sugar)
-	// needs this map to collapse a single-primary input to its scalar shorthand; carrying it on the
-	// envelope lets a plugin holding this projection resugar a plan WITHOUT dialing the host provider
-	// registry (the K4 keystone that unblocks moving the deploy-state marshal plugin-side). clause-D
+	// SAVE-side too. The deploy-state WRITER needs
+	// this map to write a single-primary input as its scalar shorthand; carrying it on the
+	// envelope lets a plugin holding this projection write steps WITHOUT dialing the host
+	// provider registry (the K4 keystone that unblocks moving the deploy-state marshal
+	// plugin-side). clause-D
 	// word-recognition DATA consulted BY WORD, never a per-kind branch; filled on every resolve path.
 	Primaries map[string]string `yaml:"primaries,omitempty" json:"primaries,omitempty"`
 }
@@ -3225,7 +3224,7 @@ type CandySecret struct {
 // carried as OPAQUE payloads (the uf.Pod/VM/Local/Kubernetes/Kindcluster/KubeVirt/Firecracker raw bytes, verbatim). The host projector stays KIND-BLIND — it
 // copies the raw template bytes with NO concrete-kind decode (a kernel that read spec.Local/#Vm/…
 // would violate the boundary law + trip TestNoConcreteKindInKernel). The CONSUMING PLUGINS
-// (validate localtemplates, check-include pod/vm arms, status kubernetes) decode a RawBody into the
+// (validate localtemplates, status kubernetes) decode a RawBody into the
 // concrete spec kind type themselves — a plugin MAY know kinds, the kernel may not.
 type ProjectTemplates struct {
 	Local map[string]RawBody `yaml:"local,omitempty" json:"local,omitempty"`
@@ -4192,9 +4191,9 @@ type Plugin struct {
 	Requires []PluginRequirement `yaml:"requires,omitempty" json:"requires,omitempty"`
 
 	// primary: verb word → the input field its scalar sugar shorthand targets
-	// (`file: /x` → plugin_input: {<primary>: "/x"}). Declared in the MANIFEST so
+	// (`file: /x` is `file: {<primary>: "/x"}`). Declared in the MANIFEST so
 	// the byte-gated prescan registers it BEFORE the out-of-process provider
-	// connects (the parse-time desugar needs it pre-parse); the served
+	// connects (the parse needs it before it runs); the served
 	// ProvidedCapability.Primary mirrors it for the compiled-in placement.
 	Primary map[string]string `yaml:"primary,omitempty" json:"primary,omitempty"`
 }
@@ -4218,8 +4217,7 @@ type CandyService struct {
 
 	// distro restricts this entry to the named distros — a bare distro name
 	// ("debian") or a versioned tag ("debian:13"). Empty = every distro (the
-	// backward-compatible default). The service analogue of a check step's
-	// exclude_distros: — it lets ONE candy carry per-distro-DIVERGENT packaged
+	// backward-compatible default). It lets ONE candy carry per-distro-DIVERGENT packaged
 	// units / exec daemons (the modular virtqemud.socket + virtnetworkd.socket
 	// on Fedora/Arch vs the monolithic libvirtd.socket on Debian/Ubuntu, whose
 	// libvirt is built without the split daemons) WITHOUT a <name>-host sibling
@@ -7686,7 +7684,7 @@ type EvidenceRow struct {
 
 	// origin — where the capture came from: a background SESSION the runner
 	// owned, a plan STEP that recorded inline, or a structured SUB-RUN
-	// (aggregate include).
+	// (the aggregate of that run).
 	Origin string `yaml:"origin,omitempty" json:"origin"`
 
 	// verb — the capture verb word that produced the artifacts ("spice",
@@ -9085,7 +9083,7 @@ type DeployPluginsConnectReply struct {
 // itself and sends only the reduced scalars the registry-consult logic actually reads. The reply
 // carries the constructed step as an OPAQUE #InstallStepView (StepToView/StepFromView, R3 — the
 // SAME wire-view round-trip every other step-carrying seam uses) so the caller re-materializes a
-// real deploykit.InstallStep without a second per-kind decode path. No new #Op selector is
+// real deploykit.InstallStep without a second per-kind decode path. No new verb selector is
 // needed: the registry-consult decision is HostBuild-KIND-dispatched (string, like every other
 // seam in this file), not a provider-targeted Invoke — compileActOp's logic runs UNCHANGED
 // host-side inside the seam handler.
@@ -11521,9 +11519,8 @@ type ResolvedLocal struct {
 }
 
 // #ResolvedPod is the resolve-to-envelope form of a `pod:` template — a box +
-// sidecar + plan deploy. The kernel reads it (currently the include-spliced
-// Plan), never the authoring body — which lives in plugin-substrate's CUE module
-// since spec#304 unit 3, so there is no spec.Pod to read either.
+// sidecar + steps deploy. The kernel reads it, never the authoring body — which lives in
+// plugin-substrate's CUE module since spec#304 unit 3, so there is no spec.Pod to read either.
 type ResolvedPod struct {
 	Box CandyRef `yaml:"box,omitempty" json:"box,omitempty"`
 
@@ -13462,7 +13459,7 @@ type VmBoxMetadata struct {
 	// description — human-facing description of the box.
 	Description string `yaml:"description,omitempty" json:"description,omitempty"`
 
-	// plan — the baked check plan (the SAME #Step the #LabeledDescription plan
+	// step — the baked check steps (the SAME #LabelStep a #LabeledDescription
 	// carries): the acceptance surface `charly check live` walks after a from-box
 	// vm: deploy — the VM analog of the pod box's baked plan.
 	Step []LabelStep `yaml:"step,omitempty" json:"step,omitempty"`

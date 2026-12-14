@@ -703,7 +703,7 @@ func (s *ExtractStep) Reverse() []ReverseOp { return nil }
 // ExternalPluginStep is the install-timeline IR node for a `run: plugin: <verb>`
 // step whose verb is served by an EXTERNAL (out-of-process) plugin — a grpcProvider,
 // not a built-in TypedStepProvider (package/service) or ProvisionActor (the
-// state-provision shell verbs) or the `command` install verb. constructRunStep (via the
+// state-provision shell verbs) or a run step's own command. constructRunStep (via the
 // "construct-step" seam's registry consult) routes it here; the Invoke op is picked per
 // venue, placement-agnostic above the registry:
 //

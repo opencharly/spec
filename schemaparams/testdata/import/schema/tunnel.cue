@@ -6,12 +6,12 @@
 //  1. GENERATE the Go param struct — the schema→Go pipeline concatenates this file under a
 //     `package params` + `@go(params)` header and generates the Go struct from it,
 //     emits
-//     ../params/cue_types_gen.go, so the provider decodes plugin_input into a TYPED
+//     ../params/cue_types_gen.go, so the provider decodes input into a TYPED
 //     struct (params.TunnelInput / TunnelConfig / TunnelPort), never a hand-parsed map.
 //  2. VALIDATE authored input AT RUNTIME — the plugin SERVES this source over the
 //     Describe channel (sdk.BuildCapabilities → schema_cue); the host splices it onto
 //     its base (base ++ plugin) and validates every authored `plugin: tunnel` step's
-//     plugin_input against #TunnelInput. The host NEVER reads this file from disk — the
+//     input against #TunnelInput. The host NEVER reads this file from disk — the
 //     schema travels with the plugin.
 //
 // verb:tunnel is NOT a check verb in the usual sense — it is the externalized TUNNEL
@@ -30,7 +30,7 @@
 
 import "github.com/opencharly/spec/schema"
 
-// #TunnelInput — the plugin_input shape for the `tunnel` verb.
+// #TunnelInput — the input shape for the `tunnel` verb.
 #TunnelInput: {
 	// method — the tunnel operation: start | stop | setup | plan. `plan` is the
 	// creds-free dry-run that returns the argv the operation WOULD run (no exec).

@@ -53,7 +53,7 @@ package schema
 	artifacts?: #VmBoxArtifacts @go(Artifacts)
 	// description — human-facing description of the box.
 	description?: string @go(Description)
-	// plan — the baked check plan (the SAME #Step the #LabeledDescription plan
+	// step — the baked check steps (the SAME #LabelStep a #LabeledDescription
 	// carries): the acceptance surface `charly check live` walks after a from-box
 	// vm: deploy — the VM analog of the pod box's baked plan.
 	step?: [...#LabelStep] @go(Step)

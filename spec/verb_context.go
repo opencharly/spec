@@ -24,14 +24,3 @@ func StepDoMode(s *Step) DoMode {
 	}
 	return DoAssert
 }
-
-// ExecContext is where a step runs. Its context list
-// declares legality; the active engine supplies the running context and skips ops whose
-// context set does not include it.
-type ExecContext string
-
-const (
-	CtxBuild   ExecContext = "build"
-	CtxDeploy  ExecContext = "deploy"
-	CtxRuntime ExecContext = "runtime"
-)

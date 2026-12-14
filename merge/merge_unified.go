@@ -49,7 +49,7 @@ func MergeUnified(dst, src *spec.UnifiedFile, srcDir string) {
 	// paths to absolute against srcDir so an included file's discover
 	// roots remain anchored to the included file's directory rather
 	// than to the eventual root file's directory. Without this, a
-	// downstream workspace that `include:`-s an upstream charly.yml
+	// downstream workspace that imports an upstream charly.yml
 	// would look for upstream's `candy/` inside the workspace tree.
 	if len(src.Discover) > 0 {
 		dst.Discover = append(dst.Discover, spec.AnchorScanSpecs(src.Discover, srcDir)...)

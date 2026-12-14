@@ -285,7 +285,7 @@ func (e *Executor) RunHostStep(ctx context.Context, step spec.InstallStepView, o
 // InvokeProvider asks the host to invoke ANOTHER provider (class, word, op) on this plugin's behalf
 // (F10 plugin↔plugin) — the host resolves it in the registry (lazily connecting it from the
 // project's candy closure on a miss, S2) and Invokes it, returning the raw result JSON. params/env
-// are the op's plugin_input / env (nil for none). opts carries the optional S1 venue descriptor +
+// are the step's input / env (nil for none). opts carries the optional S1 venue descriptor +
 // the optional S3b canonical-ref fallback; the zero value ops.InvokeProviderOpts{} reproduces the
 // pre-S1 behavior exactly.
 func (e *Executor) InvokeProvider(ctx context.Context, class, word, op string, params, env []byte, opts ops.InvokeProviderOpts) ([]byte, error) {

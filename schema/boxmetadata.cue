@@ -23,7 +23,7 @@ package schema
 	sharing?: string @go(Sharing)
 }
 
-// #LabeledDescription — one origin's plan-shaped self-description (MARSHALED into
+// #LabeledDescription — one origin's self-description (MARSHALED into
 // ai.opencharly.description). origin is REQUIRED (json:"origin", no omitempty). kit aliases it.
 #LabeledDescription: {
 	origin!:      string @go(Origin)

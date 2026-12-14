@@ -30,9 +30,8 @@ package schema
 }
 
 // #ResolvedPod is the resolve-to-envelope form of a `pod:` template — a box +
-// sidecar + plan deploy. The kernel reads it (currently the include-spliced
-// Plan), never the authoring body — which lives in plugin-substrate's CUE module
-// since spec#304 unit 3, so there is no spec.Pod to read either.
+// sidecar + steps deploy. The kernel reads it, never the authoring body — which lives in
+// plugin-substrate's CUE module since spec#304 unit 3, so there is no spec.Pod to read either.
 #ResolvedPod: {
 	box?: #CandyRef @go(Box)
 	sidecar?: [...#PodSidecar] @go(Sidecar)

@@ -175,7 +175,7 @@ type CheckVerbResult struct {
 
 // CheckVerbProvider is the typed in-process contract a host-coupled check-verb candy
 // implements. Reserved() is the verb word; RunVerb runs the probe against the live
-// CheckContext and returns a CheckVerbResult. The authored plugin_input rides op.PluginInput
+// CheckContext and returns a CheckVerbResult. The authored verb input rides op.Input
 // (decode it into the candy's CUE-generated params struct).
 type CheckVerbProvider interface {
 	Reserved() string

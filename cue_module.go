@@ -7,7 +7,7 @@
 // this module's root, outside `schema`'s `//go:embed *.cue` tree, so it is
 // unreachable from `schema` — and it carries the one fact a consumer cannot derive
 // from the files, the PINNED `language.version` the schema's `close()` +
-// embedded-definition idiom (`schema/00_common.cue`'s `#Op` arms) needs. CUE
+// embedded-definition idiom (`schema/step.cue`'s arms) needs. CUE
 // evaluates under the version the module declares, so a consumer that guessed it
 // from its own toolchain would be applying semantics the schema never agreed to.
 // Restating the declaration is therefore not an option either: the module path and

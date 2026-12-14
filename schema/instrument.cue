@@ -35,7 +35,7 @@ _recorderWord: [for w, _ in _recorder {w}]
 	instrument!: string & !=""
 	// origin — where the capture came from: a background SESSION the runner
 	// owned, a plan STEP that recorded inline, or a structured SUB-RUN
-	// (aggregate include).
+	// (the aggregate of that run).
 	origin!: or(_originWord)
 	// verb — the capture verb word that produced the artifacts ("spice",
 	// "record", "wl", "vnc", "transcode", ...). OPEN — it names a dispatched

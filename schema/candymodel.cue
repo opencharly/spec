@@ -1,11 +1,10 @@
 package schema
 
 // CUE schema for the serializable candy BUILD model (S-CM, Collection A). #CandyModel is the
-// wire form of a runtime candy's build model — the plan steps + resolved package/service/env/route
-// sections a plugin (validate, check-include, the K3-D deploy-plan compiler) reads WITHOUT holding
+// wire form of a runtime candy's build model — the steps + resolved package/service/env/route
+// sections a plugin (validate, the K3-D deploy-plan compiler) reads WITHOUT holding
 // the live *Candy. It is DISTINCT from #CandyView (identity + dep-graph only, resolvedproject.cue):
-// #CandyView is what inspect/list/status read; #CandyModel is what validate + the plan-include
-// splicer + K3-D read. The host projects the runtime *Candy into it (charly/resolved_project_host.go
+// #CandyView is what inspect/list/status read; #CandyModel is what validate + K3-D read. The host projects the runtime *Candy into it (charly/resolved_project_host.go
 // projectCandyModel); a plugin reconstructs it off the resolved-project envelope's CandyModels map.
 //
 // The four package/env/route sub-shapes (#PackageSection/#TagPkgConfig/#EnvConfig/#RouteConfig) were

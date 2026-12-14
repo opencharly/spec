@@ -484,7 +484,7 @@ type ProjectLoader interface {
 	// method queries the registry itself.
 
 	// ValidateCandyManifestCUE validates a candy manifest: the whole-document #NodeDoc structural
-	// gate, then the parsed+desugared entity-tree walk (ValidateNodeFormSteps).
+	// gate, then the parsed entity-tree walk (ValidateNodeFormSteps).
 	ValidateCandyManifestCUE(path string, data []byte, t Threaded, parser DocParser) error
 	// ValidateNodeFormSteps parses a node-form document and validates EVERY entity's (and nested
 	// sub-entity's) assembled body against its closed per-kind def — the step-typo gate for

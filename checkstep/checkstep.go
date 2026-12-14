@@ -49,7 +49,7 @@ func ResolvePackageName(pkg string, packageMap map[string]string, distros []stri
 // to the provider, so core keeps NO per-kind mapping and NO materializer switch — the
 // kernel/plugin boundary law's incomplete-seam tell is exactly a per-kind branch in core.
 //
-// op is the verb's *spec.Step (the verb's plugin_input rides step.Input). The four ctx
+// op is the verb's *spec.Step (the verb's input rides step.Input). The four ctx
 // scalars are host-RESOLVED before the call: runAsUser is the resolved user directive
 // (deploykit.ResolveUserSpec's result), candyName the layer's name, pkgFormat the image's
 // package format, and distroTags the image's distro tag list (most-specific-first, the input
@@ -67,7 +67,7 @@ type StepProvider interface {
 // build-act RUN in emitTasks, and the local/vm deploy act) AND at runtime act. A candy
 // whose verb type implements this ALONGSIDE CheckVerbProvider is registered as a
 // multi-role provider (the host adapter then also satisfies the package-main
-// ProvisionActor). op is the *spec.Step (the verb's plugin_input rides step.Input);
+// ProvisionActor). op is the *spec.Step (the verb's input rides step.Input);
 // distros is the image's distro tag list for package-name resolution. Returns
 // (script, ok); ok=false means "no act form for this step" (the host skips/errors per its
 // act path). This is the SHELL-string act role — a verb that instead lowers into a typed

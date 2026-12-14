@@ -9,10 +9,8 @@ package schema
 // named data/step child-node layer). The only other children an entity may carry
 // are sub-ENTITY members, and only under a deployable (#ResourceKind) kind — the
 // member NAME is load-bearing (tree-position venue + `${HOST:member}` addressing).
-// A plan step is one intent keyword (run/check/harness_run/harness_check/include)
-// plus at most one verb-position key: a builtin install verb, or the generic
-// plugin sugar `<word>: <input>` that the loader's parse-time desugar rewrites
-// into the internal plugin/plugin_input pair before #Step validates it.
+// A step is one intent key (run/check/harness_check/harness_run). A check step
+// carries its verb as its one other key, `<word>: <input>` (schema/step.cue).
 //
 // STRICTNESS: the kind value decodes through the COMPLETE closed per-kind def
 // (#Candy/#Deploy/…), so unknown-field typo detection comes from the def itself;
@@ -198,7 +196,7 @@ package schema
 	// table (parser consolidation F2.6). The live-container verb plugins are served
 	// out-of-process, so their `method` primary cannot be read from a compiled-in unit at
 	// init — the binary's OWN embedded declaration carries it, and init() seeds the
-	// parse-time desugar table from it (parse-time determinism preserved BY DATA).
+	// parse-time primary table from it (parse-time determinism preserved BY DATA).
 	// Recognized here so a document carrying it is not mis-read as a node named
 	// "verb_primaries". The served/external manifest declarations must agree with it
 	// (pinned by charly's node_desugar_test.go parity assertion).

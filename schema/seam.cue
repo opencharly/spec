@@ -191,7 +191,7 @@ package schema
 // itself and sends only the reduced scalars the registry-consult logic actually reads. The reply
 // carries the constructed step as an OPAQUE #InstallStepView (StepToView/StepFromView, R3 — the
 // SAME wire-view round-trip every other step-carrying seam uses) so the caller re-materializes a
-// real deploykit.InstallStep without a second per-kind decode path. No new #Op selector is
+// real deploykit.InstallStep without a second per-kind decode path. No new verb selector is
 // needed: the registry-consult decision is HostBuild-KIND-dispatched (string, like every other
 // seam in this file), not a provider-targeted Invoke — compileActOp's logic runs UNCHANGED
 // host-side inside the seam handler.
