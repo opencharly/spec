@@ -42,6 +42,7 @@ package schema
 	build_formats?: [...string] @go(BuildFormats)
 	tags?: [...string]
 	candy?: [...string]
+	need?:         #Need  @go(Need)
 	user?:         string
 	uid?:          int @go(UID)
 	gid?:          int @go(GID)

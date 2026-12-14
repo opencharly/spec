@@ -2484,6 +2484,8 @@ type ResolvedBoxView struct {
 
 	Candy []string `yaml:"candy,omitempty" json:"candy,omitempty"`
 
+	Need Need `yaml:"need,omitempty" json:"need,omitempty"`
+
 	User string `yaml:"user,omitempty" json:"user,omitempty"`
 
 	UID int64 `yaml:"uid,omitempty" json:"uid,omitempty"`
