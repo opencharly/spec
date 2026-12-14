@@ -233,9 +233,9 @@ type Materializer interface {
 type CandyScanner interface {
 	// ParseCandyManifest is the candy-MANIFEST parse the two scan methods below take as their
 	// `parseManifest` seam; beside the candy it returns the plugin words the manifest writes,
-	// which the scan carries on ScannedCandy. It relocated OUT of charly core in K-wave 2 cone R1 (A2 unit 2) into
-	// sdk/loaderkit, so a plugin driving its own scan (candy/plugin-build's remote-repo fetch) can
-	// parse manifests ITSELF instead of round-tripping to the host for every candy directory.
+	// which the scan carries on ScannedCandy. It lives in sdk/loaderkit, so a plugin driving its
+	// own scan (candy/plugin-build's remote-repo fetch) parses manifests itself instead of
+	// round-tripping to the host for every candy directory.
 	//
 	// It reaches core through this seam because charly/ may not import sdk/loaderkit (import
 	// purity); core's parseCandyYAML is the thin wrapper that supplies the two values the mechanism
