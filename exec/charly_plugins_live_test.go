@@ -141,12 +141,12 @@ func TestDeliverPluginsToARealExecutor(t *testing.T) {
 
 	// A tree that is genuinely a plugin tree: provider binaries beside their manifests.
 	src := t.TempDir()
-	for _, name := range []string{"plugin-deploy-firecracker", "plugin-firecracker"} {
+	for _, name := range []string{"plugin-deploy-kubevirt", "plugin-kubevirt"} {
 		bin := filepath.Join(src, name)
 		if err := os.WriteFile(bin, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(bin+ManifestSuffix, []byte("deploy:firecracker\n"), 0o644); err != nil {
+		if err := os.WriteFile(bin+ManifestSuffix, []byte("deploy:kubevirt\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}

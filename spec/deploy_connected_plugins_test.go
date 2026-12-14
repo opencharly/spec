@@ -16,11 +16,11 @@ func TestDeployPluginsConnectReplyCarriesTheConnectedSet(t *testing.T) {
 		Dir: "/project",
 		Plugins: []DeployConnectedPlugin{
 			{
-				Key:       "plugin-deploy-firecracker",
-				Leaf:      "plugin-deploy-firecracker",
-				ViewPath:  "/home/op/.cache/charly/plugin-build/views/plugin-deploy-firecracker-4acc8316daba136b",
-				SrcDir:    "/project/candy/plugin-deploy-firecracker",
-				Providers: []string{"step:plugin-tree", "deploy:firecracker"},
+				Key:       "plugin-deploy-kubevirt",
+				Leaf:      "plugin-deploy-kubevirt",
+				ViewPath:  "/home/op/.cache/charly/plugin-build/views/plugin-deploy-kubevirt-4acc8316daba136b",
+				SrcDir:    "/project/candy/plugin-deploy-kubevirt",
+				Providers: []string{"step:plugin-tree", "deploy:kubevirt"},
 			},
 			{
 				// A source-less baked plugin: src_dir is absent, and stays absent on the wire.
@@ -62,7 +62,7 @@ func TestDeployPluginsConnectReplyCarriesTheConnectedSet(t *testing.T) {
 	if err := json.Unmarshal(raw, &back); err != nil {
 		t.Fatalf("round-trip unmarshal: %v", err)
 	}
-	if len(back.Plugins) != 2 || back.Plugins[0].ViewPath != in.Plugins[0].ViewPath || back.Plugins[0].Leaf != "plugin-deploy-firecracker" || len(back.Plugins[0].Providers) != 2 {
+	if len(back.Plugins) != 2 || back.Plugins[0].ViewPath != in.Plugins[0].ViewPath || back.Plugins[0].Leaf != "plugin-deploy-kubevirt" || len(back.Plugins[0].Providers) != 2 {
 		t.Fatalf("round-trip lost the connected set: %+v", back.Plugins)
 	}
 }

@@ -32,15 +32,11 @@ package schema
 // the wire boundary; @go(-) suppresses a (degraded) generated Go type — the named
 // Go type + typed consts are hand-written in spec/status_types.go and referenced by
 // #DeploymentStatus.kind via @go(Kind,type=SubstrateKind).
-//
-// kubevirt was missing here while spec/status_types.go already carried
-// SubstrateKubevirt; firecracker joins both in the same change, so the CUE enum and
-// the hand-written Go consts name the same substrates again.
 #SubstrateKind: or(_substrateKindWord) @go(-)
 
 // #DeploymentStatus — the rendered shape for the table + JSON outputs across every
 // deployment substrate (pod / vm / kubernetes / local / kindcluster /
-// kubevirt / firecracker). kind discriminates the
+// kubevirt). kind discriminates the
 // substrate; nested carries multi-hop children (RECURSIVE self-reference, populated
 // by the nested overlay); source records provenance (libvirt|ledger|tree|podman).
 #DeploymentStatus: {
@@ -148,6 +144,5 @@ _substrateKind: {
 	local: {}
 	kindcluster: {}
 	kubevirt: {}
-	firecracker: {}
 } @vocab(spec)
 _substrateKindWord: [for w, _ in _substrateKind {w}]

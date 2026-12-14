@@ -3220,8 +3220,8 @@ type CandySecret struct {
 	Env string `yaml:"env,omitempty" json:"env,omitempty"`
 }
 
-// #ProjectTemplates — the bare pod:/vm:/local:/kubernetes:/kindcluster:/kubevirt:/firecracker: template maps
-// carried as OPAQUE payloads (the uf.Pod/VM/Local/Kubernetes/Kindcluster/KubeVirt/Firecracker raw bytes, verbatim). The host projector stays KIND-BLIND — it
+// #ProjectTemplates — the bare pod:/vm:/local:/kubernetes:/kindcluster:/kubevirt: template maps
+// carried as OPAQUE payloads (the uf.Pod/VM/Local/Kubernetes/Kindcluster/KubeVirt raw bytes, verbatim). The host projector stays KIND-BLIND — it
 // copies the raw template bytes with NO concrete-kind decode (a kernel that read spec.Local/#Vm/…
 // would violate the boundary law + trip TestNoConcreteKindInKernel). The CONSUMING PLUGINS
 // (validate localtemplates, status kubernetes) decode a RawBody into the
@@ -3234,8 +3234,6 @@ type ProjectTemplates struct {
 	Kindcluster map[string]RawBody `yaml:"kindcluster,omitempty" json:"kindcluster,omitempty"`
 
 	KubeVirt map[string]RawBody `yaml:"kubevirt,omitempty" json:"kubevirt,omitempty"`
-
-	Firecracker map[string]RawBody `yaml:"firecracker,omitempty" json:"firecracker,omitempty"`
 
 	Pod map[string]RawBody `yaml:"pod,omitempty" json:"pod,omitempty"`
 
@@ -5663,13 +5661,6 @@ type Deploy struct {
 	// mirroring VmState's own treatment).
 	KubeVirtState *KubeVirtDeployState `yaml:"kubevirt_state,omitempty" json:"kubevirt_state,omitempty"`
 
-	// firecracker_state — the persisted runtime identity of a kind:firecracker deploy
-	// (the microVM analog of vm_state/kubevirt_state): the host venue, the per-lease
-	// microVM name, the host-side artefacts (API socket, vsock path, serial log, TAP),
-	// the guest's address and the resolved artefacts — the source of truth for
-	// idempotent re-add and teardown. Written by candy/plugin-firecracker's lifecycle.
-	FirecrackerState *FirecrackerDeployState `yaml:"firecracker_state,omitempty" json:"firecracker_state,omitempty"`
-
 	// snapshot — the check-bed snapshot-anchoring policy (§5.3.1): capture at
 	// install finalize and reset before every check run, so a batch of PR runs
 	// shares ONE golden disk (revert ≈ seconds vs fresh install ≈ 20-30 min).
@@ -6183,13 +6174,6 @@ type SaveDeployStateInput struct {
 	// plugin-kubevirt's PrepareVenue as the generic State patch — the kubevirt analogue of
 	// vm_state (deploykit.SaveDeployState writes it whenever non-nil).
 	KubeVirtState *KubeVirtDeployState `yaml:"kubevirt_state,omitempty" json:"kubevirt_state,omitempty"`
-
-	// firecracker_state — the persisted runtime identity of a kind:firecracker deploy
-	// (the microVM analog of vm_state/kubevirt_state): the host venue, the per-lease
-	// microVM name, the host-side artefacts (API socket, vsock path, serial log, TAP),
-	// the guest's address and the resolved artefacts — the source of truth for
-	// idempotent re-add and teardown. Written by candy/plugin-firecracker's lifecycle.
-	FirecrackerState *FirecrackerDeployState `yaml:"firecracker_state,omitempty" json:"firecracker_state,omitempty"`
 
 	// Resource-arbitration axis: the holder-side Preemptible block + the claimant-side
 	// requires_exclusive / requires_shared token lists. Persisted so a deploy/bed MEMBER round-trips
@@ -7059,150 +7043,6 @@ type Download struct {
 	Url Url `yaml:"url,omitempty" json:"url"`
 
 	Sha256 Sha256 `yaml:"sha256,omitempty" json:"sha256"`
-}
-
-// #FirecrackerPluginEnv is the host→plugin env for an internal Firecracker-resolution
-// RPC. machine_op selects the operation: list / machine-state / resolve-console /
-// mmds-internal / snapshot-internal / pool-state / doctor.
-type FirecrackerPluginEnv struct {
-	MachineOp string `yaml:"machine_op,omitempty" json:"machine_op"`
-
-	Name string `yaml:"name,omitempty" json:"name,omitempty"`
-
-	Host string `yaml:"host,omitempty" json:"host,omitempty"`
-
-	SSHUser string `yaml:"ssh_user,omitempty" json:"ssh_user,omitempty"`
-
-	Force bool `yaml:"force,omitempty" json:"force,omitempty"`
-
-	DeleteDisks bool `yaml:"delete_disks,omitempty" json:"delete_disks,omitempty"`
-
-	MMDS *FirecrackerMMDSReq `yaml:"mmds,omitempty" json:"mmds,omitempty"`
-
-	Snap *FirecrackerSnapInternalReq `yaml:"snap,omitempty" json:"snap,omitempty"`
-}
-
-// #FirecrackerMMDSReq is an MMDS read/write payload (put replaces the tree, patch is
-// a JSON merge patch).
-type FirecrackerMMDSReq struct {
-	MMDSOp string `yaml:"mmds_op,omitempty" json:"mmds_op"`
-
-	Path string `yaml:"path,omitempty" json:"path,omitempty"`
-
-	Document RawBody `yaml:"document,omitempty" json:"document,omitempty"`
-}
-
-// #FirecrackerSnapInternalReq is the snapshot-internal op payload.
-type FirecrackerSnapInternalReq struct {
-	SnapOp string `yaml:"snap_op,omitempty" json:"snap_op"`
-
-	Name string `yaml:"name,omitempty" json:"name"`
-
-	MemFilePath string `yaml:"mem_file_path,omitempty" json:"mem_file_path,omitempty"`
-
-	SnapshotPath string `yaml:"snapshot_path,omitempty" json:"snapshot_path,omitempty"`
-
-	SnapshotType string `yaml:"snapshot_type,omitempty" json:"snapshot_type,omitempty"`
-
-	Resume bool `yaml:"resume,omitempty" json:"resume,omitempty"`
-
-	Entry *FirecrackerSnapshotEntry `yaml:"entry,omitempty" json:"entry,omitempty"`
-}
-
-// #FirecrackerSnapshotEntry is one snapshot record (the on-disk registry shape) —
-// carried on delete/revert ops so the plugin has the full record.
-type FirecrackerSnapshotEntry struct {
-	Name string `yaml:"name,omitempty" json:"name,omitempty"`
-
-	MemFilePath string `yaml:"mem_file_path,omitempty" json:"mem_file_path,omitempty"`
-
-	SnapshotPath string `yaml:"snapshot_path,omitempty" json:"snapshot_path,omitempty"`
-
-	SnapshotType string `yaml:"snapshot_type,omitempty" json:"snapshot_type,omitempty"`
-
-	Created string `yaml:"created,omitempty" json:"created,omitempty"`
-
-	Refcount int `yaml:"refcount,omitempty" json:"refcount"`
-}
-
-// #FirecrackerMachineInfo mirrors a live microVM row for status collection.
-type FirecrackerMachineInfo struct {
-	Name string `yaml:"name,omitempty" json:"name"`
-
-	State string `yaml:"state,omitempty" json:"state"`
-
-	GuestIP string `yaml:"guest_ip,omitempty" json:"guest_ip,omitempty"`
-
-	VCPUCount int `yaml:"vcpu_count,omitempty" json:"vcpu_count,omitempty"`
-
-	MemSizeMiB int `yaml:"mem_size_mib,omitempty" json:"mem_size_mib,omitempty"`
-
-	Pool string `yaml:"pool,omitempty" json:"pool,omitempty"`
-}
-
-// #FirecrackerPoolInfo mirrors one orchestrator pool row.
-type FirecrackerPoolInfo struct {
-	Name string `yaml:"name,omitempty" json:"name"`
-
-	Organization string `yaml:"organization,omitempty" json:"organization,omitempty"`
-
-	Replicas int `yaml:"replicas,omitempty" json:"replicas,omitempty"`
-
-	CurrentReplicas int `yaml:"current_replicas,omitempty" json:"current_replicas,omitempty"`
-
-	State string `yaml:"state,omitempty" json:"state,omitempty"`
-
-	Image string `yaml:"image,omitempty" json:"image,omitempty"`
-}
-
-// #FirecrackerConsoleEndpoint describes how to reach a running microVM's console.
-type FirecrackerConsoleEndpoint struct {
-	// kind selects the channel: "serial" (the Firecracker console log), "ssh" (the
-	// guest over the TAP/CNI address) or "vsock" (the guest agent socket).
-	Kind string `yaml:"kind,omitempty" json:"kind,omitempty"`
-
-	Host string `yaml:"host,omitempty" json:"host,omitempty"`
-
-	Port int `yaml:"port,omitempty" json:"port,omitempty"`
-
-	Path string `yaml:"path,omitempty" json:"path,omitempty"`
-
-	User string `yaml:"user,omitempty" json:"user,omitempty"`
-}
-
-// #FirecrackerDoctorReport is the host-precondition probe result. Read-only: it
-// reports what the host can do (KVM, the binary, the kernel, the rootfs, whether the
-// configured snapshotter is actually served, and the forwarding posture) so a
-// precondition failure is a report, never a guess.
-type FirecrackerDoctorReport struct {
-	KVM bool `yaml:"kvm,omitempty" json:"kvm,omitempty"`
-
-	KVMPath string `yaml:"kvm_path,omitempty" json:"kvm_path,omitempty"`
-
-	Binary string `yaml:"binary,omitempty" json:"binary,omitempty"`
-
-	BinaryVersion string `yaml:"binary_version,omitempty" json:"binary_version,omitempty"`
-
-	Kernel string `yaml:"kernel,omitempty" json:"kernel,omitempty"`
-
-	Rootfs string `yaml:"rootfs,omitempty" json:"rootfs,omitempty"`
-
-	Snapshotter string `yaml:"snapshotter,omitempty" json:"snapshotter,omitempty"`
-
-	SnapshotterServed bool `yaml:"snapshotter_served,omitempty" json:"snapshotter_served,omitempty"`
-
-	NetworkMode string `yaml:"network_mode,omitempty" json:"network_mode,omitempty"`
-
-	ForwardPolicy string `yaml:"forward_policy,omitempty" json:"forward_policy,omitempty"`
-
-	Problems []string `yaml:"problems,omitempty" json:"problems,omitempty"`
-}
-
-// #FirecrackerResolveResult decodes a resolve-console reply.
-type FirecrackerResolveResult struct {
-	Endpoint FirecrackerConsoleEndpoint `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
-
-	Error string `yaml:"error,omitempty" json:"error,omitempty"`
 }
 
 // #VFIOPCIDevice is a single PCI function discovered under sysfs.
@@ -8487,16 +8327,9 @@ type OsInit struct {
 	System Ref `yaml:"system,omitempty" json:"system"`
 }
 
-// #Boot — the boot content of the disk form: the firmware it boots under, and the
-// kernel a microVM hypervisor boots beside a root drive (DESIGN §14.2).
+// #Boot — the boot content of the disk form: the firmware it boots under (DESIGN §14.2).
 type Boot struct {
 	Firmware string `yaml:"firmware,omitempty" json:"firmware"`
-
-	Kernel AbsPath `yaml:"kernel,omitempty" json:"kernel,omitempty"`
-
-	Initrd AbsPath `yaml:"initrd,omitempty" json:"initrd,omitempty"`
-
-	Command_line Text `yaml:"command_line,omitempty" json:"command_line,omitempty"`
 }
 
 // #OsBootstrap — the command that fills a root filesystem of this os.
@@ -9049,13 +8882,12 @@ type DeployConnectedPlugin struct {
 
 	SrcDir string `yaml:"src_dir,omitempty" json:"src_dir,omitempty"`
 
-	// providers is the WORDS the connected unit serves (`verb:firecracker`, `command:firecracker`, …)
+	// providers is the WORDS the connected unit serves (`verb:kubevirt`, `command:kubevirt`, …)
 	// exactly as the unit declared them over Describe. A delivered plugin TREE is not usable without
 	// them: the loader resolves a bare command/verb WORD through a `<leaf>.providers` manifest beside
 	// the binary (bakedPluginDirs + the manifest scan), so a tree of binaries alone answers every
-	// invocation with charly's usage text. MEASURED 2026-11-13 on a disposable guest: the tree was
-	// delivered, `CHARLY_PLUGIN_DIR` pointed at it, and `charly firecracker --help` still printed the
-	// usage text until the manifest existed. The engine has these words at connect time
+	// invocation with charly's usage text, even with `CHARLY_PLUGIN_DIR` pointing at the tree. The engine
+	// has these words at connect time
 	// (`unit.Providers`), which is why they ride the set rather than being re-derived from the plugin.
 	Providers []string `yaml:"providers,omitempty" json:"providers,omitempty"`
 }
@@ -11288,7 +11120,7 @@ type ToolStatus struct {
 
 // #DeploymentStatus — the rendered shape for the table + JSON outputs across every
 // deployment substrate (pod / vm / kubernetes / local / kindcluster /
-// kubevirt / firecracker). kind discriminates the
+// kubevirt). kind discriminates the
 // substrate; nested carries multi-hop children (RECURSIVE self-reference, populated
 // by the nested overlay); source records provenance (libvirt|ledger|tree|podman).
 type DeploymentStatus struct {
@@ -11616,29 +11448,6 @@ type KubeVirtResolveReply struct {
 	Resolved *ResolvedKubeVirt `yaml:"resolved,omitempty" json:"resolved,omitempty"`
 }
 
-// #ResolvedFirecracker is the resolve-to-envelope form of a `firecracker:` template
-// (a microVM: a rootfs artefact + a kernel booted directly under KVM). The kernel
-// reads only the venue hint — the host the microVMs run on, which the deploy
-// preresolver resolves like the vm/kubevirt substrates do; the full microVM model
-// rides opaquely in Raw and is decoded by candy/plugin-firecracker, never the kernel.
-type ResolvedFirecracker struct {
-	Host string `yaml:"host,omitempty" json:"host,omitempty"`
-
-	SSHUser string `yaml:"ssh_user,omitempty" json:"ssh_user,omitempty"`
-
-	Raw RawBody `yaml:"raw,omitempty" json:"raw,omitempty"`
-}
-
-// #FirecrackerResolveInput carries one opaque kind:firecracker template body to project.
-type FirecrackerResolveInput struct {
-	Firecracker RawBody `yaml:"firecracker,omitempty" json:"firecracker"`
-}
-
-// #FirecrackerResolveReply wraps the resolved firecracker template.
-type FirecrackerResolveReply struct {
-	Resolved *ResolvedFirecracker `yaml:"resolved,omitempty" json:"resolved,omitempty"`
-}
-
 // #LocalResolveInput carries one opaque template body to project.
 type LocalResolveInput struct {
 	Local RawBody `yaml:"local,omitempty" json:"local"`
@@ -11663,8 +11472,6 @@ type SubstrateTemplateResolveRequest struct {
 	Vm *VmResolveInput `yaml:"vm,omitempty" json:"vm,omitempty"`
 
 	KubeVirt *KubeVirtResolveInput `yaml:"kubevirt,omitempty" json:"kubevirt,omitempty"`
-
-	Firecracker *FirecrackerResolveInput `yaml:"firecracker,omitempty" json:"firecracker,omitempty"`
 }
 
 // #VmResolveInput carries one opaque vm template body to project (Cutover L).
@@ -13446,16 +13253,6 @@ type VmBoxMetadata struct {
 	// existing primitive from this record.
 	Source VmBoxSource `yaml:"source,omitempty" json:"source,omitempty"`
 
-	// artifacts — WHERE the files this box delivers live INSIDE the image, for a box
-	// that carries more than one. A disk-only VM box needs no such record: its single
-	// file's location is the shipped path convention (/disk.qcow2, or /disk/disk.img
-	// for the KubeVirt containerDisk shape) and stays a constant in the reader. A
-	// microVM box carries a ROOT DRIVE and a KERNEL together, so the reader must be
-	// told where each one is and the emitter must be able to name more than one file.
-	// What each artefact IS lives on #VmBoxSource (one fact, one place); this record
-	// carries only the layout.
-	Artifacts VmBoxArtifacts `yaml:"artifacts,omitempty" json:"artifacts,omitempty"`
-
 	// description — human-facing description of the box.
 	Description string `yaml:"description,omitempty" json:"description,omitempty"`
 
@@ -13467,14 +13264,11 @@ type VmBoxMetadata struct {
 
 // #VmBoxSource — provenance of a VM box's artifact: the source kind that produced it
 // plus the kind-specific origin reference. The kind space is the arms a VM BOX can be
-// built from — (cloud_image | bootc | clone | bootstrap | iso | container_disk | rootfs
-// | kernel) — so every arm that emits a box leaves a resolvable provenance record; one
-// arm's fields are populated per kind. A #VmSource arm that emits NO box is deliberately
-// absent: `imported` tracks an externally-managed disk for lifecycle only
-// (`charly vm build` is a no-op), so it can never produce the artifact this record
-// describes. The last two arms are the MICROVM pair — a root drive and the kernel booted
-// with it — which the VMM attaches as two separate files (the substrate contract is
-// `kind: firecracker`, spec#227).
+// built from — (cloud_image | bootc | clone | bootstrap | iso | container_disk) — so
+// every arm that emits a box leaves a resolvable provenance record; one arm's fields are
+// populated per kind. A #VmSource arm that emits NO box is deliberately absent:
+// `imported` tracks an externally-managed disk for lifecycle only (`charly vm build` is a
+// no-op), so it can never produce the artifact this record describes.
 type VmBoxSource struct {
 	Kind string `yaml:"kind,omitempty" json:"kind"`
 
@@ -13490,54 +13284,8 @@ type VmBoxSource struct {
 	// cloud_image | iso: the artifact url the disk was fetched from.
 	URL string `yaml:"url,omitempty" json:"url,omitempty"`
 
-	// container_disk | rootfs | kernel: the OCI artifact ref the file was pulled from (or,
-	// for a rootfs, the image whose tree was materialized into the ext4 file).
+	// container_disk: the OCI artifact ref the file was pulled from.
 	Image string `yaml:"image,omitempty" json:"image,omitempty"`
-
-	// rootfs | kernel: what the delivered file IS — the fact the layout record
-	// deliberately does not repeat.
-	//
-	// rootfs is a microVM ROOT DRIVE: the file the VMM attaches directly. It is built
-	// from an OCI image's tree (`mke2fs -t ext4 -d <tree> <file>`), the one producer
-	// that works on a host with no loop device, no device-mapper and no privileged
-	// container (umbrella ledger probe P3).
-	// kernel is the uncompressed vmlinux the VMM loads alongside it.
-	Format string `yaml:"format,omitempty" json:"format,omitempty"`
-
-	// rootfs: the size the rootfs was built at, in MiB. The deploy needs it to decide
-	// whether the delivered filesystem has to GROW before the guest boots — a truncated
-	// file alone does not grow the filesystem inside it.
-	DiskMiB int `yaml:"disk_mib,omitempty" json:"disk_mib,omitempty"`
-
-	// kernel: the digest of the delivered kernel, so a boot can name exactly the kernel
-	// it ran without re-reading the source artefact.
-	SHA256 string `yaml:"sha256,omitempty" json:"sha256,omitempty"`
-
-	// kernel: the kernel RELEASE the artefact carries (the version the guest reports),
-	// distinct from the artefact's own version.
-	Release string `yaml:"release,omitempty" json:"release,omitempty"`
-
-	// kernel: the command line to boot it with. For a TAP network this is where the
-	// guest's address is delivered (`ip=<guest>::<host>:<mask>::<iface>:off`), which is
-	// why it belongs to the artefact rather than to each deploy that boots it.
-	Cmdline string `yaml:"cmdline,omitempty" json:"cmdline,omitempty"`
-}
-
-// #VmBoxArtifacts — the IN-IMAGE layout of a box that delivers more than one file.
-// Absent for the disk-only shapes. Present for the microVM shape, which delivers a root
-// drive AND a kernel and hands the VMM both paths.
-//
-// Every field is optional: an image published before this record existed carries none,
-// and a future shape may deliver a different subset. The paths are container-absolute
-// and are validated at the emitter's boundary (sdk/deploykit.validInImagePath) — they
-// are written UNQUOTED into the generated Containerfile, so an unvalidated value would
-// be a build-instruction injection surface.
-type VmBoxArtifacts struct {
-	// rootfs_path — where the root drive file lives in the image.
-	RootfsPath string `yaml:"rootfs_path,omitempty" json:"rootfs_path,omitempty"`
-
-	// kernel_path — where the kernel file lives in the image.
-	KernelPath string `yaml:"kernel_path,omitempty" json:"kernel_path,omitempty"`
 }
 
 // #VmSnapshotCreateOpts parameterizes the creation of a snapshot — the host-resolved payload for

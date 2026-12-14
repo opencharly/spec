@@ -125,7 +125,6 @@ _driver: {
 	libvirt:        {subsystem: "vm", tool: "virsh", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem", "process"], grant: {gpu: "exclusive", device: "exclusive"}}
 	qemu:           {subsystem: "vm", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem"], grant: {gpu: "exclusive", device: "exclusive"}}
 	krun:           {subsystem: "vm", form: ["image"], access: ["copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared"}}
-	firecracker:    {subsystem: "vm", form: ["disk"], access: ["exec", "copy", "log", "console", "forward", "power"], capture: ["filesystem", "process"]}
 	kind:           {subsystem: "kubernetes", tool: "kind"}
 	k3s:            {subsystem: "kubernetes", tool: "k3s"}
 	pi:             {subsystem: "agent", tool: "pi", form: ["image"], access: ["exec", "console"]}

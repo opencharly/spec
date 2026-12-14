@@ -313,8 +313,8 @@ package schema
 	primaries?: {[string]: string} @go(Primaries)
 }
 
-// #ProjectTemplates — the bare pod:/vm:/local:/kubernetes:/kindcluster:/kubevirt:/firecracker: template maps
-// carried as OPAQUE payloads (the uf.Pod/VM/Local/Kubernetes/Kindcluster/KubeVirt/Firecracker raw bytes, verbatim). The host projector stays KIND-BLIND — it
+// #ProjectTemplates — the bare pod:/vm:/local:/kubernetes:/kindcluster:/kubevirt: template maps
+// carried as OPAQUE payloads (the uf.Pod/VM/Local/Kubernetes/Kindcluster/KubeVirt raw bytes, verbatim). The host projector stays KIND-BLIND — it
 // copies the raw template bytes with NO concrete-kind decode (a kernel that read spec.Local/#Vm/…
 // would violate the boundary law + trip TestNoConcreteKindInKernel). The CONSUMING PLUGINS
 // (validate localtemplates, status kubernetes) decode a RawBody into the
@@ -324,7 +324,6 @@ package schema
 	kubernetes?: {[string]: bytes} @go(Kubernetes,type=map[string]RawBody)
 	kindcluster?: {[string]: bytes} @go(Kindcluster,type=map[string]RawBody)
 	kubevirt?: {[string]: bytes} @go(KubeVirt,type=map[string]RawBody)
-	firecracker?: {[string]: bytes} @go(Firecracker,type=map[string]RawBody)
 	pod?: {[string]: bytes} @go(Pod,type=map[string]RawBody)
 	vm?: {[string]: bytes} @go(VM,type=map[string]RawBody)
 }

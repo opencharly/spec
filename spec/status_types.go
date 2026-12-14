@@ -48,5 +48,4 @@ const (
 	SubstrateLocal       SubstrateKind = "local"
 	SubstrateKindcluster SubstrateKind = "kindcluster"
 	SubstrateKubevirt    SubstrateKind = "kubevirt"
-	SubstrateFirecracker SubstrateKind = "firecracker"
 )
