@@ -7,9 +7,8 @@ import "strings"
 // A plugin tree is a directory of provider binaries in which a bare command/verb WORD resolves
 // only through a manifest beside the binary: the loader maps a word to a file by reading
 // `<leaf>.providers` (one `class:word` capability per line). A tree of binaries with no manifest
-// therefore answers every invocation with charly's usage text — MEASURED 2026-11-13 on a disposable
-// guest: the tree was delivered, `CHARLY_PLUGIN_DIR` pointed at it, and `charly firecracker --help`
-// still printed the usage text until the manifest existed.
+// therefore answers every invocation with charly's usage text, even with `CHARLY_PLUGIN_DIR` pointing
+// at it.
 //
 // TWO writers produce that layout — `sdk/deploykit`'s baked-image emitter (`EmitBakedPlugins`,
 // into the image) and a `class:step` that delivers a tree at a venue — and they must produce the

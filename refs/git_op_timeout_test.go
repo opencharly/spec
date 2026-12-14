@@ -29,16 +29,33 @@ import (
 // test so a hang is bounded in milliseconds, not seconds. The package's tests
 // run sequentially (no t.Parallel anywhere in refs), so mutating the package
 // vars is race-free.
+//
+// The metadata deadline has to end a hung request and let a healthy one finish. A healthy request
+// spawns git, git-remote-http and the http-backend CGI, so its duration follows the host's load: the
+// deadline is four times one healthy request measured here, and never below 300ms.
 func useFastGitOp(t *testing.T) {
 	t.Helper()
+	healthy := timeHealthyGitOp(t)
 	savedTimeout, savedRetries, savedBackoff, savedWaitDelay := gitOpMetadataTimeout, gitOpRetries, gitOpBackoff, gitOpGrace
-	gitOpMetadataTimeout = 300 * time.Millisecond
+	gitOpMetadataTimeout = max(300*time.Millisecond, 4*healthy)
 	gitOpRetries = 1
 	gitOpBackoff = 30 * time.Millisecond
 	gitOpGrace = 100 * time.Millisecond
 	t.Cleanup(func() {
 		gitOpMetadataTimeout, gitOpRetries, gitOpBackoff, gitOpGrace = savedTimeout, savedRetries, savedBackoff, savedWaitDelay
 	})
+}
+
+// timeHealthyGitOp is the wall time of one unfaulted request against a gitBackend on this host.
+func timeHealthyGitOp(t *testing.T) time.Duration {
+	t.Helper()
+	ts := httptest.NewServer(&gitBackend{root: newBareGitRepo(t)})
+	defer ts.Close()
+	start := time.Now()
+	if _, err := GitLatestTag(ts.URL + "/repo.git"); err != nil {
+		t.Fatalf("GitLatestTag against a healthy backend: %v", err)
+	}
+	return time.Since(start)
 }
 
 // gitBackend serves a REAL git smart-HTTP backend (git http-backend — the same
@@ -129,8 +146,10 @@ func (g *gitBackend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		// Hang: hold the socket open without writing a single byte. git's
 		// libcurl blocks on the response forever; only the runner's deadline
-		// ends it. Bounded so an injected hang cannot outlive the test.
-		time.Sleep(700 * time.Millisecond)
+		// ends it, and the hang lasts until the killed client closes the connection. The read
+		// deadline bounds it, so an injected hang cannot outlive the test.
+		_ = conn.SetReadDeadline(time.Now().Add(10 * time.Second))
+		_, _ = io.Copy(io.Discard, conn)
 		return
 	}
 	runCGI(w, r, g.root)

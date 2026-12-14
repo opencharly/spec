@@ -11,8 +11,8 @@ import (
 )
 
 func TestPluginManifestIsOneWordPerLineAndNewlineTerminated(t *testing.T) {
-	got := PluginManifest([]string{"verb:firecracker", "command:firecracker"})
-	want := []byte("verb:firecracker\ncommand:firecracker\n")
+	got := PluginManifest([]string{"verb:kubevirt", "command:kubevirt"})
+	want := []byte("verb:kubevirt\ncommand:kubevirt\n")
 	if !bytes.Equal(got, want) {
 		t.Fatalf("PluginManifest = %q, want %q", got, want)
 	}
@@ -34,8 +34,8 @@ func TestPluginManifestIsOneWordPerLineAndNewlineTerminated(t *testing.T) {
 }
 
 func TestPluginManifestNameIsTheBinaryNamePlusTheSuffix(t *testing.T) {
-	if got := PluginManifestName("plugin-firecracker"); got != "plugin-firecracker.providers" {
-		t.Fatalf("PluginManifestName = %q, want plugin-firecracker.providers", got)
+	if got := PluginManifestName("plugin-kubevirt"); got != "plugin-kubevirt.providers" {
+		t.Fatalf("PluginManifestName = %q, want plugin-kubevirt.providers", got)
 	}
 	if ManifestSuffix != ".providers" {
 		t.Fatalf("ManifestSuffix moved off the published suffix: %q", ManifestSuffix)

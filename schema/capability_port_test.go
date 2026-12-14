@@ -71,7 +71,7 @@ func TestTheCapabilityVocabulariesAreDesigns(t *testing.T) {
 		{"nesting", []string{"container", "vm", "userns"}, []string{"kvm"}, `{}`, "the nesting words"},
 		{"isolation", []string{"microvm"}, []string{"vm"}, `{}`, "the isolation word"},
 		{"privilege", []string{"rootful"}, []string{"rootless"}, `{}`, "the privilege word"},
-		{"driver_api", []string{"podman", "docker", "containerd", "libvirt", "qemu", "krun", "firecracker", "kind", "k3s", "pi", "tmux", "secret_service", "gpg", "file"},
+		{"driver_api", []string{"podman", "docker", "containerd", "libvirt", "qemu", "krun", "kind", "k3s", "pi", "tmux", "secret_service", "gpg", "file"},
 			[]string{"virtiofs", "9p"}, `{}`, "the driver table's own words (D-DRV-1)"},
 	} {
 		for _, word := range c.accept {
