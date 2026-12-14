@@ -361,3 +361,22 @@ func (e *Executor) Get(ctx context.Context, key spec.StoreKeyWire) (spec.StoreVa
 	}
 	return out, nil
 }
+
+// Put is the host `put` (DESIGN §4.6): one value written to the store its arm names, returning the
+// digest of what was written. The host decides the permission from the call this executor serves
+// (D-PROTO-12).
+func (e *Executor) Put(ctx context.Context, input spec.PutInputWire) (spec.PutOutput, error) {
+	in, err := json.Marshal(input)
+	if err != nil {
+		return spec.PutOutput{}, fmt.Errorf("encode #PutInput: %w", err)
+	}
+	r, err := e.client.Put(ctx, &pb.StorePutRequest{InputJson: in})
+	if err != nil {
+		return spec.PutOutput{}, err
+	}
+	var out spec.PutOutput
+	if err := json.Unmarshal(r.GetOutputJson(), &out); err != nil {
+		return spec.PutOutput{}, fmt.Errorf("decode #PutOutput: %w", err)
+	}
+	return out, nil
+}

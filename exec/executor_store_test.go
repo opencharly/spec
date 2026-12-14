@@ -15,7 +15,8 @@ import (
 	"github.com/opencharly/spec/statestore"
 )
 
-// hostStore is an in-proc ExecutorServiceClient whose `get` is the host's own serving logic.
+// hostStore is an in-proc ExecutorServiceClient whose `get` and `put` are the host's own serving
+// logic.
 type hostStore struct {
 	pb.ExecutorServiceClient
 	st    *statestore.Store
@@ -24,6 +25,10 @@ type hostStore struct {
 
 func (h hostStore) Get(_ context.Context, in *pb.StoreGetRequest, _ ...grpc.CallOption) (*pb.StoreGetReply, error) {
 	return h.st.ServeGet(h.scope, in)
+}
+
+func (h hostStore) Put(_ context.Context, in *pb.StorePutRequest, _ ...grpc.CallOption) (*pb.StorePutReply, error) {
+	return h.st.ServePut(h.scope, in)
 }
 
 func newHostStore(t *testing.T, scope *statestore.Scope) *exec.Executor {
@@ -56,5 +61,38 @@ func TestGetReturnsTheHostsRefusal(t *testing.T) {
 	_, err := e.Get(context.Background(), spec.StoreKeyWire{State: &spec.StateKey{Identity: "comfyui", Name: "binding"}})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("Get state with no scope: %v, want PermissionDenied", err)
+	}
+}
+
+// TestPutWritesTheCallersDeploymentState: the provider of a deployment's kind writes a state record
+// with `put` and reads it back with `get` (DESIGN §4.6, D-DEP-5).
+func TestPutWritesTheCallersDeploymentState(t *testing.T) {
+	e := newHostStore(t, &statestore.Scope{OwnsKind: func(identity spec.Ref) bool { return identity == "web" }})
+	key := spec.StateKey{Identity: "web", Name: "ephemeral"}
+	record := spec.Opaque{"timer": "web-ttl"}
+	put, err := e.Put(context.Background(), spec.PutInputWire{State: &record, Key: key})
+	if err != nil {
+		t.Fatalf("Put state: %v", err)
+	}
+	if put.Digest == "" {
+		t.Fatal("Put state returned no digest")
+	}
+	v, err := e.Get(context.Background(), spec.StoreKeyWire{State: &key})
+	if err != nil {
+		t.Fatalf("Get state: %v", err)
+	}
+	if v.State == nil || !reflect.DeepEqual(*v.State, record) {
+		t.Fatalf("Get state = %+v, want the record %v", v, record)
+	}
+}
+
+// TestPutReturnsTheHostsRefusal: a `put` for a deployment the call does not own is the host's
+// status, and nothing is written (D-PROTO-12).
+func TestPutReturnsTheHostsRefusal(t *testing.T) {
+	e := newHostStore(t, nil)
+	record := spec.Opaque{}
+	_, err := e.Put(context.Background(), spec.PutInputWire{State: &record, Key: spec.StateKey{Identity: "web", Name: "ephemeral"}})
+	if status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("Put state with no scope: %v, want PermissionDenied", err)
 	}
 }
