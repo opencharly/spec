@@ -35,7 +35,6 @@ const (
 	LabelInitDef          = "ai.opencharly.init_def"
 	LabelEnvCandy         = "ai.opencharly.env_candy"
 	LabelPathAppend       = "ai.opencharly.path_append"
-	LabelPortRelay        = "ai.opencharly.port_relay"
 	LabelSkill            = "ai.opencharly.skill"
 	LabelStatus           = "ai.opencharly.status"
 	LabelInfo             = "ai.opencharly.info"

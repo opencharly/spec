@@ -17,7 +17,6 @@
 | `volume` | `[]{name, path}` | Persistent named volumes. |
 | `alias` | `[]{name, command}` | Host command aliases. |
 | `security` | object | Container security: `privileged`, `cap_add`, `devices`, `security_opt`, `shm_size`, resource caps. |
-| `port_relay` | `[]int` | Ports needing eth0 → loopback socat relay. Auto-adds `socat` dependency. |
 | `secret` | `[]SecretYAML` | Image-owned container secrets (auto-generated per instance). |
 | `hook` | `CandyHook` | Lifecycle hooks: `post_enable` (after `charly config`), `pre_remove` (before `charly remove`). |
 | `data` | `[]DataYAML` | Data mappings (`src` → volume `dest`) for volume staging. |

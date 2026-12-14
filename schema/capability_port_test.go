@@ -224,6 +224,32 @@ func TestTheEndpointShapeIsDesigns(t *testing.T) {
 	}
 }
 
+// TestACandyHasNoPortRelayField pins that a relayed port is said only on its endpoint (D-CAP-9):
+// a candy authoring `port_relay` is refused.
+func TestACandyHasNoPortRelayField(t *testing.T) {
+	candy := compileShipped(t).LookupPath(cue.ParsePath("#Candy"))
+	if err := unifiesWith(candy, `{description: "x"}`); err != nil {
+		t.Fatalf("control: #Candy refused a minimal candy: %v", err)
+	}
+	if err := unifiesWith(candy, `{description: "x", port_relay: [9222]}`); err == nil {
+		t.Error("#Candy accepted port_relay; a loopback listener is `listen` on the endpoint")
+	}
+}
+
+// TestARelayedPortCarriesItsTransport pins #RelayPort: the relay is on the endpoint's port and
+// transport (D-CAP-9), so neither may be absent.
+func TestARelayedPortCarriesItsTransport(t *testing.T) {
+	relay := compileShipped(t).LookupPath(cue.ParsePath("#RelayPort"))
+	if err := unifiesWith(relay, `{port: 9222, transport: "udp"}`); err != nil {
+		t.Errorf("#RelayPort refused a udp relay: %v", err)
+	}
+	for _, bad := range []string{`{port: 9222}`, `{transport: "tcp"}`, `{port: 9222, transport: "sctp"}`} {
+		if err := unifiesWith(relay, bad); err == nil {
+			t.Errorf("#RelayPort accepted %s", bad)
+		}
+	}
+}
+
 // TestCandyAndCandyModelCarryTheAskPair pins the wiring itself: the two Go structs carry `need`/`use`
 // as OPTIONAL pointers (the `@go(...,optional=nillable)` spelling beside .capability), and their JSON
 // keys are the authored words.
@@ -280,4 +306,22 @@ func jsonField(t reflect.Type, key string) (reflect.StructField, bool) {
 		}
 	}
 	return reflect.StructField{}, false
+}
+
+// TestTheArtifactLabelsCarryNoRelay pins D-CANDY-8: the relay has no label of its own. The probes are
+// not asked to be concrete, so the only refusal they can meet is the closed definition's.
+func TestTheArtifactLabelsCarryNoRelay(t *testing.T) {
+	shipped := compileShipped(t)
+	for _, def := range []string{"#BoxMetadata", "#BakedLabelSet"} {
+		label := shipped.LookupPath(cue.ParsePath(def))
+		if err := label.Unify(label.Context().CompileString(`{}`)).Validate(); err != nil {
+			t.Fatalf("control: %s refused an empty value: %v", def, err)
+		}
+		// a bare port and a relayed port: a label field of either element type accepts one of them
+		for _, relay := range []string{`{port_relay: [9222]}`, `{port_relay: [{port: 9222, transport: "tcp"}]}`} {
+			if err := label.Unify(label.Context().CompileString(relay)).Validate(); err == nil {
+				t.Errorf("%s accepted %s; DESIGN's #Labels has no such label", def, relay)
+			}
+		}
+	}
 }
