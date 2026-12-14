@@ -122,7 +122,7 @@ func IsRepoCached(repoPath, version string) (bool, error) {
 		}
 		return false, statErr
 	}
-	return IsCertifiedExport(cachePath), nil
+	return IsCertifiedExport(cachePath)
 }
 
 // IsCertifiedExport reports whether cachePath holds a repo export that can CERTIFY its own
@@ -142,13 +142,13 @@ func IsRepoCached(repoPath, version string) (bool, error) {
 // whose export had lost its provenance sidecar was therefore served for the whole TTL with ZERO
 // upstream contact (measured live 2026-10-07: 0 `git ls-remote` calls, the `.ref` sidecar never
 // restored, the content-invalid export served). One object, one predicate.
-func IsCertifiedExport(cachePath string) bool {
+func IsCertifiedExport(cachePath string) (bool, error) {
 	st, err := os.Stat(cachePath)
 	if err != nil || !st.IsDir() {
-		return false
+		return false, nil
 	}
 	if _, ok := ReadRepoCacheProvenance(cachePath); !ok {
-		return false
+		return false, nil
 	}
 	return submodulesPopulated(cachePath)
 }

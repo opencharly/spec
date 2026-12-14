@@ -289,14 +289,14 @@ func TestRepoCacheFreshMode_FilesAcceptsTreeExport(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !repoCacheFreshMode(cachePath, commit, fetchFiles) {
+	if !mustFresh(t, cachePath, commit, fetchFiles) {
 		t.Fatal("a tree export must be FRESH for the files-only reader")
 	}
-	if repoCacheFreshMode(cachePath, commit, fetchProject) {
+	if mustFresh(t, cachePath, commit, fetchProject) {
 		t.Fatal("the same export must be STALE for the whole-project reader — its submodule is not populated")
 	}
 	// Mode-relative freshness must not weaken the provenance contract.
-	if repoCacheFreshMode(cachePath, "aaa111bbb222aaa111bbb222aaa111bbb222aaa111", fetchFiles) {
+	if mustFresh(t, cachePath, "aaa111bbb222aaa111bbb222aaa111bbb222aaa111", fetchFiles) {
 		t.Fatal("a files-only entry naming a different commit must be stale")
 	}
 }

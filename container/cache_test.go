@@ -17,7 +17,9 @@ func TestImageCacheRoundTrip(t *testing.T) {
 	images := []LocalImageInfo{
 		{ID: "sha256:abc", Names: []string{"ghcr.io/opencharly/test:1.0"}, Labels: map[string]string{"ai.opencharly.box": "test"}},
 	}
-	writeImageCache(store, "podman", images)
+	if err := writeImageCache(store, "podman", images); err != nil {
+		t.Fatal(err)
+	}
 	got, ok := readImageCache(store, "podman")
 	if !ok {
 		t.Fatal("readImageCache: cache miss after write")
@@ -35,7 +37,9 @@ func TestImageCacheTTLExpiry(t *testing.T) {
 	dir := t.TempDir()
 	store := cache.OpenLayout(dir)
 	images := []LocalImageInfo{{ID: "sha256:abc"}}
-	writeImageCache(store, "podman", images)
+	if err := writeImageCache(store, "podman", images); err != nil {
+		t.Fatal(err)
+	}
 	// Backdate the entry beyond the TTL through the shared Store's PutEntry seam.
 	e, ok := store.Get("podman")
 	if !ok {
@@ -52,9 +56,16 @@ func TestInvalidateImageCache(t *testing.T) {
 	// Point the cache at a temp root via the env override.
 	dir := t.TempDir()
 	t.Setenv("CHARLY_CACHE_DIR", dir)
-	store := imageCacheStore()
-	writeImageCache(store, "podman", []LocalImageInfo{{ID: "sha256:abc"}})
-	InvalidateImageCache()
+	store, err := imageCacheStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := writeImageCache(store, "podman", []LocalImageInfo{{ID: "sha256:abc"}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := InvalidateImageCache(); err != nil {
+		t.Fatal(err)
+	}
 	if store.Len() != 0 {
 		t.Fatalf("InvalidateImageCache: store still holds %d entries", store.Len())
 	}
@@ -65,7 +76,9 @@ func TestImageLabelsCacheRoundTrip(t *testing.T) {
 	store := cache.OpenLayout(dir)
 	labels := map[string]string{"ai.opencharly.box": "test"}
 	key := "podman|ghcr.io/opencharly/test:1.0"
-	writeImageLabelsCache(store, key, labels)
+	if err := writeImageLabelsCache(store, key, labels); err != nil {
+		t.Fatal(err)
+	}
 	got, ok := readImageLabelsCache(store, key)
 	if !ok {
 		t.Fatal("readImageLabelsCache: cache miss after write")
@@ -84,7 +97,28 @@ func TestImageLabelsCacheRoundTrip(t *testing.T) {
 func TestImageCacheStoreDirIsNamed(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("CHARLY_CACHE_DIR", root)
-	if got, want := imageCacheStore().Dir(), filepath.Join(root, "images"); got != want {
+	store, err := imageCacheStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := store.Dir(), filepath.Join(root, "images"); got != want {
 		t.Fatalf("imageCacheStore().Dir() = %q, want %q", got, want)
+	}
+}
+
+// TestImageCacheUnresolvableRoot: every entry point reports a cache root that
+// cannot be resolved (D-LAW-5).
+func TestImageCacheUnresolvableRoot(t *testing.T) {
+	for _, k := range []string{"HOME", "XDG_CACHE_HOME", "CHARLY_CACHE_HOME", "CHARLY_CACHE_DIR"} {
+		t.Setenv(k, "")
+	}
+	if err := InvalidateImageCache(); err == nil {
+		t.Fatal("InvalidateImageCache: want the root's error")
+	}
+	if _, err := cachedListLocalImages("podman"); err == nil {
+		t.Fatal("cachedListLocalImages: want the root's error")
+	}
+	if _, err := InspectImageLabels("podman", "x"); err == nil {
+		t.Fatal("InspectImageLabels: want the root's error")
 	}
 }

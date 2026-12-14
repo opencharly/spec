@@ -391,14 +391,14 @@ func TestGCStatsDryRunPredictsCapEviction(t *testing.T) {
 func TestOpenNamedLayoutResolvesUnderRoot(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("CHARLY_CACHE_DIR", root)
-	l := OpenNamedLayout("things")
+	l := mustNamed(t, "things")
 	if got, want := l.Dir(), filepath.Join(root, "things"); got != want {
 		t.Fatalf("OpenNamedLayout dir = %q, want %q", got, want)
 	}
 	if err := l.Put("k", Entry{Payload: []byte(`"v"`)}); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := OpenNamedLayout("things").Get("k"); !ok {
+	if _, ok := mustNamed(t, "things").Get("k"); !ok {
 		t.Fatal("OpenNamedLayout must reopen the SAME store on disk")
 	}
 }
@@ -418,7 +418,7 @@ func TestStoreRootAndNamedStores(t *testing.T) {
 
 	// Two real stores (each a written OCI layout) + one stray non-layout dir.
 	for _, name := range []string{"beta", "alpha"} {
-		if err := OpenNamedLayout(name).Put("k", Entry{Payload: []byte(`"v"`)}); err != nil {
+		if err := mustNamed(t, name).Put("k", Entry{Payload: []byte(`"v"`)}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -488,5 +488,25 @@ func TestFillStampsResolved(t *testing.T) {
 	}
 	if !e.FreshTTL(time.Minute) {
 		t.Fatalf("Fill must stamp Resolved=now so the entry is TTL-fresh; got Resolved=%v", e.Resolved)
+	}
+}
+
+func mustNamed(t *testing.T, name string) *Layout {
+	t.Helper()
+	l, err := OpenNamedLayout(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return l
+}
+
+// TestOpenNamedLayoutUnresolvableRoot: there is no inert stand-in for a named
+// store whose root cannot be resolved (D-LAW-5).
+func TestOpenNamedLayoutUnresolvableRoot(t *testing.T) {
+	for _, k := range []string{"HOME", "XDG_CACHE_HOME", "CHARLY_CACHE_HOME", "CHARLY_CACHE_DIR"} {
+		t.Setenv(k, "")
+	}
+	if l, err := OpenNamedLayout("things"); err == nil {
+		t.Fatalf("OpenNamedLayout = %q, want an error", l.Dir())
 	}
 }

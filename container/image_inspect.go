@@ -49,7 +49,10 @@ func ContainerImage(engine, containerName string) string {
 // every subsequent call within the TTL reads the cache. The LIVE container state (podman ps) is
 // never cached.
 func InspectImageLabels(engine, imageRef string) (map[string]string, error) {
-	store := imageLabelsCacheStore()
+	store, err := imageLabelsCacheStore()
+	if err != nil {
+		return nil, err
+	}
 	key := engine + "|" + imageRef
 	if labels, ok := readImageLabelsCache(store, key); ok {
 		return labels, nil
@@ -58,7 +61,9 @@ func InspectImageLabels(engine, imageRef string) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	writeImageLabelsCache(store, key, labels)
+	if err := writeImageLabelsCache(store, key, labels); err != nil {
+		return nil, err
+	}
 	return labels, nil
 }
 
@@ -89,9 +94,8 @@ func inspectImageLabelsUncached(engine, imageRef string) (map[string]string, err
 const imageLabelsCacheTTL = 5 * time.Minute
 
 // imageLabelsCacheStore opens the image-label Store under the charly dir
-// ($XDG_CACHE_HOME/charly/labels/). An inert store (no config dir) makes every
-// lookup a miss without error.
-func imageLabelsCacheStore() *cache.Layout {
+// ($XDG_CACHE_HOME/charly/labels/).
+func imageLabelsCacheStore() (*cache.Layout, error) {
 	return cache.OpenNamedLayout("labels")
 }
 
@@ -109,11 +113,14 @@ func readImageLabelsCache(store *cache.Layout, key string) (map[string]string, b
 	return labels, true
 }
 
-// writeImageLabelsCache persists the labels (best-effort).
-func writeImageLabelsCache(store *cache.Layout, key string, labels map[string]string) {
+// writeImageLabelsCache persists the labels.
+func writeImageLabelsCache(store *cache.Layout, key string, labels map[string]string) error {
 	raw, err := json.Marshal(labels)
 	if err != nil {
-		return
+		return fmt.Errorf("caching image labels: %w", err)
 	}
-	_ = store.Put(key, cache.Entry{Payload: raw})
+	if err := store.Put(key, cache.Entry{Payload: raw}); err != nil {
+		return fmt.Errorf("caching image labels: %w", err)
+	}
+	return nil
 }
