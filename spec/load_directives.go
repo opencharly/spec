@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // load_directives.go — the kind-blind config-loader document DIRECTIVES relocated from sdk/kit
@@ -161,7 +161,7 @@ func (s *ScanSpec) UnmarshalYAML(node *yaml.Node) error {
 		return nil
 	}
 	// Object form — decode with `recursive` defaulting to true when absent.
-	// yaml.v3 has no direct "default true"; we interpret missing as true by
+	// The YAML decoder has no direct "default true"; we interpret missing as true by
 	// looking at the raw node and only clearing Recursive when the field is
 	// explicitly set to false.
 	var raw struct {

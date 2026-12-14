@@ -37,7 +37,7 @@ token; `CompileShellSnippetSteps` emits it for deploy targets (`hostCtx.Target`
 
 `ResolveHome` substitutes the token in `ShellHookStep` (EnvVars + PathAdd),
 `ShellSnippetStep` (Snippet + Destination + PathAppend), and `FileStep.Dest`;
-it deliberately skips `OpStep` command/content bodies (`~`/`$HOME` there
+it deliberately skips `RunStep` command/content bodies (`~`/`$HOME` there
 shell-expand at runtime on the destination as the deploy user) and
 `BuilderStep` (home resolved separately by `deploykit.RenderBuilderScript`,
 `sdk/deploykit/localpkg.go`). It is

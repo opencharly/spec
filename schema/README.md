@@ -47,13 +47,13 @@ the module that owns it is `specmodule.FS` (package `github.com/opencharly/spec`
 Composing with only the files would evaluate them under the consumer's toolchain default
 instead of the pinned version above.
 
-`cue.mod/module.cue` pins language version `v0.16.1` — the version the embedded
-`cuelang.org/go` library is pinned to in `go.mod`, and the ONE declaration both the
-in-process generator and every composing consumer evaluate under. It is not
-incidental: the schema's `close()` + embedded-definition idiom (`#Step`'s arms
-embedding the closed `#Op`) is legal through v0.17 and rejected by v0.18's semantics
-with `field not allowed`. Raising the language version is the §10.1 pattern rewrite
-(TODO 2.16), not a bump.
+`cue.mod/module.cue` pins language version `v0.18.0` — the version the embedded
+`cuelang.org/go` library in `go.mod` speaks (`cue.LanguageVersion()`), and the ONE
+declaration both the in-process generator and every composing consumer evaluate
+under; `TestFSDeclaresTheCueModule` holds the two equal. Under v0.18.0 a closed
+definition embedded beside further fields is refused (`field not allowed`), so a
+shared shape is composed by spreading it (`{#CheckFields..., …}`), as DESIGN.cue writes
+it (§10.1, S6).
 
 ## Vocabulary tables (S3)
 
@@ -118,8 +118,7 @@ depends on `wire-gen` (which in turn depends on `bootstrap-protoc`):
    generated from the CUE Go API → `spec/cue_types_gen.go`. No `cue` CLI is
    provisioned or executed.
 3. **`schemagen -mode=vocab`** → `spec/vocab_gen.go`
-   (`KindWords`, `DocDirectives`, `StepKeywords`, `ContextWords`, `OpFields`,
-   `OpVerbs`, `AuthoringVerbs`, … — all read straight from the compiled schema
+   (`KindWords`, `DocDirectives`, `StepKeywords`, `ContextWords`, … — all read straight from the compiled schema
    via the cue API).
 4. **`gofmt`** the committed generated files.
 
@@ -154,7 +153,7 @@ names get a naive `leadingCap + underscores-preserved` mapping. Two annotation
 classes in the `*.cue` source fix this — both are **inert for runtime validation**
 (CUE attributes never participate in unification). Schema comments that name
 `gengotypes` describe this mapping: the generator is a faithful in-process port of
-`cue exp gengotypes` v0.16.1 (`schemaparams/gotypes.go`), so each statement still holds:
+`cue exp gengotypes` v0.18.0 (`schemaparams/gotypes.go`), so each statement still holds:
 
 - **Field renames** — `@go(<GoName>)` makes the generated Go field name match the
   hand-written charly param struct (`http` → `HTTP`, `cap_add` → `CapAdd`,

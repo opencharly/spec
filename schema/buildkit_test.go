@@ -138,7 +138,7 @@ section: build: {
 
 // TestBuildkitDaemonRejectsNegativeParallelism — the range constraint.
 func TestBuildkitDaemonRejectsNegativeParallelism(t *testing.T) {
-	if _, err := buildkitDoc(t, `section: build: daemon: {max_parallelism: -1}`); err == nil {
+	if err := unifyDef(t, "#BuildSection", `{daemon: {max_parallelism: -1}}`); err == nil {
 		t.Fatal("a negative max_parallelism must be rejected by #Buildkit (int & >=0)")
 	}
 }
@@ -146,7 +146,7 @@ func TestBuildkitDaemonRejectsNegativeParallelism(t *testing.T) {
 // TestBuildkitDefaultsRejectsUnknownKnob — #Buildkit is CLOSED, so a mistyped or
 // retired daemon setting is a load error, never a value silently dropped by the drive.
 func TestBuildkitDaemonRejectsUnknownKnob(t *testing.T) {
-	if _, err := buildkitDoc(t, `section: build: daemon: {max_paralellism: 4}`); err == nil {
+	if err := unifyDef(t, "#BuildSection", `{daemon: {max_paralellism: 4}}`); err == nil {
 		t.Fatal("an unknown buildkit knob must be rejected by the closed #Buildkit def")
 	}
 }

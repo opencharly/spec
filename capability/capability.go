@@ -1,6 +1,6 @@
 // Package capability (github.com/opencharly/spec/capability, #55 import-purity) holds the
 // plugin capability DESCRIPTOR contract: the ProvidedCapability struct (one capability a
-// plugin serves plus the CUE def that validates its plugin_input — the SDK-facing form of
+// plugin serves plus the CUE def that validates its input — the SDK-facing form of
 // the proto ProvidedCapability), its StepContract field (a class="step" plugin's declared
 // install-step Scope/Venue/Gate/Emits — the TYPED spec.StepContract, the single canonical
 // form), and CLISubcommand (the plain Name+Help authoring form of a class="command"
@@ -34,13 +34,13 @@ import (
 )
 
 // ProvidedCapability is one capability a plugin serves plus the CUE def that
-// validates its plugin_input — the SDK-facing form of the proto ProvidedCapability.
+// validates its input — the SDK-facing form of the proto ProvidedCapability.
 // An external plugin lists these in its Describe; the host validates authored
-// plugin_input for each word against its def in the served schema.
+// input for each word against its def in the served schema.
 type ProvidedCapability struct {
 	Class    string // "verb" / "kind" / "deploy" / "step" / "builder"
 	Word     string // the reserved word, e.g. "externalprobe"
-	InputDef string // the CUE def for this word's plugin_input, e.g. "#ExternalprobeInput"
+	InputDef string // the CUE def for this word's input, e.g. "#ExternalprobeInput"
 	// StepContract is set ONLY for Class=="step" (F3): the plugin-declared install-step
 	// contract (Scope/Venue/Gate) the host applies to the external step via the open default
 	// arm — no compiled-in case. nil for every other class. The TYPED spec.StepContract
@@ -75,9 +75,9 @@ type ProvidedCapability struct {
 	// invokes plugins in PhaseOrder.
 	Phase string
 	// Primary is set ONLY for Class=="verb": the input field the scalar sugar
-	// shorthand targets (`file: /x` → plugin_input: {<Primary>: "/x"}). "" → the
+	// shorthand targets (`file: /x` is `file: {<Primary>: "/x"}`). "" → the
 	// verb takes a map input only. The host registers it into the parse-time
-	// desugar's primary registry (compiled-in at init; an EXTERNAL plugin
+	// parse-time primary registry (compiled-in at init; an EXTERNAL plugin
 	// additionally declares it in its candy manifest's plugin.primary map so the
 	// byte-gated prescan knows it BEFORE the provider connects).
 	Primary string

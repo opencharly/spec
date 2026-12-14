@@ -129,26 +129,25 @@ The generated charly packages (deb / rpm / archlinux — built by `charly releas
 
 ### Charly-owned start scripts (never upstream install scripts)
 
-Supervisord renders `env:` literally (`environment=K="V"`) — there is NO shell expansion, so a value like `${A:-${B:-default}}` is passed verbatim and the fallback never resolves. When a service needs env fallback chains, runtime `mkdir` on a mounted volume (build-time mkdir is shadowed by the volume mount), or any setup beyond a static env map, the charly-native pattern is to **author a charly-owned start script in the candy via a `write:` step** and point `exec:` at it:
+Supervisord renders `env:` literally (`environment=K="V"`) — there is NO shell expansion, so a value like `${A:-${B:-default}}` is passed verbatim and the fallback never resolves. When a service needs env fallback chains, a runtime `mkdir` on a mounted volume (a build-time one is shadowed by the mount), or any setup beyond a static env map, **author a charly-owned start script in the candy as a `file:` entry** and point `exec:` at it:
 
 ```yaml
 service:
   - name: my-daemon
-    exec: /opt/my-candy/start-my-daemon.sh   # charly-owned, written below
+    exec: /opt/my-candy/start-my-daemon.sh   # charly-owned, placed below
     priority: 50
-plan:
-  - run: write the rootless my-daemon start script
-    write: /opt/my-candy/start-my-daemon.sh
+file:
+  /opt/my-candy/start-my-daemon.sh:
     mode: "0755"
     content: |
       #!/bin/bash
       set -e
       export MY_VAR="${MY_VAR:-${FALLBACK_VAR:-default}}"
-      mkdir -p /data/my-daemon          # runtime mkdir: /data is a mount, build-time mkdir is shadowed
+      mkdir -p /data/my-daemon          # at run time: /data is a mount
       exec my-daemon
 ```
 
-The script is charly-owned — written by the candy, never downloaded from an upstream project's install tree. Upstream start scripts are the "half baked install scripts" anti-pattern: they assume root, write to `/etc` at runtime, and drag in a whole script library for what is usually a `mkdir` + env projection + `exec`. If the upstream script is trivial (env fallback + mkdir + exec), express it directly; if it has real logic (wait loops, mirroring), port that logic into the charly-owned script. First consumers: the agentteams candies (`start-minio.sh`, `start-mc-mirror.sh`, `start-tuwunel.sh`, `start-element-web.sh`).
+The script is charly-owned — placed by the candy, never downloaded from an upstream project's install tree. Upstream start scripts are the "half baked install scripts" anti-pattern: they assume root, write to `/etc` at runtime, and drag in a whole script library for what is usually a `mkdir` + env projection + `exec`. If the upstream script is trivial (env fallback + mkdir + exec), express it directly; if it has real logic (wait loops, mirroring), port that logic into the charly-owned script. First consumers: the agentteams candies (`start-minio.sh`, `start-mc-mirror.sh`, `start-tuwunel.sh`, `start-element-web.sh`).
 
 ### Worked examples in-tree
 

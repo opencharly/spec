@@ -3,7 +3,7 @@ package spec
 import (
 	"testing"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // TestNeedGpuShape exercises D-HW-9/D-HW-11's gpu need on the contract's #Size grammar: a

@@ -1,77 +1,56 @@
 package matchers
 
 import (
-	"strings"
+	"encoding/json"
 	"testing"
 
 	"github.com/opencharly/spec/spec"
 )
 
-// Sync guard: every operator allowed by #MatchOpMap (the CUE matcher-operator
-// authority in 00_common.cue) must be implemented by matchOne — a new allow-listed
-// op without a runner branch would crash at runtime. Keep this list in sync with
-// #MatchOpMap.
-//
-// Relocated from github.com/opencharly/sdk/matchers_test.go (#55 import-purity):
-// matchOne is private to this package, so its tests live HERE alongside it (a
-// private symbol cannot be reached cross-package).
-func TestMatcher_AllowlistRunnerSync(t *testing.T) {
-	matcherOps := []string{
-		"equals", "not_equals", "contains", "not_contains",
-		"matches", "not_matches", "lt", "le", "gt", "ge",
+// TestMatch decodes each authored form and checks it on a value it accepts and one
+// it refuses, so every key of #MatcherAlt has an evaluator.
+func TestMatch(t *testing.T) {
+	cases := []struct{ matcher, pass, fail string }{
+		{`{"equals":"a"}`, "a\n", "b"},
+		{`{"equals":200}`, "200", "201"},
+		{`{"contains":"ll"}`, "hello", "help"},
+		{`{"matches":"^v[0-9]+$"}`, "v2", "2"},
+		{`{"not":{"contains":"x"}}`, "abc", "axc"},
+		{`{"json":{"path":"a.1.b"}}`, `{"a":[0,{"b":1}]}`, `{"a":[0]}`},
+		{`{"json":{"path":"n","match":{"gt":2}}}`, `{"n":3}`, `{"n":2}`},
+		{`{"lt":10}`, "9", "10"},
+		{`{"le":10}`, "10", "11"},
+		{`{"gt":1}`, " 2\n", "1"},
+		{`{"ge":1}`, "1", "0"},
 	}
-	for _, op := range matcherOps {
-		err := matchOne("x", spec.Matcher{Op: op, Value: "x"})
-		// Either a clean result or a domain-specific error is fine; an
-		// "unsupported matcher op" error means matchOne is missing a case.
-		if err != nil && strings.Contains(err.Error(), "unsupported matcher op") {
-			t.Errorf("#MatchOpMap allows op %q but runner has no implementation", op)
+	for _, c := range cases {
+		var m spec.Matcher
+		if err := json.Unmarshal([]byte(c.matcher), &m); err != nil {
+			t.Fatalf("%s: %v", c.matcher, err)
+		}
+		if err := Match(c.pass, m); err != nil {
+			t.Errorf("%s on %q: %v", c.matcher, c.pass, err)
+		}
+		if Match(c.fail, m) == nil {
+			t.Errorf("%s on %q: want a mismatch", c.matcher, c.fail)
+		}
+		data, err := json.Marshal(m)
+		if err != nil || string(data) != c.matcher {
+			t.Errorf("round trip of %s = %s, %v", c.matcher, data, err)
 		}
 	}
 }
 
-// Verifies every matcher operator has a runner path — guards against the earlier
-// regression where lt/le/gt/ge and not_equals were declared valid by the
-// validator but crashed at runtime.
-//
-// Relocated from github.com/opencharly/sdk/matchers_test.go (#55 import-purity):
-// exercises the private matchOne, so it lives in this package.
-func TestMatcher_AllOperators(t *testing.T) {
-	cases := []struct {
-		name    string
-		value   string
-		matcher spec.Matcher
-		wantErr bool
-	}{
-		{"equals pass", "hello", spec.Matcher{Op: "equals", Value: "hello"}, false},
-		{"equals fail", "hello", spec.Matcher{Op: "equals", Value: "world"}, true},
-		{"not_equals pass", "hello", spec.Matcher{Op: "not_equals", Value: "world"}, false},
-		{"not_equals fail", "hello", spec.Matcher{Op: "not_equals", Value: "hello"}, true},
-		{"contains pass", "hello world", spec.Matcher{Op: "contains", Value: "world"}, false},
-		{"contains fail", "hello world", spec.Matcher{Op: "contains", Value: "xyz"}, true},
-		{"not_contains pass", "hello", spec.Matcher{Op: "not_contains", Value: "xyz"}, false},
-		{"not_contains fail", "hello", spec.Matcher{Op: "not_contains", Value: "ell"}, true},
-		{"matches pass", "abc123", spec.Matcher{Op: "matches", Value: `\d+`}, false},
-		{"matches fail", "abc", spec.Matcher{Op: "matches", Value: `\d+`}, true},
-		{"not_matches pass", "abc", spec.Matcher{Op: "not_matches", Value: `\d+`}, false},
-		{"not_matches fail", "abc123", spec.Matcher{Op: "not_matches", Value: `\d+`}, true},
-		{"lt pass", "5", spec.Matcher{Op: "lt", Value: "10"}, false},
-		{"lt fail", "10", spec.Matcher{Op: "lt", Value: "5"}, true},
-		{"le pass equal", "10", spec.Matcher{Op: "le", Value: "10"}, false},
-		{"gt pass", "10", spec.Matcher{Op: "gt", Value: "5"}, false},
-		{"ge pass equal", "5", spec.Matcher{Op: "ge", Value: "5"}, false},
-		{"lt non-numeric observed", "x", spec.Matcher{Op: "lt", Value: "10"}, true},
-		{"lt non-numeric want", "5", spec.Matcher{Op: "lt", Value: "nope"}, true},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			err := matchOne(tc.value, tc.matcher)
-			if tc.wantErr && err == nil {
-				t.Errorf("expected error, got nil")
-			}
-			if !tc.wantErr && err != nil {
-				t.Errorf("unexpected error: %v", err)
-			}
-		})
+// TestRefusedMatchers: a matcher is exactly one comparison of the closed set; a bare
+// scalar and a negated-key spelling are not matchers.
+func TestRefusedMatchers(t *testing.T) {
+	for _, doc := range []string{
+		`"PONG"`, `{}`, `{"equals":"a","contains":"b"}`, `{"not_contains":"x"}`,
+		`{"lt":"10"}`, `{"equals":null}`,
+	} {
+		var m spec.Matcher
+		if err := json.Unmarshal([]byte(doc), &m); err == nil {
+			t.Errorf("%s: want a refusal, got %+v", doc, m)
+		}
 	}
 }

@@ -7,8 +7,6 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
-func ptr[T any](v T) *T { return &v }
-
 // TestMergeRawTemplateMap verifies the root-wins merge semantics for opaque
 // substrate-template maps (local after Cutover I). Relocated with
 // MergeUnified from sdk/loaderkit/merge.go (#55 C3b), using raw JSON bodies so
@@ -61,35 +59,31 @@ func TestMergePluginKindsMap_NameKeyedOverride(t *testing.T) {
 }
 
 // TestMergeUnified_CarriesDefaultAndSection — the document's `default:` (#DocumentDefault) and the
-// local document's `section:` (#DocumentSection) survive the walk→materialize merge, root-wins as a
+// local document's `section:`  survive the walk→materialize merge, root-wins as a
 // whole. This test FAILS on a merge that does not carry them (dst stays nil), which is how the
 // former `defaults.buildkit` vanished (opencharly/charly#1306).
 func TestMergeUnified_CarriesDefaultAndSection(t *testing.T) {
 	src := &spec.UnifiedFile{
 		Default: &spec.DocumentDefault{ImageRegistry: "ghcr.io/opencharly"},
-		Section: &spec.DocumentSection{
-			Build:      &spec.BuildSection{Concurrency: ptr(2), Daemon: &spec.Buildkit{ReservedSpace: "50GB"}},
-			Operations: &spec.OperationsSection{Retention: &spec.Retention{Image: ptr(3)}},
-		},
+		Section: map[string]spec.Opaque{"build": {"concurrency": 2}, "operations": {"retention": 3}},
 	}
 	dst := &spec.UnifiedFile{}
 	MergeUnified(dst, src, "/proj")
 	if dst.Default == nil || dst.Default.ImageRegistry != "ghcr.io/opencharly" {
 		t.Fatalf("the authored default was dropped by the merge: %+v", dst.Default)
 	}
-	if dst.Section == nil || dst.Section.Build == nil || *dst.Section.Build.Concurrency != 2 ||
-		dst.Section.Build.Daemon.ReservedSpace != "50GB" || *dst.Section.Operations.Retention.Image != 3 {
+	if dst.Section["build"]["concurrency"] != 2 || dst.Section["operations"]["retention"] != 3 {
 		t.Fatalf("the authored section was dropped by the merge: %+v", dst.Section)
 	}
 
 	// Root-wins: a dst that already states them keeps its own.
 	own := &spec.UnifiedFile{
 		Default: &spec.DocumentDefault{ImageRegistry: "registry.example/own"},
-		Section: &spec.DocumentSection{Build: &spec.BuildSection{Concurrency: ptr(9)}},
+		Section: map[string]spec.Opaque{"build": {"concurrency": 9}},
 	}
 	MergeUnified(own, src, "/proj")
-	if own.Default.ImageRegistry != "registry.example/own" || *own.Section.Build.Concurrency != 9 {
-		t.Fatalf("the root document's default and section must win: %+v %+v", own.Default, own.Section.Build)
+	if own.Default.ImageRegistry != "registry.example/own" || own.Section["build"]["concurrency"] != 9 {
+		t.Fatalf("the root document's default and section must win: %+v %+v", own.Default, own.Section)
 	}
 }
 

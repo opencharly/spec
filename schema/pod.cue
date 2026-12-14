@@ -12,7 +12,7 @@ package schema
 //
 // WHAT STAYS, AND WHY. `#PodSidecar` is this kind's KEEPER: the CONTRACT's own
 // `#ResolvedPod` (`schema/substrate_template.cue`) cites it, and that envelope is what the
-// kernel reads (the include-spliced plan). It is not the same reason `#TaskParamSpec` stays —
+// kernel reads (the steps). It is not the same reason `#TaskParamSpec` stays —
 // that one is shared by a SECOND kind. This one stays because a def a kernel-facing wire
 // shape references cannot move into one plugin's CUE module.
 

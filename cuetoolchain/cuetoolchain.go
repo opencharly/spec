@@ -33,8 +33,9 @@ import (
 	"strings"
 )
 
-// Version is the pinned release tag of the `cue` CLI.
-const Version = "v0.16.1"
+// Version is the pinned release tag of the `cue` CLI: the release of the
+// cuelang.org/go this module links (TestVersionIsTheLinkedLibrary holds them equal).
+const Version = "v0.18.0"
 
 // Member is the path of the CLI inside the release tarball.
 const Member = "cue"
@@ -44,7 +45,7 @@ const Member = "cue"
 // than download a binary it cannot verify. Widening this map is a deliberate act
 // (a checksum someone verified), never a fallback.
 var sha256ByArch = map[string]string{
-	"amd64": "5d644c1305a2b86504c8dcd2ec829cf5b4999efc2cf51ee375624e0455f774ae",
+	"amd64": "6f763cc20c42174344fbead70737714d63a50c3fa7ec71179e67974c4f9c5f81",
 }
 
 // Tarball returns the release tarball name for a GOARCH, or "" when that arch is

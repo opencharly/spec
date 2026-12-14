@@ -63,7 +63,7 @@ func ValidateDeploymentTree(deploy map[string]DeployNode) error {
 func ValidateDeployRequiresBox(deploy map[string]DeployNode) error {
 	for name, node := range deploy {
 		// An iterate: benchmark (the former kind:score) composes its scored
-		// subject via plan `include:` steps + the iterate.sandbox, NOT a single
+		// subject via the iterate.sandbox, NOT a single
 		// `box:`. It is exempt from the pod-target box requirement; its own
 		// invariants are checked by validateCheckBeds (iterate block validation).
 		if node.Iterate != nil {

@@ -4,7 +4,7 @@ package schemaparams
 //
 // The mapping of definitions, docs, optional fields, @go annotations, nillability, the
 // generated-file banner and the final gofmt is a faithful port of
-// cuelang.org/go v0.16.1's internal/encoding/gotypes (Copyright 2024 CUE Authors, Apache
+// cuelang.org/go v0.18.0's internal/encoding/gotypes (Copyright 2024 CUE Authors, Apache
 // License 2.0), reproduced here because that package is INTERNAL to cuelang.org/go and no
 // other module can import it — which is why the pipeline used to shell out to the `cue`
 // CLI. In-process, the projection can use schemacompose's offline module resolution, so a
@@ -440,11 +440,7 @@ func (g *generator) emitStructKind(val cue.Value, optionalStg optionalStrategy) 
 		if sel.IsDefinition() {
 			continue
 		}
-		cueName := sel.String()
-		if sel.IsString() {
-			cueName = sel.Unquoted()
-		}
-		cueName = strings.TrimRight(cueName, "?!")
+		cueName := selectorName(sel)
 		emitDocs(g.def.printf, fieldVal.Doc())
 
 		// We want the Go name from just this selector, even when it's not a definition.
@@ -494,11 +490,11 @@ func (g *generator) emitStructKind(val cue.Value, optionalStg optionalStrategy) 
 			g.def.src[ptrOffset] = ' '
 		}
 
-		omitEmpty := ""
+		omitZero := ""
 		if optional {
-			omitEmpty = ",omitempty"
+			omitZero = ",omitzero"
 		}
-		g.def.printf(" `json:\"%s%s\"`", cueName, omitEmpty)
+		g.def.printf(" `json:\"%s%s\"`", cueName, omitZero)
 		g.def.printf("\n\n")
 	}
 	g.def.printf("}")
@@ -620,19 +616,13 @@ func goNameFromPath(path cue.Path, defsOnly bool) string {
 			// To aid in readability, nested names are separated with underscores.
 			sb.WriteString("_")
 		}
-		str := sel.String()
-		if sel.IsString() {
-			str = sel.Unquoted()
-		}
-		str, hidden := strings.CutPrefix(str, "_")
+		str, hidden := strings.CutPrefix(selectorName(sel), "_")
 		if hidden {
 			// If any part of the path is hidden, we are not exporting.
 			export = false
 		}
-		// Leading or trailing characters for definitions, optional, or required
-		// are not included as part of Go names.
+		// Leading characters for definitions are not included as part of Go names.
 		str = strings.TrimPrefix(str, "#")
-		str = strings.TrimRight(str, "?!")
 		// CUE allows quoted field names such as "foo-bar" or "123baz", none of which are
 		// valid Go identifiers: replace forbidden characters with underscores, adding a
 		// leading "F" if the name begins with a digit.
@@ -689,14 +679,24 @@ func goPkgNameForInstance(inst *build.Instance, instVal cue.Value, importAliases
 // emitTypeReference attempts to generate a CUE value as a Go type via a reference,
 // either to a type in the same Go package, or to a type in an imported package.
 func (g *generator) emitTypeReference(val cue.Value) (bool, typeFacts, error) {
-	root, path := val.ReferencePath()
-	if len(path.Selectors()) == 0 {
+	var root cue.Value
+	var path cue.Path
+	for _, candidate := range refCandidates(val) {
+		root, path = candidate.ReferencePath()
+		if root.Exists() {
+			break
+		}
+	}
+	if !root.Exists() {
 		return false, typeFacts{}, nil
 	}
 	inst := root.BuildInstance()
-	// Go has no notion of qualified import paths; if a CUE file imports
-	// "foo.com/bar:qualified", we import just "foo.com/bar" on the Go side.
-	unqualifiedPath := ast.ParseImportPath(inst.ImportPath).Unqualified().String()
+	// Go has no notion of qualified or major-versioned import paths: a CUE import
+	// "foo.com/bar@v0:qualified" (the loader names a module dependency with its major
+	// version) is "foo.com/bar" on the Go side, the key goHomes is written in.
+	imp := ast.ParseImportPath(inst.ImportPath)
+	imp.Version = ""
+	unqualifiedPath := imp.Unqualified().String()
 
 	// As a special case, some CUE standard library types are allowed as references
 	// even though they aren't definitions.
@@ -726,7 +726,7 @@ func (g *generator) emitTypeReference(val cue.Value) (bool, typeFacts, error) {
 			return false, typeFacts{}, err
 		}
 	} else {
-		def, err := g.genDef(path, cue.Dereference(val))
+		def, err := g.genDef(path, root.LookupPath(path))
 		if err != nil {
 			return false, typeFacts{}, err
 		}
@@ -969,4 +969,32 @@ func gatherImportAliases(inst *build.Instance) (map[string]string, error) {
 	}
 
 	return fileAliases, nil
+}
+
+// selectorName returns the name of sel without the trailing "?" or "!"
+// for optional or required, which is part of the name in a string label.
+func selectorName(sel cue.Selector) string {
+	if sel.IsString() {
+		return sel.Unquoted()
+	}
+	return strings.TrimRight(sel.String(), "?!")
+}
+
+// refCandidates returns the values to try when looking for a type reference.
+// For a conjunction like `#Def & {extra constraints}`, the unified value has no
+// ReferencePath, so we return the operands that subsume the full value,
+// meaning the operand's type fully covers the conjunction's fields
+// and the extra constraints only narrow without adding new fields.
+func refCandidates(val cue.Value) []cue.Value {
+	op, args := val.Expr()
+	if op != cue.AndOp {
+		return []cue.Value{val}
+	}
+	var candidates []cue.Value
+	for _, arg := range args {
+		if arg.Subsume(val) == nil {
+			candidates = append(candidates, arg)
+		}
+	}
+	return candidates
 }

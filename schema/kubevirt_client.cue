@@ -1,7 +1,7 @@
 package schema
 
 // CUE schema for the KUBEVIRT-CLIENT wire family — the host↔plugin-kubevirt
-// internal-op RPC types (NOT authored config — never in #Node/#Op), mirroring
+// internal-op RPC types (NOT authored config — never in #Node/#Step), mirroring
 // the vmclient.cue family (R3: the same SDD treatment for the 6th substrate).
 // These are the payloads the `command:kubevirt` CLI dispatches to
 // candy/plugin-kubevirt's internal ops (domain-state / list / resolve-console /

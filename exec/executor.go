@@ -253,7 +253,7 @@ func (e *Executor) GetFile(ctx context.Context, path string, asRoot bool) ([]byt
 // RunHostStep is the HOST-ENGINE channel leg (the generalization of the former F3 build channel): a
 // deploy/step plugin walking an InstallPlan that hits one of the five step kinds it cannot
 // execute itself — BuilderStep (podman / makepkg / the injected EnsureImage closure), LocalPkgInstallStep,
-// SystemPackagesStep (the DistroConfig package-template render), an act-verb OpStep (a
+// SystemPackagesStep (the DistroConfig package-template render), an act-verb RunStep (a
 // builtin ProvisionActor that needs the in-proc registry), or an ExternalPluginStep (a verb
 // served by ANOTHER out-of-process plugin, dispatched over a nested reverse channel) — drives
 // this. The host reconstructs the step, runs the existing in-core machinery on the host,
@@ -285,7 +285,7 @@ func (e *Executor) RunHostStep(ctx context.Context, step spec.InstallStepView, o
 // InvokeProvider asks the host to invoke ANOTHER provider (class, word, op) on this plugin's behalf
 // (F10 plugin↔plugin) — the host resolves it in the registry (lazily connecting it from the
 // project's candy closure on a miss, S2) and Invokes it, returning the raw result JSON. params/env
-// are the op's plugin_input / env (nil for none). opts carries the optional S1 venue descriptor +
+// are the step's input / env (nil for none). opts carries the optional S1 venue descriptor +
 // the optional S3b canonical-ref fallback; the zero value ops.InvokeProviderOpts{} reproduces the
 // pre-S1 behavior exactly.
 func (e *Executor) InvokeProvider(ctx context.Context, class, word, op string, params, env []byte, opts ops.InvokeProviderOpts) ([]byte, error) {

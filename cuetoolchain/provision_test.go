@@ -21,7 +21,7 @@ func tgz(t *testing.T, member string) []byte {
 	var buf bytes.Buffer
 	gz := gzip.NewWriter(&buf)
 	tw := tar.NewWriter(gz)
-	for name, body := range map[string]string{"README.md": "not the cli", member: "#!/bin/sh\necho cue version v0.16.1\n"} {
+	for name, body := range map[string]string{"README.md": "not the cli", member: "#!/bin/sh\necho cue version " + Version + "\n"} {
 		if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o755, Size: int64(len(body))}); err != nil {
 			t.Fatal(err)
 		}

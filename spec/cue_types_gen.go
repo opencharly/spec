@@ -27,8 +27,6 @@ type AbsPath string
 
 type Text string
 
-type Guard map[string]any
-
 type Ref string
 
 // #CheckOnSet — a candy's `on:`: the entries its checks run on, none named twice (D-CHK-1).
@@ -63,201 +61,9 @@ type NameSet []Name
 // ── the primitives this contract names, ported from DESIGN.cue ──
 type Name string
 
-// #Op is the unified operation vocabulary (Go: charly/checkspec.go Op) AFTER
-// the parse-time desugar: the builtin install verbs + the genuinely SHARED step
-// modifiers + the internal plugin/plugin_input pair every plugin-verb sugar key
-// desugars into. CLOSED: an unknown key on the desugared step is a typo (a
-// plugin word never reaches this def — the desugar consumed it). Per-verb
-// fields live in each plugin's own input def, served over Describe.
-type Op struct {
-	// --- verb discriminators (exactly one set; Go Kind() enforces) ---
-	Mkdir string `yaml:"mkdir,omitempty" json:"mkdir,omitempty"`
-
-	Copy string `yaml:"copy,omitempty" json:"copy,omitempty"`
-
-	Write string `yaml:"write,omitempty" json:"write,omitempty"`
-
-	Link string `yaml:"link,omitempty" json:"link,omitempty"`
-
-	Download string `yaml:"download,omitempty" json:"download,omitempty"`
-
-	Setcap string `yaml:"setcap,omitempty" json:"setcap,omitempty"`
-
-	Build string `yaml:"build,omitempty" json:"build,omitempty"`
-
-	// config — the CONFIG-RENDER verb: `config: <dest-path>` renders a config
-	// file from the candy's declared values. Unlike write:, config SUBSTITUTES
-	// ${VAR} refs in content: at generate time (candy var: ∪ auto-exports;
-	// unresolved refs fail `charly box validate`). Rendered bytes are staged
-	// content-addressed and delivered via COPY — no shell, exactly the write:
-	// safety contract (substitution happens in the generator, never bash).
-	// validate: names a vendored CUE format schema the rendered file must satisfy.
-	Config string `yaml:"config,omitempty" json:"config,omitempty"`
-
-	// plugin — the generic PLUGIN-VERB discriminator, INTERNAL-ONLY: the
-	// parse-time desugar rewrites every authored `<word>: <input>` sugar key
-	// into this plugin/plugin_input pair, and authoring plugin:/plugin_input:
-	// directly in a step is a hard load error (run: charly migrate). The pair
-	// stays on #Op because it is the wire/label form (the desugared tree this
-	// def validates, the ai.opencharly.description JSON) and the Go dispatch
-	// surface (providerRegistry.ResolveVerb). plugin_input is validated by the
-	// PLUGIN's own served CUE schema (not base #Op).
-	Plugin string `yaml:"plugin,omitempty" json:"plugin,omitempty"`
-
-	// --- shared modifiers ---
-	ID string `yaml:"id,omitempty" json:"id,omitempty"`
-
-	Description string `yaml:"description,omitempty" json:"description,omitempty"`
-
-	Skip bool `yaml:"skip,omitempty" json:"skip,omitempty"`
-
-	Timeout Duration `yaml:"timeout,omitempty" json:"timeout,omitempty"`
-
-	// stage — the shared STAGE-GROUPING step modifier (Cutover C task 3): a bed's
-	// plan step may declare the stage it belongs to. When a bed carries stages,
-	// the check walk groups steps by stage and executes the stage groups in
-	// first-seen order; within a stage, steps on DIFFERENT members run as
-	// INDEPENDENT Runner instances CONCURRENTLY (A4 — never share one Runner),
-	// same-member steps keep authored order. Dot-free: '.' is reserved (like
-	// deployment keys, dotted-path addressing). All-or-nothing per bed: if any
-	// step of a bed carries stage:, every step of that bed must (validated at
-	// load).
-	Stage string `yaml:"stage,omitempty" json:"stage,omitempty"`
-
-	// command — INTERNAL-ONLY rehydration target (never authored): the `command`
-	// plugin verb's INSTALL-EMIT copies plugin_input.command here for emitCmd
-	// (build) / renderOpCommand (deploy). Authored `command:` on a step IS the
-	// command plugin's sugar key (scalar = the primary shorthand), consumed by
-	// the parse-time desugar before this def validates; the wl/libvirt argv
-	// moved into those plugins' own input defs.
-	Command string `yaml:"command,omitempty" json:"command,omitempty"`
-
-	Context []Context `yaml:"context,omitempty" json:"context,omitempty"`
-
-	// `pod:` (per-step container venue) is RETIRED — a step's execution venue is
-	// derived ENTIRELY from its position in the deploy tree (flattenVenuesByPosition
-	// → Op.venue, yaml:"-"). Authoring it is a closed-schema rejection (run:
-	// charly migrate).
-	DependsOn []string `yaml:"depends_on,omitempty" json:"depends_on,omitempty"`
-
-	// plugin_input — generic params for a `plugin:` verb. Opaque to base #Op
-	// (accepts any shape); the plugin's own spliced CUE schema validates it.
-	PluginInput map[string]any `yaml:"plugin_input,omitempty" json:"plugin_input,omitempty"`
-
-	// --- install/build modifiers ---
-	RunAs string `yaml:"run_as,omitempty" json:"run_as,omitempty"`
-
-	To string `yaml:"to,omitempty" json:"to,omitempty"`
-
-	Target string `yaml:"target,omitempty" json:"target,omitempty"`
-
-	Caps string `yaml:"caps,omitempty" json:"caps,omitempty"`
-
-	Content string `yaml:"content,omitempty" json:"content,omitempty"`
-
-	Extract string `yaml:"extract,omitempty" json:"extract,omitempty"`
-
-	ExtractInclude []string `yaml:"extract_include,omitempty" json:"extract_include,omitempty"`
-
-	// unless_exists — capability GATE for an install step: when the named path already
-	// exists in the image, the step is a no-op. It exists because a plan step has no
-	// build-time distro filter (`exclude_distro:` is read by the CHECK runner, never by
-	// the emitter), so a candy whose artifact is supplied by the distro package on SOME
-	// distros and by an upstream archive on the rest had no declarative way to express
-	// "fetch only where the package did not already provide this". Without it the only
-	// recourse was to abandon the verb and hand-roll `curl`, which silently forfeits what
-	// the verb provides: the content-addressed /tmp/downloads cache, the atomic .part
-	// rename, and `cache:` mounts. Detection rather than a distro name, so any distro that
-	// later gains the package is picked up with no edit.
-	UnlessExists string `yaml:"unless_exists,omitempty" json:"unless_exists,omitempty"`
-
-	StripComponents int `yaml:"strip_components,omitempty" json:"strip_components,omitempty"`
-
-	Uninstall []string `yaml:"uninstall,omitempty" json:"uninstall,omitempty"`
-
-	Comment string `yaml:"comment,omitempty" json:"comment,omitempty"`
-
-	Cache []string `yaml:"cache,omitempty" json:"cache,omitempty"`
-
-	Env StrMap `yaml:"env,omitempty" json:"env,omitempty"`
-
-	// --- step modifiers ---
-	Eventually Duration `yaml:"eventually,omitempty" json:"eventually,omitempty"`
-
-	RetryInterval Duration `yaml:"retry_interval,omitempty" json:"retry_interval,omitempty"`
-
-	// on — where a CHECK runs (D-VERB-3, D-CHK-3): absent, in the root of each entry's check
-	// instance; `{host: {}}`, the host venue; `{node: <ref>}`, only in the check instance that is
-	// that node or holds it as an inner or beside node, in that node's venue there. #Step admits it
-	// on the `check` arm alone. A pointer, so an absent `on:` stays out of the description label.
-	On *CheckOn `yaml:"on,omitempty" json:"on,omitempty"`
-
-	Tag []string `yaml:"tag,omitempty" json:"tag,omitempty"`
-
-	// Origin is populated at collection time (candy:<name>/box:<name>/deploy-*),
-	// NEVER authored (Go yaml:"-"), but it TRAVELS in the ai.opencharly.description
-	// OCI-label JSON (Go json:"origin") — so the generated spec.Op MUST carry it
-	// for a faithful drop-in (do NOT @go(-) it). gengotypes emits
-	// `yaml:"origin,omitempty" json:"origin,omitempty"`, matching the hand tag.
-	Origin string `yaml:"origin,omitempty" json:"origin,omitempty"`
-
-	// venue + intent_do are RUNTIME-DERIVED, never authored: venue is stamped
-	// from a step's deploy-tree position (flattenVenuesByPosition), intent_do from
-	// the enclosing Step's keyword (run→act / check→assert / agent→instruct).
-	// They are generated onto the Go struct (the check runner persists them on
-	// the Op-by-value passed to runOne / EffectiveDo), but the #Step authoring
-	// arms forbid them (`venue?: _|_, intent_do?: _|_`) so authoring either is a
-	// closed-schema rejection — exactly the contract the retired `pod:`/`on:`
-	// fields enforced. yaml:"-" (never read from YAML); json omits them when
-	// empty (the bake-time state, so they never leak into the description label).
-	Venue string `yaml:"venue,omitempty" json:"venue,omitempty"`
-
-	IntentDo string `yaml:"intent_do,omitempty" json:"intent_do,omitempty"`
-
-	// --- file/copy/write SHARED modifier ---
-	// `mode` is the SHARED octal-permission modifier: the copy/write install verbs read
-	// Op.Mode at deploy (the external local/vm deploy walk via kit.ParseTaskMode),
-	// so it STAYS in #Op. The file-EXCLUSIVE fields (file/exists/owner/group_of/filetype/
-	// contains/sha256) LEFT #Op — they are read ONLY by the `file` plugin verb and now live
-	// in its #FileInput (candy/plugin-file, with the contains-default semantic
-	// reproduced via the candy's decodeContainsList). The state-provision migrator MOVES `mode` into a
-	// file step's plugin_input while LEAVING it here for copy/write (the shared-companion
-	// pattern, like gid between unix_group and user).
-	Mode string `yaml:"mode,omitempty" json:"mode,omitempty"`
-
-	// validate — the shared CONFIG-VERB modifier: names a vendored CUE format
-	// schema (the egress schema set, e.g. "crabbox-yaml") that the rendered
-	// config's bytes are validated against at GENERATE time (R3: the same
-	// ValidateEgress machinery the deploy-time writers use). Read only by the
-	// config verb — other verbs ignore it. Must be non-empty when set.
-	Validate string `yaml:"validate,omitempty" json:"validate,omitempty"`
-
-	// exclude_distro — a SHARED step-level skip filter read by the generic runOne for
-	// EVERY verb (skip the step when any image distro tag intersects the list), NOT a
-	// package-exclusive field, so it STAYS on #Op. The `package`-exclusive fields
-	// (installed/version/package_map) MOVED into #PackageInput when `package` extracted.
-	ExcludeDistros []string `yaml:"exclude_distro,omitempty" json:"exclude_distro,omitempty"`
-
-	// --- shared assertion matchers (SHARED via matchAll: the command/http probe
-	// plugins + every live-verb plugin assert exit_status/stdout/stderr off the
-	// marshalled step Op, so they STAY in #Op; verb-exclusive request/input
-	// fields live in each plugin's input def) ---
-	ExitStatus *int `yaml:"exit_status,omitempty" json:"exit_status,omitempty"`
-
-	Stdout MatcherList `yaml:"stdout,omitempty" json:"stdout,omitempty"`
-
-	Stderr MatcherList `yaml:"stderr,omitempty" json:"stderr,omitempty"`
-}
-
-type StrVal any /* CUE disjunction: (bool|string|number) */
-
-// Matcher operators (validMatcherOps, validate_check.go). A matcher is a scalar
-// (implicit equals), or a single-operator map; #MatcherList accepts a single
-// matcher OR a list. (The base no longer carries a contains-default list def — that
-// shape left with the `file` verb's `contains` field and is now reproduced standalone
-// in the file plugin's #FileContains, decoded with the substring default via
-// decodeContainsList; no base #Op field uses it anymore.)
-type MatchOpMap map[string]any
+// D-VERB-3: a matcher is exactly one comparison (S4); `not` and `json` compose any matcher.
+// The Go type is the hand-written spec.Matcher (spec/union_types.go).
+type Scalar any /* CUE disjunction: (bool|string|number) */
 
 // A BuildKit cache mount. dst is the absolute in-builder cache path; sharing is
 // the BuildKit sharing mode; owned renders a uid/gid-owned cache.
@@ -327,7 +133,7 @@ type PublicationRecord struct {
 
 // An env entry: KEY=VALUE (value may be empty / contain =).
 // A YAML scalar Go decodes into a string (map[string]string / string field):
-// yaml.v3 coerces an unquoted int/bool/float to its literal text, so an
+// the YAML decoder (go.yaml.in/yaml/v4) coerces an unquoted int/bool/float to its literal text, so an
 // idiomatic `PORT: 8080` is a valid string value. #StrMap is the matching map.
 // #VarMap is the ONE declaration of a candy's `var:` shape: NAME (an uppercase
 // identifier) to value. Three shapes carry it — #CandyFields.var (what an author
@@ -335,6 +141,8 @@ type PublicationRecord struct {
 // and they must accept exactly the same names, so the predicate lives here once rather
 // than being re-typed at each (R2).
 type VarMap map[string]StrVal
+
+type StrVal any /* CUE disjunction: (bool|string|number) */
 
 // ---------------------------------------------------------------------------
 // Container security (SecurityConfig) — shared by box / candy / deploy / sidecar.
@@ -412,6 +220,13 @@ type DistroPackages struct {
 
 	AUR *AUR `yaml:"aur,omitempty" json:"aur,omitempty"`
 }
+
+// ── the primitives these shapes name ──
+//
+// #Word, #Ref and #Text are already declared in this package (audit.cue, stage.cue) and are reused
+// rather than re-spelled: a port that redefines a primitive is not a port. #Opaque is DESIGN.cue:93's
+// `{...}` — a shape that is deliberately undecided here because its authority is the type's owner.
+type Opaque map[string]any
 
 type AUR struct {
 	Package []PackageItem `yaml:"package,omitempty" json:"package,omitempty"`
@@ -1101,13 +916,6 @@ type BindNeed struct {
 	Config Opaque `yaml:"config,omitempty" json:"config"`
 }
 
-// ── the primitives these shapes name ──
-//
-// #Word, #Ref and #Text are already declared in this package (audit.cue, stage.cue) and are reused
-// rather than re-spelled: a port that redefines a primitive is not a port. #Opaque is DESIGN.cue:93's
-// `{...}` — a shape that is deliberately undecided here because its authority is the type's owner.
-type Opaque map[string]any
-
 // #BindInput — the `bind` method's input. DESIGN.cue:1288.
 //
 // `provided_by` names the provide that WON, and `deployment` names where the need was authored. Both are
@@ -1264,7 +1072,7 @@ type Box struct {
 
 	Alias []BoxAlias `yaml:"alias,omitempty" json:"alias,omitempty"`
 
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []Step `yaml:"step,omitempty" json:"step,omitempty"`
 
 	// on — the deployments this box's checks run on, as a candy's (D-CHK-1): a box is a candy
 	// with `from:`, so the same `#CheckOnSet`.
@@ -1526,19 +1334,19 @@ type VolumeMount struct {
 	Sharing string `yaml:"sharing,omitempty" json:"sharing,omitempty"`
 }
 
-// #LabeledDescription — one origin's plan-shaped self-description (MARSHALED into
+// #LabeledDescription — one origin's self-description (MARSHALED into
 // ai.opencharly.description). origin is REQUIRED (json:"origin", no omitempty). kit aliases it.
 type LabeledDescription struct {
 	Origin string `yaml:"origin,omitempty" json:"origin"`
 
 	Description string `yaml:"description,omitempty" json:"description,omitempty"`
 
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []LabelStep `yaml:"step,omitempty" json:"step,omitempty"`
 
 	// vars carries the declaring candy's authored `var:` block (the same one
 	// #CandyFields.var declares). It rides the RESOLVED description so a bed's check
 	// runner can substitute `${NAME}` from (auto-exports ∪ candy var:) -- the union
-	// #Op's config: comment already states, and which `check:` steps never received.
+	// a `render:` step substitutes, and which `check:` steps never received.
 	// It is NOT an OCI label: it is authoring data read from the resolved project.
 	Vars map[string]string `yaml:"vars,omitempty" json:"vars,omitempty"`
 }
@@ -2282,7 +2090,7 @@ type BuildResolveBox struct {
 // (per the plan); the plugin owns the distro KNOWLEDGE (schema/typed
 // shape/validation). PrimaryFormat()/LocalPkgFormat() are pure Go METHODS —
 // CUE cannot express them — and stay hand-written in spec/distro_methods.go
-// (mirrors Op.Kind() in spec/charly_methods.go: a method, not a type).
+// (mirrors Step.StepKind() in spec/charly_methods.go: a method, not a type).
 type ResolvedDistro struct {
 	Inherits string `yaml:"inherits,omitempty" json:"inherits,omitempty"`
 
@@ -2545,7 +2353,7 @@ type ResolvedProject struct {
 
 	Candies map[string]CandyView `yaml:"candies,omitempty" json:"candies,omitempty"`
 
-	// candy_models — the serializable candy BUILD models (validate, the plan-include splicer, K3-D)
+	// candy_models — the serializable candy BUILD models (validate, K3-D)
 	// keyed by name, distinct from candies (identity/graph). See candymodel.cue.
 	CandyModels map[string]CandyModel `yaml:"candy_models,omitempty" json:"candy_models,omitempty"`
 
@@ -2560,7 +2368,7 @@ type ResolvedProject struct {
 
 	Init map[string]*ResolvedInit `yaml:"init,omitempty" json:"init,omitempty"`
 
-	// kind templates (validate localtemplates + check-include pod/vm arms + status kubernetes enumeration).
+	// kind templates (validate localtemplates + status kubernetes enumeration).
 	Templates *ProjectTemplates `yaml:"templates,omitempty" json:"templates,omitempty"`
 
 	// kind:agent catalog (the harness AI-CLI pick — plugin-check reads it off this envelope; charly feature list-agent).
@@ -2590,15 +2398,14 @@ type ResolvedProject struct {
 	//	the exact set the build/deploy kit asks for owned content, by word.
 	ContentKinds []string `yaml:"content_kinds,omitempty" json:"content_kinds,omitempty"`
 
-	// box_plans — the include-ready FLATTENED acceptance plan per box (the `include: box:<name>`
-	// arm of the plan-composition splicer). The host projector runs the SAME base-chain walk
-	// CollectDescriptions uses (candy-chain bakeable steps + the box-level bakeable plan) and
-	// flattens the three sections into one ordered []Step, keyed by the QUALIFIED box name
-	// (namespaced boxes like `fedora.jupyter` included) — the exact result the former in-core
-	// box arm produced. A plugin cannot recompute it (base-chain + candy-order + bakeable filter
-	// are host resolve Mechanisms over the runtime Candy), so the resolve engine ships it. Only
-	// boxes with a non-empty flattened plan appear.
-	BoxPlans map[string][]Step `yaml:"box_plans,omitempty" json:"box_plans,omitempty"`
+	// box_steps — the flattened acceptance steps per box: the host projector runs the SAME
+	// base-chain walk CollectDescriptions uses (candy-chain bakeable steps + the box's own
+	// bakeable steps) and flattens the three sections into one ordered []Step, keyed by the
+	// QUALIFIED box name (namespaced boxes like `fedora.jupyter` included). A plugin cannot
+	// recompute it (base-chain, candy order and the bakeable filter are host resolve
+	// mechanisms over the runtime Candy), so the resolve engine ships it. Only boxes with
+	// steps appear.
+	BoxSteps map[string][]Step `yaml:"box_steps,omitempty" json:"box_steps,omitempty"`
 
 	// global_order — the popularity-weighted GLOBAL candy order (GlobalCandyOrder) the
 	// build RENDER reads (deploykit Generator.GlobalOrderForBox → per-box candy sequence for
@@ -2628,11 +2435,11 @@ type ResolvedProject struct {
 	// primaries — the plugin-verb PRIMARY-field D-fact: a plugin verb WORD → its declared primary
 	// input field (`cdp` → `method`, `file` → `file`), the SAME registry-derived kind-recognition
 	// DATA the LOAD path already snapshots as spec.Threaded.Primaries (loaderThreaded), carried here
-	// SAVE-side too. The deploy-state WRITER's plan RESUGAR (deploy_nodeform.go's resugarPlan —
-	// collapsing an internal plugin/plugin_input pair back to the authored `<word>: <input>` sugar)
-	// needs this map to collapse a single-primary input to its scalar shorthand; carrying it on the
-	// envelope lets a plugin holding this projection resugar a plan WITHOUT dialing the host provider
-	// registry (the K4 keystone that unblocks moving the deploy-state marshal plugin-side). clause-D
+	// SAVE-side too. The deploy-state WRITER needs
+	// this map to write a single-primary input as its scalar shorthand; carrying it on the
+	// envelope lets a plugin holding this projection write steps WITHOUT dialing the host
+	// provider registry (the K4 keystone that unblocks moving the deploy-state marshal
+	// plugin-side). clause-D
 	// word-recognition DATA consulted BY WORD, never a per-kind branch; filled on every resolve path.
 	Primaries map[string]string `yaml:"primaries,omitempty" json:"primaries,omitempty"`
 }
@@ -2726,13 +2533,13 @@ type ResolvedBoxView struct {
 
 	Engine string `yaml:"engine,omitempty" json:"engine,omitempty"`
 
-	// box-AUTHORED surfaces the validate ENGINE checks (task #60): the box's OWN authored `plan:`
+	// box-AUTHORED surfaces the validate ENGINE checks: the box's OWN authored `step:`
 	// (validateOps box-arm — every Op validated for authoring errors) and `alias:` (validateAliases
 	// box-arm — name char-set + cross-entry dedup). Distinct from the resolved `aliases` AGGREGATE
 	// above (cross-candy CollectBoxAlias) — these are the box entity's raw authored entries the plugin
 	// re-validates, so the whole validateOps/validateAliases move to plugin-box (ruling-a: grow the
 	// envelope rather than keep the R-rule in core).
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []Step `yaml:"step,omitempty" json:"step,omitempty"`
 
 	AuthoredAliases []BoxAlias `yaml:"authored_aliases,omitempty" json:"authored_aliases,omitempty"`
 
@@ -2995,9 +2802,11 @@ type CandyModel struct {
 	HasInstallFiles bool `yaml:"has_install_files,omitempty" json:"has_install_files,omitempty"`
 
 	// --- plan + lowered ops ---
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []Step `yaml:"step,omitempty" json:"step,omitempty"`
 
-	RunOps []Op `yaml:"run_ops,omitempty" json:"run_ops,omitempty"`
+	RunOps []Step `yaml:"run_ops,omitempty" json:"run_ops,omitempty"`
+
+	File map[string]File `yaml:"file,omitempty" json:"file,omitempty"`
 
 	// --- services / extract / data ---
 	// service — the candy's service declarations as OPAQUE BYTES, on the hook/extract/data pattern:
@@ -3198,11 +3007,7 @@ type EnvConfig struct {
 }
 
 type CandyNeed struct {
-	Parameter map[string]struct {
-		Description Text `yaml:"description,omitempty" json:"description,omitempty"`
-
-		One_of []Text `yaml:"one_of,omitempty" json:"one_of"`
-	} `yaml:"parameter,omitempty" json:"parameter,omitempty"`
+	Parameter map[string]CandyParameterNeed `yaml:"parameter,omitempty" json:"parameter,omitempty"`
 
 	Env map[string]struct {
 	} `yaml:"env,omitempty" json:"env,omitempty"`
@@ -3221,9 +3026,9 @@ type CandyNeed struct {
 	} `yaml:"harness,omitempty" json:"harness,omitempty"`
 
 	Gpu map[string]struct {
-		Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
-
 		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+
+		Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
 	} `yaml:"gpu,omitempty" json:"gpu,omitempty"`
 
 	Device map[string]struct {
@@ -3237,15 +3042,15 @@ type CandyNeed struct {
 	} `yaml:"cpu,omitempty" json:"cpu,omitempty"`
 
 	Memory map[string]struct {
-		Size Size `yaml:"size,omitempty" json:"size"`
-
 		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+
+		Size Size `yaml:"size,omitempty" json:"size"`
 	} `yaml:"memory,omitempty" json:"memory,omitempty"`
 
 	Storage map[string]struct {
-		Size Size `yaml:"size,omitempty" json:"size"`
-
 		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+
+		Size Size `yaml:"size,omitempty" json:"size"`
 	} `yaml:"storage,omitempty" json:"storage,omitempty"`
 
 	Mount map[string]struct {
@@ -3286,14 +3091,15 @@ type CandyNeed struct {
 	} `yaml:"api,omitempty" json:"api,omitempty"`
 }
 
+// D-SCH-7: a candy's parameter is a bounded choice, so its entry carries `one_of`.
+type CandyParameterNeed struct {
+	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
+
+	One_of TextSet `yaml:"one_of,omitempty" json:"one_of"`
+}
+
 type CandyUse struct {
-	Parameter map[string]struct {
-		Default Text `yaml:"default,omitempty" json:"default,omitempty"`
-
-		Description Text `yaml:"description,omitempty" json:"description,omitempty"`
-
-		One_of []Text `yaml:"one_of,omitempty" json:"one_of"`
-	} `yaml:"parameter,omitempty" json:"parameter,omitempty"`
+	Parameter map[string]CandyParameterUse `yaml:"parameter,omitempty" json:"parameter,omitempty"`
 
 	Env map[string]struct {
 		Default InitNeutral `yaml:"default,omitempty" json:"default,omitempty"`
@@ -3318,9 +3124,9 @@ type CandyUse struct {
 	} `yaml:"harness,omitempty" json:"harness,omitempty"`
 
 	Gpu map[string]struct {
-		Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
-
 		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+
+		Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
 	} `yaml:"gpu,omitempty" json:"gpu,omitempty"`
 
 	Device map[string]struct {
@@ -3334,15 +3140,15 @@ type CandyUse struct {
 	} `yaml:"cpu,omitempty" json:"cpu,omitempty"`
 
 	Memory map[string]struct {
-		Size Size `yaml:"size,omitempty" json:"size"`
-
 		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+
+		Size Size `yaml:"size,omitempty" json:"size"`
 	} `yaml:"memory,omitempty" json:"memory,omitempty"`
 
 	Storage map[string]struct {
-		Size Size `yaml:"size,omitempty" json:"size"`
-
 		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
+
+		Size Size `yaml:"size,omitempty" json:"size"`
 	} `yaml:"storage,omitempty" json:"storage,omitempty"`
 
 	Mount map[string]struct {
@@ -3381,6 +3187,14 @@ type CandyUse struct {
 
 	Api map[string]struct {
 	} `yaml:"api,omitempty" json:"api,omitempty"`
+}
+
+type CandyParameterUse struct {
+	Default Text `yaml:"default,omitempty" json:"default,omitempty"`
+
+	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
+
+	One_of TextSet `yaml:"one_of,omitempty" json:"one_of"`
 }
 
 // CandyCapabilities — image-level facts a candy contributes (aggregated at
@@ -3410,7 +3224,7 @@ type CandySecret struct {
 // carried as OPAQUE payloads (the uf.Pod/VM/Local/Kubernetes/Kindcluster/KubeVirt raw bytes, verbatim). The host projector stays KIND-BLIND — it
 // copies the raw template bytes with NO concrete-kind decode (a kernel that read spec.Local/#Vm/…
 // would violate the boundary law + trip TestNoConcreteKindInKernel). The CONSUMING PLUGINS
-// (validate localtemplates, check-include pod/vm arms, status kubernetes) decode a RawBody into the
+// (validate localtemplates, status kubernetes) decode a RawBody into the
 // concrete spec kind type themselves — a plugin MAY know kinds, the kernel may not.
 type ProjectTemplates struct {
 	Local map[string]RawBody `yaml:"local,omitempty" json:"local,omitempty"`
@@ -3766,27 +3580,21 @@ type InstallStepView struct {
 	// local_pkg is shared by BuilderStep (aur) + LocalPkgInstallStep.
 	LocalPkg *LocalPkg `yaml:"local_pkg,omitempty" json:"local_pkg,omitempty"`
 
-	// OpStep + ExternalPluginStep (Op + the shared user/ctx/distro fields).
-	Op *Op `yaml:"op,omitempty" json:"op,omitempty"`
+	// RunStep + ExternalPluginStep (the step + the shared user/ctx/distro fields).
+	Step *Step `yaml:"step,omitempty" json:"step,omitempty"`
 
 	CtxPath string `yaml:"ctx_path,omitempty" json:"ctx_path,omitempty"`
 
 	ResolvedUser string `yaml:"resolved_user,omitempty" json:"resolved_user,omitempty"`
 
-	To string `yaml:"to,omitempty" json:"to,omitempty"`
-
 	CandyVars map[string]string `yaml:"candy_vars,omitempty" json:"candy_vars,omitempty"`
 
 	Distros []string `yaml:"distros,omitempty" json:"distros,omitempty"`
 
-	// FileStep.
-	Source string `yaml:"source,omitempty" json:"source,omitempty"`
-
+	// FileStep: the destination and the `file:` entry placed there.
 	Dest string `yaml:"dest,omitempty" json:"dest,omitempty"`
 
-	Mode uint32 `yaml:"mode,omitempty" json:"mode,omitempty"`
-
-	Owner string `yaml:"owner,omitempty" json:"owner,omitempty"`
+	FileEntry *File `yaml:"file_entry,omitempty" json:"file_entry,omitempty"`
 
 	// ServicePackagedStep + ServiceCustomStep.
 	Unit string `yaml:"unit,omitempty" json:"unit,omitempty"`
@@ -4067,7 +3875,7 @@ type Candy struct {
 
 	Description string `yaml:"description,omitempty" json:"description"`
 
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []Step `yaml:"step,omitempty" json:"step,omitempty"`
 
 	// on — the deployments this candy's checks run on, each realized as a check instance by
 	// `charly check run <candy>` (D-CHK-1, D-CHK-2). Optional (D-VAL-1): a candy without it is
@@ -4170,7 +3978,7 @@ type Candy struct {
 	// --- runtime env / local vars / PATH ---
 	// env forbids PATH (validate.go: use path_append instead). Values are
 	// Go-coerced scalars (#StrVal) — an unquoted `PORT: 8080` is a string. The Go
-	// field is map[string]string (yaml.v3 coerces the scalar), so pin the shape
+	// field is map[string]string (the YAML decoder coerces the scalar), so pin the shape
 	// (gengotypes degrades the #StrVal value to `any`).
 	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
 
@@ -4179,6 +3987,9 @@ type Candy struct {
 	Vars map[string]string `yaml:"var,omitempty" json:"var,omitempty"`
 
 	PathAppend []string `yaml:"path_append,omitempty" json:"path_append,omitempty"`
+
+	// file — the files the candy places, by destination path (D-IR-4).
+	File map[string]File `yaml:"file,omitempty" json:"file,omitempty"`
 
 	// --- package surface (Calamares-aligned) ---
 	Package []PackageItem `yaml:"package,omitempty" json:"package,omitempty"`
@@ -4378,9 +4189,9 @@ type Plugin struct {
 	Requires []PluginRequirement `yaml:"requires,omitempty" json:"requires,omitempty"`
 
 	// primary: verb word → the input field its scalar sugar shorthand targets
-	// (`file: /x` → plugin_input: {<primary>: "/x"}). Declared in the MANIFEST so
+	// (`file: /x` is `file: {<primary>: "/x"}`). Declared in the MANIFEST so
 	// the byte-gated prescan registers it BEFORE the out-of-process provider
-	// connects (the parse-time desugar needs it pre-parse); the served
+	// connects (the parse needs it before it runs); the served
 	// ProvidedCapability.Primary mirrors it for the compiled-in placement.
 	Primary map[string]string `yaml:"primary,omitempty" json:"primary,omitempty"`
 }
@@ -4404,8 +4215,7 @@ type CandyService struct {
 
 	// distro restricts this entry to the named distros — a bare distro name
 	// ("debian") or a versioned tag ("debian:13"). Empty = every distro (the
-	// backward-compatible default). The service analogue of a check step's
-	// exclude_distros: — it lets ONE candy carry per-distro-DIVERGENT packaged
+	// backward-compatible default). It lets ONE candy carry per-distro-DIVERGENT packaged
 	// units / exec daemons (the modular virtqemud.socket + virtnetworkd.socket
 	// on Fedora/Arch vs the monolithic libvirtd.socket on Debian/Ubuntu, whose
 	// libvirt is built without the split daemons) WITHOUT a <name>-host sibling
@@ -4848,63 +4658,31 @@ type ParameterNeed struct {
 }
 
 type ParameterUse struct {
-	Default Text `yaml:"default,omitempty" json:"default,omitempty"`
-
 	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
 
 	One_of TextSet `yaml:"one_of,omitempty" json:"one_of,omitempty"`
+
+	Default Text `yaml:"default,omitempty" json:"default,omitempty"`
 }
 
 type ParameterProvide struct {
 	Value Text `yaml:"value,omitempty" json:"value"`
 }
 
-// D-SCH-7: a candy's parameter is a bounded choice, so its entry carries `one_of`.
-type CandyParameterNeed struct {
-	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
-
-	One_of []Text `yaml:"one_of,omitempty" json:"one_of"`
-}
-
-type CandyParameterUse struct {
-	Default Text `yaml:"default,omitempty" json:"default,omitempty"`
-
-	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
-
-	One_of []Text `yaml:"one_of,omitempty" json:"one_of"`
-}
-
 type EndpointNeed struct {
 	Protocol string `yaml:"protocol,omitempty" json:"protocol"`
 }
 
-// The three LEASABLE shapes declare `exclusive` themselves, and that is the port of DESIGN's
-// `{c.need..., #LeaseFields...}` rather than a weakening of it. DESIGN opens the closed
-// definition AT THE EMBEDDING SITE with the postfix `...`, which the pinned CUE v0.16.1 refuses
-// without @experiment(explicitopen); merging `#LeaseFields` into a CLOSED definition without it
-// evaluates to `exclusive: field not allowed` -- a BOTTOM need entry, which the generator can
-// only spell `map[string]any` and which would make every `need: {cpu: ...}` document
-// unvalidatable. Declaring the lease field on the definition is the CUE-v0.16.1 spelling of the
-// same net shape: `#Need`/`#Use` still add it only for a `lease: true` row, and these four rows
-// (cpu, memory, storage, mount) are exactly the leasable ones.
 type CountNeed struct {
 	Count Count `yaml:"count,omitempty" json:"count"`
-
-	Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
 }
 
 type SizeNeed struct {
 	Size Size `yaml:"size,omitempty" json:"size"`
-
-	Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
 }
 
-// D-HW-11: a gpu need (or use) may name the device memory it needs on the card. Declares
-// `exclusive` itself for the same CUE-v0.16.1 reason the leasable shapes above do.
 type GpuNeed struct {
 	Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
-
-	Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
 }
 
 type MountNeed struct {
@@ -4933,7 +4711,7 @@ type Endpoint struct {
 }
 
 // CUE schema for the check-engine's per-step VERDICT envelope (FLOOR-SLIM Unit 4). NOT an
-// authoring kind (never in #Node/#Op) — a pure generated wire/render struct, single-sourced
+// authoring kind (never in #Node/#Step) — a pure generated wire/render struct, single-sourced
 // here so `charly task cue-gen` produces the Go struct charly core's registry-coupled floor files
 // (provider.go/provider_verb.go/verb_builtins.go/unified_targets.go/provider_checkenv.go)
 // reference directly (spec.CheckResult), with zero new sdk/kit import.
@@ -4967,7 +4745,7 @@ type Endpoint struct {
 // (@go(Elapsed,type=time.Duration)) — the RDD spike (T-P12, cited in /charly-internals:go)
 // proved a custom-scalar @go(,type=…) override generates faithfully.
 type CheckResult struct {
-	Op *Op `yaml:"op,omitempty" json:"op"`
+	Step *Step `yaml:"step,omitempty" json:"step"`
 
 	Verb string `yaml:"verb,omitempty" json:"verb"`
 
@@ -5064,7 +4842,7 @@ type CheckEnv struct {
 // (plan/venue are spec envelope types; StepResult.Result is #CheckResult by value) →
 // gengotypes-faithful, no @go(-).
 type VerifyChecksRequest struct {
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []Step `yaml:"step,omitempty" json:"step,omitempty"`
 
 	Mode string `yaml:"mode,omitempty" json:"mode,omitempty"`
 
@@ -5172,7 +4950,7 @@ type StepPass struct {
 
 // #CheckRunResults / #StepScore / #ScoreSummary — the AI-harness SCORING result model
 // (originally P12 Wave-2; the mode's walk moved plugin-side in K1-unblock wave arm 3).
-// pluginRunCheckLive returns a *CheckRunResults (the scored check:/agent-check: verdicts, keyed
+// pluginRunCheckLive returns a *CheckRunResults (the scored check:/harness_check: verdicts, keyed
 // by step id for plateau tracking); it doubles as the `charly check box --format yaml` payload
 // the harness scorer parses (ParseCharlyTestOutput). These are plain structs — the gengotypes
 // workhorse — CUE-sourced so the "score"-mode reply's Score field and the plugin scorer that
@@ -5191,7 +4969,7 @@ type CheckRunResults struct {
 	Summary ScoreSummary `yaml:"summary,omitempty" json:"summary"`
 }
 
-// #StepScore — the scorer's verdict for one check:/agent-check: step, keyed by step id.
+// #StepScore — the scorer's verdict for one check:/harness_check: step, keyed by step id.
 type StepScore struct {
 	ID string `yaml:"id,omitempty" json:"id"`
 
@@ -5474,7 +5252,7 @@ type PullAlt struct {
 
 		Background bool `yaml:"background,omitempty" json:"background"`
 
-		Timeout string `yaml:"timeout,omitempty" json:"timeout"`
+		Timeout Duration `yaml:"timeout,omitempty" json:"timeout"`
 
 		Run_as Name `yaml:"run_as,omitempty" json:"run_as,omitempty"`
 	} `yaml:"command,omitempty" json:"command"`
@@ -5497,8 +5275,6 @@ type ImageRegistry string
 // the one chain core's linker resolves (D-DEF-3). A box's own fields are never defaulted: a repository
 // shares them through a base box or candy its boxes compose (`from:`, `require:`).
 type DocumentDefault struct {
-	ImageRegistry ImageRegistry `yaml:"image_registry,omitempty" json:"image_registry,omitempty"`
-
 	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
 
 	Mount map[string]Mount `yaml:"mount,omitempty" json:"mount,omitempty"`
@@ -5512,6 +5288,8 @@ type DocumentDefault struct {
 	UpdateGate string `yaml:"update_gate,omitempty" json:"update_gate,omitempty"`
 
 	Concurrency Count `yaml:"concurrency,omitempty" json:"concurrency,omitempty"`
+
+	ImageRegistry ImageRegistry `yaml:"image_registry,omitempty" json:"image_registry,omitempty"`
 }
 
 // #DeployTraits is a SUBSTRATE kind's DECLARED deploy behaviour (P9): a substrate plugin
@@ -5822,7 +5600,7 @@ type Deploy struct {
 
 	ForwardSSHAgent *bool `yaml:"forward_ssh_agent,omitempty" json:"forward_ssh_agent,omitempty"`
 
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []DeploymentStep `yaml:"step,omitempty" json:"step,omitempty"`
 
 	Iterate *Iterate `yaml:"iterate,omitempty" json:"iterate,omitempty"`
 
@@ -5868,8 +5646,6 @@ type Deploy struct {
 	Expose *DeployExpose `yaml:"expose,omitempty" json:"expose,omitempty"`
 
 	Storage []DeployStorage `yaml:"storage,omitempty" json:"storage,omitempty"`
-
-	Probes *DeployProbes `yaml:"probes,omitempty" json:"probes,omitempty"`
 
 	FromSnapshot string `yaml:"from_snapshot,omitempty" json:"from_snapshot,omitempty"`
 
@@ -5937,16 +5713,8 @@ type Deploy struct {
 	// within a stage, members run concurrently ALWAYS, by construction).
 	Parallel bool `yaml:"parallel,omitempty" json:"parallel,omitempty"`
 
-	// instrument — run-scoped observation entries on this SUBSTRATE-NODE body
-	// (the nested-capture instrument surface, Cutover A): each entry carries a
-	// capture verb (ANY plugin word, authored as the `<word>: <input>` sugar),
-	// a run-phase bracket, and an optional post-run pipeline. Owned by the bed
-	// runner across run phases; evidence lands in
-	// .check/<bed>/<calver>/evidence.yml. Valid on ANY deployable node body —
-	// pod and vm venues alike; each entry validates against its venue kind
-	// through the verb's OWN served context rules (the runner never branches on
-	// capture kind).
-	Instrument []Instrument `yaml:"instrument,omitempty" json:"instrument,omitempty"`
+	// instrument — the recordings attached to the deployment's run, by name.
+	Instrument map[string]Instrument `yaml:"instrument,omitempty" json:"instrument,omitempty"`
 
 	Lifecycle string `yaml:"lifecycle,omitempty" json:"lifecycle,omitempty"`
 
@@ -6088,72 +5856,6 @@ type DeployStorage struct {
 	Access string `yaml:"access,omitempty" json:"access,omitempty"`
 
 	Path string `yaml:"path,omitempty" json:"path,omitempty"`
-}
-
-// DeployProbes (deploy.go) — each probe is an inline Op (the check verb vocab).
-type DeployProbes struct {
-	Liveness *Op `yaml:"liveness,omitempty" json:"liveness,omitempty"`
-
-	Readiness *Op `yaml:"readiness,omitempty" json:"readiness,omitempty"`
-
-	Startup *Op `yaml:"startup,omitempty" json:"startup,omitempty"`
-}
-
-// #Instrument — one run-scoped observation entry on a substrate-node body
-// (`instrument:` beside `disposable:`). CLOSED: a misspelled field is a typo.
-// The capture verb is the generic plugin sugar `<word>: <input>` — the same
-// discriminator pattern #Step uses: the parse-time desugar rewrites it into
-// the internal plugin/plugin_input pair BEFORE this def validates, so a plugin
-// word never appears here (authoring plugin:/plugin_input: directly is a hard
-// load error, run: charly migrate) and exactly-one-verb-per-instrument is the
-// parse-time + closedness discipline (a second verb sugar key is an unknown
-// field). The venue an instrument captures is DERIVED from its node's
-// deploy-tree position (like a step's venue) — never authored here.
-type Instrument struct {
-	// id — the authored observation identity; the bed runner scopes it per
-	// venue (`<bed>.<member>.<id>`).
-	ID string `yaml:"id,omitempty" json:"id,omitempty"`
-
-	// phase — the run-phase brackets this instrument captures in. Default
-	// ["live"] (the common single-run observation); a [live, update] span
-	// yields TWO evidence segments across the R10 rebuild (the venue is
-	// recreated — honest, never re-attached).
-	Phase []string `yaml:"phase,omitempty" json:"phase,omitempty"`
-
-	// pipeline — post-run word dispatches over the instrument's artifacts
-	// (e.g. `- transcode: {to: mp4}` → plugin-media), executed in the
-	// evidence phase BEFORE venue teardown. Blind dispatches: the runner owns
-	// zero format knowledge; a new pipeline verb joins by serving its own
-	// schema, with no core change.
-	Pipeline []PipelineWord `yaml:"pipeline,omitempty" json:"pipeline,omitempty"`
-
-	// --- the desugared verb pair — INTERNAL-ONLY, mirroring #Op's exact
-	// declarations (the authored `<word>: <input>` sugar rewrites here) ---
-	Plugin string `yaml:"plugin,omitempty" json:"plugin,omitempty"`
-
-	PluginInput map[string]any `yaml:"plugin_input,omitempty" json:"plugin_input,omitempty"`
-
-	// --- the shared modifiers an instrument meaningfully shares with #Op ---
-	Timeout Duration `yaml:"timeout,omitempty" json:"timeout,omitempty"`
-
-	Context []Context `yaml:"context,omitempty" json:"context,omitempty"`
-}
-
-// #PipelineWord — ONE post-run pipeline stage: a single plugin-VERB dispatch,
-// authored in its sugar form `<word>: <input>` (the plan's
-// `pipeline: [{transcode: {to: mp4}}]` shape — a map whose single key is the
-// verb and whose value is that verb's own input) and desugared at parse time
-// into the internal plugin/plugin_input pair below — the EXACT desugar
-// contract plan steps use (see #Op's pair in 00_common.cue). CLOSED: the
-// desugar consumed the OPEN verb word, so the desugared entry validates
-// against just the pair; a two-verb-key entry is at-most-one-verb-violating
-// and cannot reach this def (the parse-time desugar hard-errors it — the same
-// exactly-one-verb discipline #Step/#Op enforce). plugin_input is validated by
-// the PLUGIN's own served CUE schema (not this def).
-type PipelineWord struct {
-	Plugin string `yaml:"plugin,omitempty" json:"plugin,omitempty"`
-
-	PluginInput map[string]any `yaml:"plugin_input,omitempty" json:"plugin_input,omitempty"`
 }
 
 // #Member is ONE entry in a deploy node's uniform ordered member tree (Cutover C
@@ -6943,7 +6645,7 @@ type Doc struct {
 
 	HandAuthored []string `yaml:"hand_authored,omitempty" json:"hand_authored,omitempty"`
 
-	Landing string `yaml:"landing,omitempty" json:"landing"`
+	Landing Text `yaml:"landing,omitempty" json:"landing"`
 }
 
 // #CredentialHealth is the credential-store health snapshot. Rendered into the
@@ -7332,7 +7034,15 @@ type FeatureEntity struct {
 
 	Description string `yaml:"description,omitempty" json:"description,omitempty"`
 
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []Step `yaml:"step,omitempty" json:"step,omitempty"`
+}
+
+type FileMode string
+
+type Download struct {
+	Url Url `yaml:"url,omitempty" json:"url"`
+
+	Sha256 Sha256 `yaml:"sha256,omitempty" json:"sha256"`
 }
 
 // #VFIOPCIDevice is a single PCI function discovered under sysfs.
@@ -7369,8 +7079,6 @@ type VFIOPCIDevice struct {
 type VFIOGpu struct {
 	Addr string `yaml:"addr,omitempty" json:"addr"`
 
-	GroupMembers []VFIOPCIDevice `yaml:"group_members,omitempty" json:"group_members"`
-
 	VendorID string `yaml:"vendor_id,omitempty" json:"vendor_id"`
 
 	DeviceID string `yaml:"device_id,omitempty" json:"device_id"`
@@ -7382,6 +7090,8 @@ type VFIOGpu struct {
 	Driver string `yaml:"driver,omitempty" json:"driver"`
 
 	IOMMUGroup int `yaml:"iommu_group,omitempty" json:"iommu_group"`
+
+	GroupMembers []VFIOPCIDevice `yaml:"group_members,omitempty" json:"group_members"`
 }
 
 // #VFIOReport summarizes host readiness for VFIO GPU passthrough.
@@ -7797,6 +7507,11 @@ type InitResolveRequest struct {
 	Config *InitResolveInput `yaml:"config,omitempty" json:"config,omitempty"`
 }
 
+// #Instrument is one recording attached to a run: what it records.
+type Instrument struct {
+	Record string `yaml:"record,omitempty" json:"record"`
+}
+
 // #EvidenceRow — ONE machine-written evidence-manifest row
 // (.check/<bed>/<calver>/evidence.yml), emitted by the bed runner + the
 // session providers through the shared evidence path. CLOSED: a misspelled
@@ -7809,7 +7524,7 @@ type EvidenceRow struct {
 
 	// origin — where the capture came from: a background SESSION the runner
 	// owned, a plan STEP that recorded inline, or a structured SUB-RUN
-	// (aggregate include).
+	// (the aggregate of that run).
 	Origin string `yaml:"origin,omitempty" json:"origin"`
 
 	// verb — the capture verb word that produced the artifacts ("spice",
@@ -7818,7 +7533,7 @@ type EvidenceRow struct {
 	Verb string `yaml:"verb,omitempty" json:"verb"`
 
 	// venue — the deploy-tree venue identity the capture ran on (the derived
-	// venue word, matching the step venue vocabulary #Op.venue).
+	// venue word, matching the step venue vocabulary the runner's step venue).
 	Venue string `yaml:"venue,omitempty" json:"venue"`
 
 	// phase — the run-phase bracket the capture segment sat in.
@@ -7832,10 +7547,6 @@ type EvidenceRow struct {
 	// word ("mjpeg"|"mp4"|"cast"|"gif"|... — never a closed enum: new capture
 	// kinds join the model freely) + optional validator expectations.
 	Artifact []EvidenceArtifact `yaml:"artifact,omitempty" json:"artifact,omitempty"`
-
-	// pipeline — the post-run word dispatches executed over these artifacts
-	// (the executed form of the instrument's pipeline; same desugared shape).
-	Pipeline []PipelineWord `yaml:"pipeline,omitempty" json:"pipeline,omitempty"`
 }
 
 // #EvidenceSegment — ONE capture span (start → stop) with optional frame/byte
@@ -8608,12 +8319,6 @@ type ManagerLocator string
 
 type Package string
 
-type Download struct {
-	Url Url `yaml:"url,omitempty" json:"url"`
-
-	Sha256 Sha256 `yaml:"sha256,omitempty" json:"sha256"`
-}
-
 // #OsInit names the init node per role, closed over _initRole so a typo in a role key
 // is a schema error rather than a silently-ignored service.
 type OsInit struct {
@@ -9203,19 +8908,19 @@ type DeployPluginsConnectReply struct {
 // mechanism, never reachable from a plugin directly) to decide whether it lowers into a typed
 // InstallStep (TypedStepProvider.ConstructStep, an in-proc-only Go method today — no change),
 // an ExternalPluginStep (an out-of-process executorInvoker verb), an ExternalStep (a class:step
-// provider's declared StepContract), or the generic OpStep fallthrough. Everything ELSE
+// provider's declared StepContract), or the generic RunStep fallthrough. Everything ELSE
 // compileActOp used to read off `layer`/`img` is ALREADY portable sdk/deploykit-side (CandyModel,
 // *buildkit.ResolvedBox, deploykit.ResolveUserSpec) and never needs to cross this wire — the
 // caller (deploykit.BuildDeployPlan, now ctx/exec-threaded) resolves those PORTABLE pieces
 // itself and sends only the reduced scalars the registry-consult logic actually reads. The reply
 // carries the constructed step as an OPAQUE #InstallStepView (StepToView/StepFromView, R3 — the
 // SAME wire-view round-trip every other step-carrying seam uses) so the caller re-materializes a
-// real deploykit.InstallStep without a second per-kind decode path. No new #Op selector is
+// real deploykit.InstallStep without a second per-kind decode path. No new verb selector is
 // needed: the registry-consult decision is HostBuild-KIND-dispatched (string, like every other
 // seam in this file), not a provider-targeted Invoke — compileActOp's logic runs UNCHANGED
 // host-side inside the seam handler.
 type ConstructStepRequest struct {
-	Op Op `yaml:"op,omitempty" json:"op"`
+	Step Step `yaml:"step,omitempty" json:"step"`
 
 	CandyName string `yaml:"candy_name,omitempty" json:"candy_name"`
 
@@ -9719,7 +9424,7 @@ type CheckRunRequest struct {
 
 	NoAgent bool `yaml:"no_agent,omitempty" json:"no_agent,omitempty"`
 
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []Step `yaml:"step,omitempty" json:"step,omitempty"`
 
 	// --- snapshot-anchored check-run mode (§5.3.1) ---
 	// anchor: the snapshot name to revert before the checks (the golden disk).
@@ -10776,7 +10481,7 @@ type ResolvedVm struct {
 
 	Krun *VmKrun `yaml:"krun,omitempty" json:"krun,omitempty"`
 
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []DeploymentStep `yaml:"step,omitempty" json:"step,omitempty"`
 
 	Snapshots []VmSnapshot `yaml:"snapshot,omitempty" json:"snapshot,omitempty"`
 
@@ -11048,15 +10753,6 @@ type SecretUse struct {
 	Optional bool `yaml:"optional,omitempty" json:"optional,omitempty"`
 }
 
-// #DocumentSection is the first-party half of the `section:` directive: each plugin's own section
-// under its own schema. #NodeDoc admits any other plugin's section beside these, which that
-// plugin's own module types.
-type DocumentSection struct {
-	Build *BuildSection `yaml:"build,omitempty" json:"build,omitempty"`
-
-	Operations *OperationsSection `yaml:"operations,omitempty" json:"operations,omitempty"`
-}
-
 // D-STORE-15: the build plugin's section — how this machine builds. Every field is optional, and the
 // build plugin's own default applies where it is absent.
 type BuildSection struct {
@@ -11290,7 +10986,9 @@ type Retry struct {
 
 	Attempt Count `yaml:"attempt,omitempty" json:"attempt,omitempty"`
 
-	Interval string `yaml:"interval,omitempty" json:"interval"`
+	Stall Count `yaml:"stall,omitempty" json:"stall,omitempty"`
+
+	Interval Duration `yaml:"interval,omitempty" json:"interval"`
 }
 
 type Lane struct {
@@ -11337,7 +11035,7 @@ type StageAlt struct {
 
 	Lane Lane `yaml:"lane,omitempty" json:"lane,omitempty"`
 
-	Concurrency int64 `yaml:"concurrency,omitempty" json:"concurrency"`
+	Concurrency Count `yaml:"concurrency,omitempty" json:"concurrency"`
 
 	Step StageStep `yaml:"step,omitempty" json:"step,omitempty"`
 
@@ -11357,7 +11055,7 @@ type StageAlt struct {
 // The payload arms (every arm but `candy`, which is the list itself): the scheduling fields live on
 // #StageAlt above.
 type StageStep struct {
-	Step []Step `yaml:"step,omitempty" json:"step"`
+	Step []DeploymentStep `yaml:"step,omitempty" json:"step"`
 }
 
 type StagePipeline struct {
@@ -11546,6 +11244,54 @@ type SubstrateStatusReply struct {
 	Single DeploymentStatus `yaml:"single,omitempty" json:"single,omitempty"`
 }
 
+// The document a run step renders: the schema it is checked against, the value the schema shapes, and
+// where it is written. `config` is S10's open struct because the value map is the schema's, not ours.
+type RenderFields struct {
+	Config Opaque `yaml:"config,omitempty" json:"config"`
+
+	Out AbsPath `yaml:"out,omitempty" json:"out"`
+
+	Var map[string]Text `yaml:"var,omitempty" json:"var,omitempty"`
+
+	Format string `yaml:"format,omitempty" json:"format,omitempty"`
+
+	Strict bool `yaml:"strict,omitempty" json:"strict,omitempty"`
+
+	Report Opaque `yaml:"report,omitempty" json:"report,omitempty"`
+}
+
+// What a harness is shown besides the deployment's state: the venue accesses it may read.
+// A per-call model override: the harness node carries the default, a step may narrow it for one call.
+// What a run may reuse: the directory it keeps, the key that identifies a result, and the field of the
+// reply the key is read from.
+type AgentCache struct {
+	Path HostPath `yaml:"path,omitempty" json:"path"`
+
+	Key Text `yaml:"key,omitempty" json:"key"`
+
+	Field Text `yaml:"field,omitempty" json:"field,omitempty"`
+}
+
+type Llm struct {
+	Base_url Text `yaml:"base_url,omitempty" json:"base_url,omitempty"`
+
+	Model Text `yaml:"model,omitempty" json:"model,omitempty"`
+
+	Timeout Duration `yaml:"timeout,omitempty" json:"timeout,omitempty"`
+
+	Request Opaque `yaml:"request,omitempty" json:"request,omitempty"`
+}
+
+// The redo policy a harness step may carry: which outcomes trigger a re-run, how many times, and after
+// how many failures the run escalates instead of repeating itself.
+type Redo struct {
+	On_fail []Name `yaml:"on_fail,omitempty" json:"on_fail,omitempty"`
+
+	Max Count `yaml:"max,omitempty" json:"max,omitempty"`
+
+	Escalate_after Count `yaml:"escalate_after,omitempty" json:"escalate_after,omitempty"`
+}
+
 // #Base64 — binary data on the JSON wire (D-GEN-6). DESIGN.cue:67, byte for byte.
 type Base64 string
 
@@ -11597,7 +11343,7 @@ type ResolvedLocal struct {
 
 	Description string `yaml:"description,omitempty" json:"description,omitempty"`
 
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []DeploymentStep `yaml:"step,omitempty" json:"step,omitempty"`
 
 	// raw is the opaque authored body (the kernel passes it back unread where
 	// a verbatim template is needed).
@@ -11605,9 +11351,8 @@ type ResolvedLocal struct {
 }
 
 // #ResolvedPod is the resolve-to-envelope form of a `pod:` template — a box +
-// sidecar + plan deploy. The kernel reads it (currently the include-spliced
-// Plan), never the authoring body — which lives in plugin-substrate's CUE module
-// since spec#304 unit 3, so there is no spec.Pod to read either.
+// sidecar + steps deploy. The kernel reads it, never the authoring body — which lives in
+// plugin-substrate's CUE module since spec#304 unit 3, so there is no spec.Pod to read either.
 type ResolvedPod struct {
 	Box CandyRef `yaml:"box,omitempty" json:"box,omitempty"`
 
@@ -11617,7 +11362,7 @@ type ResolvedPod struct {
 
 	Env map[string]EnvUse `yaml:"env,omitempty" json:"env,omitempty"`
 
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []DeploymentStep `yaml:"step,omitempty" json:"step,omitempty"`
 
 	Raw RawBody `yaml:"raw,omitempty" json:"raw,omitempty"`
 }
@@ -11840,6 +11585,770 @@ type ValidateWordSetsReply struct {
 	// content_kinds — the kind words that declare `contents` (serve ops.OpContent), folded onto the
 	// envelope's content_kinds for the build/deploy kit.
 	ContentKinds []string `yaml:"content_kinds,omitempty" json:"content_kinds,omitempty"`
+}
+
+type Label string
+
+type HeaderName string
+
+// D-VERB-7: each verb arm declares the phases it can observe, and the first is a check's phase
+// unless the check writes another. Every fact verb observes the built artifact as well as a
+// deployment, because the artifact's instance starts the init and services it declares; only a
+// protocol verb is pinned to a deployment, its endpoint existing nowhere before realize.
+type ArtifactPhase struct {
+	Phase string `yaml:"phase,omitempty" json:"phase"`
+}
+
+type DeploymentPhase struct {
+	Phase string `yaml:"phase,omitempty" json:"phase"`
+}
+
+// M7 — every check verb and its input (§23), in the fact-verb and protocol-verb tables. A fact verb observes the state
+// of the system its venue reaches; a protocol verb speaks one generic protocol to an endpoint.
+type FactVerbAlt struct {
+	Command struct {
+		Command Text `yaml:"command,omitempty" json:"command"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"command,omitempty" json:"command"`
+
+	File struct {
+		File FileCheck `yaml:"file,omitempty" json:"file"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"file,omitempty" json:"file"`
+
+	Package struct {
+		Package PackageCheck `yaml:"package,omitempty" json:"package"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"package,omitempty" json:"package"`
+
+	Service struct {
+		Service ServiceCheck `yaml:"service,omitempty" json:"service"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"service,omitempty" json:"service"`
+
+	Process struct {
+		Process ProcessCheck `yaml:"process,omitempty" json:"process"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"process,omitempty" json:"process"`
+
+	Port struct {
+		Port PortCheck `yaml:"port,omitempty" json:"port"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"port,omitempty" json:"port"`
+
+	User struct {
+		User UserCheck `yaml:"user,omitempty" json:"user"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"user,omitempty" json:"user"`
+
+	Group struct {
+		Group GroupCheck `yaml:"group,omitempty" json:"group"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"group,omitempty" json:"group"`
+
+	Mount struct {
+		Mount MountCheck `yaml:"mount,omitempty" json:"mount"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"mount,omitempty" json:"mount"`
+
+	Kernel_param struct {
+		Kernel_param KernelParamCheck `yaml:"kernel_param,omitempty" json:"kernel_param"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"kernel_param,omitempty" json:"kernel_param"`
+
+	Dns struct {
+		Dns DnsCheck `yaml:"dns,omitempty" json:"dns"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"dns,omitempty" json:"dns"`
+
+	Interface struct {
+		Interface InterfaceCheck `yaml:"interface,omitempty" json:"interface"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"interface,omitempty" json:"interface"`
+}
+
+type FileCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Path AbsPath `yaml:"path,omitempty" json:"path"`
+
+	Content Matcher `yaml:"content,omitempty" json:"content,omitempty"`
+
+	Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+	Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+	Group_of Name `yaml:"group_of,omitempty" json:"group_of,omitempty"`
+
+	Sha256 Matcher `yaml:"sha256,omitempty" json:"sha256,omitempty"`
+
+	Size Matcher `yaml:"size,omitempty" json:"size,omitempty"`
+
+	Link_target Matcher `yaml:"link_target,omitempty" json:"link_target,omitempty"`
+
+	Filetype string `yaml:"filetype,omitempty" json:"filetype,omitempty"`
+}
+
+type PackageCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Name Package `yaml:"name,omitempty" json:"name"`
+
+	Version Matcher `yaml:"version,omitempty" json:"version,omitempty"`
+
+	Package_map map[string]Package `yaml:"package_map,omitempty" json:"package_map,omitempty"`
+
+	Revision Matcher `yaml:"revision,omitempty" json:"revision,omitempty"`
+
+	Hash Matcher `yaml:"hash,omitempty" json:"hash,omitempty"`
+}
+
+// `revision` and `hash` are a MANAGER package's own identity: a helm release's revision and the digest of
+// the values it was rendered from. An OS package names neither.
+// `package_map` is the per-OS name override the check resolves BEFORE reading the package, so one
+// authored check spans operating systems whose package names differ (`openssh` here, `openssh-server` there).
+type ServiceCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Enabled bool `yaml:"enabled,omitempty" json:"enabled,omitempty"`
+
+	Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+	None_failed bool `yaml:"none_failed,omitempty" json:"none_failed,omitempty"`
+
+	Ignore NameSet `yaml:"ignore,omitempty" json:"ignore,omitempty"`
+}
+
+type ProcessCheck struct {
+	Name Text `yaml:"name,omitempty" json:"name"`
+
+	Present bool `yaml:"present,omitempty" json:"present"`
+}
+
+type PortCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Port Port `yaml:"port,omitempty" json:"port"`
+
+	Host Hostname `yaml:"host,omitempty" json:"host,omitempty"`
+
+	Reachable bool `yaml:"reachable,omitempty" json:"reachable,omitempty"`
+}
+
+type UserCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Uid Count `yaml:"uid,omitempty" json:"uid,omitempty"`
+
+	Gid Count `yaml:"gid,omitempty" json:"gid,omitempty"`
+
+	Group NameSet `yaml:"group,omitempty" json:"group,omitempty"`
+
+	Not_group NameSet `yaml:"not_group,omitempty" json:"not_group,omitempty"`
+
+	Home AbsPath `yaml:"home,omitempty" json:"home,omitempty"`
+
+	Shell AbsPath `yaml:"shell,omitempty" json:"shell,omitempty"`
+
+	Linger bool `yaml:"linger,omitempty" json:"linger,omitempty"`
+}
+
+type GroupCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Gid Count `yaml:"gid,omitempty" json:"gid,omitempty"`
+
+	User NameSet `yaml:"user,omitempty" json:"user,omitempty"`
+}
+
+type MountCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Path AbsPath `yaml:"path,omitempty" json:"path"`
+
+	Fstype Matcher `yaml:"fstype,omitempty" json:"fstype,omitempty"`
+
+	Writable bool `yaml:"writable,omitempty" json:"writable,omitempty"`
+
+	Opt TextSet `yaml:"opt,omitempty" json:"opt,omitempty"`
+
+	Source Text `yaml:"source,omitempty" json:"source,omitempty"`
+}
+
+type KernelParamCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Name Text `yaml:"name,omitempty" json:"name"`
+
+	Value Matcher `yaml:"value,omitempty" json:"value,omitempty"`
+}
+
+type DnsCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Name Hostname `yaml:"name,omitempty" json:"name"`
+
+	Address AddressChecks `yaml:"address,omitempty" json:"address,omitempty"`
+
+	Server Text `yaml:"server,omitempty" json:"server,omitempty"`
+}
+
+type AddressChecks any /* CUE disjunction: (list|struct) */
+
+type InterfaceCheck struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Address AddressChecks `yaml:"address,omitempty" json:"address,omitempty"`
+
+	Mtu Matcher `yaml:"mtu,omitempty" json:"mtu,omitempty"`
+}
+
+type ProtocolVerbAlt struct {
+	Http struct {
+		Http HttpCheck `yaml:"http,omitempty" json:"http"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"http,omitempty" json:"http"`
+
+	Kube struct {
+		Kube KubeCheck `yaml:"kube,omitempty" json:"kube"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"kube,omitempty" json:"kube"`
+
+	Cdp struct {
+		Cdp CdpCheck `yaml:"cdp,omitempty" json:"cdp"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"cdp,omitempty" json:"cdp"`
+
+	Dbus struct {
+		Dbus DbusCheck `yaml:"dbus,omitempty" json:"dbus"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"dbus,omitempty" json:"dbus"`
+
+	Mcp struct {
+		Mcp McpCheck `yaml:"mcp,omitempty" json:"mcp"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"mcp,omitempty" json:"mcp"`
+
+	Display struct {
+		Display DisplayCheck `yaml:"display,omitempty" json:"display"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"display,omitempty" json:"display"`
+}
+
+type HttpCheck map[string]any
+
+type KubeCheck map[string]any
+
+type CdpCheck map[string]any
+
+type DbusCheck map[string]any
+
+type McpCheck map[string]any
+
+type DisplayCheck map[string]any
+
+type VerbAlt struct {
+	Command struct {
+		Command Text `yaml:"command,omitempty" json:"command"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"command,omitempty" json:"command"`
+
+	File struct {
+		File FileCheck `yaml:"file,omitempty" json:"file"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"file,omitempty" json:"file"`
+
+	Package struct {
+		Package PackageCheck `yaml:"package,omitempty" json:"package"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"package,omitempty" json:"package"`
+
+	Service struct {
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+
+		Service ServiceCheck `yaml:"service,omitempty" json:"service"`
+	} `yaml:"service,omitempty" json:"service"`
+
+	Process struct {
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+
+		Process ProcessCheck `yaml:"process,omitempty" json:"process"`
+	} `yaml:"process,omitempty" json:"process"`
+
+	Port struct {
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+
+		Port PortCheck `yaml:"port,omitempty" json:"port"`
+	} `yaml:"port,omitempty" json:"port"`
+
+	User struct {
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+
+		User UserCheck `yaml:"user,omitempty" json:"user"`
+	} `yaml:"user,omitempty" json:"user"`
+
+	Group struct {
+		Group GroupCheck `yaml:"group,omitempty" json:"group"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"group,omitempty" json:"group"`
+
+	Mount struct {
+		Mount MountCheck `yaml:"mount,omitempty" json:"mount"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"mount,omitempty" json:"mount"`
+
+	Kernel_param struct {
+		Kernel_param KernelParamCheck `yaml:"kernel_param,omitempty" json:"kernel_param"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"kernel_param,omitempty" json:"kernel_param"`
+
+	Dns struct {
+		Dns DnsCheck `yaml:"dns,omitempty" json:"dns"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"dns,omitempty" json:"dns"`
+
+	Interface struct {
+		Interface InterfaceCheck `yaml:"interface,omitempty" json:"interface"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"interface,omitempty" json:"interface"`
+
+	Http struct {
+		Http HttpCheck `yaml:"http,omitempty" json:"http"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"http,omitempty" json:"http"`
+
+	Kube struct {
+		Kube KubeCheck `yaml:"kube,omitempty" json:"kube"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"kube,omitempty" json:"kube"`
+
+	Cdp struct {
+		Cdp CdpCheck `yaml:"cdp,omitempty" json:"cdp"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"cdp,omitempty" json:"cdp"`
+
+	Dbus struct {
+		Dbus DbusCheck `yaml:"dbus,omitempty" json:"dbus"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"dbus,omitempty" json:"dbus"`
+
+	Mcp struct {
+		Mcp McpCheck `yaml:"mcp,omitempty" json:"mcp"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"mcp,omitempty" json:"mcp"`
+
+	Display struct {
+		Display DisplayCheck `yaml:"display,omitempty" json:"display"`
+
+		Phase string `yaml:"phase,omitempty" json:"phase"`
+	} `yaml:"display,omitempty" json:"display"`
+}
+
+type Verb map[string]any
+
+// The verb inputs (S1), one definition per verb, named #<Verb>Check; an operation table is
+// #<Verb>CheckAlt (D-VERB-4). A fact verb's input is the thing it identifies, whether that thing is
+// `present` (exists and is active: installed, running, mounted, resolvable, up, listening), and a
+// matcher per attribute it observes (D-ROLE-5).
+type PresenceFields struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+}
+
+// D-VERB-8: an http check reaches a URL, or a provided endpoint by its name: the endpoint form takes
+// its scheme, host, port and path from that endpoint where the check runs, never from the author.
+type HttpRequestFields struct {
+	Request_method string `yaml:"request_method,omitempty" json:"request_method"`
+
+	Status int64 `yaml:"status,omitempty" json:"status,omitempty"`
+
+	Body Matcher `yaml:"body,omitempty" json:"body,omitempty"`
+
+	Header map[string]Matcher `yaml:"header,omitempty" json:"header,omitempty"`
+
+	Request_body Text `yaml:"request_body,omitempty" json:"request_body,omitempty"`
+
+	Allow_insecure bool `yaml:"allow_insecure,omitempty" json:"allow_insecure,omitempty"`
+
+	Follow_redirect bool `yaml:"follow_redirect,omitempty" json:"follow_redirect,omitempty"`
+
+	Ca_file AbsPath `yaml:"ca_file,omitempty" json:"ca_file,omitempty"`
+}
+
+type HttpCheckAlt struct {
+	Url struct {
+		Url Url `yaml:"url,omitempty" json:"url"`
+
+		Request_method string `yaml:"request_method,omitempty" json:"request_method"`
+
+		Status int64 `yaml:"status,omitempty" json:"status,omitempty"`
+
+		Body Matcher `yaml:"body,omitempty" json:"body,omitempty"`
+
+		Header map[string]Matcher `yaml:"header,omitempty" json:"header,omitempty"`
+
+		Request_body Text `yaml:"request_body,omitempty" json:"request_body,omitempty"`
+
+		Allow_insecure bool `yaml:"allow_insecure,omitempty" json:"allow_insecure,omitempty"`
+
+		Follow_redirect bool `yaml:"follow_redirect,omitempty" json:"follow_redirect,omitempty"`
+
+		Ca_file AbsPath `yaml:"ca_file,omitempty" json:"ca_file,omitempty"`
+	} `yaml:"url,omitempty" json:"url"`
+
+	Endpoint struct {
+		Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
+
+		Request_method string `yaml:"request_method,omitempty" json:"request_method"`
+
+		Status int64 `yaml:"status,omitempty" json:"status,omitempty"`
+
+		Body Matcher `yaml:"body,omitempty" json:"body,omitempty"`
+
+		Header map[string]Matcher `yaml:"header,omitempty" json:"header,omitempty"`
+
+		Request_body Text `yaml:"request_body,omitempty" json:"request_body,omitempty"`
+
+		Allow_insecure bool `yaml:"allow_insecure,omitempty" json:"allow_insecure,omitempty"`
+
+		Follow_redirect bool `yaml:"follow_redirect,omitempty" json:"follow_redirect,omitempty"`
+
+		Ca_file AbsPath `yaml:"ca_file,omitempty" json:"ca_file,omitempty"`
+	} `yaml:"endpoint,omitempty" json:"endpoint"`
+}
+
+// D-VERB-4: one operation key per multi-operation verb; a wait is the `retry` modifier.
+// D-VERB-4: the cluster check's operations are observations. A wait is the `retry` modifier and a
+// transition is a run step; what remains is the node list, a pod list, any resource the API serves
+// (an ingress, a storage pool, a service, a VirtualMachine, a DataVolume ...) and a raw read.
+type KubeCheckAlt struct {
+	Node struct {
+		Node KubeCheckNode `yaml:"node,omitempty" json:"node"`
+	} `yaml:"node,omitempty" json:"node"`
+
+	Pod struct {
+		Pod KubeCheckPod `yaml:"pod,omitempty" json:"pod"`
+	} `yaml:"pod,omitempty" json:"pod"`
+
+	Resource struct {
+		Resource KubeCheckResource `yaml:"resource,omitempty" json:"resource"`
+	} `yaml:"resource,omitempty" json:"resource"`
+
+	Raw struct {
+		Raw KubeCheckRaw `yaml:"raw,omitempty" json:"raw"`
+	} `yaml:"raw,omitempty" json:"raw"`
+}
+
+type KubeCheckNode struct {
+	Count Count `yaml:"count,omitempty" json:"count,omitempty"`
+}
+
+type KubeCheckPod struct {
+	Namespace Label `yaml:"namespace,omitempty" json:"namespace,omitempty"`
+}
+
+type KubeCheckResource struct {
+	Kind Text `yaml:"kind,omitempty" json:"kind"`
+
+	Name Text `yaml:"name,omitempty" json:"name"`
+
+	Namespace Label `yaml:"namespace,omitempty" json:"namespace,omitempty"`
+
+	Ready bool `yaml:"ready,omitempty" json:"ready"`
+
+	Value Matcher `yaml:"value,omitempty" json:"value,omitempty"`
+}
+
+type KubeCheckRaw struct {
+	Path Text `yaml:"path,omitempty" json:"path"`
+
+	Value Matcher `yaml:"value,omitempty" json:"value,omitempty"`
+}
+
+type CdpCheckAlt struct {
+	Status struct {
+		Status struct {
+		} `yaml:"status,omitempty" json:"status"`
+	} `yaml:"status,omitempty" json:"status"`
+
+	Tab struct {
+		Tab struct {
+		} `yaml:"tab,omitempty" json:"tab"`
+	} `yaml:"tab,omitempty" json:"tab"`
+
+	Open struct {
+		Open CdpCheckOpen `yaml:"open,omitempty" json:"open"`
+	} `yaml:"open,omitempty" json:"open"`
+
+	Text struct {
+		Text CdpCheckText `yaml:"text,omitempty" json:"text"`
+	} `yaml:"text,omitempty" json:"text"`
+
+	Screenshot struct {
+		Screenshot CdpCheckScreenshot `yaml:"screenshot,omitempty" json:"screenshot"`
+	} `yaml:"screenshot,omitempty" json:"screenshot"`
+
+	Session struct {
+		Session CdpCheckSession `yaml:"session,omitempty" json:"session"`
+	} `yaml:"session,omitempty" json:"session"`
+}
+
+type CdpCheckOpen struct {
+	Url Url `yaml:"url,omitempty" json:"url"`
+}
+
+type CdpCheckText struct {
+	Url Url `yaml:"url,omitempty" json:"url"`
+}
+
+type CdpCheckScreenshot struct {
+	Url Url `yaml:"url,omitempty" json:"url,omitempty"`
+}
+
+type CdpCheckSession struct {
+	Action string `yaml:"action,omitempty" json:"action"`
+
+	Fps Count `yaml:"fps,omitempty" json:"fps,omitempty"`
+
+	Tab Text `yaml:"tab,omitempty" json:"tab,omitempty"`
+}
+
+type DbusCheckAlt struct {
+	Name struct {
+		Name DbusCheckName `yaml:"name,omitempty" json:"name"`
+	} `yaml:"name,omitempty" json:"name"`
+
+	Property struct {
+		Property DbusCheckProperty `yaml:"property,omitempty" json:"property"`
+	} `yaml:"property,omitempty" json:"property"`
+}
+
+// `name` absent lists the bus's names; present asserts that name owns the bus (D-NAME-1).
+type DbusCheckName struct {
+	Bus string `yaml:"bus,omitempty" json:"bus"`
+
+	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
+}
+
+type DbusCheckProperty struct {
+	Bus string `yaml:"bus,omitempty" json:"bus"`
+
+	Service Text `yaml:"service,omitempty" json:"service"`
+
+	Path AbsPath `yaml:"path,omitempty" json:"path"`
+
+	Interface Text `yaml:"interface,omitempty" json:"interface"`
+
+	Name Text `yaml:"name,omitempty" json:"name"`
+}
+
+type McpCheckAlt struct {
+	Ping struct {
+		Ping McpCheckEndpoint `yaml:"ping,omitempty" json:"ping"`
+	} `yaml:"ping,omitempty" json:"ping"`
+
+	Tool struct {
+		Tool McpCheckTool `yaml:"tool,omitempty" json:"tool"`
+	} `yaml:"tool,omitempty" json:"tool"`
+
+	Call struct {
+		Call McpCheckCall `yaml:"call,omitempty" json:"call"`
+	} `yaml:"call,omitempty" json:"call"`
+}
+
+type McpCheckEndpoint struct {
+	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
+}
+
+// `name` absent lists the server's tools; present asserts that tool exists (D-NAME-1: a list-valued
+// observation keeps its singular key).
+type McpCheckTool struct {
+	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
+
+	Name Name `yaml:"name,omitempty" json:"name,omitempty"`
+}
+
+type McpCheckCall struct {
+	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
+
+	Tool Name `yaml:"tool,omitempty" json:"tool"`
+
+	Config Opaque `yaml:"config,omitempty" json:"config,omitempty"`
+}
+
+// One observation of a screen, over whatever display transport the venue serves (VNC, SPICE, a
+// compositor, an IP-KVM): its pixels or a window. A recording is `instrument`; a judgement about a
+// screen is a `harness_check` whose `evidence` includes `display`.
+// D-VERB-4: one operation key per arm. These are the operations authored documents dispatch
+// through the display check; a compositor-specific operation stays with the compositor that owns it.
+type DisplayCheckAlt struct {
+	Status struct {
+		Status struct {
+		} `yaml:"status,omitempty" json:"status"`
+	} `yaml:"status,omitempty" json:"status"`
+
+	Screenshot struct {
+		Screenshot DisplayScreenshot `yaml:"screenshot,omitempty" json:"screenshot"`
+	} `yaml:"screenshot,omitempty" json:"screenshot"`
+
+	Window struct {
+		Window DisplayWindow `yaml:"window,omitempty" json:"window"`
+	} `yaml:"window,omitempty" json:"window"`
+
+	Key struct {
+		Key DisplayKey `yaml:"key,omitempty" json:"key"`
+	} `yaml:"key,omitempty" json:"key"`
+
+	Type struct {
+		Type DisplayText `yaml:"type,omitempty" json:"type"`
+	} `yaml:"type,omitempty" json:"type"`
+
+	Click struct {
+		Click DisplayPointer `yaml:"click,omitempty" json:"click"`
+	} `yaml:"click,omitempty" json:"click"`
+
+	Mouse struct {
+		Mouse DisplayPointer `yaml:"mouse,omitempty" json:"mouse"`
+	} `yaml:"mouse,omitempty" json:"mouse"`
+
+	Focus struct {
+		Focus DisplayTarget `yaml:"focus,omitempty" json:"focus"`
+	} `yaml:"focus,omitempty" json:"focus"`
+
+	Close struct {
+		Close DisplayTarget `yaml:"close,omitempty" json:"close"`
+	} `yaml:"close,omitempty" json:"close"`
+
+	Minimize struct {
+		Minimize DisplayTarget `yaml:"minimize,omitempty" json:"minimize"`
+	} `yaml:"minimize,omitempty" json:"minimize"`
+
+	Clipboard struct {
+		Clipboard DisplayClipboard `yaml:"clipboard,omitempty" json:"clipboard"`
+	} `yaml:"clipboard,omitempty" json:"clipboard"`
+
+	Exec struct {
+		Exec DisplayCommand `yaml:"exec,omitempty" json:"exec"`
+	} `yaml:"exec,omitempty" json:"exec"`
+
+	Surface struct {
+		Surface DisplaySurface `yaml:"surface,omitempty" json:"surface"`
+	} `yaml:"surface,omitempty" json:"surface"`
+
+	Screen struct {
+		Screen DisplayScreen `yaml:"screen,omitempty" json:"screen"`
+	} `yaml:"screen,omitempty" json:"screen"`
+}
+
+type DisplayScreenshot struct {
+	Artifact AbsPath `yaml:"artifact,omitempty" json:"artifact,omitempty"`
+
+	Artifact_min_bytes Count `yaml:"artifact_min_bytes,omitempty" json:"artifact_min_bytes,omitempty"`
+
+	Artifact_min_dimensions Text `yaml:"artifact_min_dimensions,omitempty" json:"artifact_min_dimensions,omitempty"`
+
+	Artifact_not_uniform bool `yaml:"artifact_not_uniform,omitempty" json:"artifact_not_uniform,omitempty"`
+
+	Artifact_contains_text Text `yaml:"artifact_contains_text,omitempty" json:"artifact_contains_text,omitempty"`
+}
+
+type DisplayWindow struct {
+	App_id Text `yaml:"app_id,omitempty" json:"app_id,omitempty"`
+
+	Title Text `yaml:"title,omitempty" json:"title,omitempty"`
+}
+
+type DisplayKey struct {
+	Key Text `yaml:"key,omitempty" json:"key"`
+
+	Combo Text `yaml:"combo,omitempty" json:"combo,omitempty"`
+}
+
+type DisplayText struct {
+	Text Text `yaml:"text,omitempty" json:"text"`
+}
+
+type DisplayPointer struct {
+	X int64 `yaml:"x,omitempty" json:"x"`
+
+	Y int64 `yaml:"y,omitempty" json:"y"`
+
+	Button string `yaml:"button,omitempty" json:"button,omitempty"`
+}
+
+type DisplayTarget struct {
+	Target Text `yaml:"target,omitempty" json:"target"`
+}
+
+type DisplayClipboard struct {
+	Action string `yaml:"action,omitempty" json:"action"`
+
+	Text Text `yaml:"text,omitempty" json:"text,omitempty"`
+}
+
+type DisplayCommand struct {
+	Command Text `yaml:"command,omitempty" json:"command"`
+}
+
+// The compositor's own surfaces, named as CONCEPTS rather than as one compositor's operations: a
+// layer-shell surface (a bar, a background, an overlay, a launcher) and an output. The operation
+// that lists them is the compositor's; what the design asserts is the surface itself.
+type DisplaySurface struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
+
+	Width Count `yaml:"width,omitempty" json:"width,omitempty"`
+
+	Height Count `yaml:"height,omitempty" json:"height,omitempty"`
+}
+
+type DisplayScreen struct {
+	Present bool `yaml:"present,omitempty" json:"present"`
+
+	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
+
+	Width Count `yaml:"width,omitempty" json:"width,omitempty"`
+
+	Height Count `yaml:"height,omitempty" json:"height,omitempty"`
 }
 
 // #VmBackendName — the CLOSED VM-backend PROVIDER vocabulary, with no
@@ -12747,10 +13256,10 @@ type VmBoxMetadata struct {
 	// description — human-facing description of the box.
 	Description string `yaml:"description,omitempty" json:"description,omitempty"`
 
-	// plan — the baked check plan (the SAME #Step the #LabeledDescription plan
+	// step — the baked check steps (the SAME #LabelStep a #LabeledDescription
 	// carries): the acceptance surface `charly check live` walks after a from-box
 	// vm: deploy — the VM analog of the pod box's baked plan.
-	Plan []Step `yaml:"plan,omitempty" json:"plan,omitempty"`
+	Step []LabelStep `yaml:"step,omitempty" json:"step,omitempty"`
 }
 
 // #VmBoxSource — provenance of a VM box's artifact: the source kind that produced it

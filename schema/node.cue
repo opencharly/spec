@@ -5,14 +5,12 @@ package schema
 //
 // THE COMPACT GRAMMAR. An entity is a mapping with EXACTLY ONE kind-word key whose
 // value is the COMPLETE per-kind body — scalars, collections, and the ordered
-// `plan:` step list all INLINE (the schema-compaction cutover deleted the former
+// `step:` list all INLINE (the schema-compaction cutover deleted the former
 // named data/step child-node layer). The only other children an entity may carry
 // are sub-ENTITY members, and only under a deployable (#ResourceKind) kind — the
 // member NAME is load-bearing (tree-position venue + `${HOST:member}` addressing).
-// A plan step is one intent keyword (run/check/agent-run/agent-check/include)
-// plus at most one verb-position key: a builtin install verb, or the generic
-// plugin sugar `<word>: <input>` that the loader's parse-time desugar rewrites
-// into the internal plugin/plugin_input pair before #Step validates it.
+// A step is one intent key (run/check/harness_check/harness_run). A check step
+// carries its verb as its one other key, `<word>: <input>` (schema/step.cue).
 //
 // STRICTNESS: the kind value decodes through the COMPLETE closed per-kind def
 // (#Candy/#Deploy/…), so unknown-field typo detection comes from the def itself;
@@ -57,7 +55,7 @@ package schema
 
 // ---------------------------------------------------------------------------
 // Per-kind node VALUES — the COMPLETE per-kind def, authored INLINE: the kind
-// value IS the full body (scalars + collections + `plan:`), validated directly
+// value IS the full body (scalars + collections + `step:`), validated directly
 // against the closed def. CUE owns closed-typo / unknown-field strictness.
 // ---------------------------------------------------------------------------
 // EDGE-INHERIT cutover D: `box:` merges INTO `candy:`. A `candy:` node is EITHER a
@@ -136,7 +134,7 @@ package schema
 // #NodeDoc — a whole charly.yml document in unified node-form: the reserved DOCUMENT
 // directives plus a flat map of name-first entity nodes. Validating a document
 // against #NodeDoc is the load-time "validate-before-execute" gate.
-#NodeDoc: close({
+#NodeDoc: {
 	repo?:     string & !=""
 	plugin?:   #PluginSet // D-PLUG-4
 	import?:   _
@@ -148,9 +146,9 @@ package schema
 	// `defaults` is the retired repository-wide block (D-DEF-1: no `defaults` block exists): it is
 	// excluded from the node-name pattern below and declared nowhere, so the closed document rejects
 	// it with `field not allowed` and `charly migrate` moves its fields to their homes.
-	// section — each plugin's own section of the LOCAL document (D-STORE-2): the build plugin's
-	// #BuildSection (D-STORE-15) and the operations plugin's #OperationsSection (D-STORE-16).
-	section?: {#DocumentSection, [!~"^(build|operations)$"]: _}
+	// section — each plugin's own section of the LOCAL document (D-STORE-2), by plugin name. The
+	// plugin that owns a section validates it against its own schema.
+	section?: {[#Name]: #Opaque} // S10: each plugin's own section, under its own schema
 	provides?: _
 	// cache — the per-host LOCAL cache status (git metadata cache: latest tags,
 	// default branches, resolved refs, downloads). Lives in the per-host charly.yml
@@ -198,7 +196,7 @@ package schema
 	// table (parser consolidation F2.6). The live-container verb plugins are served
 	// out-of-process, so their `method` primary cannot be read from a compiled-in unit at
 	// init — the binary's OWN embedded declaration carries it, and init() seeds the
-	// parse-time desugar table from it (parse-time determinism preserved BY DATA).
+	// parse-time primary table from it (parse-time determinism preserved BY DATA).
 	// Recognized here so a document carrying it is not mis-read as a node named
 	// "verb_primaries". The served/external manifest declarations must agree with it
 	// (pinned by charly's node_desugar_test.go parity assertion).
@@ -219,7 +217,7 @@ package schema
 	// their own independent copies as plain (non-#NodeDoc) embedded YAML — see
 	// candy/plugin-gpu/data.yml and candy/plugin-doctor/data.yml.
 	{[!~"^(repo|import|discover|default|defaults|section|provides|cache|ledger|system|providers|compiled_plugins|context_ignore_baseline|ovmf_paths|ovmf_distro_aliases)$"]: #Node}
-})
+}
 
 // --- vocabulary tables (S3) --------------------------------------------------
 // Every closed set of words is a table keyed by word, `<x>Word` is derived from it,

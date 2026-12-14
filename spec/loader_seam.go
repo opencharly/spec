@@ -6,7 +6,7 @@ import (
 	"reflect"
 
 	"cuelang.org/go/cue"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // loader_seam.go — the hand-written CONTRACT types for the unified-config loader seam (K1/#46).
@@ -484,7 +484,7 @@ type ProjectLoader interface {
 	// method queries the registry itself.
 
 	// ValidateCandyManifestCUE validates a candy manifest: the whole-document #NodeDoc structural
-	// gate, then the parsed+desugared entity-tree walk (ValidateNodeFormSteps).
+	// gate, then the parsed entity-tree walk (ValidateNodeFormSteps).
 	ValidateCandyManifestCUE(path string, data []byte, t Threaded, parser DocParser) error
 	// ValidateNodeFormSteps parses a node-form document and validates EVERY entity's (and nested
 	// sub-entity's) assembled body against its closed per-kind def — the step-typo gate for

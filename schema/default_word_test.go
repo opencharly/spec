@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"cuelang.org/go/cue"
+	"cuelang.org/go/cue/cuecontext"
 )
 
 // DESIGN D-DEF-1 reaches every schema shape: a `defaults` map, a `has_default` flag beside a
@@ -12,7 +13,7 @@ import (
 // rejection below FAILS on the unmodified tree, where the old spelling was declared.
 func TestDefaultIsWrittenDefaultOnly(t *testing.T) {
 	v := compileShipped(t)
-	ctx := v.Context()
+	ctx := cuecontext.New()
 	check := func(def, lit string) error {
 		u := v.LookupPath(cue.ParsePath(def)).Unify(ctx.CompileString(lit))
 		if u.Err() != nil {

@@ -8,12 +8,13 @@
 | `candy` | `[]string` | Compose other candies into this one (splicing). |
 | `env` | `map[string]string` | Container-runtime environment variables. Merged across candies. |
 | `path_append` | `[]string` | Paths appended to `$PATH`. Deduplicated. |
-| `var` | `map[string]string` | **Build-time** candy-local variables for `${VAR}` substitution. Emitted as `ENV` before plan steps. |
-| `plan` | `[]Step` | The **ordered** operational plan — an UNNAMED list of steps, each carrying ONE intent keyword `run:` (state-change) / `check:` / `agent-run:` / `agent-check:` (probes) / `include: <kind>:<name>` (splice another entity's plan) plus at most one verb-position key and optional modifiers (`id:` names a step). Steps run in authored order. A `check:` step is optional (D-VAL-1): a candy without one is proven by the checks of the stacks that compose it. See `references/plan-verbs.md`. |
+| `var` | `map[string]string` | **Build-time** candy-local variables for `${VAR}` substitution. Emitted as `ENV` before the steps. |
+| `step` | `[]Step` | The ordered steps, each with one intent key: `run:`, `check:`, `harness_check:` or `harness_run:`. A `check:` is optional (D-VAL-1): a candy without one is proven by the checks of the stacks that compose it. See `references/plan-verbs.md`. |
+| `file` | `map[path]File` | What the candy places, by absolute destination path, one effect each. See `references/plan-verbs.md`. |
 | `provide: {endpoint: …}` | `{name: {port, transport, protocol, path, host}}` | The candy's **endpoints** (DESIGN D-CAP-8) — the box's guest ports, by name; every box composing the candy inherits them, and they ride into the `ai.opencharly.endpoint` label. A deployment publishes them by name (`publish: {<endpoint>: {port: N \| auto, address}}`, D-PUB-1); a check reaches one by name (D-VERB-8). There is no candy `port:` list. |
 | `route` | `{host, port}` | Traefik reverse proxy route. |
 | `package` / `distro` | list / map | The package surface: top-level `package:` base + per-distro/version `distro:` map (bare / versioned / compound keys). Resolved via the most-specific-first cascade (see Package Surface). |
-| `localpkg` | — | Not a schema field. A candy carrying a `localpkg:` map (format→source-dir) is a hard schema violation (`charly migrate` deletes it). The OS-tracked package install is driven by the embedded build vocabulary's `format.<fmt>.local_pkg:` block (`install_template`/`probe`/`download_template`), which the sdk's localpkg machinery (`sdk/deploykit/localpkg.go`) uses to install the charly package: a PRODUCTION deploy/image DOWNLOADS the published package from the per-distro repo (`download_template`), while the DEV path (`--dev-local-pkg`) builds it via the `charly release-package` plugin (nFPM) from the in-development binary. The `charly` layer installs the binary via a `copy: bin/charly` run step. |
+| `localpkg` | — | Not a schema field. A candy carrying a `localpkg:` map (format→source-dir) is a hard schema violation (`charly migrate` deletes it). The OS-tracked package install is driven by the embedded build vocabulary's `format.<fmt>.local_pkg:` block (`install_template`/`probe`/`download_template`), which the sdk's localpkg machinery (`sdk/deploykit/localpkg.go`) uses to install the charly package: a PRODUCTION deploy/image DOWNLOADS the published package from the per-distro repo (`download_template`), while the DEV path (`--dev-local-pkg`) builds it via the `charly release-package` plugin (nFPM) from the in-development binary. The `charly` layer installs the binary via a `copy: bin/charly` file entry. |
 | `volume` | `[]{name, path}` | Persistent named volumes. |
 | `alias` | `[]{name, command}` | Host command aliases. |
 | `security` | object | Container security: `privileged`, `cap_add`, `devices`, `security_opt`, `shm_size`, resource caps. |
@@ -27,7 +28,7 @@
 | `mcp_provide` / `mcp_require` / `mcp_accept` | various | MCP server discovery analogous to `env_*`. |
 | `service` | `[]ServiceEntry` | Unified service list — see `references/service.md`. |
 
-Details for the non-step collections live in the reference that owns each: `references/service.md`, `references/storage-and-network.md`, `references/security-and-secrets.md`.
+Details for the other collections live in the reference that owns each: `references/service.md`, `references/storage-and-network.md`, `references/security-and-secrets.md`.
 
 ---
 

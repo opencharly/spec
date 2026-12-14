@@ -1,16 +1,15 @@
 package schema
 
 // CUE schema for the serializable candy BUILD model (S-CM, Collection A). #CandyModel is the
-// wire form of a runtime candy's build model — the plan steps + resolved package/service/env/route
-// sections a plugin (validate, check-include, the K3-D deploy-plan compiler) reads WITHOUT holding
+// wire form of a runtime candy's build model — the steps + resolved package/service/env/route
+// sections a plugin (validate, the K3-D deploy-plan compiler) reads WITHOUT holding
 // the live *Candy. It is DISTINCT from #CandyView (identity + dep-graph only, resolvedproject.cue):
-// #CandyView is what inspect/list/status read; #CandyModel is what validate + the plan-include
-// splicer + K3-D read. The host projects the runtime *Candy into it (charly/resolved_project_host.go
+// #CandyView is what inspect/list/status read; #CandyModel is what validate + K3-D read. The host projects the runtime *Candy into it (charly/resolved_project_host.go
 // projectCandyModel); a plugin reconstructs it off the resolved-project envelope's CandyModels map.
 //
 // The four package/env/route sub-shapes (#PackageSection/#TagPkgConfig/#EnvConfig/#RouteConfig) were
 // hand structs in sdk/deploykit (layer_model.go) + sdk/kit (env.go); they are CUE-sourced here and
-// those homes alias onto spec (SDD: wire types are CUE-sourced). Composed sub-defs #Step/#Op/
+// those homes alias onto spec (SDD: wire types are CUE-sourced). Composed sub-defs #Step/
 // #CandyService/#CandyExtract/#CandyData/#MountPoint/#CandyAlias/#Shell/#EnvDependency
 // come from 00_common.cue / candy.cue. `package schema`; concatenated into the spec compilation unit.
 // S-CM spike PROVEN live (scratchpad/k5-scm-spike-verdict.md + k5a-buildvocab-spike-verdict.md).
@@ -78,8 +77,9 @@ package schema
 	has_install_files?: bool @go(HasInstallFiles)
 
 	// --- plan + lowered ops ---
-	plan?: [...#Step] @go(Plan)
-	run_ops?: [...#Op] @go(RunOps)
+	step?: [...#Step] @go(Step)
+	run_ops?: [...#Step] @go(RunOps)
+	file?: {[#AbsPath]: #File} @go(File,type=map[string]File)
 
 	// --- services / extract / data ---
 	// service — the candy's service declarations as OPAQUE BYTES, on the hook/extract/data pattern:

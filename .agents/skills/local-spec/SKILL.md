@@ -17,8 +17,8 @@ Legacy `kind: host` projects migrate via `charly migrate`.
 
 ```yaml
 # Name-first: the entity flattens to a top-level <name>: key whose `local:`
-# block holds the FULL body — scalars, collections inline, and the plan as an
-# ordered `plan:` list of steps.
+# block holds the FULL body — scalars, collections inline, and an ordered
+# `step:` list.
 dev-workstation:
   local:
     description: Standard developer workstation profile   # optional — plain string
@@ -31,10 +31,9 @@ dev-workstation:
       allow_repo_changes: true
     env:                         # optional — a map
       EDITOR: vim
-    plan:
-      - check: ripgrep is installed after deploy   # one intent keyword + inline Op
+    step:
+      - check: ripgrep is installed after deploy   # one intent key, one verb key
         command: rg --version
-        context: [deploy]
 ```
 
 ## Inline form in charly.yml
@@ -73,7 +72,7 @@ charly-cachyos-app:
 | `install_opts` | No | Default install gates. Deployment overrides merge on top. |
 | `env` | No | Shell-profile env vars as a `{KEY: value}` map. Deployment env wins on key collision. |
 | `description` | No | Plain string — the profile's purpose; first line = the summary. |
-| `plan` | No | An ordered list of steps inline in the kind value — each one intent keyword: `run:` (state-change) / `check:` (deterministic probe) / `agent-run:` / `agent-check:` / `include:` — carrying prose plus, for `run:`/`check:`, an inline Op (verb + matchers + `context:`), and an optional `id:`. Deploy-scope steps carry `context: [deploy]`. Merged with the deploy's plan. |
+| `step` | No | An ordered list of steps, each with one intent key: `run:` (changes state), `check:` (observes), `harness_check:` or `harness_run:`. Merged with the deployment's steps. |
 
 There is **no** `status:` or `info:` field; `description` is the human-facing summary string.
 
@@ -86,7 +85,7 @@ steps. The deploy applies host packages + configs only. There is no
 
 Test-bed image preflight is the **check entry point's** job, not the
 deploy's. When `charly check run --on-host <name>` resolves to a host
-target, the runner walks the bed's plan steps, collects each step's
+target, the runner walks the bed's steps, collects each step's
 venue (derived from its position in the deploy tree — the per-step `pod:`
 field is RETIRED and authoring it is a closed-schema rejection) plus the
 bed's target image, and ensures each

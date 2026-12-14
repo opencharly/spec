@@ -4,7 +4,7 @@ package schema
 // clean` command plugin (candy/plugin-clean), which now OWNS the shared retention
 // ENGINE too (image-tag / build-candy / check-run / deep dangling-image pruning +
 // the charly-labeled image-tag inventory) — not just the CLI. NOT authoring kinds
-// (never in #Node/#Op) — pure generated wire structs, single-sourced here so `task
+// (never in #Node/#Step) — pure generated wire structs, single-sourced here so `task
 // cue:gen` produces the Go structs (spec.RetentionRequest / spec.RetentionReply)
 // candy/plugin-clean and its peer plugins (candy/plugin-check, candy/plugin-box)
 // reference directly. Both are plain structs — gengotypes generates them

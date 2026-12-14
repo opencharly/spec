@@ -23,16 +23,16 @@ package schema
 	sharing?: string @go(Sharing)
 }
 
-// #LabeledDescription — one origin's plan-shaped self-description (MARSHALED into
+// #LabeledDescription — one origin's self-description (MARSHALED into
 // ai.opencharly.description). origin is REQUIRED (json:"origin", no omitempty). kit aliases it.
 #LabeledDescription: {
 	origin!:      string @go(Origin)
 	description?: string @go(Description)
-	plan?: [...#Step] @go(Plan)
+	step?: [...#LabelStep] @go(Step)
 	// vars carries the declaring candy's authored `var:` block (the same one
 	// #CandyFields.var declares). It rides the RESOLVED description so a bed's check
 	// runner can substitute `${NAME}` from (auto-exports ∪ candy var:) -- the union
-	// #Op's config: comment already states, and which `check:` steps never received.
+	// a `render:` step substitutes, and which `check:` steps never received.
 	// It is NOT an OCI label: it is authoring data read from the resolved project.
 	vars?: #VarMap @go(Vars,type=map[string]string)
 }

@@ -5,7 +5,7 @@ import "sort"
 // distro_methods.go — pure Go METHODS on the CUE-generated ResolvedDistro
 // (sdk/schema/distro.cue -> spec/cue_types_gen.go). `cue exp gengotypes` has no
 // construct for a method — it generates ONLY the field shape — so these stay
-// hand-written here, mirroring Op.Kind() in spec/charly_methods.go: a method,
+// hand-written here, mirroring Step.StepKind() in spec/charly_methods.go: a method,
 // not a type. Ported verbatim from the former hand-written ResolvedDistro
 // (sdk/spec/distro_wire.go, deleted by the SDD conversion).
 //

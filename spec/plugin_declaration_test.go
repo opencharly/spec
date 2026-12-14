@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"cuelang.org/go/cue"
+	"cuelang.org/go/cue/cuecontext"
 	"gopkg.in/yaml.v3"
 )
 
@@ -24,7 +25,7 @@ func TestPluginDeclarationIsTheReferenceMap(t *testing.T) {
 		"a repository on another host": entry("x", `{repo: "git.example.org/acme/plugin-x", release: "v2026.276.1100"}`),
 		"a word with a hyphen":         entry("kernel-param", `{repo: "opencharly/plugin-kernel-param", release: "v2026.276.1100"}`),
 	} {
-		if err := gate.Unify(gate.Context().CompileString(doc)).Validate(cue.Concrete(true)); err != nil {
+		if err := gate.Unify(cuecontext.New().CompileString(doc)).Validate(cue.Concrete(true)); err != nil {
 			t.Errorf("%s was rejected: %v", name, err)
 		}
 	}
@@ -37,7 +38,7 @@ func TestPluginDeclarationIsTheReferenceMap(t *testing.T) {
 		"the repository's full name as the key":   {entry("plugin-x", `{repo: "opencharly/plugin-x", release: "v2026.276.1100"}`), "plugin-plugin-x"},
 		"a key that is not its repository's word": {entry("y", `{repo: "opencharly/plugin-x", release: "v2026.276.1100"}`), "plugin-y"},
 	} {
-		err := gate.Unify(gate.Context().CompileString(c.doc)).Validate(cue.Concrete(true))
+		err := gate.Unify(cuecontext.New().CompileString(c.doc)).Validate(cue.Concrete(true))
 		if err == nil {
 			t.Errorf("%s was accepted", name)
 		} else if !strings.Contains(err.Error(), c.want) {

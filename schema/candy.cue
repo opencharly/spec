@@ -15,7 +15,7 @@ package schema
 	// --- identity (required: ADE mandates name+description+plan) ---
 	name?:       #EntityRef
 	description: string & !=""
-	plan?: [...#Step]
+	step?: [...#Step]
 	// on — the deployments this candy's checks run on, each realized as a check instance by
 	// `charly check run <candy>` (D-CHK-1, D-CHK-2). Optional (D-VAL-1): a candy without it is
 	// checked by the stacks that compose it.
@@ -123,13 +123,16 @@ package schema
 	// --- runtime env / local vars / PATH ---
 	// env forbids PATH (validate.go: use path_append instead). Values are
 	// Go-coerced scalars (#StrVal) — an unquoted `PORT: 8080` is a string. The Go
-	// field is map[string]string (yaml.v3 coerces the scalar), so pin the shape
+	// field is map[string]string (the YAML decoder coerces the scalar), so pin the shape
 	// (gengotypes degrades the #StrVal value to `any`).
 	env?: {PATH?: _|_, [string]: #StrVal} @go(Env,type=map[string]string)
 	// var: Go field is `Vars map[string]string`; gengotypes degrades the
 	// pattern-keyed map to an empty struct, so pin name + shape.
 	var?: #VarMap @go(Vars,type=map[string]string)
 	path_append?: [...(string & !="")] @go(PathAppend)
+
+	// file — the files the candy places, by destination path (D-IR-4).
+	file?: {[#AbsPath]: #File} @go(File,type=map[string]File)
 
 	// --- package surface (Calamares-aligned) ---
 	package?: [...#PackageItem]
@@ -284,8 +287,7 @@ package schema
 	exec?:         string & !=""
 	// distro restricts this entry to the named distros — a bare distro name
 	// ("debian") or a versioned tag ("debian:13"). Empty = every distro (the
-	// backward-compatible default). The service analogue of a check step's
-	// exclude_distros: — it lets ONE candy carry per-distro-DIVERGENT packaged
+	// backward-compatible default). It lets ONE candy carry per-distro-DIVERGENT packaged
 	// units / exec daemons (the modular virtqemud.socket + virtnetworkd.socket
 	// on Fedora/Arch vs the monolithic libvirtd.socket on Debian/Ubuntu, whose
 	// libvirt is built without the split daemons) WITHOUT a <name>-host sibling
@@ -583,9 +585,9 @@ package schema
 	// placement (compiled-in, project-declared external, demand-loaded).
 	requires?: [...#PluginRequirement] @go(Requires)
 	// primary: verb word → the input field its scalar sugar shorthand targets
-	// (`file: /x` → plugin_input: {<primary>: "/x"}). Declared in the MANIFEST so
+	// (`file: /x` is `file: {<primary>: "/x"}`). Declared in the MANIFEST so
 	// the byte-gated prescan registers it BEFORE the out-of-process provider
-	// connects (the parse-time desugar needs it pre-parse); the served
+	// connects (the parse needs it before it runs); the served
 	// ProvidedCapability.Primary mirrors it for the compiled-in placement.
 	primary?: {[string]: string & !=""}
 })

@@ -59,7 +59,7 @@ func validateAgainst(t *testing.T, def string, raw []byte) error {
 	if !v.Exists() {
 		t.Fatalf("%s does not resolve in the shipped schema", def)
 	}
-	probe := v.Context().CompileString(string(raw))
+	probe := cuecontext.New().CompileString(string(raw))
 	if probe.Err() != nil {
 		return probe.Err()
 	}

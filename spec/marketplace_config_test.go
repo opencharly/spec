@@ -50,7 +50,7 @@ func TestMarketplaceVersionIsOptional(t *testing.T) {
 	// a missing required field would pass and this would be a mere compile check.
 	// With Concrete(true) the pre-change schema (version required) FAILS here, which
 	// is what makes this test discriminating.
-	noVersion := compiled.Context().CompileString(`{
+	noVersion := cuecontext.New().CompileString(`{
 		name: "charly-plugins"
 		families: {
 			core: {category: "commands"}
@@ -67,7 +67,7 @@ func TestMarketplaceVersionIsOptional(t *testing.T) {
 
 	// (b) BACK-COMPAT — a legacy body carrying a CalVer version must still validate,
 	// so an on-disk config written before the cutover keeps loading.
-	withVersion := compiled.Context().CompileString(`{
+	withVersion := cuecontext.New().CompileString(`{
 		name: "charly-plugins"
 		version: "2026.272.0616"
 		families: {
@@ -85,7 +85,7 @@ func TestMarketplaceVersionIsOptional(t *testing.T) {
 
 	// (c) The pattern still rejects a MALFORMED version, so optionality did not
 	// become "anything goes" — the CalVer regex survives.
-	badVersion := compiled.Context().CompileString(`{
+	badVersion := cuecontext.New().CompileString(`{
 		name: "charly-plugins"
 		version: "not-a-calver"
 		families: {core: {category: "commands"}}

@@ -3,10 +3,10 @@ package spec
 import (
 	"fmt"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
-// node_helpers.go — pure, kind-blind yaml.v3 node helpers, relocated from
+// node_helpers.go — pure, kind-blind YAML node helpers (go.yaml.in/yaml/v4), relocated from
 // sdk/kit (FLOOR-SLIM axis-A mechanical batch) so charly core can reach them
 // without importing a mechanism kit: charly's cue_normalize.go / materialize.go
 // / node_build.go called kit.ScalarNode / kit.ClassifyDoc / kit.MappingRoot for

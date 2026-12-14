@@ -24,16 +24,34 @@ func TestDocumentDefaultAndSection(t *testing.T) {
 		`default: {platform: ["linux/amd64"]}`,                    // a box field is never defaulted (D-DEF-2)
 		`default: {registry: "ghcr.io/opencharly"}`,               // registry is image_registry now (D-CANDY-10)
 		`default: {image_registry: "https://ghcr.io/opencharly"}`, // a registry, not a URL
-		`section: {build: {stage_parallelism: 4}}`,                // renamed action_concurrency
-		`section: {build: {jobs: 4}}`,                             // renamed concurrency
-		`section: {build: {cache: "gha"}}`,                        // renamed ci (D-NAME-3)
-		`section: {build: {buildkit: {}}}`,                        // renamed daemon
-		`section: {build: {concurrency: 0}}`,                      // a count is >= 1
-		`section: {operations: {keep_images: 3}}`,                 // renamed retention.image
-		`section: {operations: {retention: {images: 3}}}`,         // singular keys (D-NAME-1)
+		`section: {"Bad_Name": {}}`,                               // a section is keyed by a plugin name
 	} {
 		if _, err := buildkitDoc(t, bad); err == nil {
 			t.Errorf("%s must be rejected", bad)
+		}
+	}
+}
+
+// TestSectionSchemas: the build and operations plugins' sections are validated against
+// their own definitions, which the core document leaves open (D-STORE-2).
+func TestSectionSchemas(t *testing.T) {
+	for def, docs := range map[string][]string{
+		"#BuildSection": {
+			`{stage_parallelism: 4}`, // renamed action_concurrency
+			`{jobs: 4}`,              // renamed concurrency
+			`{cache: "gha"}`,         // renamed ci (D-NAME-3)
+			`{buildkit: {}}`,         // renamed daemon
+			`{concurrency: 0}`,       // a count is >= 1
+		},
+		"#OperationsSection": {
+			`{keep_images: 3}`,         // renamed retention.image
+			`{retention: {images: 3}}`, // singular keys (D-NAME-1)
+		},
+	} {
+		for _, bad := range docs {
+			if err := unifyDef(t, def, bad); err == nil {
+				t.Errorf("%s: %s must be rejected", def, bad)
+			}
 		}
 	}
 }

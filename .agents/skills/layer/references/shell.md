@@ -80,7 +80,7 @@ target — same precedent as how `aur:` skips on non-Arch.
 **OCI label round-trip:** the merged shell config is baked into
 `ai.opencharly.shell` at `charly box build` time and parsed back via
 `ExtractMetadata` at deploy. `charly.yml` `shell:` overlays merge by
-id (same replace/skip/append semantics as `plan:` steps).
+id (same replace/skip/append semantics as `step:` entries).
 
 **Migration:** `charly migrate` converts any non-canonical `shell:` shape to the
 current schema in one idempotent pass — see `/charly-build:migrate`.

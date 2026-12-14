@@ -2,9 +2,9 @@ package schema
 
 // CUE schema for the `deploy` AND `check` kinds. Both validate ONE
 // DeployNode (charly/deploy.go): a `deploy:` map entry, or a `kind: check`
-// bed (disposable:true + usually iterate:/plan:). #Deploy is the base node;
+// bed (disposable:true + usually iterate:/step:). #Deploy is the base node;
 // #Check narrows it to the bed invariants. CLOSED. Shared defs REFERENCED, not
-// redefined (R3): #Step/#Op/#Security/#InstallOpts/#Duration/
+// redefined (R3): #Step/#Security/#InstallOpts/#Duration/
 // #EntityRef/#Publication/#VmSize/#Sidecar/#ShellSpec live in 00_common.cue / sidecar.cue.
 
 // #DeployTraits is a SUBSTRATE kind's DECLARED deploy behaviour (P9): a substrate plugin
@@ -90,7 +90,7 @@ package schema
 	host_rooted?: bool @go(HostRooted)
 	// the plugin-DECLARED substrate traits (P9), stamped in by kit.StampDescent — the consult
 	// sites read these instead of switching on the substrate kind word.
-	#DeployTraits
+	#DeployTraits...
 }
 
 #Deploy: {
@@ -208,7 +208,7 @@ package schema
 	forward_gpg_agent?: bool @go(ForwardGpgAgent,type=*bool)
 	forward_ssh_agent?: bool @go(ForwardSSHAgent,type=*bool)
 
-	plan?: [...#Step]
+	step?: [...#DeploymentStep]
 	iterate?: #Iterate @go(Iterate,optional=nillable)
 
 	// add_candy: the extra candies this deploy composes on top of its image. It uses
@@ -247,7 +247,6 @@ package schema
 	resources?: #DeployResources @go(Resources,optional=nillable)
 	expose?:    #DeployExpose    @go(Expose,optional=nillable)
 	storage?: [...#DeployStorage]
-	probes?: #DeployProbes @go(Probes,optional=nillable)
 
 	from_snapshot?:    string & !=""  @go(FromSnapshot)
 	cloud_init_clean?: bool           @go(CloudInitClean)
@@ -307,16 +306,8 @@ package schema
 	// when a bed carries stages, stages dominate (stage groups execute in order;
 	// within a stage, members run concurrently ALWAYS, by construction).
 	parallel?:    bool @go(Parallel,type=bool)
-	// instrument — run-scoped observation entries on this SUBSTRATE-NODE body
-	// (the nested-capture instrument surface, Cutover A): each entry carries a
-	// capture verb (ANY plugin word, authored as the `<word>: <input>` sugar),
-	// a run-phase bracket, and an optional post-run pipeline. Owned by the bed
-	// runner across run phases; evidence lands in
-	// .check/<bed>/<calver>/evidence.yml. Valid on ANY deployable node body —
-	// pod and vm venues alike; each entry validates against its venue kind
-	// through the verb's OWN served context rules (the runner never branches on
-	// capture kind).
-	instrument?: [...#Instrument]
+	// instrument — the recordings attached to the deployment's run, by name.
+	instrument?: {[#Name]: #Instrument} @go(Instrument,type=map[string]Instrument)
 	lifecycle?:   or(_lifecycleWord)
 	ephemeral?:   #Ephemeral   @go(Ephemeral,type=*EphemeralLifetime)
 	preemptible?: #Preemptible @go(Preemptible,type=*PreemptibleConfig)
@@ -380,13 +371,6 @@ package schema
 // PortScope (tunnel.go): "all" scalar | a list of container ports | a
 // port→hostname map (PortMap). Ports are ints; hostnames strings.
 #PortScope: ("all" | [...int] | {[=~"^[0-9]+$"]: string}) @go(-) // gengotypes: hand PortScope
-
-// DeployProbes (deploy.go) — each probe is an inline Op (the check verb vocab).
-#DeployProbes: {
-	liveness?:  #Op @go(Liveness,optional=nillable)
-	readiness?: #Op @go(Readiness,optional=nillable)
-	startup?:   #Op @go(Startup,optional=nillable)
-}
 
 // VmDeployState (deploy.go) — MACHINE-WRITTEN runtime state, never authored.
 // Forward-evolving; the open `...` tail is the justified hatch for a state
@@ -674,7 +658,7 @@ package schema
 // SUPERSET struct: each kind populates the subset of fields it carries, all
 // optional so the wire stays compact.
 #InstallStepView: {
-	kind!: string @go(Kind) // the StepKind discriminator ("File","ShellHook","Op",…)
+	kind!: string @go(Kind) // the StepKind discriminator ("File","ShellHook","Run",…)
 
 	// Derived ADVISORY fields (Scope()/Venue()/RequiresGate() results).
 	scope?: int    @go(Scope,type=Scope)
@@ -719,19 +703,16 @@ package schema
 	// local_pkg is shared by BuilderStep (aur) + LocalPkgInstallStep.
 	local_pkg?: #LocalPkg @go(LocalPkg,optional=nillable)
 
-	// OpStep + ExternalPluginStep (Op + the shared user/ctx/distro fields).
-	op?:            #Op    @go(Op,type=*Op)
+	// RunStep + ExternalPluginStep (the step + the shared user/ctx/distro fields).
+	step?:          #Step  @go(Step,type=*Step)
 	ctx_path?:      string @go(CtxPath)
 	resolved_user?: string @go(ResolvedUser)
-	to?:            string @go(To)
 	candy_vars?: {[string]: string} @go(CandyVars)
 	distros?: [...string] @go(Distros)
 
-	// FileStep.
-	source?: string @go(Source)
-	dest?:   string @go(Dest)
-	mode?:   int    @go(Mode,type=uint32) // os.FileMode underlying value
-	owner?:  string @go(Owner)
+	// FileStep: the destination and the `file:` entry placed there.
+	dest?:       string @go(Dest)
+	file_entry?: #File  @go(FileEntry,type=*File)
 
 	// ServicePackagedStep + ServiceCustomStep.
 	unit?:           string @go(Unit)           // packaged unit name

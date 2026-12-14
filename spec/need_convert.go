@@ -1,14 +1,20 @@
 package spec
 
+import (
+	"fmt"
+	"reflect"
+)
+
 // need_convert.go — the hand-written projection of a candy's authored #CandyNeed onto the
 // resolved #Need every node's envelope carries (D-CAP-6, D-HW-1).
 //
-// Both shapes are GENERATED (cue_types_gen.go), and their capability fields are the same
-// anonymous structs, so the projection is a field assignment. The one exception is
-// `parameter`: a candy's entry additionally requires `one_of` (the bounded-choice rule) and
-// spells the set as `[]Text` rather than `TextSet`, so its entries are narrowed one by one. It
-// is hand-written, never generated, because it projects BETWEEN two contracts; neither shape
-// owns the other, and no generated type is aliased to do it.
+// DESIGN.cue writes #CandyNeed as `{#Need..., parameter?: …}`: the same capability entries,
+// plus a candy parameter that additionally requires `one_of` (D-SCH-7). Both Go shapes are
+// GENERATED (cue_types_gen.go). An entry that both sides type identically is assigned; an
+// entry the generator emits as an anonymous struct whose fields come out in another order
+// (the leasable entries, whose `exclusive` the #LeaseFields spread adds), and the parameter
+// entry, are projected field by field by name. It is hand-written, never generated, because
+// it projects BETWEEN two contracts; neither shape owns the other.
 func (c *CandyNeed) AsNeed() Need {
 	if c == nil {
 		return Need{}
@@ -19,11 +25,8 @@ func (c *CandyNeed) AsNeed() Need {
 		Endpoint:   c.Endpoint,
 		Network:    c.Network,
 		Harness:    c.Harness,
-		Gpu:        c.Gpu,
 		Device:     c.Device,
 		Cpu:        c.Cpu,
-		Memory:     c.Memory,
-		Storage:    c.Storage,
 		Mount:      c.Mount,
 		Nesting:    c.Nesting,
 		Isolation:  c.Isolation,
@@ -35,20 +38,36 @@ func (c *CandyNeed) AsNeed() Need {
 		Type:       c.Type,
 		Api:        c.Api,
 	}
-	if len(c.Parameter) > 0 {
-		// The map value type is Need.Parameter's own generated entry, spelled here so no Go
-		// alias is introduced (D-MOD-2, D-LAW-1). `entry` is read from the map to take that
-		// type, so the shape appears once.
-		n.Parameter = make(map[string]struct {
-			Description Text    `yaml:"description,omitempty" json:"description,omitempty"`
-			One_of      TextSet `yaml:"one_of,omitempty" json:"one_of,omitempty"`
-		}, len(c.Parameter))
-		for name, p := range c.Parameter {
-			entry := n.Parameter[name]
-			entry.Description = p.Description
-			entry.One_of = TextSet(p.One_of)
-			n.Parameter[name] = entry
-		}
-	}
+	projectEntries(c.Gpu, &n.Gpu)
+	projectEntries(c.Memory, &n.Memory)
+	projectEntries(c.Storage, &n.Storage)
+	projectEntries(c.Parameter, &n.Parameter)
 	return n
+}
+
+// projectEntries copies every entry of src into *dst, field by field by name; an authored
+// empty map stays a non-nil empty map, so a need written `gpu: {}` stays distinguishable from none. Both entry
+// types are generated from one CUE shape, so every destination field has a source field of
+// the same name and type; a missing one is a generator change this projection must follow,
+// and it panics naming the field rather than dropping it.
+func projectEntries[S, D any](src map[string]S, dst *map[string]D) {
+	if src == nil {
+		return
+	}
+	out := make(map[string]D, len(src))
+	for name, s := range src {
+		var d D
+		sv := reflect.ValueOf(s)
+		dv := reflect.ValueOf(&d).Elem()
+		for i := range dv.NumField() {
+			field := dv.Type().Field(i).Name
+			v := sv.FieldByName(field)
+			if !v.IsValid() {
+				panic(fmt.Sprintf("spec: projecting %T onto %T: the source has no field %s", s, d, field))
+			}
+			dv.Field(i).Set(v)
+		}
+		out[name] = d
+	}
+	*dst = out
 }

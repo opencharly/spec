@@ -9,7 +9,3 @@ package spec
 // validates each record against its egress schema before writing; charly injects its
 // ValidateEgressValue here at init. Defaults to a no-op for standalone use.
 var ValidateRecord = func(kind, label string, v any) error { return nil }
-
-// OpInContext reports whether an op runs in the given exec context. Its fallback
-// consults the kernel VerbCatalog (charly), so charly injects the impl at init.
-var OpInContext func(op *Op, ctx ExecContext) bool

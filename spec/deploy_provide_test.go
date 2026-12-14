@@ -3,7 +3,7 @@ package spec
 import (
 	"testing"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // A deployment provides what its box does not (D-CAP-3, #DeploymentFields): a vm composes no candy

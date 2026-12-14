@@ -37,7 +37,7 @@ type Config struct {
 	// the node form plus image_registry (D-CANDY-10). Section is each plugin's own section of the
 	// local document (D-STORE-2): the build plugin's and the operations plugin's are typed.
 	Default *DocumentDefault     `yaml:"default,omitempty" json:"default,omitempty"`
-	Section *DocumentSection     `yaml:"section,omitempty" json:"section,omitempty"`
+	Section map[string]Opaque    `yaml:"section,omitempty" json:"section,omitempty"`
 	Box     BoxMap               `yaml:"box" json:"box"`
 	Plugin  map[string]PluginRef `yaml:"plugin,omitempty" json:"plugin,omitempty"`
 	// Local carries kind:local templates so remote-ref collection + validation walk their candy:

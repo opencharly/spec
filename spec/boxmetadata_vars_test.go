@@ -18,7 +18,7 @@ package spec
 import (
 	"testing"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // TestBoxMetadataCarriesCandyVars pins that an authored `var:` block reaches the Go

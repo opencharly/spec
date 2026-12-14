@@ -34,6 +34,7 @@ import (
 	"testing"
 
 	"cuelang.org/go/cue"
+	"cuelang.org/go/cue/cuecontext"
 
 	"github.com/opencharly/spec/spec"
 )
@@ -122,7 +123,7 @@ func TestTheCapabilityVocabulariesAreDesigns(t *testing.T) {
 // plain Validate() accepts it (measured: a candy parameter without `one_of` validates clean and only
 // fails under cue.Concrete).
 func unifiesWith(def cue.Value, expr string) error {
-	probe := def.Context().CompileString(expr)
+	probe := cuecontext.New().CompileString(expr)
 	if probe.Err() != nil {
 		return probe.Err()
 	}
@@ -170,7 +171,7 @@ func TestTheLeaseFieldIsOnlyOnLeasableTypes(t *testing.T) {
 	v := compileShipped(t)
 	need := v.LookupPath(cue.ParsePath("#Need"))
 
-	cpu := need.Unify(need.Context().CompileString(`{cpu: {core: {count: 2}}}`))
+	cpu := need.Unify(cuecontext.New().CompileString(`{cpu: {core: {count: 2}}}`))
 	if err := cpu.Validate(); err != nil {
 		t.Fatalf("a cpu need with a count must validate: %v", err)
 	}
@@ -178,7 +179,7 @@ func TestTheLeaseFieldIsOnlyOnLeasableTypes(t *testing.T) {
 		t.Error("cpu.core carries no `exclusive` — a leasable type's entry must (D-HW-8)")
 	}
 
-	env := need.Unify(need.Context().CompileString(`{env: {FOO: {}}}`))
+	env := need.Unify(cuecontext.New().CompileString(`{env: {FOO: {}}}`))
 	if err := env.Validate(); err != nil {
 		t.Fatalf("an env need must validate: %v", err)
 	}
@@ -206,7 +207,7 @@ func TestACandyParameterNeedMustCarryOneOf(t *testing.T) {
 func TestTheEndpointShapeIsDesigns(t *testing.T) {
 	v := compileShipped(t)
 	ep := v.LookupPath(cue.ParsePath("#Endpoint"))
-	ok := ep.Unify(ep.Context().CompileString(`{port: 8080}`))
+	ok := ep.Unify(cuecontext.New().CompileString(`{port: 8080}`))
 	if err := ok.Validate(); err != nil {
 		t.Fatalf("#Endpoint{port: 8080} must validate: %v", err)
 	}
@@ -295,14 +296,15 @@ func jsonField(t reflect.Type, key string) (reflect.StructField, bool) {
 // not asked to be concrete, so the only refusal they can meet is the closed definition's.
 func TestTheArtifactLabelsCarryNoRelay(t *testing.T) {
 	shipped := compileShipped(t)
+	ctx := cuecontext.New()
 	for _, def := range []string{"#BoxMetadata", "#BakedLabelSet"} {
 		label := shipped.LookupPath(cue.ParsePath(def))
-		if err := label.Unify(label.Context().CompileString(`{}`)).Validate(); err != nil {
+		if err := label.Unify(ctx.CompileString(`{}`)).Validate(); err != nil {
 			t.Fatalf("control: %s refused an empty value: %v", def, err)
 		}
 		// a bare port and a relayed port: a label field of either element type accepts one of them
 		for _, relay := range []string{`{port_relay: [9222]}`, `{port_relay: [{port: 9222, transport: "tcp"}]}`} {
-			if err := label.Unify(label.Context().CompileString(relay)).Validate(); err == nil {
+			if err := label.Unify(ctx.CompileString(relay)).Validate(); err == nil {
 				t.Errorf("%s accepted %s; DESIGN's #Labels has no such label", def, relay)
 			}
 		}

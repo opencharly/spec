@@ -47,22 +47,20 @@ func TestStepView_RoundTrip(t *testing.T) {
 			LocalPkg:        &LocalPkg{InstallTemplate: "pacman -U", Probe: "command -v pacman"},
 			BuilderDef:      &BuilderDef{ManylinuxFix: "auditwheel repair"},
 		}},
-		{"Op", &OpStep{
-			Op:           &Op{Write: "/etc/marker", Content: "hello\nworld\n", Mode: "0644"},
+		{"Run", &RunStep{
+			Step:         &Step{Run: "mark", Command: "touch /etc/marker", Guard: &Guard{Creates: "/etc/marker"}},
 			CandyName:    "mycandy",
 			CandyDir:     "/proj/candy/mycandy",
 			CtxPath:      "/proj/candy/mycandy",
 			ResolvedUser: "1000",
-			To:           "/home/u/marker",
 			CandyVars:    map[string]string{"K3D_VERSION": "v5"},
 			Distros:      []string{"fedora:43", "fedora"},
 		}},
 		{"File", &FileStep{
-			Source:    "/proj/.build/_inline/x",
 			Dest:      "/etc/charly/x.conf",
-			Mode:      0o640,
-			Owner:     "root",
+			File:      File{Copy: "x.conf", Mode: "0640", Owner: "root", LinuxCapability: []string{"cap_net_bind_service"}},
 			CandyName: "mycandy",
+			CandyDir:  "/proj/candy/mycandy",
 		}},
 		{"ServicePackaged", &ServicePackagedStep{
 			Unit:          "postgresql.service",
@@ -115,7 +113,7 @@ func TestStepView_RoundTrip(t *testing.T) {
 		}},
 		{"Reboot", &RebootStep{CandyName: "nvidia-open-dkms"}},
 		{"ExternalPlugin", &ExternalPluginStep{
-			Op:           &Op{Plugin: "examplestep", PluginInput: map[string]any{"marker": "hello"}},
+			Step:         &Step{Run: "example", Command: "true"},
 			CandyName:    "examplestep-consumer",
 			ResolvedUser: "root",
 			Distros:      []string{"fedora:43"},
@@ -187,7 +185,7 @@ func TestStepView_RoundTrip(t *testing.T) {
 func TestStepsToView_PreservesOrder(t *testing.T) {
 	steps := []InstallStep{
 		&ShellHookStep{CandyName: "a"},
-		&OpStep{Op: &Op{Mkdir: "/x"}, CandyName: "b"},
+		&RunStep{Step: &Step{Run: "x", Command: "true"}, CandyName: "b"},
 		&RebootStep{CandyName: "c"},
 	}
 	views := StepsToView(steps)

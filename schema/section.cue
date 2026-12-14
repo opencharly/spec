@@ -6,14 +6,6 @@ package schema
 // build drive (sdk/buildkit), the box and check commands and the retention engine — so their one
 // home is the contract module, as #Buildkit already was.
 
-// #DocumentSection is the first-party half of the `section:` directive: each plugin's own section
-// under its own schema. #NodeDoc admits any other plugin's section beside these, which that
-// plugin's own module types.
-#DocumentSection: {
-	build?:      #BuildSection      @go(Build,optional=nillable)
-	operations?: #OperationsSection @go(Operations,optional=nillable)
-}
-
 // D-STORE-15: the build plugin's section — how this machine builds. Every field is optional, and the
 // build plugin's own default applies where it is absent.
 #BuildSection: {

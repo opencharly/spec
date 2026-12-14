@@ -8,7 +8,7 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 
 	"github.com/opencharly/spec/schemaconcat"
 )
@@ -38,7 +38,7 @@ func assertStepDefRejectAccept(t *testing.T, schema cue.Value, defPath, label, v
 	if err := def.Err(); err != nil {
 		t.Fatalf("lookup %s: %v", defPath, err)
 	}
-	val := schema.Context().CompileString(value)
+	val := cuecontext.New().CompileString(value)
 	if err := val.Err(); err != nil {
 		t.Fatalf("compile value: %v", err)
 	}
@@ -52,31 +52,6 @@ func assertStepDefRejectAccept(t *testing.T, schema cue.Value, defPath, label, v
 	}
 	if reject && got != nil && !strings.Contains(got.Error(), label) {
 		t.Logf("note: rejection message does not name the %s field: %v", label, got)
-	}
-}
-
-// TestOpStageModifierSchematized — Cutover C task 3 validation: the `stage:` shared step
-// modifier is TYPED (a dot-free string) in CUE (`=~"^[^.]+$"`). gengotypes renders it as a
-// plain Go `string`, so only the CUE level can see the constraint — a Go-level round-trip
-// test alone would pass identically with the regex reverted. Unifying concrete step values
-// against the compiled #Step def is the same judgement the loader makes on an authored plan.
-func TestOpStageModifierSchematized(t *testing.T) {
-	schema := loadStageParallelSchema(t)
-
-	for _, tc := range []struct {
-		name   string
-		value  string
-		reject bool
-	}{
-		{"dot-free stage accepted", `{run: "x", stage: "setup"}`, false},
-		{"hyphenated stage accepted", `{run: "x", stage: "warm-up"}`, false},
-		{"check step with stage accepted", `{check: "x", stage: "verify"}`, false},
-		{"plugin step with stage accepted", `{plugin: "x", stage: "probe"}`, false},
-		{"dotted stage rejected", `{run: "x", stage: "a.b"}`, true},
-		{"empty stage rejected", `{run: "x", stage: ""}`, true},
-		{"absent stage still accepted", `{run: "x"}`, false},
-	} {
-		assertStepDefRejectAccept(t, schema, "#Step", "stage", tc.value, tc.reject)
 	}
 }
 
@@ -99,33 +74,6 @@ func TestDeployParallelScalarTyped(t *testing.T) {
 		{"parallel int rejected", `{parallel: 1}`, true},
 	} {
 		assertStepDefRejectAccept(t, schema, "#DeployValue", "parallel", tc.value, tc.reject)
-	}
-}
-
-// TestOpStageYAMLRoundTrip pins the wire shape of the new generated fields: `stage:` rides
-// the step Op and `parallel:` the DeployNode, both yaml-tagged, so authored configs
-// decode/encode losslessly (B12 coverage for the schema addition).
-func TestOpStageYAMLRoundTrip(t *testing.T) {
-	body := `stage: setup
-run: true-marker
-`
-	var op Op
-	if err := yaml.Unmarshal([]byte(body), &op); err != nil {
-		t.Fatalf("unmarshalling step Op: %v", err)
-	}
-	if op.Stage != "setup" {
-		t.Fatalf("Op.Stage did not parse: got %q, want %q", op.Stage, "setup")
-	}
-	out, err := yaml.Marshal(&op)
-	if err != nil {
-		t.Fatalf("re-marshalling: %v", err)
-	}
-	var back Op
-	if err := yaml.Unmarshal(out, &back); err != nil {
-		t.Fatalf("unmarshalling re-marshalled Op: %v", err)
-	}
-	if back.Stage != "setup" {
-		t.Fatalf("Op.Stage did not survive the round trip: got %+v", back)
 	}
 }
 

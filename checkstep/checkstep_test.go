@@ -15,7 +15,7 @@ type stepStub struct{ kind spec.StepKind }
 
 func (s stepStub) StepKind() spec.StepKind { return s.kind }
 
-func (s stepStub) MaterializeStep(_ *spec.Op, _, _, pkgFormat string, distroTags []string) spec.InstallStep {
+func (s stepStub) MaterializeStep(_ *spec.Step, _, _, pkgFormat string, distroTags []string) spec.InstallStep {
 	return &spec.SystemPackagesStep{
 		Format:   pkgFormat,
 		Phase:    spec.PhaseInstall,
@@ -30,7 +30,7 @@ func TestStepProviderContract(t *testing.T) {
 	if got := sp.StepKind(); got != spec.StepKindSystemPackages {
 		t.Fatalf("StepKind = %v, want %v", got, spec.StepKindSystemPackages)
 	}
-	step := sp.MaterializeStep(&spec.Op{}, "1000", "net", "rpm", []string{"fedora:43", "fedora"})
+	step := sp.MaterializeStep(&spec.Step{}, "1000", "net", "rpm", []string{"fedora:43", "fedora"})
 	if step.Kind() != spec.StepKindSystemPackages {
 		t.Fatalf("materialized kind = %v, want %v", step.Kind(), spec.StepKindSystemPackages)
 	}

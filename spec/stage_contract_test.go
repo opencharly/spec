@@ -30,7 +30,7 @@ func TestTheStageVocabularyCarriesDesignsShape(t *testing.T) {
 
 	// A stage does EXACTLY one thing (D-FLOW-1): the arms are distinct fields of one sum.
 	var stepStage Stage
-	if err := json.Unmarshal([]byte(`{"step":{"step":[{"check":"the artifact runs"}]}}`), &stepStage); err != nil {
+	if err := json.Unmarshal([]byte(`{"step":{"step":[{"check":"the artifact runs","command":"true"}]}}`), &stepStage); err != nil {
 		t.Fatalf("the step arm does not decode: %v", err)
 	}
 	if len(stepStage.Step.Step) != 1 {

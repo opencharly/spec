@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"cuelang.org/go/cue"
+	"cuelang.org/go/cue/cuecontext"
 
 	"github.com/opencharly/spec/climodel"
 )
@@ -15,7 +16,7 @@ import (
 // field of it.
 func TestNodeDefaultShape(t *testing.T) {
 	v := compileShipped(t)
-	ctx := v.Context()
+	ctx := cuecontext.New()
 	check := func(lit string) error {
 		u := v.LookupPath(cue.ParsePath("#NodeDefault")).Unify(ctx.CompileString(lit))
 		if u.Err() != nil {
@@ -76,7 +77,7 @@ func TestPullPolicyNatives(t *testing.T) {
 	}
 	sort.Strings(words)
 	placement := compileShipped(t).LookupPath(cue.ParsePath("#Placement"))
-	ctx := placement.Context()
+	ctx := cuecontext.New()
 	for _, w := range words {
 		u := placement.Unify(ctx.CompileString(`pull_policy: "` + w + `"`))
 		if err := u.Validate(cue.Concrete(true)); err != nil {
@@ -94,7 +95,7 @@ func TestPullPolicyNatives(t *testing.T) {
 // default flag) is no longer a field of #DriverRow.
 func TestSubsystemDefaultSelection(t *testing.T) {
 	v := compileShipped(t)
-	ctx := v.Context()
+	ctx := cuecontext.New()
 	want := map[string]string{"pod": "podman", "vm": "libvirt", "kubernetes": "kind", "agent": "pi", "secret": "secret_service"}
 	for sub, drv := range want {
 		got, err := v.LookupPath(cue.MakePath(cue.Hid("_subsystemDefault", "_"), cue.Str(sub))).String()

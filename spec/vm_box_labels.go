@@ -35,7 +35,7 @@ var VmBoxLabelMap = map[string]string{
 
 	// Disk provenance + the baked check plan.
 	"Source": LabelVmBox,
-	"Plan":   LabelVmBox,
+	"Step":   LabelVmBox,
 }
 
 // CheckVmBoxLabelCompleteness returns an error listing any spec.VmBoxMetadata exported

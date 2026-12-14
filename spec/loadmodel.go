@@ -41,9 +41,8 @@ type UnifiedFile struct {
 	// Default is the document's `default:` (#DocumentDefault, DESIGN §14.5, D-DEF-2): the node form
 	// plus image_registry (D-CANDY-10). A box's own fields are never defaulted.
 	Default *DocumentDefault `yaml:"default,omitempty" json:"default,omitempty"`
-	// Section is each plugin's own section of the LOCAL document (#DocumentSection, D-STORE-2):
-	// the build plugin's (D-STORE-15) and the operations plugin's (D-STORE-16).
-	Section *DocumentSection `yaml:"section,omitempty" json:"section,omitempty"`
+	// Section is each plugin's own section of the LOCAL document, by plugin name (D-STORE-2).
+	Section map[string]Opaque `yaml:"section,omitempty" json:"section,omitempty"`
 	// Box is the generic kind-keyed IMAGE map (P6): name → opaque marshaled BoxConfig.
 	Box BoxMap `yaml:"box,omitempty" json:"box,omitempty"`
 	// Candy is the generic kind-keyed LAYER map: name → opaque marshaled InlineCandy.
@@ -431,7 +430,7 @@ func (uf *UnifiedFile) projectConfigCached(cache map[*UnifiedFile]*Config) *Conf
 }
 
 // ProjectTemplates decodes the uf.Local/Kubernetes/Pod/VM raw template maps (map[string]json.RawMessage)
-// into the resolved kind-template maps validate/check-include/status read. Returns nil when no template
+// into the resolved kind-template maps validate and status read. Returns nil when no template
 // kind is present. Recurses into uf.Namespaces with the accumulated prefix, so a
 // namespace-qualified template ref (`local: <ns>.<tmpl>`, `kind:kubernetes` entity `<ns>.<name>`, …) is visible in
 // the envelope too. Purely ADDITIVE (qualified keys never collide with a bare name, since a bare name can

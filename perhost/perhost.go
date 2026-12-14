@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"github.com/opencharly/spec/lock"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // LockWait bounds the wait for the shared advisory lock. A section write is milliseconds, so a

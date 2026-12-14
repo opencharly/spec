@@ -15,7 +15,7 @@ package schema
 // #CandyView — composed with the existing #Deploy tree.
 //
 // `package schema`; concatenated into the spec compilation unit. NOT an authoring kind (never in
-// #Node/#Op) — pure generated wire/projection types, single-sourced here so `charly task cue-gen` produces
+// #Node/#Step) — pure generated wire/projection types, single-sourced here so `charly task cue-gen` produces
 // the Go structs (charly aliases them via vmshared/spec_aliases.go). Shared defs (#BoxMerge,
 // #CandyRef, #CandyMCPProvide, #Deploy) come from box.cue / 00_common.cue / candy.cue / deploy.cue.
 
@@ -74,13 +74,13 @@ package schema
 	aliases?: bytes @go(Aliases,type=RawBody)
 	engine?: string @go(Engine)
 
-	// box-AUTHORED surfaces the validate ENGINE checks (task #60): the box's OWN authored `plan:`
+	// box-AUTHORED surfaces the validate ENGINE checks: the box's OWN authored `step:`
 	// (validateOps box-arm — every Op validated for authoring errors) and `alias:` (validateAliases
 	// box-arm — name char-set + cross-entry dedup). Distinct from the resolved `aliases` AGGREGATE
 	// above (cross-candy CollectBoxAlias) — these are the box entity's raw authored entries the plugin
 	// re-validates, so the whole validateOps/validateAliases move to plugin-box (ruling-a: grow the
 	// envelope rather than keep the R-rule in core).
-	plan?: [...#Step] @go(Plan)
+	step?: [...#Step] @go(Step)
 	authored_aliases?: [...#BoxAlias] @go(AuthoredAliases)
 
 	// box-AUTHORED deploy-overlay surfaces ExportAllBox reads (K5-Unit-1, the #67 keystone): the
@@ -239,7 +239,7 @@ package schema
 #ResolvedProject: {
 	boxes?: {[string]: #ResolvedBoxView}
 	candies?: {[string]: #CandyView}
-	// candy_models — the serializable candy BUILD models (validate, the plan-include splicer, K3-D)
+	// candy_models — the serializable candy BUILD models (validate, K3-D)
 	// keyed by name, distinct from candies (identity/graph). See candymodel.cue.
 	candy_models?: {[string]: #CandyModel} @go(CandyModels)
 	deploy?: {[string]: #Deploy} @go(Deploy,type=map[string]*Deploy)
@@ -249,7 +249,7 @@ package schema
 	distro?: {[string]: _} @go(Distro,type=map[string]*ResolvedDistro)
 	builder?: {[string]: _} @go(Builder,type=map[string]*Builder)
 	init?: {[string]: _} @go(Init,type=map[string]*ResolvedInit)
-	// kind templates (validate localtemplates + check-include pod/vm arms + status kubernetes enumeration).
+	// kind templates (validate localtemplates + status kubernetes enumeration).
 	templates?: #ProjectTemplates @go(Templates,optional=nillable)
 	// kind:agent catalog (the harness AI-CLI pick — plugin-check reads it off this envelope; charly feature list-agent).
 	agent_bodies?: {[string]: bytes} @go(AgentBodies,type=map[string]RawBody)
@@ -271,15 +271,14 @@ package schema
 	//   content_kinds — the kind WORDS whose capability declares `contents` (they serve ops.OpContent),
 	//     the exact set the build/deploy kit asks for owned content, by word.
 	content_kinds?: [...string] @go(ContentKinds)
-	// box_plans — the include-ready FLATTENED acceptance plan per box (the `include: box:<name>`
-	// arm of the plan-composition splicer). The host projector runs the SAME base-chain walk
-	// CollectDescriptions uses (candy-chain bakeable steps + the box-level bakeable plan) and
-	// flattens the three sections into one ordered []Step, keyed by the QUALIFIED box name
-	// (namespaced boxes like `fedora.jupyter` included) — the exact result the former in-core
-	// box arm produced. A plugin cannot recompute it (base-chain + candy-order + bakeable filter
-	// are host resolve Mechanisms over the runtime Candy), so the resolve engine ships it. Only
-	// boxes with a non-empty flattened plan appear.
-	box_plans?: {[string]: [...#Step]} @go(BoxPlans)
+	// box_steps — the flattened acceptance steps per box: the host projector runs the SAME
+	// base-chain walk CollectDescriptions uses (candy-chain bakeable steps + the box's own
+	// bakeable steps) and flattens the three sections into one ordered []Step, keyed by the
+	// QUALIFIED box name (namespaced boxes like `fedora.jupyter` included). A plugin cannot
+	// recompute it (base-chain, candy order and the bakeable filter are host resolve
+	// mechanisms over the runtime Candy), so the resolve engine ships it. Only boxes with
+	// steps appear.
+	box_steps?: {[string]: [...#Step]} @go(BoxSteps)
 	// global_order — the popularity-weighted GLOBAL candy order (GlobalCandyOrder) the
 	// build RENDER reads (deploykit Generator.GlobalOrderForBox → per-box candy sequence for
 	// cache-optimal layering). A host resolve Mechanism over the runtime Candy graph, so the
@@ -305,11 +304,11 @@ package schema
 	// primaries — the plugin-verb PRIMARY-field D-fact: a plugin verb WORD → its declared primary
 	// input field (`cdp` → `method`, `file` → `file`), the SAME registry-derived kind-recognition
 	// DATA the LOAD path already snapshots as spec.Threaded.Primaries (loaderThreaded), carried here
-	// SAVE-side too. The deploy-state WRITER's plan RESUGAR (deploy_nodeform.go's resugarPlan —
-	// collapsing an internal plugin/plugin_input pair back to the authored `<word>: <input>` sugar)
-	// needs this map to collapse a single-primary input to its scalar shorthand; carrying it on the
-	// envelope lets a plugin holding this projection resugar a plan WITHOUT dialing the host provider
-	// registry (the K4 keystone that unblocks moving the deploy-state marshal plugin-side). clause-D
+	// SAVE-side too. The deploy-state WRITER needs
+	// this map to write a single-primary input as its scalar shorthand; carrying it on the
+	// envelope lets a plugin holding this projection write steps WITHOUT dialing the host
+	// provider registry (the K4 keystone that unblocks moving the deploy-state marshal
+	// plugin-side). clause-D
 	// word-recognition DATA consulted BY WORD, never a per-kind branch; filled on every resolve path.
 	primaries?: {[string]: string} @go(Primaries)
 }
@@ -318,7 +317,7 @@ package schema
 // carried as OPAQUE payloads (the uf.Pod/VM/Local/Kubernetes/Kindcluster/KubeVirt raw bytes, verbatim). The host projector stays KIND-BLIND — it
 // copies the raw template bytes with NO concrete-kind decode (a kernel that read spec.Local/#Vm/…
 // would violate the boundary law + trip TestNoConcreteKindInKernel). The CONSUMING PLUGINS
-// (validate localtemplates, check-include pod/vm arms, status kubernetes) decode a RawBody into the
+// (validate localtemplates, status kubernetes) decode a RawBody into the
 // concrete spec kind type themselves — a plugin MAY know kinds, the kernel may not.
 #ProjectTemplates: {
 	local?: {[string]: bytes} @go(Local,type=map[string]RawBody)

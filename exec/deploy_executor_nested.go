@@ -290,7 +290,7 @@ func (n *NestedExecutor) RunCapture(ctx context.Context, script string) (string,
 	// failed (exit-125, or a stderr signature: the probe container's mount/passwd-gen raced
 	// a concurrent build's layer commits), the check command NEVER RAN, so this is an infra
 	// error, not a check verdict. Returning a MARKED error (not the laundered (exit, nil))
-	// lets the eventually.go bounded retry re-attempt it and the check-box exit mapping route
+	// lets the retry.go bounded retry re-attempt it and the check-box exit mapping route
 	// it to the infra exit class. A genuine in-container "command not found" matches nothing
 	// and stays an ordinary (exit, nil) result. See infra_classify.go.
 	if rerr == nil && isContainerKind(n.Jump.Kind) {

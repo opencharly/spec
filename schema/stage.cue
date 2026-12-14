@@ -11,11 +11,6 @@ import "list"
 // The ledger's P26 row had this order INVERTED (`plugin-pipeline > spec`) until the 2026-11-16 audit
 // measured it.
 //
-// WHAT IS DELIBERATELY NOT HERE: a `#DeploymentStep` vocabulary. DESIGN.cue writes
-// `step: {step!: [...#DeploymentStep]}` because it is a standalone document; in THIS module that
-// vocabulary already exists as `#Step` (00_common.cue:46) / `#Op` (:59), so the step arm REUSES it
-// rather than restating forty defs (R2: one definition of the plan vocabulary).
-//
 // THE FACT THAT MAKES THE ROSTER OBSOLETE (D-FLOW-1, D-CHK-3): a stage runs steps, runs another
 // pipeline, realizes deployments and runs their checks, checks candies on their check instances, or
 // asks the keeper — and `after:` orders stages. A flat `check-roster` kind with its own `lanes` and
@@ -35,7 +30,8 @@ import "list"
 // (DESIGN.cue:563-567), not a top-level field.
 #Retry: {
 	until?:   #Duration
-	attempt?: #Count
+	attempt?: #Count // D-FLOW-2
+	stall?:   #Count // D-FLOW-2: end after this many tries in a row that pass no more checks than the best before them
 	interval: *"2s" | #Duration
 }
 
@@ -90,7 +86,7 @@ import "list"
 
 // The payload arms (every arm but `candy`, which is the list itself): the scheduling fields live on
 // #StageAlt above.
-#StageStep:       {step!: [...#Step]}
+#StageStep:       {step!: [...#DeploymentStep]}
 #StagePipeline:   {pipeline!: #StageRef}
 #StageDeployment: {deployment!: [...#StageRef]}
 

@@ -121,7 +121,7 @@ func PlanFromView(v InstallPlanView) (*InstallPlan, error) {
 // the token are left untouched, so a second call is a no-op.
 //
 // Covered fields: ShellHookStep env values + PathAdd, ShellSnippetStep Snippet
-// + Destination + PathAppend, FileStep.Dest. OpStep cmd/content bodies are
+// + Destination + PathAppend, FileStep.Dest. RunStep commands are
 // intentionally NOT touched — `~`/`$HOME` there shell-expand at runtime on the
 // destination as the deploy user, which is already correct on every venue.
 // BuilderStep is also untouched — its home is resolved separately by
@@ -157,11 +157,6 @@ func ResolveHome(p *InstallPlan, home string) {
 			// user-scope unit install path — against the destination home here.
 			s.UnitText = sub(s.UnitText)
 			s.UnitPath = sub(s.UnitPath)
-		case *OpStep:
-			// Home-relative copy/download dest (tokenized at compile). The
-			// Task body itself (cmd/content) is left alone — those shell-expand
-			// $HOME at runtime as the deploy user.
-			s.To = sub(s.To)
 		}
 	}
 }

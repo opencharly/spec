@@ -20,7 +20,7 @@ package schema
 // for buildkit's existing bare references. Their METHODS (BuilderFor/HasBuilder/AllBuilder,
 // SupportsTag/SupportsBuild) are NOT generated — gengotypes has no construct for behavior — and
 // stay hand-written in spec/resolved_box_methods.go alongside the generated types (the
-// Op.Kind()-style exception). The builder-map value-primitive FUNCTIONS
+// Step.StepKind()-style exception). The builder-map value-primitive FUNCTIONS
 // (EffectiveBuilderForBox/ResolveEffectiveBuilder/distroBuilderMap/PickDistroBuilder) are
 // likewise hand-written behavior in spec/spec/builder_resolve.go.
 

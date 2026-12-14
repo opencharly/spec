@@ -393,7 +393,7 @@ card-less host simply omits the overlay, and the GPU-gated checks report N/A).
 The overlay reuses the `kind: vm` `libvirt:` schema verbatim — the block is
 identical to what `vm.yml` would carry; generate a hostdev block with
 `charly vm gpu list`. The file still also carries `disposable:` / `lifecycle:`
-(above), and yaml.v3 unknown-key tolerance keeps the formats independent. See
+(above), and the YAML decoder's unknown-key tolerance keeps the formats independent. See
 `/charly-internals:vm-spec` (`VmSpec.Libvirt`) and `/charly-vm:vm` (GPU passthrough).
 
 ## Extensibility

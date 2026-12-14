@@ -74,14 +74,11 @@ func dialBufconn(t *testing.T, register func(*grpc.Server)) *grpc.ClientConn {
 	go func() { _ = gs.Serve(lis) }()
 	t.Cleanup(gs.Stop)
 
-	// grpc v1.61 in this module predates grpc.NewClient (added in 1.63), so DialContext + WithBlock
-	// is the spelling available; both are the same in-process connection to the bufconn listener.
-	conn, err := grpc.DialContext(context.Background(), "bufnet",
+	conn, err := grpc.NewClient("passthrough:///bufnet",
 		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) {
 			return lis.DialContext(ctx)
 		}),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithBlock(),
 	)
 	if err != nil {
 		t.Fatalf("dial the in-process server: %v", err)

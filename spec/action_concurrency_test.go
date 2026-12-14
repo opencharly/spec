@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // D-STORE-15: a build section's action_concurrency is a count, `auto`, or absent (the build plugin's

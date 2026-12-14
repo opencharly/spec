@@ -40,8 +40,8 @@ func TestVmBoxMetadataLabelRoundTrip(t *testing.T) {
 			FromSnapshot: "snap-1",
 		},
 		Description: "fedora 43 layered base VM",
-		Plan: []Step{
-			{Run: "true"},
+		Step: []LabelStep{
+			{Check: "up", Verb: "command", Input: "true"},
 		},
 	}
 

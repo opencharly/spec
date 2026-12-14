@@ -22,7 +22,7 @@ import (
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 
 	"github.com/opencharly/spec/schema"
 	"github.com/opencharly/spec/schemaconcat"
@@ -67,7 +67,7 @@ func TestDocNode_PassesTheNodeDocGate(t *testing.T) {
 	if !gate.Exists() {
 		t.Fatal("#NodeDoc is not defined in the shipped schema")
 	}
-	doc := compiled.Context().CompileString(`{
+	doc := cuecontext.New().CompileString(`{
 		site: {
 			doc: {
 				description: "The generated half of the documentation site."

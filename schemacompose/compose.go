@@ -206,7 +206,7 @@ func composeServedBody(ctx *cue.Context, body, pkg string, decl []byte) (*Instan
 	instances := load.Instances([]string{"./" + pluginSchemaDir}, &load.Config{
 		Dir:      pluginModuleRoot,
 		Overlay:  overlay,
-		Registry: specRegistry{loc: spec.loc},
+		Registry: specRegistry{loc: spec.loc, decl: spec.files["cue.mod/module.cue"]},
 	})
 	if len(instances) != 1 {
 		return nil, fmt.Errorf("composing ./%s from a plugin module produced %d instances, want 1", pluginSchemaDir, len(instances))
@@ -304,7 +304,8 @@ var specModuleFile = sync.OnceValues(func() (*modfile.File, error) {
 // call and no module-cache lookup; the whole dependency graph is the spec module, whose own
 // declaration carries no deps.
 type specRegistry struct {
-	loc module.SourceLoc
+	loc  module.SourceLoc
+	decl []byte // spec's own cue.mod/module.cue
 }
 
 // Fetch returns spec's in-memory source. It matches on the BASE path because the loader
@@ -316,13 +317,13 @@ func (r specRegistry) Fetch(_ context.Context, m module.Version) (module.SourceL
 	return r.loc, nil
 }
 
-// Requirements is the module graph of the served module: spec declares no deps, so there is
-// nothing below it.
-func (r specRegistry) Requirements(_ context.Context, m module.Version) ([]module.Version, error) {
+// ModFile is the served module's declaration: spec's own cue.mod/module.cue, which declares
+// no deps, so the module graph below it is empty.
+func (r specRegistry) ModFile(_ context.Context, m module.Version) (*modfile.File, error) {
 	if m.BasePath() != specModulePath {
 		return nil, fmt.Errorf("no offline CUE module registry entry for %s", m.Path())
 	}
-	return nil, nil
+	return modfile.Parse(r.decl, "cue.mod/module.cue")
 }
 
 // ModuleVersions refuses every query: a compose inside a build resolves one version — the

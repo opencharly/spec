@@ -18,7 +18,6 @@ package spec
 
 import (
 	"fmt"
-	"os"
 	"strings"
 )
 
@@ -66,21 +65,19 @@ func StepToView(step InstallStep) InstallStepView {
 		v.LocalPkg = s.LocalPkg
 		v.BuilderDef = s.BuilderDef
 		v.BuilderPackage = s.Package
-	case *OpStep:
-		v.Op = s.Op
+	case *RunStep:
+		v.Step = s.Step
 		v.CandyName = s.CandyName
 		v.CandyDir = s.CandyDir
 		v.CtxPath = s.CtxPath
 		v.ResolvedUser = s.ResolvedUser
-		v.To = s.To
 		v.CandyVars = s.CandyVars
 		v.Distros = s.Distros
 	case *FileStep:
-		v.Source = s.Source
 		v.Dest = s.Dest
-		v.Mode = uint32(s.Mode)
-		v.Owner = s.Owner
+		v.FileEntry = &s.File
 		v.CandyName = s.CandyName
+		v.CandyDir = s.CandyDir
 	case *ServicePackagedStep:
 		v.Unit = s.Unit
 		v.TargetScope = s.TargetScope
@@ -127,7 +124,7 @@ func StepToView(step InstallStep) InstallStepView {
 	case *RebootStep:
 		v.CandyName = s.CandyName
 	case *ExternalPluginStep:
-		v.Op = s.Op
+		v.Step = s.Step
 		v.CandyName = s.CandyName
 		v.ResolvedUser = s.ResolvedUser
 		v.Distros = s.Distros
@@ -185,25 +182,21 @@ func StepFromView(v InstallStepView) (InstallStep, error) {
 			// StepToView set v.ReverseOps = s.Reverse() = s.PreResolvedReverse.
 			PreResolvedReverse: v.ReverseOps,
 		}, nil
-	case StepKindOp:
-		return &OpStep{
-			Op:           v.Op,
+	case StepKindRun:
+		return &RunStep{
+			Step:         v.Step,
 			CandyName:    v.CandyName,
 			CandyDir:     v.CandyDir,
 			CtxPath:      v.CtxPath,
 			ResolvedUser: v.ResolvedUser,
-			To:           v.To,
 			CandyVars:    v.CandyVars,
 			Distros:      v.Distros,
 		}, nil
 	case StepKindFile:
-		return &FileStep{
-			Source:    v.Source,
-			Dest:      v.Dest,
-			Mode:      os.FileMode(v.Mode),
-			Owner:     v.Owner,
-			CandyName: v.CandyName,
-		}, nil
+		if v.FileEntry == nil {
+			return nil, fmt.Errorf("file step %q carries no file_entry", v.Dest)
+		}
+		return &FileStep{Dest: v.Dest, File: *v.FileEntry, CandyName: v.CandyName, CandyDir: v.CandyDir}, nil
 	case StepKindServicePackaged:
 		return &ServicePackagedStep{
 			Unit:          v.Unit,
@@ -263,7 +256,7 @@ func StepFromView(v InstallStepView) (InstallStep, error) {
 		return &RebootStep{CandyName: v.CandyName}, nil
 	case StepKindExternalPlugin:
 		return &ExternalPluginStep{
-			Op:           v.Op,
+			Step:         v.Step,
 			CandyName:    v.CandyName,
 			ResolvedUser: v.ResolvedUser,
 			Distros:      v.Distros,
