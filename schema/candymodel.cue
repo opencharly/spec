@@ -149,7 +149,6 @@ package schema
 	// (the candy-level `libvirt:` field was removed here alongside #Candy — see
 	// candy.cue's note; CollectLibvirtSnippets, its only reader, was already dead.)
 	engine?:  string @go(Engine)
-	port_relay?: [...#RelayPort] @go(PortRelayPorts)
 	service_files?: [...string] @go(ServiceFiles)
 	env_require?: [...#EnvDependency] @go(EnvRequire)
 	env_accept?: [...#EnvDependency] @go(EnvAccept)

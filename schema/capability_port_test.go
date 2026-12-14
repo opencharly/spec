@@ -214,39 +214,22 @@ func TestTheEndpointShapeIsDesigns(t *testing.T) {
 	if err := ok.LookupPath(cue.ParsePath("transport")).Decode(&transport); err != nil || transport != "tcp" {
 		t.Errorf("transport = %q (err %v), want the DESIGN default \"tcp\"", transport, err)
 	}
-	if err := unifiesWith(ep, `{port: 8080, listen: "loopback"}`); err != nil {
-		t.Errorf("#Endpoint must accept listen: \"loopback\" (D-CAP-9): %v", err)
-	}
-	for _, bad := range []string{`{port: 0}`, `{port: 65536}`, `{port: 8080, transport: "sctp"}`, `{port: 8080, listen: "all"}`} {
+	for _, bad := range []string{`{port: 0}`, `{port: 65536}`, `{port: 8080, transport: "sctp"}`, `{port: 8080, listen: "loopback"}`} {
 		if err := unifiesWith(ep, bad); err == nil {
 			t.Errorf("#Endpoint accepted %s — the port and transport vocabularies are closed", bad)
 		}
 	}
 }
 
-// TestACandyHasNoPortRelayField pins that a relayed port is said only on its endpoint (D-CAP-9):
-// a candy authoring `port_relay` is refused.
+// TestACandyHasNoPortRelayField pins that a candy carries no relay field: a candy that
+// relays a server declares a service.
 func TestACandyHasNoPortRelayField(t *testing.T) {
 	candy := compileShipped(t).LookupPath(cue.ParsePath("#Candy"))
 	if err := unifiesWith(candy, `{description: "x"}`); err != nil {
 		t.Fatalf("control: #Candy refused a minimal candy: %v", err)
 	}
 	if err := unifiesWith(candy, `{description: "x", port_relay: [9222]}`); err == nil {
-		t.Error("#Candy accepted port_relay; a loopback listener is `listen` on the endpoint")
-	}
-}
-
-// TestARelayedPortCarriesItsTransport pins #RelayPort: the relay is on the endpoint's port and
-// transport (D-CAP-9), so neither may be absent.
-func TestARelayedPortCarriesItsTransport(t *testing.T) {
-	relay := compileShipped(t).LookupPath(cue.ParsePath("#RelayPort"))
-	if err := unifiesWith(relay, `{port: 9222, transport: "udp"}`); err != nil {
-		t.Errorf("#RelayPort refused a udp relay: %v", err)
-	}
-	for _, bad := range []string{`{port: 9222}`, `{transport: "tcp"}`, `{port: 9222, transport: "sctp"}`} {
-		if err := unifiesWith(relay, bad); err == nil {
-			t.Errorf("#RelayPort accepted %s", bad)
-		}
+		t.Error("#Candy accepted port_relay; a relay is a service of the candy")
 	}
 }
 
