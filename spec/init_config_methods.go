@@ -182,14 +182,6 @@ func (ic *InitConfig) activeInitWithCaps(layers map[string]CandyReader, candyOrd
 			}
 			result[initName] = def
 		}
-		// port_relay triggers init systems with relay_template
-		if len(layer.RelayPorts()) > 0 {
-			for initName, def := range ic.Init {
-				if def.RelayTemplate != "" && initDefRequirementsMet(def, caps) {
-					result[initName] = def
-				}
-			}
-		}
 	}
 
 	return result, caps

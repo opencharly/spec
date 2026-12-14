@@ -195,8 +195,8 @@ package schema
 
 	// per-candy list-subcommand sources: `charly box list routes|volumes|aliases|services`.
 	// route/volumes/aliases carry the authored detail each subcommand prints (their presence IS
-	// the RouteCandy/VolumeCandy/AliasCandy predicate). has_init + port_relay reconstruct the
-	// InitCandy predicate (HasAnyInit() || PortRelayPorts>0) for `list services`.
+	// the RouteCandy/VolumeCandy/AliasCandy predicate). has_init reconstructs the
+	// InitCandy predicate (HasAnyInit()) for `list services`.
 	route?: #RouteConfig @go(Route,optional=nillable)
 	// volumes / aliases — OPAQUE BYTES, same reasoning: an opaque body is not validated against an authored
 	// def. `aliases` is the last view that names #CandyAlias; `volumes` carries the deployment's volume
@@ -211,7 +211,6 @@ package schema
 	// pass PopulateCandyInitSystem runs (once, after every candy is scanned) — see
 	// sdk/deploykit.specCandyAdapter.HasInit, which reads this field directly.
 	init_systems?: {[string]: bool} @go(InitSystems)
-	port_relay?: [...int] @go(PortRelayPorts,type=[]int)
 
 	// capabilities — the per-candy capability surface the validate ENGINE reads (task #60,
 	// ruling a). The projector fills it from the candy's `capabilities:` block; the validate

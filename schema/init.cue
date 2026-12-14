@@ -28,7 +28,6 @@ package schema
 
 	header_file?:    string & !="" @go(HeaderFile)
 	fragment_dir?:   string & !="" @go(FragmentDir)
-	relay_template?: string        @go(RelayTemplate)
 
 	stage_name?:          string & !="" @go(StageName)
 	stage_header_copy?:   string        @go(StageHeaderCopy)
@@ -208,7 +207,6 @@ package schema
 	model?:               string @go(Model)
 	header_file?:         string @go(HeaderFile)
 	fragment_dir?:        string @go(FragmentDir)
-	relay_template?:      string @go(RelayTemplate)
 	stage_name?:          string @go(StageName)
 	stage_header_copy?:   string @go(StageHeaderCopy)
 	stage_fragment_copy?: string @go(StageFragmentCopy)

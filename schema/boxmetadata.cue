@@ -195,7 +195,6 @@ package schema
 	env_candy?: {[string]: string} @go(EnvCandy)
 	path_append?: [...string] @go(PathAppend)
 	engine?: string @go(Engine)
-	port_relay?: [...int] @go(PortRelay,type=[]int)
 	skills?: [...#LabelSkillEntry] @go(Skills,type=[]LabelSkillEntry)
 	status?: string @go(Status)
 	info?:   string @go(Info)
@@ -280,7 +279,6 @@ package schema
 	init_label_key?: string             @go(InitLabelKey)
 	service_names?: [...string] @go(ServiceNames)
 	service?: [...#CapabilityService] @go(Service)
-	port_relay?: [...int] @go(PortRelay,type=[]int)
 	// contributed — OCI labels a kind's owned content adds (#OwnedContentReply.labels, ops.OpContent):
 	// key -> JSON value, written by the JSON label writer. The ai.opencharly.skill label arrives here
 	// from kind:skill; the formatter does not know which kind wrote which key.

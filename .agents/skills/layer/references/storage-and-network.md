@@ -20,36 +20,21 @@ deployment, `<deployment>--<key>`. Every declared mount point is mounted. Where 
 host's: the local document, written by `charly deploy add`, `charly config` and `charly migrate`,
 places it, and `bind` under `$CHARLY_DATA_HOME/volume/` is the default (D-VOL-2, D-VOL-3, D-DOC-4).
 
-## port_relay
+## Endpoints
 
-Ports needing an eth0 → loopback socat relay inside the container. For services that bind only to 127.0.0.1. Auto-adds `socat` dependency and generates a relay service.
-
-```yaml
-my-app:
-  candy:
-    port_relay:
-      - 9222
-```
-
-Note: the chrome candy uses a dedicated `cdp-proxy` supervisord service instead of `port_relay`, to handle Chrome 146+ Host header validation.
-
-## Port Protocol Annotations
-
-Ports support a protocol prefix that controls tunnel backend scheme and EXPOSE format:
+A port a candy serves is an endpoint it provides, by name; a deployment publishes it
+(D-CAP-8, D-PUB-1). `transport` is `tcp` (default) or `udp`, and `protocol` names what speaks on
+it. A server that listens on the guest loopback only is reached through a relay the candy runs as
+a `service:`, such as `relay-wrapper <port>` from the `socat` candy.
 
 ```yaml
 my-app:
   candy:
-    port:
-      - 18789                   # http (default) → tailscale --https, cloudflared http://
-      - "https+insecure:3000"   # https+insecure → HTTPS tunnel with self-signed OK
-      - tcp:5900                # raw TCP
-      - "tls-terminated-tcp:22" # tailscale TLS-terminated-tcp
-      - udp:47998               # EXPOSE /udp, not tunneled
-      - 9222                    # http (default)
+    provide:
+      endpoint:
+        cdp: {port: 9222}
+        stream: {port: 47998, transport: udp}
 ```
-
-Tailscale schemes: `http`, `https`, `https+insecure`, `tcp`, `tls-terminated-tcp`. Cloudflare adds `ssh`, `rdp`, `smb`. HTTPS backends (Traefik with self-signed certs) MUST use `https+insecure` — plain `http` proxying to HTTPS returns 404.
 
 ---
 

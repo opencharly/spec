@@ -215,10 +215,22 @@ func TestTheEndpointShapeIsDesigns(t *testing.T) {
 	if err := ok.LookupPath(cue.ParsePath("transport")).Decode(&transport); err != nil || transport != "tcp" {
 		t.Errorf("transport = %q (err %v), want the DESIGN default \"tcp\"", transport, err)
 	}
-	for _, bad := range []string{`{port: 0}`, `{port: 65536}`, `{port: 8080, transport: "sctp"}`} {
+	for _, bad := range []string{`{port: 0}`, `{port: 65536}`, `{port: 8080, transport: "sctp"}`, `{port: 8080, listen: "loopback"}`} {
 		if err := unifiesWith(ep, bad); err == nil {
 			t.Errorf("#Endpoint accepted %s — the port and transport vocabularies are closed", bad)
 		}
+	}
+}
+
+// TestACandyHasNoPortRelayField pins that a candy carries no relay field: a candy that
+// relays a server declares a service.
+func TestACandyHasNoPortRelayField(t *testing.T) {
+	candy := compileShipped(t).LookupPath(cue.ParsePath("#Candy"))
+	if err := unifiesWith(candy, `{description: "x"}`); err != nil {
+		t.Fatalf("control: #Candy refused a minimal candy: %v", err)
+	}
+	if err := unifiesWith(candy, `{description: "x", port_relay: [9222]}`); err == nil {
+		t.Error("#Candy accepted port_relay; a relay is a service of the candy")
 	}
 }
 
@@ -278,4 +290,22 @@ func jsonField(t reflect.Type, key string) (reflect.StructField, bool) {
 		}
 	}
 	return reflect.StructField{}, false
+}
+
+// TestTheArtifactLabelsCarryNoRelay pins D-CANDY-8: the relay has no label of its own. The probes are
+// not asked to be concrete, so the only refusal they can meet is the closed definition's.
+func TestTheArtifactLabelsCarryNoRelay(t *testing.T) {
+	shipped := compileShipped(t)
+	for _, def := range []string{"#BoxMetadata", "#BakedLabelSet"} {
+		label := shipped.LookupPath(cue.ParsePath(def))
+		if err := label.Unify(label.Context().CompileString(`{}`)).Validate(); err != nil {
+			t.Fatalf("control: %s refused an empty value: %v", def, err)
+		}
+		// a bare port and a relayed port: a label field of either element type accepts one of them
+		for _, relay := range []string{`{port_relay: [9222]}`, `{port_relay: [{port: 9222, transport: "tcp"}]}`} {
+			if err := label.Unify(label.Context().CompileString(relay)).Validate(); err == nil {
+				t.Errorf("%s accepted %s; DESIGN's #Labels has no such label", def, relay)
+			}
+		}
+	}
 }

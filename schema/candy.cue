@@ -147,8 +147,8 @@ package schema
 
 	// --- networking / routing ---
 	// A candy's ports are its provided endpoints (`provide: {endpoint: …}`, D-CAP-8); a
-	// deployment publishes them by name (D-PUB-1).
-	port_relay?: [...#Port] @go(PortRelay,type=[]int)
+	// deployment publishes them by name (D-PUB-1). A server listening on the guest loopback says
+	// `listen: "loopback"` on its endpoint (D-CAP-9).
 	route?: #CandyRoute @go(Route,optional=nillable)
 
 	// --- services / mounts / aliases / extract / data ---
