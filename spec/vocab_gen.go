@@ -150,6 +150,16 @@ var StepKeywords = []string{
 	"run",
 }
 
+// ProtocolVerbs is the verbs that observe a realized deployment only (#ProtocolVerbAlt, D-VERB-7).
+var ProtocolVerbs = []string{
+	"cdp",
+	"dbus",
+	"display",
+	"http",
+	"kube",
+	"mcp",
+}
+
 // ContextWords is the plan-step execution contexts (#Context).
 var ContextWords = []string{
 	"build",

@@ -199,6 +199,10 @@ func writeVocab(dir, out string) error {
 	if err != nil {
 		return err
 	}
+	protocolVerbs, err := fieldLabels(schema, "#ProtocolVerbAlt")
+	if err != nil {
+		return err
+	}
 	contexts, err := enumValues(schema, "#Context")
 	if err != nil {
 		return err
@@ -272,6 +276,7 @@ func writeVocab(dir, out string) error {
 		distroOvmfFamilies:  distroOvmfFamilies,
 		directives:          directives,
 		stepKeywords:        stepKeywords,
+		protocolVerbs:       protocolVerbs,
 		contexts:            contexts,
 		kindValueDefs:       kindValues,
 		engineNames:         engineNames,
@@ -547,6 +552,7 @@ type vocabSets struct {
 	distroOvmfFamilies  map[string]string
 	directives          []string
 	stepKeywords        []string
+	protocolVerbs       []string
 	contexts            []string
 	kindValueDefs       map[string]string
 	engineNames         []string
@@ -585,6 +591,7 @@ func renderVocab(s vocabSets) string {
 	writeStrMap(&b, "DistroSSHUnits", "each distro id's OpenSSH service name (#Distros[id].ssh_unit) — `ssh` on Debian-family, `sshd` elsewhere. Replaces a hardcoded Go switch.", s.distroSSHUnits)
 	writeStrMap(&b, "DistroOvmfFamilies", "each distro id's OVMF firmware family (#Distros[id].ovmf_family), for the ids that declare one. Replaces the hand-maintained ovmf_distro_aliases: map that was kept in two byte-identical copies. An id with no entry keeps the all-families fallback.", s.distroOvmfFamilies)
 	writeStrSlice(&b, "StepKeywords", "the plan-step intent keywords (#StepAlt arms).", s.stepKeywords)
+	writeStrSlice(&b, "ProtocolVerbs", "the verbs that observe a realized deployment only (#ProtocolVerbAlt, D-VERB-7).", s.protocolVerbs)
 	writeStrSlice(&b, "ContextWords", "the plan-step execution contexts (#Context).", s.contexts)
 	writeStrMap(&b, "KindValueDefs", "the word→#<Kind>Value CUE-def map the host uses to closedness-gate a substrate/candy node's authored VALUE (validateKindValueCUE). READ from the #KindValueDefs table (node.cue; never from the def name alone: DESIGN's host protocol names #StoreValue), so a new value-gated kind is one table row.", s.kindValueDefs)
 	writeStrSlice(&b, "EngineNames", "the CLOSED container-engine vocabulary (#EngineName) — podman/docker/containerd. The authored candy.engine/deploy.engine union and IsEngineName derive from it; EngineBinary/EngineCapabilityFor answer from the capability table keyed by these same words. Adding an engine is one edit to #EngineName plus one table row, then charly task cue-gen.", s.engineNames)
