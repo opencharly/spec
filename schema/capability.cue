@@ -35,11 +35,18 @@ import "list"
 #Repo:        =~"^([a-z0-9-]+\\.[a-z0-9.-]+/)?[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/" // D-REF-3: owner/name on GitHub, host/owner/name elsewhere
 #RepoSet:     [...#Repo] & list.UniqueItems()
 
-// #PluginRef — one entry of a document's `plugin:`: the reference map {repo, release, digest}
-// (D-PLUG-4, D-REF-3), the one authored form of a plugin declaration (D-LAW-1). `digest` is the
+// #PluginRef — one entry of a document's `plugin:` (D-PLUG-4, D-REF-3): its repository and its
+// release, the one authored form of a plugin declaration (D-LAW-1). `digest` is optional: without
+// one the tag is trusted and the tree fetched at it is the plugin's source; with one it is the
 // sha256 of the release's tree, verified on every fetch.
 #Release: =~"^v[0-9]{4}\\.[0-9]{3}\\.[0-9]{4}$"
-#PluginRef: {repo!: #Repo, release!: #Release, digest!: #Digest}
+#PluginRef: {repo!: #Repo, release!: #Release, digest?: #Digest}
+// #PluginSet — a document's `plugin:` (D-PLUG-4): each entry keyed by the plugin's word, the
+// repository's name after `plugin-` (D-PLUG-1), so one plugin has one key in every document.
+// DESIGN.cue writes the key alias in v0.18's postfix form, `[#Name]~(K, _)`; this module's pinned
+// language v0.16.1 writes the same alias as `[K=#Name]` (cue.mod/module.cue). @go(-): Go holds a
+// document's `plugin:` as map[string]PluginRef (spec/config.go), so the set is schema-only.
+#PluginSet: {[K=#Name]: #PluginRef & {repo: =~"(^|/)plugin-\(K)$"}} @go(-)
 #NativeRow:   {native?: #Text}
 
 // ── M4: the host words a need may name ──
