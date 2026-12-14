@@ -5,7 +5,7 @@ package spec
 // These are the host↔candy check-verb contract types: the CheckContext live-engine
 // surface a host-coupled verb's RunVerb consumes, the CheckVerbProvider a candy
 // implements, the narrow venue CheckExecutor, and the in-process value structs the
-// contract carries (CheckRunMode, CheckVerbResult, CheckHTTPRequest/Response,
+// contract carries (CheckRunMode, CheckHTTPRequest/Response,
 // CheckGraphicsEndpoint). They live in the spec contract module — exactly like
 // DeployExecutor (deploy_executor.go) and CheckResult/CheckEnv — because charly core's
 // reverse-channel verb dispatch references the contract while importing ONLY spec, and
@@ -158,26 +158,12 @@ type CheckHTTPResponse struct {
 	HeaderBlob string
 }
 
-// CheckVerbResult is a host-coupled verb's verdict. charly converts it to its internal
-// CheckResult (stamping the step, verb and timing) at the dispatch boundary.
-type CheckVerbResult struct {
-	Status  Status
-	Message string
-	// CapturedValue is the JSON-encoded value the verb captured while making its judgement —
-	// the parsed body of an HTTP probe, the matched fields of a log scan, the row a SQL check
-	// read — and empty when it captured nothing. It is a JSON document, never prose, so a
-	// consumer addresses a field of it by dotted path without this contract having to name any
-	// verb's shape; on the wire it is the `captured_value` raw JSON of ops.resultWire. Nothing
-	// gates it: there is no `capture:` op — the verb's own RunVerb decides what, if anything,
-	// to capture, exactly as it decides the status and the message.
-	CapturedValue string
-}
-
 // CheckVerbProvider is the typed in-process contract a host-coupled check-verb candy
-// implements. Reserved() is the verb word; RunVerb runs the probe against the live
-// CheckContext and returns a CheckVerbResult. The authored verb input rides op.Input
-// (decode it into the candy's CUE-generated params struct).
+// implements. Reserved() is the verb word; RunVerb makes one observation against the live
+// CheckContext and returns it; the runner judges it (D-ROLE-5). A comparison inside the verb's
+// own input that fails is an exit_status of 1 with the reason on stderr. The authored verb input
+// rides step.Input (decode it into the candy's CUE-generated params struct).
 type CheckVerbProvider interface {
 	Reserved() string
-	RunVerb(ctx context.Context, cc CheckContext, step *Step) CheckVerbResult
+	RunVerb(ctx context.Context, cc CheckContext, step *Step) CheckOutput
 }

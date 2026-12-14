@@ -173,3 +173,6 @@ package schema
 	stderr?:    string @go(Stderr)
 	exit_code?: int    @go(ExitCode, type=int)
 }
+
+// D-ROLE-5: what one check call observed. Core applies the step's modifiers and step-level matchers.
+#CheckOutput: {exit_status?: int @go(ExitStatus,type=int), stdout?: string, stderr?: string, observed?: #Opaque} // S10
