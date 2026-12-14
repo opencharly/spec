@@ -325,7 +325,8 @@ _ipcModeWord: [for w, _ in _ipcMode {w}]
 // A lowercase-hyphenated entity name / cross-ref.
 #EntityRef: string & =~"^[a-z0-9]+(-[a-z0-9]+)*$" @go(-)
 
-// A candy ref: a bare lowercase-hyphenated name, an @github…  git ref, or an @oci://…
+// A candy ref: a lowercase-hyphenated name, optionally namespaced as `<namespace>.<name>`
+// (DESIGN D-REF-1), an @github…  git ref, or an @oci://…
 // registry ref. Exactly THREE arms — the former `@.+` catch-all admitted every
 // scheme, so `@oci:/x` and `@s3://bucket/x` passed the schema and only failed much
 // later, as a nonsense git URL (`https://oci://x.git`) with nothing naming the real
@@ -333,7 +334,7 @@ _ipcModeWord: [for w, _ in _ipcMode {w}]
 // shapes `#GithubRef` / `#OciRef` (candy.cue); CUE's regex-only vocabulary cannot
 // interpolate one into the other, so `TestRefGrammarsAgreeWithTheirSourceShapes`
 // pins the two spellings to each other and they cannot drift.
-#CandyRef: string & =~"^(@github\\.com/[^/]+/[^/]+(/.+)?|@oci://[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+(:[A-Za-z0-9._-]+)?(@sha256:[a-f0-9]{64})?|[a-z0-9]+(-[a-z0-9]+)*)$" @go(-)
+#CandyRef: string & =~"^(@github\\.com/[^/]+/[^/]+(/.+)?|@oci://[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+(:[A-Za-z0-9._-]+)?(@sha256:[a-f0-9]{64})?|[a-z0-9]+(-[a-z0-9]+)*(\\.[a-z0-9]+(-[a-z0-9]+)*)*)$" @go(-)
 
 // A publication (DESIGN D-PUB-1): the host side of one provided endpoint, keyed by the
 // endpoint's name in a deployment's `publish:`. A number pins the host port, `auto` leases a
