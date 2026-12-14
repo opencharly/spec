@@ -21,14 +21,21 @@ package schema
 	children?: [...#ParsedNode] @go(Children)
 }
 
+// _wordClass — the provider classes of the words a document writes (DESIGN D-VAL-16: every kind,
+// verb and capability-type word).
+_wordClass: {kind: {}, verb: {}, type: {}} @vocab(spec)
+_wordClassWord: [for w, _ in _wordClass {w}]
+
+// #Line — a line of a document (DESIGN.cue #Line).
+#Line: int & >=1
+
 // #WordUse — one plugin word a document writes, as the parse classified it, with the line it is
-// written on (DESIGN D-PLUG-4: an undeclared word is an error at its `file:line`; D-VAL-16 names
-// the classes). The file is the enclosing document's: a #ParsedProject is one document, and a
-// scanned candy names its manifest. `class` is the word's provider class.
+// written on (DESIGN D-PLUG-4: an undeclared word is an error at its `file:line`). The file is the
+// enclosing document's: a #ParsedProject is one document, and a scanned candy names its manifest.
 #WordUse: {
-	class!: "kind" | "verb" | "type" @go(Class)
-	word!:  string & !=""            @go(Word)
-	line!:  int & >0                 @go(Line)
+	class!: or(_wordClassWord) @go(Class)
+	word!:  #Word             @go(Word)
+	line!:  #Line             @go(Line)
 }
 
 // #ParsedProject — the whole parse result: the schema version (for the post-parse gate), the

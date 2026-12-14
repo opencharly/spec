@@ -12,7 +12,7 @@ func TestAWordUseCarriesItsClassWordAndLine(t *testing.T) {
 	use := compileShipped(t).LookupPath(cue.ParsePath("#ParsedProject"))
 	for _, good := range []string{
 		`{words: [{class: "kind", word: "candy", line: 3}]}`,
-		`{words: [{class: "verb", word: "command", line: 59}, {class: "type", word: "uri", line: 1}]}`,
+		`{words: [{class: "verb", word: "kernel_param", line: 59}, {class: "type", word: "uri", line: 1}]}`,
 	} {
 		if err := unifiesWith(use, good); err != nil {
 			t.Errorf("#ParsedProject refused %s: %v", good, err)
@@ -23,6 +23,7 @@ func TestAWordUseCarriesItsClassWordAndLine(t *testing.T) {
 		`{words: [{class: "kind", word: "", line: 3}]}`,
 		`{words: [{class: "kind", word: "candy", line: 0}]}`,
 		`{words: [{class: "kind", word: "candy"}]}`,
+		`{words: [{class: "verb", word: "kernel-param", line: 3}]}`,
 	} {
 		if err := unifiesWith(use, bad); err == nil {
 			t.Errorf("#ParsedProject accepted %s", bad)

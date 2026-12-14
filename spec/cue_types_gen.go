@@ -8385,16 +8385,18 @@ type ParsedNode struct {
 }
 
 // #WordUse — one plugin word a document writes, as the parse classified it, with the line it is
-// written on (DESIGN D-PLUG-4: an undeclared word is an error at its `file:line`; D-VAL-16 names
-// the classes). The file is the enclosing document's: a #ParsedProject is one document, and a
-// scanned candy names its manifest. `class` is the word's provider class.
+// written on (DESIGN D-PLUG-4: an undeclared word is an error at its `file:line`). The file is the
+// enclosing document's: a #ParsedProject is one document, and a scanned candy names its manifest.
 type WordUse struct {
 	Class string `yaml:"class,omitempty" json:"class"`
 
-	Word string `yaml:"word,omitempty" json:"word"`
+	Word Word `yaml:"word,omitempty" json:"word"`
 
-	Line int64 `yaml:"line,omitempty" json:"line"`
+	Line Line `yaml:"line,omitempty" json:"line"`
 }
+
+// #Line — a line of a document (DESIGN.cue #Line).
+type Line int64
 
 // #DiscoveredManifest — one discovered entity directory's manifest (a `discover:` walk hit),
 // applied by the host AFTER the docs (explicit-entry-wins). `dir`/`rootDir`/`manifest` let the
