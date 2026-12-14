@@ -74,6 +74,6 @@ my-app:
         dest: ""               # optional subdirectory within volume
 ```
 
-**Data candies** are candies with only `data:` + `volume:` — no packages, no services, no plan steps. Valid standalone. **Data images** (`data_image: true` in charly.yml) are scratch-based — consumed via `charly config --data-from <image>`. See the `data:`/`volume:` example above.
+**Data candies** are candies with only `data:` + `volume:` — no packages, no services, no steps. Valid standalone. **Data images** (`data_image: true` in charly.yml) are scratch-based — consumed via `charly config --data-from <image>`. See the `data:`/`volume:` example above.
 
 ---

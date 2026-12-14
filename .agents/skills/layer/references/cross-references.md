@@ -15,7 +15,7 @@
 - `/charly-infrastructure:supervisord` — Event listener pattern triggered by resource caps.
 - `/charly-tools:charly` — The charly-binary candy (composed by every charly-driving box). Paired with `/charly-coder:charly-mcp` which turns any box into an MCP server exposing the full charly CLI.
 - `/charly-coder:charly-mcp` — Reference implementation of a meta-layer composition (`candy: [charly, supervisord]` — no install of its own, just wiring) with bind-mounted project directory and `CHARLY_PROJECT_DIR` env-var plumbing.
-- `/charly-internals:generate-source` — Internal architecture of the plan-step emission pipeline (Go side).
+- `/charly-internals:generate-source` — Internal architecture of the step emission pipeline (Go side).
 
 ---
 

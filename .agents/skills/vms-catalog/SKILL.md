@@ -89,8 +89,8 @@ The VM surface parallels the `candy:` image surface: one YAML entry per entity, 
         filesystems:                                             # virtiofs/9p host↔guest shares
           - {driver: virtiofs, accessmode: passthrough, source: /home/me, target: workspace}
       # memory_backing is auto-paired (memfd + shared) for any virtiofs share
-    # Ordered plan steps — INLINE on the entity, same #Step grammar as any other kind:
-    plan:
+    # Ordered steps — INLINE on the entity, same #Step grammar as any other kind:
+    step:
       - check: the guest reached steady state
         id: vm-running
         libvirt: info

@@ -4,7 +4,7 @@
 
 ```bash
 charly box new candy my-tool
-# Edit candy/my-tool/charly.yml — add packages, deps, env, plan steps
+# Edit candy/my-tool/charly.yml — add packages, deps, env, files and steps
 charly box validate
 ```
 
@@ -14,17 +14,17 @@ Add a `distro:` section to `charly.yml` keyed by distro name (`distro.fedora`, `
 
 ### Add Python packages
 
-Create `pixi.toml` in the candy directory. **`charly.yml` must depend on `python`, not `pixi`** (the `pixi` candy installs the pixi binary; the `python` candy installs Python via pixi). Never use `pip install`, `conda install`, `pixi global install`, or `uv tool install` inside a `command:` step. Always use `pixi.toml`.
+Create `pixi.toml` in the candy directory. **`charly.yml` must depend on `python`, not `pixi`** (the `pixi` candy installs the pixi binary; the `python` candy installs Python via pixi). Never use `pip install`, `conda install`, `pixi global install`, or `uv tool install` inside a `command:`. Always use `pixi.toml`.
 
 **In-tree Python packages** shipped by a candy live at `candy/<layer-name>/<pkg-name>/<pkg-name>/` with `pyproject.toml` at the distribution root. Internal imports must be relative (`from .app import X`) so the package directory can be renamed without editing every `.py` file.
 
 ### Add npm packages
 
-Create `package.json` in the candy directory; `charly.yml` depends on `nodejs`. The build system runs `npm install -g` in a multi-stage build. Do **not** put `npm install -g` inside a `command:` step — `package.json` is the declarative path.
+Create `package.json` in the candy directory; `charly.yml` depends on `nodejs`. The build system runs `npm install -g` in a multi-stage build. Do **not** put `npm install -g` inside a `command:` — `package.json` is the declarative path.
 
 ### Add Go packages
 
-Go has no declarative manifest for global installs, so use `command:`:
+Go has no declarative manifest for global installs, so run the install:
 
 ```yaml
 my-go-tool:
@@ -35,67 +35,48 @@ my-go-tool:
       GOPATH: "~/go"
     path_append:
       - "~/go/bin"
-    plan:
-      - run: install the go tool globally
+    step:
+      - run: install the go tool
         command: |
           go install github.com/org/tool/cmd/tool@latest
           go clean -cache
+        guard: {creates: "${HOME}/go/bin/tool"}
         run_as: "${USER}"
 ```
 
-For cgo dependencies, add the required `-devel` packages to the `distro:` map (e.g. `distro.fedora.package`). Always `go clean -cache` to shrink the image.
+For cgo dependencies, add the `-devel` packages to the `distro:` map.
 
-### Add a binary download
+### Add a release archive
 
 ```yaml
 my-tool:
   candy:
     var:
       TOOL_VERSION: v1.2.3
-    plan:
-      - run: install the tool release binary
-        download: "https://github.com/org/tool/releases/download/${TOOL_VERSION}/tool-linux-${ARCH}.tar.gz"
-        extract: tar.gz
-        to: /usr/local/bin
-        extract_include: [tool]
-        run_as: root
+    file:
+      /usr/local/bin:
+        extract:
+          url: "https://github.com/org/tool/releases/download/${TOOL_VERSION}/tool-linux-amd64.tar.gz"
+          sha256: "sha256:<the release's digest>"
 ```
 
-Use `${ARCH}` (BuildKit-style) if the release URL uses `amd64`/`arm64`; use `${BUILD_ARCH}` if it uses `x86_64`/`aarch64`. If the project only ships x86_64, omit the template and hardcode — don't fake multi-arch.
-
-### Install a wrapper script + make it the default
+### Install a wrapper script and make it the default
 
 ```yaml
-plan:
-  - run: create the user's local bin directory
-    mkdir: "${HOME}/.local/bin"
-    run_as: "${USER}"
-  - run: install the wrapper script
-    copy: my-wrapper
-    to: "${HOME}/.local/bin/my-wrapper"
-    mode: "0755"
-    run_as: "${USER}"
-  - run: make my-tool always go through the wrapper
-    link: "${HOME}/.local/bin/my-tool"
-    target: my-wrapper
-    run_as: "${USER}"
+file:
+  "${HOME}/.local/bin/my-wrapper": {copy: my-wrapper, mode: "0755"}
+  "${HOME}/.local/bin/my-tool": {link: "${HOME}/.local/bin/my-wrapper"}
 ```
 
 ### Write a config file inline
 
-Use `write:` — never shell heredoc:
-
 ```yaml
-plan:
-  - run: write the my-app config
-    write: /etc/my-app/config.yml
+file:
+  /etc/my-app/config.yml:
     mode: "0644"
-    run_as: root
     content: |
       listen: 0.0.0.0:8080
       log_level: info
-      backends:
-        - http://localhost:9090
 ```
 
 ### Add a service
@@ -107,12 +88,10 @@ Declare a `service:` entry (the unified schema — see `references/service.md`).
 ## Style Guide
 
 - Lowercase-hyphenated names for candies.
-- System packages in the `charly.yml` `distro:` map (+ top-level `package:` base) — not in `command:`.
-- Python in `pixi.toml`, npm in `package.json`, Rust in `Cargo.toml`. Never `pip install` / `conda install` / `dnf install python3-*`.
-- Binary downloads via `download:` verb; use `${ARCH}` or `${BUILD_ARCH}` for multi-arch URL templates.
-- Never `dnf clean all` / `pacman -Scc` inside a `command:` — cache mounts handle it.
-- Prefer `mkdir:` + `copy:` + `link:` + `write:` over `command:`. Fall back to `command:` only for true escape-hatch logic (git clone + cargo build, complex conditionals, etc.).
-- Plan `run:` steps are order-sensitive — put `download:` / `mkdir:` before the `copy:` / `write:` / `command:` that depends on them.
-- No YAML anchors: write every step explicitly (same shape for `run_as: root` and `run_as: "${USER}"`).
+- System packages in the `distro:` map and the top-level `package:` base, not in a `command:`.
+- Python in `pixi.toml`, npm in `package.json`, Rust in `Cargo.toml`.
+- Files in `file:`; a `command:` is for what no file entry and no package expresses.
+- Never `dnf clean all` or `pacman -Scc` in a `command:`: cache mounts handle it.
+- Every `run:` carries a `guard:`.
 
 ---
