@@ -251,8 +251,6 @@ package schema
 	init?: {[string]: _} @go(Init,type=map[string]*ResolvedInit)
 	// kind templates (validate localtemplates + status kubernetes enumeration).
 	templates?: #ProjectTemplates @go(Templates,optional=nillable)
-	// kind:agent catalog (the harness AI-CLI pick — plugin-check reads it off this envelope; charly feature list-agent).
-	agent_bodies?: {[string]: bytes} @go(AgentBodies,type=map[string]RawBody)
 	// build order + auto-intermediates (charly box list targets).
 	build_targets?: [...#BuildTarget] @go(BuildTargets)
 	// validate D-data word-sets (task #60, ruling: host projects the registry facts into the envelope
@@ -310,6 +308,7 @@ package schema
 // (validate localtemplates, status kubernetes) decode a RawBody into the
 // concrete spec kind type themselves — a plugin MAY know kinds, the kernel may not.
 #ProjectTemplates: {
+	harness?: {[string]: bytes} @go(Harness,type=map[string]RawBody)
 	local?: {[string]: bytes} @go(Local,type=map[string]RawBody)
 	kubernetes?: {[string]: bytes} @go(Kubernetes,type=map[string]RawBody)
 	kindcluster?: {[string]: bytes} @go(Kindcluster,type=map[string]RawBody)
