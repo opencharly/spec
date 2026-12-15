@@ -134,6 +134,9 @@ _subsystemDriver: {for k, _ in _subsystem {(k): [for w, r in _driver if r.subsys
 // D-DRV-1: a subsystem's default is one of its own drivers; `cue vet` of the package checks it.
 _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver[k])}}
 
+// D-DRV-1: one driver per subsystem, a word of that subsystem's rows of the driver table.
+#Driver: {for s, d in _subsystemDefault {(s): *d | or(_subsystemDriver[s])}}
+
 // ── the roles a registry key names (D-ROLE-6), the capability table's last row ──
 _role: {kind: {}, verb: {}, subcommand: {}, type: {}, api: {}} @vocab(spec)
 _roleWord: [for w, _ in _role {w}]
