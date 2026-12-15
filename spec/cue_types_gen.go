@@ -937,7 +937,9 @@ type Box struct {
 	// a future enhancement — collapse for now).
 	Build []string `yaml:"build,omitempty" json:"build,omitempty"`
 
-	Candy []CandyRef `yaml:"candy,omitempty" json:"candy,omitempty"`
+	// A box is a candy with `from:` (§14.1), so it composes with `require:` like any
+	// candy; DESIGN names no `candy:` list on either.
+	Require []CandyRef `yaml:"require,omitempty" json:"require,omitempty"`
 
 	User string `yaml:"user,omitempty" json:"user,omitempty"`
 
@@ -3751,8 +3753,6 @@ type Candy struct {
 	Reboot bool `yaml:"reboot,omitempty" json:"reboot,omitempty"`
 
 	// --- composition ---
-	Candy []CandyRef `yaml:"candy,omitempty" json:"candy,omitempty"`
-
 	Require []CandyRef `yaml:"require,omitempty" json:"require,omitempty"`
 
 	// need/use — the authored capability-ask surface (§8): what this candy MUST be given and what
