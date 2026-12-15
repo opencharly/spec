@@ -27,8 +27,6 @@ func (c *CandyNeed) AsNeed() Need {
 		Harness:    c.Harness,
 		Device:     c.Device,
 		Cpu:        c.Cpu,
-		Mount:      c.Mount,
-		Nesting:    c.Nesting,
 		Isolation:  c.Isolation,
 		Privilege:  c.Privilege,
 		Driver_api: c.Driver_api,

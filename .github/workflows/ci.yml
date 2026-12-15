@@ -20,9 +20,9 @@ permissions:
 
 jobs:
   go:
-    uses: opencharly/.github/.github/workflows/plugin-go.yml@v2026.348.0937
+    uses: opencharly/.github/.github/workflows/plugin-go.yml@v2026.348.2207
     with:
       working-directory: .
 
   lint:
-    uses: opencharly/.github/.github/workflows/lint.yml@v2026.348.0937
+    uses: opencharly/.github/.github/workflows/lint.yml@v2026.348.2207
