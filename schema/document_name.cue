@@ -8,12 +8,11 @@ import "strings"
 // not reinterpret as user-chosen nodes; they neither activate providers
 // nor change the transitional #NodeDoc reader's directive classification.
 _documentDirective: {
-	[#Word]: {keeper: *false | bool}
-	repo:          {}
-	plugin:        {}
-	import:        {}
-	discover:      {}
-	default:       {}
+	repo:          {keeper: false}
+	plugin:        {keeper: false}
+	import:        {keeper: false}
+	discover:      {keeper: false}
+	default:       {keeper: false}
 	driver:        {keeper: true}
 	resource:      {keeper: true}
 	local_install: {keeper: true}
