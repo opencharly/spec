@@ -69,6 +69,10 @@ authority rule and C3 decide every disagreement, and this file only adds what `s
   test, gofmt and golangci-lint.
   Run the lint under the toolchain `go.mod` declares, with the `golangci-lint` release the
   umbrella's `toolchain.cue` names: an older linter cannot read a newer toolchain's export data.
+- A test that bounds a subprocess with a deadline derives the window from the host: the slowest of
+  several healthy samples with a named margin, never one quiet sample and never a constant, and it
+  carries an arm that makes a healthy request slower than the previous window, so lowering the
+  window fails in the suite rather than on a loaded runner.
 - The merge gate is the **org-wide** `charly/pr-validator` (required check
   `validate / validate`, defined in `opencharly/.github`); this repo carries no
   per-repo candy gate.
