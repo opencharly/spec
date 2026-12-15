@@ -179,9 +179,6 @@ _capability: {
 	for r, _ in _role {(r): {key: #Word, need: {}, use: {}, provide: {}}}
 } @vocab(spec)
 _capabilityWord: [for w, _ in _capability {w}]
-// #CapabilityTypeNames — the capability types a `need:`, `use:` or `provide:` key may name, as a
-// word list the Go vocabulary carries: a plugin's `type` word is one of these (D-VAL-16).
-#CapabilityTypeNames: _capabilityWord @go(-)
 _leasableWord: [for w, r in _capability if r.lease {w}]
 
 // D-CAP-1: a capability's strength is the key it is written under — `need:` MUST be set, `use:` CAN

@@ -46,6 +46,7 @@ import (
 	"go/format"
 	"os"
 	"sort"
+	"strings"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
@@ -160,7 +161,7 @@ func writeVocab(dir, out string) error {
 	if err != nil {
 		return err
 	}
-	capabilityTypes, err := listValues(schema, "#CapabilityTypeNames")
+	capabilityTypes, err := listValues(schema, "_capabilityWord")
 	if err != nil {
 		return err
 	}
@@ -489,7 +490,12 @@ func enumValues(schema cue.Value, def string) ([]string, error) {
 // enumValues (a disjunction): a list is the natural shape for a vocabulary emitted as a Go
 // slice with NO disjunction semantics.
 func listValues(schema cue.Value, def string) ([]string, error) {
-	v := schema.LookupPath(cue.ParsePath(def))
+	path := cue.ParsePath(def)
+	// A table's derived word list is hidden, which ParsePath does not take.
+	if strings.HasPrefix(def, "_") {
+		path = cue.MakePath(cue.Hid(def, ":spec"))
+	}
+	v := schema.LookupPath(path)
 	if v.Err() != nil {
 		return nil, fmt.Errorf("%s not found: %w", def, v.Err())
 	}
@@ -591,7 +597,7 @@ func renderVocab(s vocabSets) string {
 	writeStrSlice(&b, "ResourceKinds", "the DEPLOYABLE subset of the kind keywords — the kinds whose #Node arm nests a sub-ENTITY (resource) child (#ResourceKind).", s.resourceKinds)
 	writeStrMap(&b, "PipelineClassRoutes", "the class→route table (#PipelineClassRoutes) — how EVERY provider class is reached from inside a workflow. spec's own TestPipelineClassCoverage (spec/pipeline_test.go) iterates ProviderClasses and fails when a class has no row here — and when a row names a class that is not in the vocabulary — so adding a provider class forces the workflow route to be decided (R2). DERIVED from the CUE def, never a hand-maintained copy.", s.pipelineClassRoutes)
 	writeStrSlice(&b, "ProviderClasses", "the CLOSED provider-class vocabulary (#ProviderClassNames) — the classes a `plugin.providers:` capability may name. charly/provider.go's providerClasses and plugin-box's validPluginClasses derive from it; the #PluginCapability regex derives from the same list (never a hand-maintained copy anywhere).", s.providerClasses)
-	writeStrSlice(&b, "CapabilityTypes", "the CLOSED capability-type vocabulary (#CapabilityTypeNames) — the types a need, a use or a provide may name; derived from the schema's one capability table.", s.capabilityTypes)
+	writeStrSlice(&b, "CapabilityTypes", "the CLOSED capability-type vocabulary (_capabilityWord) — the types a need, a use or a provide may name; derived from the schema's one capability table.", s.capabilityTypes)
 	writeStrSlice(&b, "DocDirectives", "the reserved document directives (#NodeDoc top-level keys).", s.directives)
 	writeStrSlice(&b, "DistroIDs", "the CLOSED guest-distro id vocabulary, derived from #Distros' own keys (schema/distro_vocab.cue).", s.distroIDs)
 	writeStrMap(&b, "DistroFormats", "each distro id's native package format (#Distros[id].format). The SINGLE table — hostenv.FormatForDistroID reads it; there is no hand-written Go copy.", s.distroFormats)

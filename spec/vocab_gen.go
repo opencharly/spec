@@ -55,7 +55,7 @@ var ProviderClasses = []string{
 	"type",
 }
 
-// CapabilityTypes is the CLOSED capability-type vocabulary (#CapabilityTypeNames) — the types a need, a use or a provide may name; derived from the schema's one capability table.
+// CapabilityTypes is the CLOSED capability-type vocabulary (_capabilityWord) — the types a need, a use or a provide may name; derived from the schema's one capability table.
 var CapabilityTypes = []string{
 	"env",
 	"parameter",
