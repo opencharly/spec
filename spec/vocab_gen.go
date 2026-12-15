@@ -55,6 +55,31 @@ var ProviderClasses = []string{
 	"type",
 }
 
+// CapabilityTypes is the CLOSED capability-type vocabulary (#CapabilityTypeNames) — the types a need, a use or a provide may name; derived from the schema's one capability table.
+var CapabilityTypes = []string{
+	"env",
+	"parameter",
+	"secret",
+	"endpoint",
+	"network",
+	"harness",
+	"gpu",
+	"device",
+	"cpu",
+	"memory",
+	"storage",
+	"mount",
+	"nesting",
+	"isolation",
+	"privilege",
+	"driver_api",
+	"kind",
+	"verb",
+	"subcommand",
+	"type",
+	"api",
+}
+
 // DocDirectives is the reserved document directives (#NodeDoc top-level keys).
 var DocDirectives = []string{
 	"cache",
