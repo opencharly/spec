@@ -184,6 +184,13 @@ func (e *Executor) run(ctx context.Context, script, runAs string) error {
 	return nil
 }
 
+// shellQuote wraps s in single quotes for `sh -c`, escaping embedded single quotes: a path that
+// names a `${NAME}` substitution may contain `$`, a backtick or a space, and none of them is
+// expanded when it arrives quoted (D-SCH-7).
+func shellQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'"'"'`) + "'"
+}
+
 // PutFile places content at a path on the venue, as root when ownerRoot is set.
 func (e *Executor) PutFile(ctx context.Context, remotePath string, content []byte, mode uint32, ownerRoot bool) error {
 	encoded := base64.StdEncoding.EncodeToString(content)
@@ -191,8 +198,9 @@ func (e *Executor) PutFile(ctx context.Context, remotePath string, content []byt
 	if ownerRoot {
 		user = "root"
 	}
-	script := fmt.Sprintf("mkdir -p %[1]q && printf %%s %[2]s | base64 -d > %[1]q && chmod %[3]o %[1]q",
-		remotePath, encoded, mode)
+	path := shellQuote(remotePath)
+	script := fmt.Sprintf("mkdir -p \"$(dirname -- %[1]s)\" && printf %%s %[2]s | base64 -d > %[1]s && chmod %[3]o %[1]s",
+		path, encoded, mode)
 	_, err := e.exec(ctx, script, user, nil, nil, nil)
 	return err
 }
@@ -250,7 +258,7 @@ func (e *Executor) VenueRunSilent(ctx context.Context, script string) error {
 
 // GetFile reads a venue file back (asRoot reads it via sudo).
 func (e *Executor) GetFile(ctx context.Context, path string, asRoot bool) ([]byte, error) {
-	script := fmt.Sprintf("base64 < %q", path)
+	script := fmt.Sprintf("base64 < %s", shellQuote(path))
 	user := ""
 	if asRoot {
 		user = "root"

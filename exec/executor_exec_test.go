@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"os"
+	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -142,6 +144,33 @@ func TestExecRelaysStdinAsChunks(t *testing.T) {
 	if !found {
 		t.Fatalf("no stdin chunk of %q in %d sent frames", "hello", len(c.sent))
 	}
+}
+
+// TestPutFileShellQuotesThePath runs the generated script for real: a path naming `$`, a backtick,
+// a space and a quote lands verbatim, because the path never reaches the shell unquoted (D-SCH-7).
+func TestPutFileShellQuotesThePath(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"plain", "with space", "dollar$HOME", "back`tick", "quote'name"} {
+		path := dir + "/" + name
+		c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}}
+		if err := NewInProcExecutor(c, "web").PutFile(context.Background(), path, []byte("body"), 0o600, false); err != nil {
+			t.Fatalf("PutFile: %v", err)
+		}
+		script, _ := inputOf(t, c.sent)["command"].([]any)
+		if out, err := execScript(script[2].(string)); err != nil {
+			t.Fatalf("%s: the generated script failed: %v\n%s", name, err, out)
+		}
+		got, err := os.ReadFile(path)
+		if err != nil || string(got) != "body" {
+			t.Fatalf("%s: the file was not written where the path names it: %q %v", name, got, err)
+		}
+	}
+}
+
+// execScript runs a generated venue script with the local shell.
+func execScript(script string) (string, error) {
+	out, err := exec.Command("sh", "-c", script).CombinedOutput()
+	return string(out), err
 }
 
 func TestPutFileAndGetFileUseTheVenue(t *testing.T) {

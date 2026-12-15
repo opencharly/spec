@@ -20,7 +20,7 @@ func TestCommittedProtoIsTheRenderedTable(t *testing.T) {
 		t.Fatalf("read: %v", err)
 	}
 	if string(renderProto(&model)) != string(committed) {
-		t.Fatal("proto/plugin.proto is not the render of protocol/schema: run `charly task wire-gen` in the owning change")
+		t.Fatal("proto/plugin.proto is not the render of protocol/schema: regenerate it in the owning change: go run ./internal/wiregen -schema=protocol/schema -out=proto/plugin.proto, then protoc")
 	}
 	charly := false
 	for _, s := range model.Services {
