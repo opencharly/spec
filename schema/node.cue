@@ -228,3 +228,39 @@ _resourceKind: {
 	kubevirt: {}
 } @vocab(spec)
 _resourceKindWord: [for w, _ in _resourceKind {w}]
+
+// The canonical D-DOC-1 envelope shares the runtime node vocabulary. Source
+// authority is checked before merging or applying keeper values (D-DOC-2).
+#Document: {
+	repo?:     #Repo
+	plugin?:   #PluginSet // D-PLUG-4
+	import?:   {[#Namespace]: #ImportRef}
+	discover?: #TextSet
+	default?:  #DocumentDefault // the document's step of the defaults chain (§14.5)
+	driver?:          #Driver
+	resource?:        {[#Name]: #Resource} // the host resources a lease may take (D-HW-4)
+	local_install?:   bool                         // the switch of D-STORE-9
+	section?:         {[#Name]: #Opaque}          // S10: each plugin's own section, under its own schema
+	port_range:       *_defaultPortRange | #PortRange // where derived and `auto` ports are leased from; the schema default is the last step of D-DEF-3 (§17.1, D-PUB-3)
+	[#TopName]: #Node
+} @owner(core) @go(-)
+
+// D-REF-3: a released repository pinned by release and digest, or a local path. An `import:`
+// value and a pin write the manifest string (`@github.com/<owner>/<name>:<tag>`), parsed by core
+// into {repo, release, digest} with the tag resolved to its verified tree digest (D-VAL-24).
+#AuthoredRepositoryRef: =~"^@github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+:[A-Za-z0-9._/-]+$" @owner(core)
+#PinFields: {release!: #Release, digest!: #Digest} @owner(core)
+// D-REF-3: an `import:` value is authored as the manifest string for a GitHub repository, as the
+// map for a repository on any other host (whose `host/owner/name` form the string cannot carry),
+// or as a path — one authored surface per import.
+#ForeignRepo: =~"^[a-z0-9-]+\\.[a-z0-9.-]+/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/" @owner(core)
+#ForeignImportRef: {repo!: #ForeignRepo, #PinFields...} @owner(core)
+#LocalImportRef: {path!: #Text} @owner(core)
+#ImportRefAlt: {
+	manifest: #AuthoredRepositoryRef
+	foreign:  #ForeignImportRef
+	local:    #LocalImportRef
+} @owner(core)
+#ImportRef: or([for _, a in #ImportRefAlt {a}])
+
+_defaultPortRange: #PortRange & {from: 40000, to: 49999} @owner(core) // port_range where the local document sets none (§17.1)
