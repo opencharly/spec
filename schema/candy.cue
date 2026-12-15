@@ -134,6 +134,9 @@ package schema
 	// file — the files the candy places, by destination path (D-IR-4).
 	file?: {[#AbsPath]: #File} @go(File,type=map[string]File)
 
+	// user declares named guest accounts as candy content (DESIGN.cue #Content).
+	user?: {[#Name]: #User} @go(User,type=map[string]User)
+
 	// --- package surface (Calamares-aligned) ---
 	package?: [...#PackageItem]
 	distro?: {[string]: #DistroPackages} @go(Distro,type=map[string]*DistroPackages)
