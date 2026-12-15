@@ -45,7 +45,7 @@ func (dc *DistroConfig) ResolveInherits(def *ResolvedDistro, maxDepth int) *Reso
 	resolved := dc.ResolveInherits(parent, maxDepth-1)
 
 	baseUser := def.BaseUser
-	if baseUser == nil || *baseUser == "" {
+	if baseUser == nil {
 		baseUser = resolved.BaseUser
 	}
 	pacstrap := def.Pacstrap

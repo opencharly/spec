@@ -153,7 +153,7 @@ package schema
 	bootstrap?:        #Bootstrap @go(Bootstrap)
 	workaround?: [...string] @go(Workarounds)
 	format?: {[string]: #Format} @go(Format,type=map[string]*Format)
-	base_user?:        #Name        @go(BaseUser,optional=nillable)
+	base_user?:        #Name            @go(BaseUser,optional=nillable)
 	pacstrap?:         #Pacstrap        @go(Pacstrap,optional=nillable)
 	debootstrap?:      #Debootstrap     @go(Debootstrap,optional=nillable)
 	bootloader?:       #Bootloader      @go(Bootloader,optional=nillable)
