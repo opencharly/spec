@@ -137,6 +137,12 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 // D-DRV-1: one driver per subsystem, a word of that subsystem's rows of the driver table.
 #Driver: {for s, d in _subsystemDefault {(s): *d | or(_subsystemDriver[s])}}
 
+// D-DRV-1: the one driver row selected by the realizing keeper; not authored.
+#SelectedDriverAlt: {
+	for s, words in _subsystemDriver {(s): {(s)!: or(words)}}
+} @owner(core) @go(-)
+#SelectedDriver: or([for _, a in #SelectedDriverAlt {a}])
+
 // ── the roles a registry key names (D-ROLE-6), the capability table's last row ──
 _role: {kind: {}, verb: {}, subcommand: {}, type: {}, api: {}} @vocab(spec)
 _roleWord: [for w, _ in _role {w}]
