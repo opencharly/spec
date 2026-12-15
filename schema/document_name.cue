@@ -8,16 +8,17 @@ import "strings"
 // not reinterpret as user-chosen nodes; they neither activate providers
 // nor change the transitional #NodeDoc reader's directive classification.
 _documentDirective: {
+	[#Word]: {keeper: *false | bool}
 	repo:          {}
 	plugin:        {}
 	import:        {}
 	discover:      {}
 	default:       {}
-	driver:        {}
-	resource:      {}
-	local_install: {}
-	section:       {}
-	port_range:    {}
+	driver:        {keeper: true}
+	resource:      {keeper: true}
+	local_install: {keeper: true}
+	section:       {keeper: true}
+	port_range:    {keeper: true}
 } @go(-) @vocab(spec)
 
 _documentKind: {
@@ -40,8 +41,11 @@ _documentKind: {
 } @go(-) @vocab(spec)
 
 _documentDirectiveWord: [for w, _ in _documentDirective {w}]
+// D-DOC-2: check these keys on the authored document before defaults are filled.
+#DocumentKeeperFields: [for w, r in _documentDirective if r.keeper {w}] @go(-)
 _documentKindWord: [for w, _ in _documentKind {w}]
 _documentReservedName: strings.Join(list.Concat([_documentDirectiveWord, _documentKindWord]), "|")
 
 #TopName:   #Name & !~"^(\(_documentReservedName))$" & !~"^check-" // D-SCH-6, D-NAME-2
 #Namespace: #TopName
+#DocumentDirectivePolicy: {for w, r in _documentDirective {(w): r.keeper}} @go(-)
