@@ -328,18 +328,15 @@ func PathIsSystemScoped(p string) bool {
 // ---------------------------------------------------------------------------
 
 // ServicePackagedStep enables a systemd unit that arrived via a distro
-// package (e.g. postgresql.service). Optional drop-in overrides are
-// written alongside the packaged unit without touching it. This step is
+// package (e.g. postgresql.service): a candy service entry without `exec`. This step is
 // only emitted when rendering to a systemd-based init system; supervisord
 // targets emit a warning-and-skip.
 type ServicePackagedStep struct {
-	Unit          string // e.g. "postgresql.service"
-	TargetScope   Scope  // ScopeSystem → /etc/systemd/system/; ScopeUser → ~/.config/systemd/user/
-	Enable        bool
-	OverridesText string // rendered drop-in (.conf) content; "" if no overrides
-	OverridesPath string // computed absolute path for the drop-in file
-	CandyName     string // for ledger + drop-in naming
-	PriorEnabled  bool   // populated at install time (before enable); used for teardown restore
+	Unit         string // e.g. "postgresql.service"
+	TargetScope  Scope  // ScopeSystem → /etc/systemd/system/; ScopeUser → ~/.config/systemd/user/
+	Enable       bool
+	CandyName    string // for the ledger
+	PriorEnabled bool   // populated at install time (before enable); used for teardown restore
 }
 
 func (s *ServicePackagedStep) Kind() StepKind { return StepKindServicePackaged }
@@ -365,13 +362,6 @@ func (s *ServicePackagedStep) Reverse() []ReverseOp {
 				Scope:   s.TargetScope,
 			})
 		}
-	}
-	if s.OverridesText != "" && s.OverridesPath != "" {
-		ops = append(ops, ReverseOp{
-			Kind:    ReverseOpRemoveDropin,
-			Targets: []string{s.OverridesPath},
-			Scope:   s.TargetScope,
-		})
 	}
 	return ops
 }

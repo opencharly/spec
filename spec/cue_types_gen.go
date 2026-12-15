@@ -2687,7 +2687,7 @@ type CandyModel struct {
 
 	// --- services / extract / data ---
 	// service — the candy's service declarations as OPAQUE BYTES, on the hook/extract/data pattern:
-	// the authored #CandyService stays in spec (it is #Candy's own field), and the IR carries the
+	// the authored #Service stays in spec (it is #Candy's own field), and the IR carries the
 	// JSON bytes rather than importing it, so the def can move to the plugin that owns the body.
 	// The consumer side is TWO repos: the sdk adapter decodes, and plugin-box decodes its four
 	// model sites.
@@ -3458,10 +3458,6 @@ type InstallStepView struct {
 
 	Enable bool `yaml:"enable,omitempty" json:"enable,omitempty"`
 
-	OverridesText string `yaml:"overrides_text,omitempty" json:"overrides_text,omitempty"`
-
-	OverridesPath string `yaml:"overrides_path,omitempty" json:"overrides_path,omitempty"`
-
 	PriorEnabled bool `yaml:"prior_enabled,omitempty" json:"prior_enabled,omitempty"`
 
 	UnitText string `yaml:"unit_text,omitempty" json:"unit_text,omitempty"`
@@ -3867,7 +3863,7 @@ type Candy struct {
 	Route *CandyRoute `yaml:"route,omitempty" json:"route,omitempty"`
 
 	// --- services / mounts / aliases / extract / data ---
-	Service []CandyService `yaml:"service,omitempty" json:"service,omitempty"`
+	Service map[string]Service `yaml:"service,omitempty" json:"service,omitempty"`
 
 	Mount map[string]MountPoint `yaml:"mount,omitempty" json:"mount,omitempty"`
 
@@ -4052,152 +4048,26 @@ type CandyRoute struct {
 	Port int `yaml:"port,omitempty" json:"port"`
 }
 
-// ServiceEntry (spec). use_packaged XOR exec is a Go cross-field
-// rule (mixed-entry polymorphism allows the SAME name twice: one packaged form,
-// one exec form) — neither is required at the CUE layer.
-type CandyService struct {
-	Name string `yaml:"name,omitempty" json:"name"`
+// #Service — one service a candy runs, as DESIGN.cue writes it: init-neutral (D-CANDY-3), so it
+// names no init system and no unit; the `os`'s init renders it.
+type Service struct {
+	Exec InitNeutral `yaml:"exec,omitempty" json:"exec,omitempty"`
 
-	UsePackaged string `yaml:"use_packaged,omitempty" json:"use_packaged,omitempty"`
+	User Name `yaml:"user,omitempty" json:"user,omitempty"`
 
-	Exec string `yaml:"exec,omitempty" json:"exec,omitempty"`
+	Restart string `yaml:"restart,omitempty" json:"restart"`
 
-	// distro restricts this entry to the named distros — a bare distro name
-	// ("debian") or a versioned tag ("debian:13"). Empty = every distro (the
-	// backward-compatible default). It lets ONE candy carry per-distro-DIVERGENT packaged
-	// units / exec daemons (the modular virtqemud.socket + virtnetworkd.socket
-	// on Fedora/Arch vs the monolithic libvirtd.socket on Debian/Ubuntu, whose
-	// libvirt is built without the split daemons) WITHOUT a <name>-host sibling
-	// candy (CLAUDE.md "Init-system polymorphism"; R3). Filtered at render time
-	// against the target distro tag chain (compileServiceSteps + generate.go).
-	Distro []string `yaml:"distro,omitempty" json:"distro,omitempty"`
+	After NameSet `yaml:"after,omitempty" json:"after,omitempty"`
 
-	Env StrMap `yaml:"env,omitempty" json:"env,omitempty"`
+	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
 
-	Restart string `yaml:"restart,omitempty" json:"restart,omitempty"`
+	WorkingDir AbsPath `yaml:"working_dir,omitempty" json:"working_dir,omitempty"`
 
-	WorkingDirectory string `yaml:"working_directory,omitempty" json:"working_directory,omitempty"`
+	SkillDir AbsPath `yaml:"skill_dir,omitempty" json:"skill_dir,omitempty"`
 
-	User string `yaml:"user,omitempty" json:"user,omitempty"`
+	Scope string `yaml:"scope,omitempty" json:"scope"`
 
-	After []string `yaml:"after,omitempty" json:"after,omitempty"`
-
-	Before []string `yaml:"before,omitempty" json:"before,omitempty"`
-
-	WantedBy []string `yaml:"wanted_by,omitempty" json:"wanted_by,omitempty"`
-
-	Stdout string `yaml:"stdout,omitempty" json:"stdout,omitempty"`
-
-	StopTimeout string `yaml:"stop_timeout,omitempty" json:"stop_timeout,omitempty"`
-
-	Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
-
-	Enable bool `yaml:"enable,omitempty" json:"enable,omitempty"`
-
-	// exec_start_pre / exec_start_post — ordered hook commands run around a CUSTOM
-	// (exec:) entry's own start, rendered by the init system's service_template
-	// (systemd: ExecStartPre= / ExecStartPost= lines, emitted in authored order).
-	// They exist for guards belonging to the SERVICE's lifecycle rather than to the
-	// install timeline: a plan step runs ONCE, at deploy, whereas a pre-start hook
-	// re-asserts a host precondition on EVERY start (a restart included), and a
-	// post-start hook is the only place a guard runs ALONGSIDE the daemon it
-	// guards — the sole vantage from which that daemon's own socket/API is
-	// reachable. Both are init-supervised, so a failure surfaces in the unit's
-	// status instead of being swallowed; prefix a command with "-" for systemd's
-	// ignore-failure semantics.
-	// Canonical consumer: candy/k3s-server (the cgroup cpuset-delegation assertion
-	// and the CRD-establishment wedge heal).
-	ExecStartPre []string `yaml:"exec_start_pre,omitempty" json:"exec_start_pre,omitempty"`
-
-	ExecStartPost []string `yaml:"exec_start_post,omitempty" json:"exec_start_post,omitempty"`
-
-	Overrides *CandyServiceOverrides `yaml:"overrides,omitempty" json:"overrides,omitempty"`
-
-	Kind string `yaml:"kind,omitempty" json:"kind,omitempty"`
-
-	Events string `yaml:"event,omitempty" json:"event,omitempty"`
-
-	AutoStart *bool `yaml:"auto_start,omitempty" json:"auto_start,omitempty"`
-
-	StartRetries int `yaml:"start_retry,omitempty" json:"start_retry,omitempty"`
-
-	StartSecs int `yaml:"start_sec,omitempty" json:"start_sec,omitempty"`
-
-	StopSignal string `yaml:"stop_signal,omitempty" json:"stop_signal,omitempty"`
-
-	ExitCode string `yaml:"exit_code,omitempty" json:"exit_code,omitempty"`
-
-	Priority int `yaml:"priority,omitempty" json:"priority,omitempty"`
-
-	// ---- Portable lifecycle fields -------------------------------------------
-	// Every field below is expressible by BOTH init systems, systemd and
-	// supervisord. That is the admission rule: a field only one init can honour
-	// belongs in unit_options: instead, where it is named as that init's own — a
-	// hard dependency is unit_options.systemd.Requires, a restart delay
-	// unit_options.systemd.RestartSec, a liveness deadline
-	// unit_options.systemd.WatchdogSec.
-	//
-	// type — systemd Type=; supervisord approximates oneshot with startsecs=0.
-	Type string `yaml:"type,omitempty" json:"type,omitempty"`
-
-	// unit_options — the ONE escape hatch for init-specific directives, keyed
-	// init-name -> directive -> value.
-	//
-	// It exists so #ServiceRenderContext does not grow a field per init-specific
-	// knob. That struct is a kind-AGNOSTIC envelope rendered by every init's
-	// template; putting NotifyAccess, Slice, KillMode, RuntimeDirectory and a
-	// hardening block into it would make it systemd's typed shape wearing a generic
-	// name — the leak the boundary law names. With this map, a third init needs no
-	// schema change.
-	//
-	// A value may be a scalar or a list; a list emits the directive once per element,
-	// which is what systemd expects for repeatable directives such as
-	// RuntimeDirectory= or ReadWritePaths=.
-	UnitOptions map[string]map[string]any/* CUE disjunction: (string|list) */ `yaml:"unit_options,omitempty" json:"unit_options,omitempty"`
-
-	// wait_for — block the service's start until the paths it needs exist.
-	//
-	// Nine hand-rolled versions of this loop exist in the candy corpus today
-	// (labwc, kde-selkies x2, chrome-cdp, wayvnc x3, swaync, waybar, waybar-labwc,
-	// sway), each re-deriving the same poll with its own hardcoded timeout — the
-	// sleeps and magic numbers R4 forbids. One of them is already wrong: labwc's
-	// declares TIMEOUT=30 but sleeps 0.5s per iteration while counting +1, so it
-	// actually gives up after 15 seconds. That is the failure mode a hand-rolled
-	// loop has and a declared one cannot.
-	//
-	// Each init lowers this natively — systemd ExecStartPre=, supervisord a
-	// rendered pre-exec ahead of the command — so the wait is
-	// SUPERVISED: a timeout fails the unit and surfaces in its status, instead of a
-	// wrapper exiting non-zero and looking like a crash.
-	WaitFor *ServiceWaitFor `yaml:"wait_for,omitempty" json:"wait_for,omitempty"`
-}
-
-type CandyServiceOverrides struct {
-	Env StrMap `yaml:"env,omitempty" json:"env,omitempty"`
-
-	After []string `yaml:"after,omitempty" json:"after,omitempty"`
-
-	Exec string `yaml:"exec,omitempty" json:"exec,omitempty"`
-}
-
-// #ServiceWaitFor is a readiness precondition on a service's start.
-//
-// PATHS only, deliberately. All nine existing loops wait on a filesystem path (a
-// Wayland socket, an IPC socket, a lock file); none polls a TCP port. A ports:
-// form would need a probe tool the base images do not all carry, so it waits for
-// a real second consumer rather than being designed against a hypothetical one.
-type ServiceWaitFor struct {
-	// paths — every path must exist before the service starts. Relative paths are
-	// resolved by the init against the service's own working directory, exactly as
-	// exec: is.
-	//
-	// Required, and at least one element: a wait_for with no paths waits for
-	// nothing while reading like a guard, which is worse than no guard at all.
-	Paths []string `yaml:"paths,omitempty" json:"paths"`
-
-	// timeout — how long to wait before failing the start. "30s" or a bare 30,
-	// matching stop_timeout's shape. Absent means the init's own default.
-	Timeout string `yaml:"timeout,omitempty" json:"timeout,omitempty"`
+	StopTimeout Duration `yaml:"stop_timeout,omitempty" json:"stop_timeout,omitempty"`
 }
 
 // MountYAML — a mount point a candy declares (DESIGN D-VOL-1): the guest path, the lease mode
@@ -7178,10 +7048,6 @@ type InitServiceSchema struct {
 
 	UnitPathTemplate string `yaml:"unit_path_template,omitempty" json:"unit_path_template,omitempty"`
 
-	DropinTemplate string `yaml:"dropin_template,omitempty" json:"dropin_template,omitempty"`
-
-	DropinPathTemplate string `yaml:"dropin_path_template,omitempty" json:"dropin_path_template,omitempty"`
-
 	SupportsPackaged bool `yaml:"supports_packaged,omitempty" json:"supports_packaged,omitempty"`
 }
 
@@ -7215,23 +7081,17 @@ type ServiceRenderContext struct {
 
 	Restart string `yaml:"restart,omitempty" json:"restart,omitempty"`
 
-	WorkingDirectory string `yaml:"working_directory,omitempty" json:"working_directory,omitempty"`
+	WorkingDir string `yaml:"working_dir,omitempty" json:"working_dir,omitempty"`
+
+	SkillDir string `yaml:"skill_dir,omitempty" json:"skill_dir,omitempty"`
 
 	User string `yaml:"user,omitempty" json:"user,omitempty"`
 
 	After []string `yaml:"after,omitempty" json:"after,omitempty"`
 
-	Before []string `yaml:"before,omitempty" json:"before,omitempty"`
-
-	WantedBy []string `yaml:"wanted_by,omitempty" json:"wanted_by,omitempty"`
-
-	Stdout string `yaml:"stdout,omitempty" json:"stdout,omitempty"`
-
 	StopTimeout string `yaml:"stop_timeout,omitempty" json:"stop_timeout,omitempty"`
 
 	Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
-
-	PackagedUnit string `yaml:"packaged_unit,omitempty" json:"packaged_unit,omitempty"`
 
 	Home string `yaml:"home,omitempty" json:"home,omitempty"`
 
@@ -7240,70 +7100,19 @@ type ServiceRenderContext struct {
 	UserUnitDir string `yaml:"user_unit_dir,omitempty" json:"user_unit_dir,omitempty"`
 
 	FragmentDir string `yaml:"fragment_dir,omitempty" json:"fragment_dir,omitempty"`
-
-	// Lifecycle directives (supervisord + systemd).
-	Kind string `yaml:"kind,omitempty" json:"kind,omitempty"`
-
-	Events string `yaml:"events,omitempty" json:"events,omitempty"`
-
-	AutoStart *bool `yaml:"auto_start,omitempty" json:"auto_start,omitempty"`
-
-	StartRetries int `yaml:"start_retries,omitempty" json:"start_retries,omitempty"`
-
-	StartSecs int `yaml:"start_secs,omitempty" json:"start_secs,omitempty"`
-
-	StopSignal string `yaml:"stop_signal,omitempty" json:"stop_signal,omitempty"`
-
-	ExitCodes string `yaml:"exit_codes,omitempty" json:"exit_codes,omitempty"`
-
-	Priority int `yaml:"priority,omitempty" json:"priority,omitempty"`
-
-	// Start hooks (systemd only — supervisord's service_template references
-	// neither, exactly as it already ignores wanted_by/before). Carried through
-	// from the entry's exec_start_pre/exec_start_post so the template emits one
-	// ExecStartPre=/ExecStartPost= line per element, in authored order.
-	ExecStartPre []string `yaml:"exec_start_pre,omitempty" json:"exec_start_pre,omitempty"`
-
-	ExecStartPost []string `yaml:"exec_start_post,omitempty" json:"exec_start_post,omitempty"`
-
-	// Portable lifecycle field, carried verbatim from the entry and honoured by
-	// both inits. An init-specific directive rides in unit_options below.
-	Type string `yaml:"type,omitempty" json:"type,omitempty"`
-
-	// unit_options — init-specific directives, keyed init-name -> directive -> value.
-	// A template reads only its OWN key, so this stays ONE field on the shared
-	// envelope no matter how many inits exist. See #CandyService.unit_options for
-	// why this is a map rather than a field per directive.
-	UnitOptions map[string]map[string]any/* CUE disjunction: (string|list) */ `yaml:"unit_options,omitempty" json:"unit_options,omitempty"`
-
-	// wait_for — the readiness precondition, carried from the entry so each init's
-	// template can lower it in its own idiom.
-	WaitFor *ServiceWaitFor `yaml:"wait_for,omitempty" json:"wait_for,omitempty"`
-
-	// render_dropin is the host-precomputed drop-in decision (the entry
-	// carries Overrides). PackagedUnit != "" selects the packaged branch. The
-	// host derives both from the ServiceEntry so the plugin renders from the
-	// ctx alone.
-	RenderDropin bool `yaml:"render_dropin,omitempty" json:"render_dropin,omitempty"`
 }
 
-// #RenderedService is the renderer output: the unit text, where it lands, and
-// any drop-in for packaged-unit reuse.
+// #RenderedService is the renderer output: the unit text and where it lands.
 type RenderedService struct {
 	UnitText string `yaml:"unit_text,omitempty" json:"unit_text,omitempty"`
 
 	UnitPath string `yaml:"unit_path,omitempty" json:"unit_path,omitempty"`
-
-	DropinText string `yaml:"dropin_text,omitempty" json:"dropin_text,omitempty"`
-
-	DropinPath string `yaml:"dropin_path,omitempty" json:"dropin_path,omitempty"`
 }
 
 // #ServiceRenderInput is candy/plugin-init's OpResolve input for the
 // service-render leg: the OPAQUE init body (the chosen init system's config) +
-// the host-built render context (all entry-derived fields, home-expanded,
-// with the packaged/drop-in branch decisions precomputed). The plugin renders
-// from the ctx alone.
+// the host-built render context (all entry-derived fields, home-expanded).
+// The plugin renders from the ctx alone.
 type ServiceRenderInput struct {
 	Init RawBody `yaml:"init,omitempty" json:"init"`
 

@@ -32,25 +32,22 @@ func (ic *InitConfig) DetectCandyInit(ly *CandyYAML, candyPath string) []string 
 }
 
 // detectsInit checks if a candy matches an init system's detection criteria.
-// Schema-driven: iterates the unified service: list + per-entry init routing
-// (IsPackaged → ServiceSchema.SupportsPackaged; custom exec → ServiceSchema.ServiceTemplate).
+// Schema-driven: an entry with exec matches an init that renders services (ServiceTemplate); an
+// entry without exec matches one that enables packaged units (SupportsPackaged).
 func detectsInit(def *ResolvedInit, ly *CandyYAML, candyPath string) bool {
 	if ly == nil {
 		return false
 	}
 	// candy_field: [service] gates schema-driven detection.
 	participatesInSchema := slices.Contains(def.CandyFields, "service")
-	if participatesInSchema {
-		for i := range ly.Service {
-			entry := &ly.Service[i]
-			if entry.IsPackaged() {
-				if def.ServiceSchema != nil && def.ServiceSchema.SupportsPackaged {
-					return true
-				}
-			} else {
-				if def.ServiceSchema != nil && def.ServiceSchema.ServiceTemplate != "" {
-					return true
-				}
+	if participatesInSchema && def.ServiceSchema != nil {
+		for _, entry := range ly.Service {
+			// An entry without exec is the unit the OS package ships.
+			if entry.Exec == "" && def.ServiceSchema.SupportsPackaged {
+				return true
+			}
+			if entry.Exec != "" && def.ServiceSchema.ServiceTemplate != "" {
+				return true
 			}
 		}
 	}

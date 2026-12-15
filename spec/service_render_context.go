@@ -3,26 +3,12 @@ package spec
 import (
 	"maps"
 	"sort"
-	"strings"
 )
 
-// service_render_context.go — BuildServiceRenderContext + its two env helpers,
-// relocated from sdk/deploykit/service_render_context.go (#55 import-purity
-// cone-render). A PURE ServiceEntry projection (no init-system knowledge, no host
-// state): charly's own RenderService (the DEPLOY-mode path) and candy/plugin-build's
-// render (the BUILD-mode path) both call this ONE shared source (R3) — the
-// packaged/drop-in branch decisions the plugin renders from are precomputed
-// identically either way. deploykit re-exports these for its render caller.
-
-// FlattenedEnvMap merges an entry's base env with its overrides' env (overrides win).
-func FlattenedEnvMap(base map[string]string, overrides *CandyServiceOverrides) map[string]string {
-	out := make(map[string]string, len(base))
-	maps.Copy(out, base)
-	if overrides != nil {
-		maps.Copy(out, overrides.Env)
-	}
-	return out
-}
+// service_render_context.go — BuildServiceRenderContext and its env helper: the projection of one
+// candy service (#Service) onto the render context an init's service template reads. It knows no
+// init system and no host state, so charly's deploy-time render and candy/plugin-build's
+// build-time render share it.
 
 // SortedEnvList returns env as a deterministically-ordered []KeyValue (template
 // iteration order — a Go map has none of its own).
@@ -39,73 +25,30 @@ func SortedEnvList(env map[string]string) []KeyValue {
 	return out
 }
 
-// BuildServiceRenderContext fills the entry-derived, home-expanded render context (a pure
-// ServiceEntry projection — no init-system knowledge). The plugin renders its templates
-// against this; the packaged/drop-in branch decisions are precomputed here (PackagedUnit,
-// RenderDropin) so the plugin renders from the ctx alone.
-func BuildServiceRenderContext(entry *ServiceEntry, ctx ServiceRenderContext) ServiceRenderContext {
-	ctx.Name = entry.Name
+// BuildServiceRenderContext fills the render context of the service `name` from its entry,
+// resolving home-relative paths (`~`, `${HOME}`, `$HOME`) against ctx.Home. The init's plugin
+// renders its templates against the result alone.
+func BuildServiceRenderContext(name string, entry *Service, ctx ServiceRenderContext) ServiceRenderContext {
+	ctx.Name = name
 	ctx.Scope = entry.EffectiveScope()
-	ctx.PackagedUnit = entry.UsePackaged
-	ctx.RenderDropin = entry.Overrides != nil
-	ctx.Env = FlattenedEnvMap(entry.Env, entry.Overrides)
-	ctx.EnvList = SortedEnvList(ctx.Env)
-	if entry.Exec != "" {
-		ctx.Exec = entry.Exec
-	}
-	if entry.Overrides != nil && entry.Overrides.Exec != "" {
-		ctx.Exec = entry.Overrides.Exec
-	}
-	if entry.WorkingDirectory != "" {
-		ctx.WorkingDirectory = entry.WorkingDirectory
-	}
-	// Make home-relative exec/working-dir/env portable across init systems (supervisord's
-	// %(ENV_HOME)s + ~ / ${HOME} / $HOME), resolved against ctx.Home.
+	ctx.Restart = entry.EffectiveRestart()
+	ctx.Env = make(map[string]string, len(entry.Env))
+	maps.Copy(ctx.Env, entry.Env)
+	ctx.Exec = string(entry.Exec)
+	ctx.WorkingDir = string(entry.WorkingDir)
+	ctx.SkillDir = string(entry.SkillDir)
 	if ctx.Home != "" {
-		homify := func(s string) string {
-			s = strings.ReplaceAll(s, "%(ENV_HOME)s", ctx.Home)
-			return ExpandPath(s, ctx.Home)
-		}
-		ctx.Exec = homify(ctx.Exec)
-		ctx.WorkingDirectory = homify(ctx.WorkingDirectory)
+		ctx.Exec = ExpandPath(ctx.Exec, ctx.Home)
+		ctx.WorkingDir = ExpandPath(ctx.WorkingDir, ctx.Home)
 		for k, v := range ctx.Env {
-			ctx.Env[k] = homify(v)
+			ctx.Env[k] = ExpandPath(v, ctx.Home)
 		}
-		ctx.EnvList = SortedEnvList(ctx.Env)
 	}
-	if entry.User != "" {
-		ctx.User = entry.User
+	ctx.EnvList = SortedEnvList(ctx.Env)
+	ctx.User = string(entry.User)
+	for _, a := range entry.After {
+		ctx.After = append(ctx.After, string(a))
 	}
-	ctx.After = append(ctx.After, entry.After...)
-	if entry.Overrides != nil {
-		ctx.After = append(ctx.After, entry.Overrides.After...)
-	}
-	ctx.Before = append(ctx.Before, entry.Before...)
-	ctx.WantedBy = entry.WantedBy
-	ctx.Restart = entry.Restart
-	ctx.Stdout = entry.Stdout
 	ctx.StopTimeout = entry.StopTimeout
-	ctx.Kind = entry.Kind
-	ctx.Events = entry.Events
-	ctx.AutoStart = entry.AutoStart
-	ctx.StartRetries = entry.StartRetries
-	ctx.StartSecs = entry.StartSecs
-	ctx.StopSignal = entry.StopSignal
-	ctx.ExitCodes = entry.ExitCode
-	ctx.Priority = entry.Priority
-	// Start hooks pass through verbatim: they are init-system command lines, so they carry no
-	// home-relative paths to expand and no ordering to merge (unlike After, which unions the
-	// entry's and the overrides' lists).
-	ctx.ExecStartPre = entry.ExecStartPre
-	ctx.ExecStartPost = entry.ExecStartPost
-	// The portable lifecycle field. Verbatim, like the start hooks and for the same reason:
-	// it is an init-level directive value, not a path or an ordering list, so there is
-	// nothing to expand or merge. A field that stops here never reaches a template, which
-	// is why the schema and this projection are asserted together.
-	ctx.Type = entry.Type
-	ctx.UnitOptions = entry.UnitOptions
-	// wait_for rides along as the same pointer: it is a small immutable value the
-	// templates only read, and copying it would invite the two to drift.
-	ctx.WaitFor = entry.WaitFor
 	return ctx
 }

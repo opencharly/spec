@@ -7,7 +7,7 @@ package spec
 // import-purity line — matches the DocParser/ProjectWalker precedent in loader_seam.go. The
 // concrete runtime Candy (charly core) implements it; deploykit's specCandyAdapter implements it
 // from the CUE-generated CandyModel/CandyView wire views. Every referenced type below is already
-// spec-native (Step/EnvConfig/EnvDependency/Security/CandyHook/CandyService/Shell/…) or promoted
+// spec-native (Step/EnvConfig/EnvDependency/Security/CandyHook/Service/Shell/…) or promoted
 // here alongside the interface (CandyRefEntry, below) — a spec-hosted contract never needs an sdk
 // mechanism-kit import.
 type CandyReader interface {
@@ -18,7 +18,7 @@ type CandyReader interface {
 	Steps() []Step
 	Reboot() bool
 	EnvConfig() (*EnvConfig, error)
-	Service() []CandyService
+	Service() map[string]Service
 	Shell() *Shell
 	TopPackages() []string
 	// Packaging returns the candy's `packaging:` section (the single source of
