@@ -72,6 +72,7 @@ func slowestHealthyGitOp(t *testing.T, n int) time.Duration {
 // silent (git's libcurl blocks forever — only a deadline can end it), dropOn
 // connections are killed mid-request (the curl-error-92 reset class).
 type gitBackend struct {
+	delay    time.Duration // sleep before serving a healthy request: a slow but healthy host
 	mu       sync.Mutex
 	requests int
 	hangOn   map[int]bool
@@ -112,6 +113,9 @@ func (g *gitBackend) Count() int {
 
 func (g *gitBackend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_, hang, drop, auth, hold := g.recordAll()
+	if g.delay > 0 && !hang && !drop && !auth && !hold {
+		time.Sleep(g.delay)
+	}
 	if auth {
 		w.Header().Set("WWW-Authenticate", `Basic realm="git"`)
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
@@ -413,5 +417,33 @@ func TestGitOpDoesNotRetryPermanentFailure(t *testing.T) {
 	}
 	if n := backend.Count(); n != 1 {
 		t.Fatalf("backend served %d requests, want exactly 1 (404 is not retried)", n)
+	}
+}
+
+// TestGitOpFinishesAHealthyOpSlowerThanTheOldWindow is the arm the deadline's derivation needs: the
+// host answers slowly, as a loaded runner does, and the FIRST attempt still returns the tag. The
+// delay is longer than the derivation this helper replaced (max(300ms, 4x one quiet sample)) and
+// well inside the current one (max(2s, 20x the slowest of three samples)), so lowering the floor
+// back fails here rather than on a runner nobody is watching.
+func TestGitOpFinishesAHealthyOpSlowerThanTheOldWindow(t *testing.T) {
+	useFastGitOp(t)
+	const slow = 600 * time.Millisecond
+	backend := &gitBackend{root: newBareGitRepo(t), delay: slow}
+	ts := httptest.NewServer(backend)
+	defer ts.Close()
+
+	start := time.Now()
+	tag, err := GitLatestTag(ts.URL + "/repo.git")
+	if err != nil {
+		t.Fatalf("GitLatestTag against a host answering in %v: %v (the deadline was %v)", slow, err, gitOpMetadataTimeout)
+	}
+	if tag != "v2.0.0" {
+		t.Fatalf("latest tag = %q, want v2.0.0", tag)
+	}
+	if n := backend.Count(); n != 1 {
+		t.Fatalf("backend served %d requests, want 1: the first attempt timed out and a retry answered", n)
+	}
+	if elapsed := time.Since(start); elapsed < slow {
+		t.Fatalf("the op returned in %v, less than the %v delay: the delay was not served", elapsed, slow)
 	}
 }
