@@ -3846,6 +3846,9 @@ type Candy struct {
 	// file — the files the candy places, by destination path (D-IR-4).
 	File map[string]File `yaml:"file,omitempty" json:"file,omitempty"`
 
+	// user declares named guest accounts as candy content (DESIGN.cue #Content).
+	User map[string]User `yaml:"user,omitempty" json:"user,omitempty"`
+
 	// --- package surface (Calamares-aligned) ---
 	Package []PackageItem `yaml:"package,omitempty" json:"package,omitempty"`
 
@@ -11464,6 +11467,16 @@ type TaskParamSpec struct {
 	Default StrVal `yaml:"default,omitempty" json:"default,omitempty"`
 
 	Required bool `yaml:"required,omitempty" json:"required,omitempty"`
+}
+
+// #User is a guest account declared by name in candy content. The authored
+// shape supplies optional attributes; account realization belongs to the IR.
+type User struct {
+	Uid Count `yaml:"uid,omitempty" json:"uid,omitempty"`
+
+	Group NameSet `yaml:"group,omitempty" json:"group,omitempty"`
+
+	Shell AbsPath `yaml:"shell,omitempty" json:"shell,omitempty"`
 }
 
 // #ValidateProjectRequest — which project dir to validate (empty = the host's cwd) + whether to

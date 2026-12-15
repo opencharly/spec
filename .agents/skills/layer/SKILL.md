@@ -49,6 +49,15 @@ description: Candy authoring, charly.yml, steps, files, pixi.toml, package.json,
 6. Prove the entity with its own `check:` steps (`/charly-check:check` for the bed and the ADE
    rules).
 
+### Prove a declaration at its owner
+
+When projecting a new candy field into Spec, run the regression against the
+embedded `#Candy` definition, not just the nested type. A positive authored
+node and a negative unknown key show the field is reachable and stays closed.
+Run the same committed cases against the base and candidate; retain the
+complete failing case list, or label an excerpt explicitly. This proves
+authoring acceptance, not installation: prove the IR consumer separately.
+
 ## When it goes wrong
 
 | Symptom | Cause | The ONE action |
