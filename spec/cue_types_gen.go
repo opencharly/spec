@@ -749,19 +749,13 @@ type ArbiterInvokeReply struct {
 
 // ── the primitives this contract names, ported from DESIGN.cue ──
 //
-// They are not invented here: each is DESIGN.cue's own definition, byte for byte, because a port that
-// re-spells a primitive is not a port. They live beside the shapes that use them rather than in a
-// shared primitives file because nothing else in this module uses them yet, and a shared file with
-// one consumer is a place for a second spelling to appear.
+// These audit primitives are ported from DESIGN.cue. Audit namespaces use the shared
+// #Namespace rule in document_name.cue so audit and document names have the same exclusions.
 type Word string
 
 type Digest string
 
 type Timestamp string
-
-type TopName string
-
-type Namespace TopName
 
 // A record says a value was there WITHOUT holding it (D-AUDIT-3): "an audit that holds a secret is a
 // leak with a timestamp". The shape is a bare marker — there is no field a value could occupy, which
@@ -813,6 +807,10 @@ type AuditEvent struct {
 	// takes.
 	Detail []AuditDetail `yaml:"detail,omitempty" json:"detail,omitempty"`
 }
+
+type Namespace TopName
+
+type TopName string
 
 // #AuditAppendInput is the host method's input (the host method `audit_append`): one event, exactly one.
 //
