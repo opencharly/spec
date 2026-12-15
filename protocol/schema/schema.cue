@@ -47,8 +47,8 @@ package protocol
 protocol: #Protocol
 
 // D-PROTO-1: the method table of DESIGN §4. One row per method: the role that serves it and the
-// design definitions its input and output are. The one service is rendered from this table
-// (opencharly/spec#685), so a row cannot drift from the wire without the proto gate failing.
+// design definitions its input and output are. The one service is rendered from this table, so a
+// row cannot drift from the wire without the proto gate failing.
 // `describe` and `shutdown` are the two control methods beside the table's rows.
 #MethodTable: {
 	validate: {role: "kind", input: "#NodeInput", output: "#ValidateOutput", stream: *false | bool, msg: "Validate"}
