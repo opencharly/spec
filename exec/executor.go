@@ -78,11 +78,16 @@ func (e *Executor) Venue(context.Context) (string, error) { return e.identity, n
 // streamArm is one #Stream arm as it crosses: chunk, resize or exit.
 type streamArm struct {
 	Chunk *struct {
-		Stream string
-		Data   []byte
+		Stream string `json:"stream"`
+		Data   []byte `json:"data"`
 	} `json:"chunk"`
-	Resize *struct{ Height, Width int } `json:"resize"`
-	Exit   *struct{ ExitStatus int }    `json:"exit"`
+	Resize *struct {
+		Height int `json:"height"`
+		Width  int `json:"width"`
+	} `json:"resize"`
+	Exit *struct {
+		ExitStatus int `json:"exit_status"`
+	} `json:"exit"`
 }
 
 // exec runs script on the venue as runAs (empty: the deployment's user), relaying stdin when
@@ -157,16 +162,26 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 	return exit, nil
 }
 
-// RunSystem runs a root script on the venue.
+// RunSystem runs a root script on the venue; a non-zero exit is a failure.
 func (e *Executor) RunSystem(ctx context.Context, script string, _ []byte) error {
-	_, err := e.exec(ctx, script, "root", nil, nil, nil)
-	return err
+	return e.run(ctx, script, "root")
 }
 
-// RunUser runs an unprivileged script on the venue.
+// RunUser runs an unprivileged script on the venue; a non-zero exit is a failure.
 func (e *Executor) RunUser(ctx context.Context, script string, _ []byte) error {
-	_, err := e.exec(ctx, script, "", nil, nil, nil)
-	return err
+	return e.run(ctx, script, "")
+}
+
+// run runs script and turns a non-zero exit into an error.
+func (e *Executor) run(ctx context.Context, script, runAs string) error {
+	_, _, exit, err := e.execCollect(ctx, script, runAs)
+	if err != nil {
+		return err
+	}
+	if exit != 0 {
+		return fmt.Errorf("command exited %d", exit)
+	}
+	return nil
 }
 
 // PutFile places content at a path on the venue, as root when ownerRoot is set.
