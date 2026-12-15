@@ -1,0 +1,49 @@
+package main
+
+import (
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"cuelang.org/go/cue"
+	"cuelang.org/go/cue/cuecontext"
+	"cuelang.org/go/cue/load"
+)
+
+// DESIGN §4's method table, word for word: one row per method, plus the two control methods
+// (D-PROTO-1). A change to the table must change this list, and the service is rendered from
+// the table, so this is the gate that keeps the wire and the design one shape.
+func TestMethodTableIsDesigns(t *testing.T) {
+	abs, _ := filepath.Abs("../../protocol/schema")
+	inst := load.Instances([]string{"."}, &load.Config{Dir: abs})
+	v := cuecontext.New().BuildInstance(inst[0])
+	if err := v.Validate(); err != nil {
+		t.Fatalf("protocol schema: %v", err)
+	}
+	rows := v.LookupPath(cue.ParsePath("#MethodTable"))
+	words := []string{}
+	for it, _ := rows.Fields(); it.Next(); {
+		words = append(words, it.Selector().Unquoted())
+	}
+	slices.Sort(words)
+	want := []string{"activate", "admit", "audit", "bind", "build", "call", "capture", "check",
+		"commit", "exec", "get", "grant", "log", "migrate", "project", "put", "realize", "report",
+		"resolve", "restore", "run", "status", "transition", "unbind", "validate", "venue"}
+	if !slices.Equal(words, want) {
+		t.Fatalf("method table rows = %v, want DESIGN §4's %v", words, want)
+	}
+	for word, role := range map[string]string{"check": "verb", "exec": "host", "bind": "type", "run": "subcommand", "call": "api", "build": "kind"} {
+		if got := rows.LookupPath(cue.ParsePath(word + ".role")); got.Err() != nil || gotKind(got) != role {
+			t.Errorf("%s role = %v, want %q", word, got, role)
+		}
+	}
+	streams := v.LookupPath(cue.ParsePath("#StreamMethodWord"))
+	var got []string
+	_ = streams.Decode(&got)
+	slices.Sort(got)
+	if wantStream := []string{"capture", "exec", "log", "realize", "restore", "run"}; !slices.Equal(got, wantStream) {
+		t.Errorf("streaming methods = %v, want %v", got, wantStream)
+	}
+}
+
+func gotKind(v cue.Value) string { s, _ := v.String(); return s }
