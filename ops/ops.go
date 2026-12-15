@@ -1,19 +1,10 @@
-// Package ops (github.com/opencharly/spec/ops, #55 import-purity) holds the operation
-// selectors (the op.Op / InvokeRequest.Op wire value), the ResultJSON reply builder
-// every out-of-process check verb uses, and InvokeProviderOpts — the optional extras to
-// an Executor.InvokeProvider peer-dispatch call. It is a fabric slice of the spec
-// contract module — pure Go constants + two tiny helpers over spec/proto, no heavy deps
-// (#55 Rule 2) — relocated from the github.com/opencharly/sdk root package. This is the
-// SINGLE SOURCE for the selectors (R3): charly's package main aliases these, and an
-// out-of-tree / compiled-in plugin's Invoke dispatch compares req.GetOp() against them —
-// so a kind candy checks ops.OpLoad, a step/deploy candy ops.OpEmit/ops.OpExecute, a
-// builder candy ops.OpResolve. charly core imports this slice INSTEAD of the sdk root;
-// the sdk root keeps a thin re-export during cutover then is deleted.
+// Package ops (github.com/opencharly/spec/ops, #55 import-purity) holds the operation selectors
+// the container engine still passes to an engine plugin. It is a fabric
+// slice of the spec contract module — pure Go data over spec, no heavy deps (#55 Rule 2). The
+// selectors a plugin answered before the one method-table service are gone with that transport;
+// what remains is the engine's own argument vocabulary until the engine rows are named by the
+// table too.
 package ops
-
-import (
-	"github.com/opencharly/spec/spec"
-)
 
 // Operation selectors (the op.Op / InvokeRequest.Op wire value). Each provider class uses
 // the subset it needs. This is the SINGLE SOURCE for the selectors (R3): charly's package
@@ -27,7 +18,6 @@ const (
 	OpEmit     = "emit"     // deploy/step: emit an InstallPlan / Containerfile fragment
 	OpExecute  = "execute"  // deploy/step: execute against a venue (streamed)
 	OpResolve  = "resolve"  // builder: resolve a builder image + steps (build-time multi-stage)
-	OpBuild    = "build"    // build: dispatch the image-build / generate engine host-side (F10 HostBuild seam)
 
 	// OpCompile is the K4-B deploy-COMPILE selector (command:deploy): the host's
 	// deployAddCmd.compileNodePlans computes the per-node selection and Invokes the
@@ -59,27 +49,13 @@ const (
 	// return a VenueDescriptor the HOST re-materializes into a real DeployExecutor (the live
 	// executor never crosses the wire); the rest carry name/node/opts in, error/spec.DeployTargetStatus out.
 	OpPrepareVenue     = "prepare-venue"     // lifecycle: build the venue → VenueDescriptor (re-materialized host-side)
-	OpArtifactKey      = "artifact-key"      // lifecycle: the per-deploy artifact ledger key
-	OpPostApply        = "post-apply"        // lifecycle: post-walk finalize on the venue
 	OpTeardownExecutor = "teardown-executor" // lifecycle: the executor for Del → VenueDescriptor
 	OpPostTeardown     = "post-teardown"     // lifecycle: drop venue artifacts (image/domain)
 	OpStart            = "start"             // lifecycle: start the venue
 	OpStop             = "stop"              // lifecycle: stop the venue
-	OpStatus           = "status"            // lifecycle: venue status → spec.DeployTargetStatus
 	OpLogs             = "logs"              // lifecycle: stream venue logs
 	OpShell            = "shell"             // lifecycle: NON-interactive in-container exec CAPTURE (charly service — output-in-reply); interactive shell is OpAttach
 	OpAttach           = "attach"            // F12 lifecycle: LIVE-STDIO attach — charly shell (-it TTY) + charly cmd (-i, stdin piped). The plugin exec.RunInteractive's a host-resolved #PodLiveStdioPlan.script; the host reverse-server holds the operator's terminal (stdio never crosses the wire)
-	OpRebuild          = "rebuild"           // lifecycle: rebuild the venue (charly update)
-
-	// OpConfigWrite is the POD config-WRITE selector (P11, Q1=(a)): the HOST `charly config`
-	// command resolves the full QuadletConfig + the host-side target paths and Invokes the
-	// deploy:pod plugin's OpConfigWrite with a spec.PodConfigWriteRequest; the plugin renders the
-	// .container/.pod/sidecar/tunnel file CONTENTS (deploykit.GenerateQuadlet + the pod/sidecar/
-	// tunnel generators) and os.WriteFiles them at the exact modes (same-host, compiled-in),
-	// returning the written paths. RESOLVE + host side-effects (secret provisioning, saveDeployState,
-	// enc-mount, data-seed, systemctl) stay in the host command — the plugin owns only the
-	// config-WRITE (Ruling C). Distinct from the venue-lifecycle Ops: host-initiated, not a deploy.
-	OpConfigWrite = "config-write"
 
 	// OpConfigSetup / OpConfigRemove are the P13-KERNEL config-BODY selectors: the deploy:pod
 	// plugin's Invoke handles these carrying #PodConfigSetupRequest / #PodConfigRemoveRequest
@@ -106,66 +82,13 @@ const (
 	OpEngineUnitEmit      = "unit_emit"      // engine: supervision unit file contents → spec.EngineUnitReply
 	OpEngineNetworkEnsure = "network_ensure" // engine: ensure the shared network exists → spec.EngineNetworkEnsureReply
 
-	// The `workflow` provider-class selectors (spec/schema/workflow.cue). A workflow ENGINE
-	// plugin — workflow:lobster today, workflow:github-actions later — dispatches
-	// req.GetOp() against these, decoding the matching spec.Workflow*Request and returning
-	// the spec.Workflow*Reply. The engine WORD is the capability's second segment
-	// (`workflow:lobster`); a front-end reaches it through InvokeProvider("workflow",
-	// <engine>, …) exactly as it reaches an engine, so a new engine needs no front-end
-	// change. Generic action selectors, never provider words (F11).
-	//
-	// The values are PREFIXED, like OpStatusCollect/OpStatusCollectAll above: a bare "emit"
-	// would collide with OpEmit (deploy/step) and a bare "schedule"/"run" with a future
-	// lifecycle selector, and this file's invariant is that no two selectors share a value
-	// even across classes.
-	OpWorkflowRun      = "workflow-run"      // workflow: resolve the pipeline to the IR, lower it, execute it → spec.WorkflowRunReply
-	OpWorkflowResume   = "workflow-resume"   // workflow: answer a pending approval/input gate by resume token or short id → spec.WorkflowRunReply
-	OpWorkflowSchedule = "workflow-schedule" // workflow: apply|list|remove|run-now the trigger's systemd-user timers → spec.WorkflowScheduleReply
-	OpWorkflowEmit     = "workflow-emit"     // workflow: lower the IR to a consumer's on-disk form (lobster, charly-yml, github-actions) → spec.WorkflowEmitReply
-
 	OpStatusCollect = "status-collect" // command:status: programmatic status collection → []spec.DeploymentStatus (distinct from lifecycle OpStatus)
-
-	// OpStatusCollectAll is the K6 whole-subsystem status FAN-OUT + deploy-cone ENRICHMENT
-	// selector: verb:status-fanout (candy/plugin-substrate) serves it, taking a
-	// spec.StatusSubstrateRequest and returning a spec.StatusSubstrateReply — the SAME wire
-	// shape the "status-substrate" HostBuild seam already carries. The host's thin forward
-	// (charly/status_substrate_host.go) is pure dispatch (no status business logic); the
-	// plugin owns the fan-out (calling its own per-word OpStatusCollect handlers directly, an
-	// in-package call — no registry needed for that leg), the pod/vm deploy-cone enrichment
-	// (kit.ExtractMetadata/kit.ResolveBoxName/deploykit.QuadletDir/deploykit.
-	// ResolveBoxEngineForDeploy — all sdk-portable), and the sort. Distinct from
-	// OpStatusCollect (the single-word per-substrate collector op the SAME provider ALSO
-	// serves on kind:pod/vm/kubernetes/local).
-	OpStatusCollectAll = "status-collect-all"
 
 	// OpPreresolve is the generalized host-side deploy preresolver (F6): a substrate plugin
 	// declares a preresolve step the host runs BEFORE apply, returning the opaque JSON the host
 	// ships in DeployVenue.Substrate (the wire-backed generalization of the in-core kubernetes
 	// preresolver).
 	OpPreresolve = "preresolve"
-
-	// OpBootstrap is the BOOTSTRAP-PHASE hook (F9): the kernel invokes a Phase=="bootstrap"
-	// plugin BEFORE config validation, passing the RAW project config bytes
-	// (params {"config": <bytes>}) and applying any transformed bytes the plugin returns
-	// (reply {"config": <bytes>}) — a generic pre-validation transform hook (a no-op bootstrap
-	// plugin returns the bytes unchanged). It is NOT the migration path: config-schema migration
-	// is candy/plugin-migrate's command:migrate over OpRun (a whole-project file-walk that runs
-	// on the config exactly when it cannot load), never a raw-byte bootstrap transform. Bootstrap
-	// plugins are COMPILED-IN (in-proc), so this hook never re-enters the validated-config load.
-	OpBootstrap = "bootstrap"
-
-	// OpPreflight is the PREFLIGHT-PHASE hook (K5 seam-death of charly/main_freshness.go): the
-	// kernel invokes every Phase=="preflight" plugin ONCE per CLI invocation, right after Kong
-	// parses the command line and BEFORE dispatching to ANY command (main.go, before ctx.Run()) —
-	// earlier than OpBootstrap, which fires only when a project actually loads. Params carry the
-	// two host-only facts a compiled-in preflight plugin cannot compute itself (it CAN read
-	// os.Args/os.Getwd/os.Executable directly, being in-process, but cannot call package-main's
-	// CharlyVersion() — no package may import "main"): the parsed verb path and the binary's
-	// stamped CalVer version. A refusing reply's Message is printed to stderr and the process
-	// exits 1 — this is a HARD gate, not a data transform like OpBootstrap. Preflight plugins are
-	// COMPILED-IN ONLY (same reasoning as bootstrap: they must run before any out-of-process
-	// plugin could even be discovered).
-	OpPreflight = "preflight"
 
 	// OpEphemeralRegister / OpEphemeralTeardown are the command:deploy EPHEMERAL-LIFECYCLE
 	// selectors (FINAL/K5 unit 6a): the host Invokes these as the first action of an ephemeral
@@ -197,16 +120,6 @@ const (
 	// selector, never a provider word (F11).
 	OpVerifyChecks = "verify-checks"
 
-	// OpResolveEndpoint/OpResolveImageLabel/OpDrainEndpointCleanups are verb:check-resolve
-	// selectors (#55 W3 B7) discriminating its THREE capabilities — venue classification
-	// (OpResolve, unchanged) plus the two relocated CheckContext reverse-RPC resolution
-	// bodies + their shared cleanup-drain signal. See spec/schema/seam.cue's
-	// #CheckEndpointResolveRequest/#CheckImageLabelResolveRequest/
-	// #CheckDrainEndpointCleanupsRequest for the full placement rationale.
-	OpResolveEndpoint       = "resolve-endpoint"
-	OpResolveImageLabel     = "resolve-image-label"
-	OpDrainEndpointCleanups = "drain-endpoint-cleanups"
-
 	// EphemeralPanicMarker prefixes an error the command:deploy plugin converts from a
 	// RECOVERED PANIC inside OpEphemeralRegister/OpEphemeralTeardown (RCA #5, FINAL/K5 unit 6a —
 	// a nil-map write panic in persistEphemeralRuntime was previously UNRECOVERED and vanished
@@ -220,31 +133,3 @@ const (
 	// soft, logged warning, unchanged).
 	EphemeralPanicMarker = "ephemeral op panic:"
 )
-
-// InvokeProviderOpts carries the OPTIONAL extras to an InvokeProvider peer-dispatch call. The zero
-// value is byte-identical to the pre-S1 behavior: no venue descriptor, so the host threads the
-// CALLING plugin's own enclosing executor (if any) onto the target — exactly as before this field
-// existed.
-type InvokeProviderOpts struct {
-	// VenueDescriptor optionally supplies a SELF-DESCRIBED venue (S1 — the
-	// venue-scoped-executor-session seam): the host re-materializes it into a FRESH DeployExecutor
-	// and threads THAT onto the target's InvokeWithExecutor instead of the caller's own executor.
-	// Use this when the calling plugin holds no enclosing executor of its own (e.g. a verb/kind
-	// Invoke with no deploy-context broker) but still wants the target Invoked WITH a live venue.
-	// Nil (the default) — no descriptor; the caller's own executor, if any, is forwarded unchanged.
-	VenueDescriptor *spec.VenueDescriptor
-
-	// ExtraRef optionally supplies a canonical candy ref (S3b — the Pass-2 lazy-connect gap) for
-	// the host's S2 lazy-connect fallback: connectPluginByWordRef(class, word, ExtraRef). Empty
-	// (the default) only ever reaches Pass-1 (the calling project's own candy closure) — a target
-	// declared nowhere in that closure but resolvable via an explicit @github canonical ref (the
-	// same Pass-2 fetch the credential/vm/kube host adapters already use) needs this set.
-	ExtraRef string
-
-	// CommandParent names the PARENT when the target is a NESTED class="command" capability
-	// (e.g. "box" for `charly box validate`). The host resolves the target by its full
-	// identity `<class>:<word>:<CommandParent>`; a nested command is never reachable by its
-	// bare word alone, so a peer invoking one names the parent exactly as the CLI grammar and
-	// the registry key do. Empty (the default) — a top-level target.
-	CommandParent string
-}

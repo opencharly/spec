@@ -35,7 +35,7 @@ var externalBuilderPlugins = map[string]string{
 
 // ExternalBuilderPluginRef returns the canonical @github ref to the candy serving an externalized
 // builder word, and whether the word is a first-party externalized builder. It feeds the ONE
-// on-demand connect path — ops.InvokeProviderOpts.ExtraRef, which the host resolves through
+// on-demand connect path, which the host resolves through
 // connectPluginByWordRef's Pass-2 canonical-ref fetch — so a box/<distro> submodule build that
 // triggers a builder by DETECTION but vendors the plugin candy nowhere still connects it. Living in
 // spec (beside the word maps it reads) lets BOTH charly core and the plugin-side render reach it
