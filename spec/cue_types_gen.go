@@ -4463,6 +4463,19 @@ type DriverRow struct {
 	Tool Text `yaml:"tool,omitempty" json:"tool,omitempty"`
 }
 
+// D-DRV-1: one driver per subsystem, a word of that subsystem's rows of the driver table.
+type Driver struct {
+	Pod string `yaml:"pod,omitempty" json:"pod"`
+
+	Vm string `yaml:"vm,omitempty" json:"vm"`
+
+	Kubernetes string `yaml:"kubernetes,omitempty" json:"kubernetes"`
+
+	Agent string `yaml:"agent,omitempty" json:"agent"`
+
+	Secret string `yaml:"secret,omitempty" json:"secret"`
+}
+
 // ── one table of capability types; a need and a provide are rows of it (M4) ──
 //
 // A capability type: what its entries are keyed by, what a need entry and a provide entry add,
