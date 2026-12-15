@@ -749,10 +749,8 @@ type ArbiterInvokeReply struct {
 
 // ── the primitives this contract names, ported from DESIGN.cue ──
 //
-// They are not invented here: each is DESIGN.cue's own definition, byte for byte, because a port that
-// re-spells a primitive is not a port. They live beside the shapes that use them rather than in a
-// shared primitives file because nothing else in this module uses them yet, and a shared file with
-// one consumer is a place for a second spelling to appear.
+// These audit primitives are ported from DESIGN.cue. Audit namespaces use the shared
+// #Namespace rule in document_name.cue so audit and document names have the same exclusions.
 type Word string
 
 type Digest string
