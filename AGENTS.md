@@ -38,6 +38,8 @@ authority rule and C3 decide every disagreement, and this file only adds what `s
 - **A field in `schema/*.cue` that `DESIGN.cue` does not define** is deleted with a migrate row, or,
   when the work needs it, added to DESIGN first by its own keeper-signed amendment (umbrella C3);
   the implementing PR never edits `DESIGN.md`.
+- **A test that lists a table's words takes them from the rows of `DESIGN.cue`,** never from
+  `schema/*.cue`: a list copied from a port that drifted holds the drift green.
 
 ## Load these skills first (C0)
 
@@ -76,15 +78,12 @@ authority rule and C3 decide every disagreement, and this file only adds what `s
 - Define authored configuration and wire shapes in CUE before code. Edit
   `schema/*.cue`, then regenerate — never hand-transcribe a schema-shaped wire
   struct. A clean regeneration must be a no-op.
-- There is no schema-version stamp to bump. The `#SchemaVersion` CalVer, the
-  `charly.yml` `version:` field and the equality gate were DELETED
-  (`CHANGELOG/0.2026270.938.md`); compatibility is enforced by unifying the
+- There is no schema-version stamp: compatibility is enforced by unifying the
   authored document against the CLOSED CUE schema, where an unknown or removed
   field is a hard `field not allowed` error. A change that alters an AUTHORED
   wire key makes `charly migrate` the consuming repo's problem and is declared
   as such; a pure `@go()` annotation change (a Go identifier, or a pointer /
-  tri-state spelling such as `@go(,type=*bool)`) preserves the wire key and
-  needs no version machinery at all.
+  tri-state spelling such as `@go(,type=*bool)`) preserves the wire key.
 - Go-module tags follow the `v0.<YYYYDDD>.<HHMM>` scheme.
 
 ## Landing
@@ -92,8 +91,8 @@ authority rule and C3 decide every disagreement, and this file only adds what `s
 - PR-only. Every change lands through a pull request; the org-required
   `charly/pr-validator` validates the diff and body and arms native auto-merge on
   PASS. Direct pushes to `main` are blocked.
-- History lives in `CHANGELOG/` (written by `tag-on-merge` at merge time); the PR
-  body IS the changelog.
+- A change's history is its pull request body, which the squash commit on `main`
+  carries (umbrella `AGENTS.md`, *Present state only*).
 - The authoritative rulebook is the umbrella `AGENTS.md` in
   `opencharly/opencharly` and `charly/AGENTS.md` in the charly repo. Do not
   restate its rules here.

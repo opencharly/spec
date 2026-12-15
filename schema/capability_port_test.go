@@ -69,7 +69,6 @@ func TestTheCapabilityVocabulariesAreDesigns(t *testing.T) {
 		{"cpu", []string{"core"}, []string{"socket"}, `{count: 2}`, "the cpu words"},
 		{"memory", []string{"ram", "shm"}, []string{"vram"}, `{size: "1G"}`, "the memory words"},
 		{"storage", []string{"root"}, []string{"home"}, `{size: "10G"}`, "the storage words"},
-		{"nesting", []string{"container", "vm", "userns"}, []string{"kvm"}, `{}`, "the nesting words"},
 		{"isolation", []string{"microvm"}, []string{"vm"}, `{}`, "the isolation word"},
 		{"privilege", []string{"rootful"}, []string{"rootless"}, `{}`, "the privilege word"},
 		{"driver_api", []string{"podman", "docker", "containerd", "libvirt", "qemu", "krun", "kind", "k3s", "pi", "tmux", "secret_service", "gpg", "file"},
@@ -139,7 +138,7 @@ func unifiesWith(def cue.Value, expr string) error {
 // the generated Go struct carries exactly the type keys.
 func TestTheNeedUseProvideAreDerivedFromTheTable(t *testing.T) {
 	all := []string{"env", "parameter", "secret", "endpoint", "network", "harness", "gpu", "device",
-		"cpu", "memory", "storage", "mount", "nesting", "isolation", "privilege", "driver_api",
+		"cpu", "memory", "storage", "isolation", "privilege", "driver_api",
 		"kind", "verb", "subcommand", "type", "api"}
 	provided := []string{"env", "parameter", "network", "endpoint", "kind", "verb", "subcommand", "type", "api"}
 
