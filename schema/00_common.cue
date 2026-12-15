@@ -192,7 +192,10 @@ _publicationModeWord: [for w, _ in _publicationMode {w}]
 // than being re-typed at each (R2).
 #VarMap: {[=~"^[A-Z_][A-Z0-9_]*$"]: #StrVal}
 
-#StrVal: string | number | bool // gengotypes: emits `type StrVal any` — referenced by inline {[string]: #StrVal} maps
+// S4 (D-PAT-1): a scalar is one row of this table — text, a number, or a flag — and #StrVal is
+// the union of the rows, never the disjunction written out.
+#ScalarAlt: {text: string, num: number, flag: bool}
+#StrVal: or([for _, a in #ScalarAlt {a}]) // gengotypes: emits `type StrVal any` — referenced by inline {[string]: #StrVal} maps
 
 #StrMap: ({[string]: #StrVal}) @go(-) // gengotypes: hand StrMap = map[string]string (spec/union_types.go)
 
