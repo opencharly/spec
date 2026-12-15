@@ -2,6 +2,8 @@
 // proto/plugin.proto and its language bindings are generated artifacts.
 package protocol
 
+import "list"
+
 protocol: {
 	"syntax":     "proto3"
 	"package":    "charlyplugin"
@@ -11,7 +13,7 @@ protocol: {
 		provider interface; typed protobuf messages carry transport, streaming,
 		and handshake control while CUE-generated JSON payloads carry domain data.
 		"""
-	"messages": [
+	"messages": list.Concat([[
 		{
 			"name": "Empty"
 		},
@@ -1167,8 +1169,8 @@ protocol: {
 				},
 			]
 		},
-	]
-	"services": [
+	], #RowMessages, [#StreamMessage]])
+	"services": list.Concat([[
 		{
 			"name": "PluginMeta"
 			"doc":  "PluginMeta — read once on connect."
@@ -1420,5 +1422,5 @@ protocol: {
 				},
 			]
 		},
-	]
+	], [#Charly]])
 }
