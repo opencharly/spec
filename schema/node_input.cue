@@ -10,7 +10,7 @@ package schema
 // #Resolved — one linked reference, as the linker resolved it: the kind of the node it names, the
 // digest of that node's resolved value, and the value. S10: the value is the referenced kind's own
 // schema, which the contract does not know.
-#Resolved: {kind!: #Word, digest!: #Digest, value!: #Opaque}
+#Resolved: {kind!: #Word, digest!: #Digest, value!: #Opaque} // S10: the referenced kind's own value
 
 // #NodeInput — the input of every kind method.
 #NodeInput: {

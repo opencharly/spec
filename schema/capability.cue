@@ -10,10 +10,7 @@ import "list"
 // M3 driver table its `driver_api` row draws its words from (`#DriverRow`, `_driver`), and the role
 // vocabulary its last row loops over (`_role`). This file is that declaration moved into the
 // contract module so Go can be generated from it — the NAMES, the WORD TABLES and the FIELD SETS
-// are DESIGN.cue's, with one divergence: this file keeps a `_nesting` table
-// (`container`, `vm`, `userns`) that DESIGN.cue does not have, and its `_isolation` lacks the
-// `userns` DESIGN.cue gives it; opencharly/spec#428 conforms the port. Nothing else here is a new
-// shape.
+// are DESIGN.cue's.
 //
 // The primitives it names are DESIGN.cue's too, byte for byte, because a port that re-spells a
 // primitive is not a port; the ones the module already declares are REUSED, never re-declared:
@@ -70,8 +67,6 @@ _device: {
 	kfd:       {native: "/dev/kfd"}
 } @vocab(spec)
 _deviceWord: [for w, _ in _device {w}]
-_nesting: {container: {}, vm: {}, userns: {}} @vocab(spec)
-_nestingWord: [for w, _ in _nesting {w}]
 _isolation: {microvm: {}, userns: {}} @vocab(spec)
 _isolationWord: [for w, _ in _isolation {w}]
 _privilege: {rootful: {}} @vocab(spec)
@@ -116,12 +111,13 @@ _subsystemWord: [for w, _ in _subsystem {w}]
 	tool?:      #Text
 }
 // ONE declaration, carrying the row pattern and the rows (see `_device` above): `_driverWord`
-// derives DESIGN's fourteen drivers, and every row is a `#DriverRow`.
+// derives DESIGN's driver words, and every row is a `#DriverRow`.
 _driver: {
 	[#Word]: #DriverRow
 	podman:         {subsystem: "pod", tool: "podman", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem", "process"], grant: {gpu: "shared", device: "shared"}}
 	docker:         {subsystem: "pod", tool: "docker", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}}
 	containerd:     {subsystem: "pod", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}}
+	bubblewrap:     {subsystem: "pod", tool: "bwrap", form: ["image"], access: ["exec", "log", "console"]}
 	libvirt:        {subsystem: "vm", tool: "virsh", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem", "process"], grant: {gpu: "exclusive", device: "exclusive"}}
 	qemu:           {subsystem: "vm", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem"], grant: {gpu: "exclusive", device: "exclusive"}}
 	krun:           {subsystem: "vm", form: ["image"], access: ["copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared"}}
@@ -137,6 +133,9 @@ _driverWord: [for w, _ in _driver {w}]
 _subsystemDriver: {for k, _ in _subsystem {(k): [for w, r in _driver if r.subsystem == k {w}]}}
 // D-DRV-1: a subsystem's default is one of its own drivers; `cue vet` of the package checks it.
 _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver[k])}}
+
+// D-DRV-1: one driver per subsystem, a word of that subsystem's rows of the driver table.
+#Driver: {for s, d in _subsystemDefault {(s): *d | or(_subsystemDriver[s])}}
 
 // ── the roles a registry key names (D-ROLE-6), the capability table's last row ──
 _role: {kind: {}, verb: {}, subcommand: {}, type: {}, api: {}} @vocab(spec)
@@ -171,8 +170,6 @@ _capability: {
 	cpu:        {key: or(_cpuWord), need: #CountNeed, use: #CountNeed, lease: true}
 	memory:     {key: or(_memoryWord), need: #SizeNeed, use: #SizeNeed, lease: true}
 	storage:    {key: or(_storageWord), need: #SizeNeed, use: #SizeNeed, lease: true}
-	mount:      {key: #Name, need: #MountNeed, use: #MountNeed, lease: true}
-	nesting:    {key: or(_nestingWord), need: {}, use: {}}
 	isolation:  {key: or(_isolationWord), need: {}, use: {}} // D-HW-7: a boundary is a need, never a runtime setting
 	privilege:  {key: or(_privilegeWord), need: {}, use: {}}
 	driver_api: {key: or(_driverWord), need: {}, use: {}}
@@ -210,12 +207,6 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 #CountNeed: {count!: #Count}
 #SizeNeed: {size!: #Size}
 #GpuNeed: {memory?: #Size} // D-HW-11: the device memory a deployment needs on the card
-#MountNeed: {
-	host!:      #AbsPath
-	path!:      #AbsPath
-	writable:   *false | bool
-	exclusive:  *false | bool
-}
 
 // An endpoint the content serves: its port and transport, and the protocol, path and host name it
 // is reached by. A deployment publishes endpoints by name (D-VAL-13). `listen: "loopback"` says the

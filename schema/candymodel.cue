@@ -83,7 +83,7 @@ package schema
 
 	// --- services / extract / data ---
 	// service — the candy's service declarations as OPAQUE BYTES, on the hook/extract/data pattern:
-	// the authored #CandyService stays in spec (it is #Candy's own field), and the IR carries the
+	// the authored #Service stays in spec (it is #Candy's own field), and the IR carries the
 	// JSON bytes rather than importing it, so the def can move to the plugin that owns the body.
 	// The consumer side is TWO repos: the sdk adapter decodes, and plugin-box decodes its four
 	// model sites.

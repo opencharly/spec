@@ -43,10 +43,7 @@ type NameSet []Name
 // M3 driver table its `driver_api` row draws its words from (`#DriverRow`, `_driver`), and the role
 // vocabulary its last row loops over (`_role`). This file is that declaration moved into the
 // contract module so Go can be generated from it — the NAMES, the WORD TABLES and the FIELD SETS
-// are DESIGN.cue's, with one divergence: this file keeps a `_nesting` table
-// (`container`, `vm`, `userns`) that DESIGN.cue does not have, and its `_isolation` lacks the
-// `userns` DESIGN.cue gives it; opencharly/spec#428 conforms the port. Nothing else here is a new
-// shape.
+// are DESIGN.cue's.
 //
 // The primitives it names are DESIGN.cue's too, byte for byte, because a port that re-spells a
 // primitive is not a port; the ones the module already declares are REUSED, never re-declared:
@@ -1101,19 +1098,6 @@ type Need struct {
 		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
 	} `yaml:"storage,omitempty" json:"storage,omitempty"`
 
-	Mount map[string]struct {
-		Host AbsPath `yaml:"host,omitempty" json:"host"`
-
-		Path AbsPath `yaml:"path,omitempty" json:"path"`
-
-		Writable bool `yaml:"writable,omitempty" json:"writable"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"mount,omitempty" json:"mount,omitempty"`
-
-	Nesting map[string]struct {
-	} `yaml:"nesting,omitempty" json:"nesting,omitempty"`
-
 	Isolation map[string]struct {
 	} `yaml:"isolation,omitempty" json:"isolation,omitempty"`
 
@@ -1204,19 +1188,6 @@ type Use struct {
 
 		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
 	} `yaml:"storage,omitempty" json:"storage,omitempty"`
-
-	Mount map[string]struct {
-		Host AbsPath `yaml:"host,omitempty" json:"host"`
-
-		Path AbsPath `yaml:"path,omitempty" json:"path"`
-
-		Writable bool `yaml:"writable,omitempty" json:"writable"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"mount,omitempty" json:"mount,omitempty"`
-
-	Nesting map[string]struct {
-	} `yaml:"nesting,omitempty" json:"nesting,omitempty"`
 
 	Isolation map[string]struct {
 	} `yaml:"isolation,omitempty" json:"isolation,omitempty"`
@@ -2694,7 +2665,7 @@ type CandyModel struct {
 
 	// --- services / extract / data ---
 	// service — the candy's service declarations as OPAQUE BYTES, on the hook/extract/data pattern:
-	// the authored #CandyService stays in spec (it is #Candy's own field), and the IR carries the
+	// the authored #Service stays in spec (it is #Candy's own field), and the IR carries the
 	// JSON bytes rather than importing it, so the def can move to the plugin that owns the body.
 	// The consumer side is TWO repos: the sdk adapter decodes, and plugin-box decodes its four
 	// model sites.
@@ -2937,19 +2908,6 @@ type CandyNeed struct {
 		Size Size `yaml:"size,omitempty" json:"size"`
 	} `yaml:"storage,omitempty" json:"storage,omitempty"`
 
-	Mount map[string]struct {
-		Host AbsPath `yaml:"host,omitempty" json:"host"`
-
-		Path AbsPath `yaml:"path,omitempty" json:"path"`
-
-		Writable bool `yaml:"writable,omitempty" json:"writable"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"mount,omitempty" json:"mount,omitempty"`
-
-	Nesting map[string]struct {
-	} `yaml:"nesting,omitempty" json:"nesting,omitempty"`
-
 	Isolation map[string]struct {
 	} `yaml:"isolation,omitempty" json:"isolation,omitempty"`
 
@@ -3034,19 +2992,6 @@ type CandyUse struct {
 
 		Size Size `yaml:"size,omitempty" json:"size"`
 	} `yaml:"storage,omitempty" json:"storage,omitempty"`
-
-	Mount map[string]struct {
-		Host AbsPath `yaml:"host,omitempty" json:"host"`
-
-		Path AbsPath `yaml:"path,omitempty" json:"path"`
-
-		Writable bool `yaml:"writable,omitempty" json:"writable"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"mount,omitempty" json:"mount,omitempty"`
-
-	Nesting map[string]struct {
-	} `yaml:"nesting,omitempty" json:"nesting,omitempty"`
 
 	Isolation map[string]struct {
 	} `yaml:"isolation,omitempty" json:"isolation,omitempty"`
@@ -3873,6 +3818,9 @@ type Candy struct {
 	// file — the files the candy places, by destination path (D-IR-4).
 	File map[string]File `yaml:"file,omitempty" json:"file,omitempty"`
 
+	// user declares named guest accounts as candy content (DESIGN.cue #Content).
+	User map[string]User `yaml:"user,omitempty" json:"user,omitempty"`
+
 	// --- package surface (Calamares-aligned) ---
 	Package []PackageItem `yaml:"package,omitempty" json:"package,omitempty"`
 
@@ -3894,6 +3842,8 @@ type Candy struct {
 
 	// --- services / mounts / aliases / extract / data ---
 	Service map[string]Service `yaml:"service,omitempty" json:"service,omitempty"`
+
+	OsOverride map[string]OsOverride `yaml:"os_override,omitempty" json:"os_override,omitempty"`
 
 	Mount map[string]MountPoint `yaml:"mount,omitempty" json:"mount,omitempty"`
 
@@ -4236,6 +4186,14 @@ type PackagingSystemdUnit struct {
 	Working_directory string `yaml:"working_directory,omitempty" json:"working_directory,omitempty"`
 }
 
+// #OsOverride — the content a candy replaces under one `os`, as DESIGN.cue writes it: the same
+// shape as the candy's own fields, for the `os` family or node named by its key. This module
+// carries the service half; the package and repository halves belong to the same definition
+// and are added with the package cutover (opencharly/spec#666).
+type OsOverride struct {
+	Service map[string]Service `yaml:"service,omitempty" json:"service,omitempty"`
+}
+
 // #MCPProvideEntry is a RESOLVED mcp_provide entry — a CandyMCPProvide (the raw baked label
 // form) plus the Source deployment it came from. Shared by charly's DEPLOY-time provides
 // injection AND the out-of-process mcp CHECK verb (candy/plugin-mcp), which both apply
@@ -4365,6 +4323,19 @@ type DriverRow struct {
 	Tool Text `yaml:"tool,omitempty" json:"tool,omitempty"`
 }
 
+// D-DRV-1: one driver per subsystem, a word of that subsystem's rows of the driver table.
+type Driver struct {
+	Pod string `yaml:"pod,omitempty" json:"pod"`
+
+	Vm string `yaml:"vm,omitempty" json:"vm"`
+
+	Kubernetes string `yaml:"kubernetes,omitempty" json:"kubernetes"`
+
+	Agent string `yaml:"agent,omitempty" json:"agent"`
+
+	Secret string `yaml:"secret,omitempty" json:"secret"`
+}
+
 // ── one table of capability types; a need and a provide are rows of it (M4) ──
 //
 // A capability type: what its entries are keyed by, what a need entry and a provide entry add,
@@ -4433,16 +4404,6 @@ type SizeNeed struct {
 
 type GpuNeed struct {
 	Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
-}
-
-type MountNeed struct {
-	Host AbsPath `yaml:"host,omitempty" json:"host"`
-
-	Path AbsPath `yaml:"path,omitempty" json:"path"`
-
-	Writable bool `yaml:"writable,omitempty" json:"writable"`
-
-	Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
 }
 
 // An endpoint the content serves: its port and transport, and the protocol, path and host name it
@@ -11300,6 +11261,16 @@ type TaskParamSpec struct {
 	Default StrVal `yaml:"default,omitempty" json:"default,omitempty"`
 
 	Required bool `yaml:"required,omitempty" json:"required,omitempty"`
+}
+
+// #User is a guest account declared by name in candy content. The authored
+// shape supplies optional attributes; account realization belongs to the IR.
+type User struct {
+	Uid Count `yaml:"uid,omitempty" json:"uid,omitempty"`
+
+	Group NameSet `yaml:"group,omitempty" json:"group,omitempty"`
+
+	Shell AbsPath `yaml:"shell,omitempty" json:"shell,omitempty"`
 }
 
 // #ValidateProjectRequest — which project dir to validate (empty = the host's cwd) + whether to

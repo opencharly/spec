@@ -3,8 +3,8 @@ package spec
 // leasable_need_payload_test.go — the R7 half of the second finding on opencharly/spec#360.
 //
 // The map branch (spec#271) turns a pattern-keyed collection into a real map, which SURFACES
-// whatever the element type really is. For the four LEASABLE capability types (cpu, memory,
-// storage, mount) an element that evaluates to BOTTOM -- `exclusive: field not allowed` -- would be
+// whatever the element type really is. For the three LEASABLE capability types (cpu, memory,
+// storage) an element that evaluates to BOTTOM -- `exclusive: field not allowed` -- would be
 // spelled only `map[string]any`, so a CPU need would carry its KEY and nothing about what it
 // asked for. `#Need`/`#Use` spread the lease fields into the need shape (`#LeaseFields...`), as
 // DESIGN.cue writes them. These assertions read the GENERATED types, so they fail if that schema
@@ -48,7 +48,7 @@ func requireField(t *testing.T, elem reflect.Type, field, want string) {
 	}
 }
 
-// TestLeasableNeedElementCarriesItsPayload is the assertion the four leasable types never had:
+// TestLeasableNeedElementCarriesItsPayload is the assertion the leasable types need:
 // a CPU need says HOW MANY, and a memory need says HOW MUCH, not merely that they are needed.
 // TestSizeIsAnAliasAndCountIsNot pins the fact the payload table depends on: #Size emits an
 // ALIAS so its field renders as "string", while #Count emits a DEFINED type so its field
@@ -82,22 +82,18 @@ func TestLeasableNeedElementCarriesItsPayload(t *testing.T) {
 		// "fix" this to "spec.Size" -- that would fail. Asserted below, not assumed.
 		{reflect.TypeOf(CandyNeed{}), "Memory", "Size", "string"},
 		{reflect.TypeOf(CandyNeed{}), "Storage", "Size", "string"},
-		{reflect.TypeOf(CandyNeed{}), "Mount", "Host", "spec.AbsPath"},
 		{reflect.TypeOf(CandyUse{}), "Cpu", "Count", "spec.Count"},
 		{reflect.TypeOf(CandyUse{}), "Memory", "Size", "string"},
 		{reflect.TypeOf(CandyUse{}), "Storage", "Size", "string"},
-		{reflect.TypeOf(CandyUse{}), "Mount", "Host", "spec.AbsPath"},
-		// Need/Use carry the same four leasable fields as their Candy twins -- all sixteen
+		// Need/Use carry the same leasable fields as their Candy twins -- all twelve
 		// sites, not just the first four. A table that stops at Cpu would let the other
 		// twelve regress to interface{} while claiming "every leasable entry".
 		{reflect.TypeOf(Need{}), "Cpu", "Count", "spec.Count"},
 		{reflect.TypeOf(Need{}), "Memory", "Size", "string"},
 		{reflect.TypeOf(Need{}), "Storage", "Size", "string"},
-		{reflect.TypeOf(Need{}), "Mount", "Host", "spec.AbsPath"},
 		{reflect.TypeOf(Use{}), "Cpu", "Count", "spec.Count"},
 		{reflect.TypeOf(Use{}), "Memory", "Size", "string"},
 		{reflect.TypeOf(Use{}), "Storage", "Size", "string"},
-		{reflect.TypeOf(Use{}), "Mount", "Host", "spec.AbsPath"},
 	} {
 		elem := mapElement(t, c.owner, c.field)
 		requireField(t, elem, c.wantField, c.wantType)
@@ -109,7 +105,7 @@ func TestLeasableNeedElementCarriesItsPayload(t *testing.T) {
 // same merge, so a regression in either direction fails here.
 func TestLeasableNeedElementCarriesTheLeaseField(t *testing.T) {
 	for _, owner := range []reflect.Type{reflect.TypeOf(CandyNeed{}), reflect.TypeOf(CandyUse{}), reflect.TypeOf(Need{}), reflect.TypeOf(Use{})} {
-		for _, field := range []string{"Cpu", "Memory", "Storage", "Mount"} {
+		for _, field := range []string{"Cpu", "Memory", "Storage"} {
 			requireField(t, mapElement(t, owner, field), "Exclusive", "bool")
 		}
 	}

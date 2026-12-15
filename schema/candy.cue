@@ -134,6 +134,9 @@ package schema
 	// file — the files the candy places, by destination path (D-IR-4).
 	file?: {[#AbsPath]: #File} @go(File,type=map[string]File)
 
+	// user declares named guest accounts as candy content (DESIGN.cue #Content).
+	user?: {[#Name]: #User} @go(User,type=map[string]User)
+
 	// --- package surface (Calamares-aligned) ---
 	package?: [...#PackageItem]
 	distro?: {[string]: #DistroPackages} @go(Distro,type=map[string]*DistroPackages)
@@ -153,6 +156,7 @@ package schema
 
 	// --- services / mounts / aliases / extract / data ---
 	service?: {[#Name]: #Service} // S5: one init-neutral entry per service, keyed by its name (D-CANDY-3)
+	os_override?: {[#Name]: #OsOverride} @go(OsOverride,type=map[string]OsOverride) // a per-`os` form of the same content; the most specific key wins
 	mount?: {[#Name]: #MountPoint}
 	alias?: [...#CandyAlias]
 	extract?: [...#CandyExtract]
@@ -291,6 +295,14 @@ package schema
 	skill_dir?:    #AbsPath @go(SkillDir) // the skill tree this harness reads when a step names no skill
 	scope:         *"system" | or(_scopeWord)
 	stop_timeout?: #Duration @go(StopTimeout) // how long a stop waits before the process is killed
+}
+
+// #OsOverride — the content a candy replaces under one `os`, as DESIGN.cue writes it: the same
+// shape as the candy's own fields, for the `os` family or node named by its key. This module
+// carries the service half; the package and repository halves belong to the same definition
+// and are added with the package cutover (opencharly/spec#666).
+#OsOverride: {
+	service?: {[#Name]: #Service} @go(Service,type=map[string]Service)
 }
 
 // MountYAML — a mount point a candy declares (DESIGN D-VOL-1): the guest path, the lease mode
