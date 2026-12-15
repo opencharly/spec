@@ -47,6 +47,12 @@ briefly readable; `chmod` then sets the exact declared mode; the `&&` keeps a fa
 body write owned by the step. `install -d`, `ln`, `setcap` and the download script stay
 as they are — they behave the same on both implementations.
 
+A venue script names authored paths, and a path may hold `$`, a backtick, a space or a quote (a
+`${NAME}` substitution, D-SCH-7), so the quoting lives in ONE helper — `shellQuote`, single quotes
+with an embedded quote escaped — never Go's `%q`, which is not shell quoting. A generated script is
+proven by running it against `sh` with each of those path shapes (`exec/executor_exec_test.go`,
+`TestPutFileShellQuotesThePath`), and `PutFile` makes the file's parent, never the path itself.
+
 ## File layout
 
 | File | Role |

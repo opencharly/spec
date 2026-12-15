@@ -50,7 +50,7 @@ type DialOptions struct {
 // remote argv is fixed to `charly __agent-target serve --stdio`; nested target
 // hops are carried as TargetSpec on the first Provider.Channel frame and are
 // resolved by the responsible Charly node.
-func DialProvider(ctx context.Context, target spec.TargetSpec, opts DialOptions) (*grpc.ClientConn, pb.ProviderClient, error) {
+func DialProvider(ctx context.Context, target spec.TargetSpec, opts DialOptions) (*grpc.ClientConn, pb.CharlyClient, error) {
 	launch, err := stdioLaunchPlan(target, opts)
 	if err != nil {
 		return nil, nil, err
@@ -106,7 +106,7 @@ func DialProvider(ctx context.Context, target spec.TargetSpec, opts DialOptions)
 // executor. This is the placement-neutral sibling of DialProvider: the same
 // protocol runs over local exec, SSH, containers, VMs, and recursively nested
 // venues without teaching the gRPC layer about any of them.
-func DialProcessProvider(process spec.Process, opts DialOptions) (*grpc.ClientConn, pb.ProviderClient, error) {
+func DialProcessProvider(process spec.Process, opts DialOptions) (*grpc.ClientConn, pb.CharlyClient, error) {
 	if process == nil {
 		return nil, nil, errors.New("targetkit: nil process")
 	}
@@ -119,7 +119,7 @@ func DialProcessProvider(process spec.Process, opts DialOptions) (*grpc.ClientCo
 	return dialProviderConn(processConn, opts.ExtraGRPC)
 }
 
-func dialProviderConn(processConn net.Conn, extra []grpc.DialOption) (*grpc.ClientConn, pb.ProviderClient, error) {
+func dialProviderConn(processConn net.Conn, extra []grpc.DialOption) (*grpc.ClientConn, pb.CharlyClient, error) {
 	dialOpts := make([]grpc.DialOption, 0, 2+len(extra))
 	dialOpts = append(dialOpts,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
@@ -134,7 +134,7 @@ func dialProviderConn(processConn net.Conn, extra []grpc.DialOption) (*grpc.Clie
 	// Leave idle now, so the process connection is taken at dial time rather than at the
 	// first RPC.
 	conn.Connect()
-	return conn, pb.NewProviderClient(conn), nil
+	return conn, pb.NewCharlyClient(conn), nil
 }
 
 // StdioCommand validates the generic route and returns an argv with no shell

@@ -101,8 +101,8 @@ func TestBindRoundTripsTheMergedShapes(t *testing.T) {
 		in := goodBindInput()
 		raw := mustJSON(t, in)
 		got := decodeAs[spec.BindInput](t, carry(t, raw,
-			func(b []byte) proto.Message { return &pb.BindRequest{InputJson: b} },
-			func(m proto.Message) []byte { return m.(*pb.BindRequest).GetInputJson() }))
+			func(b []byte) proto.Message { return &pb.BindInput{Bind: b} },
+			func(m proto.Message) []byte { return m.(*pb.BindInput).GetBind() }))
 		if got.Need.Type != in.Need.Type || got.Need.Name != in.Need.Name {
 			t.Fatalf("need did not survive: got %+v, want %+v", got.Need, in.Need)
 		}
@@ -124,8 +124,8 @@ func TestBindRoundTripsTheMergedShapes(t *testing.T) {
 		out := spec.BindOutput{Binding: spec.Opaque{"path": "/run/secrets/gpu-nvidia"}}
 		raw := mustJSON(t, out)
 		got := decodeAs[spec.BindOutput](t, carry(t, raw,
-			func(b []byte) proto.Message { return &pb.BindReply{OutputJson: b} },
-			func(m proto.Message) []byte { return m.(*pb.BindReply).GetOutputJson() }))
+			func(b []byte) proto.Message { return &pb.BindOutput{Bind: b} },
+			func(m proto.Message) []byte { return m.(*pb.BindOutput).GetBind() }))
 		if got.Binding["path"] != "/run/secrets/gpu-nvidia" {
 			t.Fatalf("the binding handle did not survive: %+v", got.Binding)
 		}
@@ -138,8 +138,8 @@ func TestBindRoundTripsTheMergedShapes(t *testing.T) {
 		in := spec.UnbindInput{Binding: spec.Opaque{"path": "/run/secrets/gpu-nvidia"}}
 		raw := mustJSON(t, in)
 		got := decodeAs[spec.UnbindInput](t, carry(t, raw,
-			func(b []byte) proto.Message { return &pb.UnbindRequest{InputJson: b} },
-			func(m proto.Message) []byte { return m.(*pb.UnbindRequest).GetInputJson() }))
+			func(b []byte) proto.Message { return &pb.UnbindInput{Unbind: b} },
+			func(m proto.Message) []byte { return m.(*pb.UnbindInput).GetUnbind() }))
 		if got.Binding["path"] != "/run/secrets/gpu-nvidia" {
 			t.Fatalf("the unbind handle did not survive: %+v", got.Binding)
 		}
@@ -164,18 +164,18 @@ func TestBindInputIsValidatedAtTheBoundary(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// The bytes travel fine — the rejection is the schema's, not the transport's.
-			wire, err := proto.Marshal(&pb.BindRequest{InputJson: []byte(c.raw)})
+			wire, err := proto.Marshal(&pb.BindInput{Bind: []byte(c.raw)})
 			if err != nil {
 				t.Fatalf("marshal BindRequest: %v", err)
 			}
-			var back pb.BindRequest
+			var back pb.BindInput
 			if err := proto.Unmarshal(wire, &back); err != nil {
 				t.Fatalf("unmarshal BindRequest: %v", err)
 			}
-			if got := string(back.GetInputJson()); got != c.raw {
+			if got := string(back.GetBind()); got != c.raw {
 				t.Fatalf("the bytes did not survive transport: %q", got)
 			}
-			if err := validateAgainst(t, "#BindInput", back.GetInputJson()); err == nil {
+			if err := validateAgainst(t, "#BindInput", back.GetBind()); err == nil {
 				t.Fatal("the boundary accepted a #BindInput the schema refuses — the payload is transported, not validated")
 			}
 		})

@@ -20,24 +20,28 @@ import (
 	"github.com/opencharly/spec/testkit"
 )
 
-type echoProvider struct{ pb.UnimplementedProviderServer }
+type echoServer struct{ pb.UnimplementedCharlyServer }
 
-func (echoProvider) Invoke(_ context.Context, req *pb.InvokeRequest) (*pb.InvokeReply, error) {
-	if req.GetClass() == "fixture-state" {
-		workingDir, err := os.Getwd()
-		if err != nil {
-			return nil, err
-		}
-		result, err := json.Marshal(struct {
-			WorkingDir  string `json:"working_dir"`
-			Environment string `json:"environment"`
-		}{WorkingDir: workingDir, Environment: os.Getenv("CHARLY_TARGETKIT_REMOTE_SENTINEL")})
-		if err != nil {
-			return nil, err
-		}
-		return &pb.InvokeReply{ResultJson: result}, nil
+// Check echoes the row's input back, so the carrier round trip is visible in the reply.
+func (echoServer) Check(_ context.Context, in *pb.CheckInput) (*pb.CheckOutput, error) {
+	return &pb.CheckOutput{Check: append([]byte("echo:"), in.GetCheck()...)}, nil
+}
+
+// Validate is the test fixture's probe: it reports the process it runs in, so a test can prove
+// which side of the carrier executed the call.
+func (echoServer) Validate(_ context.Context, _ *pb.ValidateInput) (*pb.ValidateOutput, error) {
+	workingDir, err := os.Getwd()
+	if err != nil {
+		return nil, err
 	}
-	return &pb.InvokeReply{ResultJson: append([]byte("echo:"), req.GetParamsJson()...)}, nil
+	result, err := json.Marshal(struct {
+		WorkingDir  string `json:"working_dir"`
+		Environment string `json:"environment"`
+	}{WorkingDir: workingDir, Environment: os.Getenv("CHARLY_TARGETKIT_REMOTE_SENTINEL")})
+	if err != nil {
+		return nil, err
+	}
+	return &pb.ValidateOutput{Validate: result}, nil
 }
 
 func TestTargetkitHelperProcess(t *testing.T) {
@@ -45,7 +49,7 @@ func TestTargetkitHelperProcess(t *testing.T) {
 		return
 	}
 	err := ServeStdio(os.Stdin, os.Stdout, func(server *grpc.Server) {
-		pb.RegisterProviderServer(server, echoProvider{})
+		pb.RegisterCharlyServer(server, echoServer{})
 	})
 	if err != nil {
 		_, _ = io.WriteString(os.Stderr, err.Error())
@@ -145,11 +149,11 @@ func TestGRPCOverProcessTransports(t *testing.T) {
 					t.Errorf("close target connection: %v", err)
 				}
 			})
-			reply, err := client.Invoke(ctx, &pb.InvokeRequest{Class: "fixture", Reserved: "echo", ParamsJson: []byte("payload")})
+			reply, err := client.Check(ctx, &pb.CheckInput{Check: []byte("payload")})
 			if err != nil {
-				t.Fatalf("invoke: %v", err)
+				t.Fatalf("check: %v", err)
 			}
-			if got, want := string(reply.GetResultJson()), "echo:payload"; got != want {
+			if got, want := string(reply.GetCheck()), "echo:payload"; got != want {
 				t.Fatalf("reply = %q, want %q", got, want)
 			}
 		})
@@ -233,7 +237,7 @@ func TestGRPCOverRealOpenSSH(t *testing.T) {
 			t.Errorf("close SSH target connection: %v", err)
 		}
 	})
-	reply, err := client.Invoke(ctx, &pb.InvokeRequest{Class: "fixture-state", Reserved: "echo"})
+	reply, err := client.Validate(ctx, &pb.ValidateInput{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -241,7 +245,7 @@ func TestGRPCOverRealOpenSSH(t *testing.T) {
 		WorkingDir  string `json:"working_dir"`
 		Environment string `json:"environment"`
 	}
-	if err := json.Unmarshal(reply.GetResultJson(), &state); err != nil {
+	if err := json.Unmarshal(reply.GetValidate(), &state); err != nil {
 		t.Fatal(err)
 	}
 	if state.WorkingDir != remoteDir {
