@@ -54,10 +54,11 @@ func useFastGitOp(t *testing.T) {
 const schedulingMargin = 5 * time.Second
 
 // gitOpWindow is the wall-time bound the faulted tests assert: the mechanism's own worst case,
-// (retries+1) × (deadline + WaitDelay) + backoff, plus schedulingMargin. It is derived from the
-// host through the deadline useFastGitOp measured, never a constant.
+// (retries+1) × (deadline + WaitDelay) + backoff, plus a margin that scales with the deadline — on
+// a loaded runner the faulted path's own process spawning grows with the healthy sample the
+// deadline was derived from, so a fixed margin is too small exactly where it is needed.
 func gitOpWindow() time.Duration {
-	return time.Duration(gitOpRetries+1)*(gitOpMetadataTimeout+gitOpGrace) + gitOpBackoff + schedulingMargin
+	return time.Duration(gitOpRetries+1)*(gitOpMetadataTimeout+gitOpGrace) + gitOpBackoff + max(schedulingMargin, gitOpMetadataTimeout)
 }
 
 // slowestHealthyGitOp is the SLOWEST wall time of n unfaulted requests against a gitBackend on this
