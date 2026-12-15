@@ -29,7 +29,7 @@ func TestTheHarnessNodeIsDesigns(t *testing.T) {
 			need: env: ANTHROPIC_API_KEY: {}, progress: {interval: "5m", no_improvement: "30m"}`, true},
 		{"no argv", `description: "x"`, false},
 		{"no description", `argv: ["claude"]`, false},
-		{"the retired command field", `description: "x", command: ["claude"]`, false},
+		{"the retired command field", minimal + `, command: ["claude"]`, false},
 		{"the retired credential field", minimal + `, credential: [{src: "a", dst: "b"}]`, false},
 		{"a permission word that is not one", minimal + `, permission: "root"`, false},
 		{"a prompt_via word that is not one", minimal + `, prompt_via: "stdin"`, false},

@@ -19,20 +19,20 @@ _permissionWord: [for w, _ in _permission {w}]
 	// `standard` observes only, so it is the default.
 	permission: *"standard" | or(_permissionWord)
 	// How the prompt reaches the CLI: on its argv, or through a file it reads.
-	prompt_via: *"argv" | "file"
+	prompt_via: *"argv" | "file" @go(PromptVia)
 	// How the CLI reports its own version.
-	version_command?: [...#Text]
+	version_command?: [...#Text] @go(VersionCommand)
 	timeout?: #Duration
 	env?: {[#EnvName]: #Text}
 	// D-STORE-13: the harness runs on the host.
-	working_dir?: #HostPath
+	working_dir?: #HostPath @go(WorkingDir)
 	// The shape the tool's own output is parsed as (e.g. a line-delimited stream).
-	output_format?: #Text
+	output_format?: #Text @go(OutputFormat)
 	// How often progress is sampled, and how long with none ends the run.
 	progress?: #HarnessProgress
 }
 
 #HarnessProgress: {
 	interval?:       #Duration
-	no_improvement?: #Duration
+	no_improvement?: #Duration @go(NoImprovement)
 }
