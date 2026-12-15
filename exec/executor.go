@@ -1,215 +1,253 @@
+// executor.go — the plugin-side handle to the host's rows of the one method-table service
+// (D-PROTO-1, D-PROTO-13). An out-of-process plugin runs commands on the venue and reaches the
+// stores by calling the host's `exec`, `get` and `put` rows; the plugin never holds the executor.
 package exec
-
-// executor.go — the plugin-side handle to the host's live DeployExecutor over the E3b
-// reverse channel, relocated from the github.com/opencharly/sdk root package (sdk/executor.go)
-// as a fabric slice of the spec contract module (#55 import-purity). An out-of-process
-// deploy/step/builder plugin runs shell/SSH ops on the real venue by calling these; the
-// host executes them with the executor it stood up on the broker for this Invoke. The
-// plugin never holds the (unmarshallable) executor itself. charly core imports this slice
-// INSTEAD of the sdk root; the sdk root keeps a thin re-export during cutover then is
-// deleted.
-//
-// NOTE on StepContract: spec/spec.StepContract (the typed form, Scope/Venue/Gate enums) is
-// the single canonical StepContract — a string-typed authoring twin would be a second shape
-// for one fact. DescribeProvider below
-// converts the proto wire form (pb.StepContract, string Scope) into spec.StepContract via
-// spec.ScopeFromName / spec.Venue / spec.Gate. The sdk root re-exports the typed form
-// (`type StepContract = spec.StepContract`); the loose string form is gone (R3 — ONE
-// StepContract, not two).
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"strings"
 
-	"github.com/opencharly/spec/ops"
 	pb "github.com/opencharly/spec/proto"
 	"github.com/opencharly/spec/spec"
 	"github.com/opencharly/spec/transport"
 )
 
-// Executor is the plugin-side handle to the host's live DeployExecutor over the E3b
-// reverse channel. An out-of-process deploy/step/builder plugin runs shell/SSH ops on
-// the real venue by calling these; the host executes them with the executor it stood
-// up on the broker for this Invoke. The plugin never holds the (unmarshallable)
-// executor itself.
+// Executor is the plugin-side handle to the host's rows over the reverse channel. identity is the
+// deployment the call operates on (D-PROTO-12: the host derives the caller's permission from the
+// call, never from anything the plugin asserts).
 type Executor struct {
-	client pb.ExecutorServiceClient
+	client   pb.CharlyClient
+	identity string
+	// stdin, stdout and stderr are the terminal a `run`/`exec` relay reads and writes; a nil field is
+	// this process's own, so an installed plugin uses its real terminal and a test its buffers.
+	stdin          io.Reader
+	stdout, stderr io.Writer
 }
 
-// ExecutorFromInvoke dials the host's ExecutorService using the broker id the host
-// passed in InvokeRequest.executor_broker_id. Errors if this plugin was not served
-// over go-plugin (no broker) or the id is 0 (no executor attached — a verb/kind op,
-// or a deploy op the host ran in-proc).
-func ExecutorFromInvoke(brokerID uint32) (*Executor, error) {
+// terminal resolves the relay's endpoints, defaulting each to this process's own.
+func (e *Executor) terminal() (io.Reader, io.Writer, io.Writer) {
+	in, out, errw := e.stdin, e.stdout, e.stderr
+	if in == nil {
+		in = os.Stdin
+	}
+	if out == nil {
+		out = os.Stdout
+	}
+	if errw == nil {
+		errw = os.Stderr
+	}
+	return in, out, errw
+}
+
+// ExecutorFromInvoke dials the host's Charly service using the broker id the host passed with
+// the call. Errors if this plugin was not served over go-plugin (no broker) or the id is 0.
+func ExecutorFromInvoke(brokerID uint32, identity string) (*Executor, error) {
 	if transport.ServedBroker == nil {
 		return nil, errors.New("exec: no go-plugin broker (plugin not served over go-plugin)")
 	}
 	if brokerID == 0 {
-		return nil, errors.New("exec: no host executor attached (executor_broker_id=0)")
+		return nil, errors.New("exec: no host service attached (executor_broker_id=0)")
 	}
 	conn, err := transport.ServedBroker.Dial(brokerID)
 	if err != nil {
 		return nil, err
 	}
-	return &Executor{client: pb.NewExecutorServiceClient(conn)}, nil
+	return &Executor{client: pb.NewCharlyClient(conn), identity: identity}, nil
 }
 
-// NewInProcExecutor wraps an in-proc pb.ExecutorServiceClient (an adapter delegating
-// DIRECTLY to the host's executorReverseServer, no socket) as an *Executor — the
-// IN-PROCESS twin of the go-plugin broker path in ExecutorFromInvoke. It is what lets a
-// COMPILED-IN plugin reach the SAME reverse-channel seam (HostBuild / RunHostStep / …) an
-// out-of-process plugin dials over gRPC: the host threads the resulting *Executor onto the
-// Invoke context (ContextWithExecutor), and the plugin picks it up via ExecutorForInvoke —
-// so the plugin's Invoke code is byte-identical in both placements (placement-invisible
-// above the registry, the whole point of the plugin abstraction).
-func NewInProcExecutor(client pb.ExecutorServiceClient) *Executor { return &Executor{client: client} }
+// NewInProcExecutor wraps an in-proc pb.CharlyClient (no socket) as an *Executor — the
+// in-process twin of the broker path, so a compiled-in plugin reaches the SAME rows.
+func NewInProcExecutor(client pb.CharlyClient, identity string) *Executor {
+	return &Executor{client: client, identity: identity}
+}
 
-// executorCtxKey keys the in-proc *Executor carried on the Invoke context (the compiled-in
-// placement's reverse channel — an out-of-process plugin gets its executor via the broker id
-// in the request instead). Private so only ContextWithExecutor / ExecutorFromContext touch it.
+// executorCtxKey keys the in-proc *Executor carried on the call context.
 type executorCtxKey struct{}
 
-// ContextWithExecutor returns ctx carrying an in-proc *Executor. The host's in-proc dispatch
-// (inprocProvider.InvokeWithExecutor) calls this before invoking a compiled-in plugin so the
-// plugin's ExecutorForInvoke can reach the reverse channel without a broker. It is ALSO used by
-// a host typed compiled-in seam call (e.g. spec.ProjectLoader.ResolveMergedDeployTree, #55 coneA
-// Q2(1)) to thread the in-proc executor to a plugin-side impl that retrieves it via
-// ExecutorFromContext — the same in-proc reverse-channel pattern, outside an Invoke.
+// ContextWithExecutor returns ctx carrying an in-proc *Executor.
 func ContextWithExecutor(ctx context.Context, e *Executor) context.Context {
 	return context.WithValue(ctx, executorCtxKey{}, e)
 }
 
-// ExecutorFromContext returns the in-proc *Executor carried on ctx, if any. The public
-// counterpart to ContextWithExecutor: a typed compiled-in seam impl (e.g. the loader plugin's
-// ResolveMergedDeployTree) retrieves the host-threaded in-proc executor through this accessor
-// instead of receiving it as a parameter — keeping the seam signature spec-typed (the *Executor
-// is an exec type the spec seam cannot name) while using the SAME in-proc reverse-channel path
-// ExecutorForInvoke already established for Invoke. Returns ok=false when ctx carries no
-// executor (a non-compiled-in placement, or a host caller that forgot ContextWithExecutor).
+// ExecutorFromContext returns the in-proc *Executor carried on ctx, if any.
 func ExecutorFromContext(ctx context.Context) (*Executor, bool) {
 	e, ok := ctx.Value(executorCtxKey{}).(*Executor)
 	return e, ok && e != nil
 }
 
-// ExecutorForInvoke resolves the host executor for a plugin's Invoke, transport-invisibly:
-// an IN-PROC compiled-in plugin gets it from the context (ContextWithExecutor); an
-// OUT-OF-PROCESS plugin falls back to the go-plugin broker id in its InvokeRequest. Plugin
-// Invoke code calls this ONE accessor and works in either placement unchanged.
-func ExecutorForInvoke(ctx context.Context, brokerID uint32) (*Executor, error) {
+// ExecutorForInvoke resolves the host executor for a plugin's call, transport-invisibly: an
+// in-proc compiled-in plugin gets it from the context; an out-of-process plugin dials the broker
+// id the host passed.
+func ExecutorForInvoke(ctx context.Context, brokerID uint32, identity string) (*Executor, error) {
 	if e, ok := ExecutorFromContext(ctx); ok {
 		return e, nil
 	}
-	return ExecutorFromInvoke(brokerID)
+	return ExecutorFromInvoke(brokerID, identity)
 }
 
-// Venue returns the host executor's stable venue identifier.
-func (e *Executor) Venue(ctx context.Context) (string, error) {
-	r, err := e.client.Venue(ctx, &pb.Empty{})
+// Venue names the deployment this executor operates on.
+func (e *Executor) Venue(context.Context) (string, error) { return e.identity, nil }
+
+// streamArm is one #Stream arm as it crosses: chunk, resize or exit.
+type streamArm struct {
+	Chunk *struct {
+		Stream string `json:"stream"`
+		Data   []byte `json:"data"`
+	} `json:"chunk"`
+	Resize *struct {
+		Height int `json:"height"`
+		Width  int `json:"width"`
+	} `json:"resize"`
+	Exit *struct {
+		ExitStatus int `json:"exit_status"`
+	} `json:"exit"`
+}
+
+// exec runs script on the venue as runAs (empty: the deployment's user), relaying stdin when
+// non-nil and writing chunks to stdout/stderr. It returns the exit status.
+func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+	stream, err := e.client.Exec(ctx)
 	if err != nil {
-		return "", err
+		return -1, err
 	}
-	return r.GetVenue(), nil
-}
-
-// RunSystem runs a root (sudo) script on the venue; optsJSON is a marshalled EmitOpts
-// (nil for none). A non-empty reply error is the script's failure on the venue.
-func (e *Executor) RunSystem(ctx context.Context, script string, optsJSON []byte) error {
-	return runErr(e.client.RunSystem(ctx, &pb.RunRequest{Script: script, OptsJson: optsJSON}))
-}
-
-// RunUser runs an unprivileged script on the venue (see RunSystem).
-func (e *Executor) RunUser(ctx context.Context, script string, optsJSON []byte) error {
-	return runErr(e.client.RunUser(ctx, &pb.RunRequest{Script: script, OptsJson: optsJSON}))
-}
-
-func runErr(r *pb.RunReply, err error) error {
-	if err != nil {
-		return err
-	}
-	if r.GetError() != "" {
-		return errors.New(r.GetError())
-	}
-	return nil
-}
-
-// PutFile places file content at a path on the venue — the deploy/step file-PLACEMENT
-// leg. An out-of-process deploy/step plugin that EXECUTES an InstallPlan's steps ships
-// the bytes (a service unit, an env.d file, the charly binary, a builder artifact);
-// the host materializes them and delegates to the live DeployExecutor.PutFile.
-// ownerRoot == true installs the file as root:root (root-owned system paths); mode is
-// the octal permission bits. Binary-safe (proto bytes). A non-empty reply error is the
-// placement failure on the venue.
-func (e *Executor) PutFile(ctx context.Context, remotePath string, content []byte, mode uint32, ownerRoot bool) error {
-	r, err := e.client.PutFile(ctx, &pb.PutFileRequest{
-		Path:      remotePath,
-		Content:   content,
-		Mode:      mode,
-		OwnerRoot: ownerRoot,
+	input, err := json.Marshal(map[string]any{
+		"identity": e.identity,
+		"command":  []string{"sh", "-c", script},
+		"run_as":   runAs,
 	})
 	if err != nil {
+		return -1, err
+	}
+	if err := stream.Send(&pb.TerminalFrame{InputJson: input}); err != nil {
+		return -1, err
+	}
+	if stdin != nil {
+		go func() {
+			buf := make([]byte, 32*1024)
+			for {
+				n, rerr := stdin.Read(buf)
+				if n > 0 {
+					arm, _ := json.Marshal(map[string]any{"chunk": map[string]any{
+						"stream": "stdin", "data": base64.StdEncoding.EncodeToString(buf[:n]),
+					}})
+					if stream.Send(&pb.TerminalFrame{StreamJson: arm}) != nil {
+						return
+					}
+				}
+				if rerr != nil {
+					return
+				}
+			}
+		}()
+	}
+	exit, sawExit := 0, false
+	for {
+		frame, rerr := stream.Recv()
+		if errors.Is(rerr, io.EOF) {
+			break
+		}
+		if rerr != nil {
+			return -1, rerr
+		}
+		if len(frame.GetStreamJson()) == 0 {
+			continue
+		}
+		var arm streamArm
+		if uerr := json.Unmarshal(frame.GetStreamJson(), &arm); uerr != nil {
+			return -1, fmt.Errorf("exec: decode #Stream: %w", uerr)
+		}
+		switch {
+		case arm.Chunk != nil:
+			w := stdout
+			if arm.Chunk.Stream == "stderr" {
+				w = stderr
+			}
+			if w != nil {
+				_, _ = w.Write(arm.Chunk.Data)
+			}
+		case arm.Exit != nil:
+			exit, sawExit = arm.Exit.ExitStatus, true
+		}
+	}
+	if !sawExit {
+		return -1, errors.New("exec: the stream ended without an exit status")
+	}
+	return exit, nil
+}
+
+// RunSystem runs a root script on the venue; a non-zero exit is a failure.
+func (e *Executor) RunSystem(ctx context.Context, script string, _ []byte) error {
+	return e.run(ctx, script, "root")
+}
+
+// RunUser runs an unprivileged script on the venue; a non-zero exit is a failure.
+func (e *Executor) RunUser(ctx context.Context, script string, _ []byte) error {
+	return e.run(ctx, script, "")
+}
+
+// run runs script and turns a non-zero exit into an error.
+func (e *Executor) run(ctx context.Context, script, runAs string) error {
+	_, _, exit, err := e.execCollect(ctx, script, runAs)
+	if err != nil {
 		return err
 	}
-	if r.GetError() != "" {
-		return errors.New(r.GetError())
+	if exit != 0 {
+		return fmt.Errorf("command exited %d", exit)
 	}
 	return nil
 }
 
-// RunCapture runs a command on the venue and returns stdout/stderr/exit separately —
-// the check-verb capture leg (an out-of-process exec-based check verb probing the live
-// container). A non-empty reply error is an EXECUTION failure, NOT a non-zero exit
-// (which rides the returned exit code). Mirrors kit.Executor.RunCapture over the wire.
+// shellQuote wraps s in single quotes for `sh -c`, escaping embedded single quotes: a path that
+// names a `${NAME}` substitution may contain `$`, a backtick or a space, and none of them is
+// expanded when it arrives quoted (D-SCH-7).
+func shellQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'"'"'`) + "'"
+}
+
+// PutFile places content at a path on the venue, as root when ownerRoot is set.
+func (e *Executor) PutFile(ctx context.Context, remotePath string, content []byte, mode uint32, ownerRoot bool) error {
+	encoded := base64.StdEncoding.EncodeToString(content)
+	user := ""
+	if ownerRoot {
+		user = "root"
+	}
+	path := shellQuote(remotePath)
+	script := fmt.Sprintf("mkdir -p \"$(dirname -- %[1]s)\" && printf %%s %[2]s | base64 -d > %[1]s && chmod %[3]o %[1]s",
+		path, encoded, mode)
+	_, err := e.exec(ctx, script, user, nil, nil, nil)
+	return err
+}
+
+// RunCapture runs a command on the venue and returns stdout/stderr/exit separately.
 func (e *Executor) RunCapture(ctx context.Context, script string) (stdout, stderr string, exit int, err error) {
-	r, callErr := e.client.RunCapture(ctx, &pb.RunRequest{Script: script})
-	if callErr != nil {
-		return "", "", 0, callErr
-	}
-	if r.GetError() != "" {
-		return r.GetStdout(), r.GetStderr(), int(r.GetExitCode()), errors.New(r.GetError())
-	}
-	return r.GetStdout(), r.GetStderr(), int(r.GetExitCode()), nil
+	return e.execCollect(ctx, script, "")
 }
 
-// RunInteractive runs a command on the venue wired to the operator's LIVE TTY (F12): the HOST
-// reverse-server runs it inheriting os.Stdin/os.Stdout/os.Stderr (= the operator's terminal), so
-// stdio never crosses the wire — only script→exit. Blocks until the session ends. The live-stdio
-// sibling of RunCapture (consumers: charly shell/-cmd via the plugin's OpAttach).
+// RunInteractive runs a command wired to the operator's live terminal.
 func (e *Executor) RunInteractive(ctx context.Context, script string) (int, error) {
-	r, callErr := e.client.RunInteractive(ctx, &pb.RunRequest{Script: script})
-	if callErr != nil {
-		return -1, callErr
-	}
-	if r.GetError() != "" {
-		return int(r.GetExitCode()), errors.New(r.GetError())
-	}
-	return int(r.GetExitCode()), nil
+	in, out, errw := e.terminal()
+	return e.exec(ctx, script, "", in, out, errw)
 }
 
-// RunStream runs a command on the venue streaming stdout/stderr LIVE to the operator (F12; no
-// stdin). Blocks until exit. Consumer: charly logs --follow via the plugin's OpLogs.
+// RunStream runs a command streaming stdout/stderr live, with no stdin.
 func (e *Executor) RunStream(ctx context.Context, script string) (int, error) {
-	r, callErr := e.client.RunStream(ctx, &pb.RunRequest{Script: script})
-	if callErr != nil {
-		return -1, callErr
-	}
-	if r.GetError() != "" {
-		return int(r.GetExitCode()), errors.New(r.GetError())
-	}
-	return int(r.GetExitCode()), nil
+	_, out, errw := e.terminal()
+	return e.exec(ctx, script, "", nil, out, errw)
 }
 
-// VenueHasTool reports whether tool is on PATH on the venue — an EXEC-based check verb's
-// tool-presence probe over the reverse channel.
+// VenueHasTool reports whether tool is on PATH on the venue.
 func (e *Executor) VenueHasTool(ctx context.Context, tool string) bool {
 	_, _, exit, err := e.RunCapture(ctx, "command -v "+tool+" >/dev/null 2>&1")
 	return err == nil && exit == 0
 }
 
-// VenueCapture runs a command on the venue and returns stdout, surfacing stderr on a
-// non-zero exit — an EXEC-based check verb's capture-or-fail helper over the reverse channel.
+// VenueCapture runs a command and returns stdout, surfacing stderr on a non-zero exit.
 func (e *Executor) VenueCapture(ctx context.Context, script string) (string, error) {
 	stdout, stderr, exit, err := e.RunCapture(ctx, script)
 	if err != nil {
@@ -224,8 +262,7 @@ func (e *Executor) VenueCapture(ctx context.Context, script string) (string, err
 	return stdout, nil
 }
 
-// VenueRunSilent runs a command on the venue discarding output, returning an error on a
-// non-zero exit — an EXEC-based check verb's fire-and-forget helper over the reverse channel.
+// VenueRunSilent runs a command discarding output, returning an error on a non-zero exit.
 func (e *Executor) VenueRunSilent(ctx context.Context, script string) error {
 	_, _, exit, err := e.RunCapture(ctx, script)
 	if err != nil {
@@ -237,146 +274,79 @@ func (e *Executor) VenueRunSilent(ctx context.Context, script string) error {
 	return nil
 }
 
-// GetFile reads a venue file back to the host (asRoot reads via sudo) — the check-verb
-// artifact-pull leg (a screenshot / recording produced on the venue).
+// GetFile reads a venue file back (asRoot reads it via sudo).
 func (e *Executor) GetFile(ctx context.Context, path string, asRoot bool) ([]byte, error) {
-	r, callErr := e.client.GetFile(ctx, &pb.GetFileRequest{Path: path, AsRoot: asRoot})
-	if callErr != nil {
-		return nil, callErr
+	script := fmt.Sprintf("base64 < %s", shellQuote(path))
+	user := ""
+	if asRoot {
+		user = "root"
 	}
-	if r.GetError() != "" {
-		return nil, errors.New(r.GetError())
-	}
-	return r.GetContent(), nil
-}
-
-// RunHostStep is the HOST-ENGINE channel leg (the generalization of the former F3 build channel): a
-// deploy/step plugin walking an InstallPlan that hits one of the five step kinds it cannot
-// execute itself — BuilderStep (podman / makepkg / the injected EnsureImage closure), LocalPkgInstallStep,
-// SystemPackagesStep (the DistroConfig package-template render), an act-verb RunStep (a
-// builtin ProvisionActor that needs the in-proc registry), or an ExternalPluginStep (a verb
-// served by ANOTHER out-of-process plugin, dispatched over a nested reverse channel) — drives
-// this. The host reconstructs the step, runs the existing in-core machinery on the host,
-// applies the effect onto the venue, and returns the step's recorded reverse ops. The plugin
-// folds them into its DeployReply (sdk.BuildDeployReply) so `charly deploy del` replays them
-// (record-and-replay teardown). The plugin owns the plan WALK; the host owns the host ENGINE.
-// A non-nil error is a host-engine/apply FAILURE on the venue.
-func (e *Executor) RunHostStep(ctx context.Context, step spec.InstallStepView, optsJSON []byte) ([]spec.ReverseOp, error) {
-	stepJSON, err := json.Marshal(step)
+	stdout, stderr, exit, err := e.execCollect(ctx, script, user)
 	if err != nil {
 		return nil, err
 	}
-	r, callErr := e.client.RunHostStep(ctx, &pb.HostStepRequest{StepJson: stepJSON, OptsJson: optsJSON})
-	if callErr != nil {
-		return nil, callErr
+	if exit != 0 {
+		return nil, errors.New(strings.TrimSpace(stderr))
 	}
-	if r.GetError() != "" {
-		return nil, errors.New(r.GetError())
-	}
-	var ops []spec.ReverseOp
-	if len(r.GetReverseOpsJson()) > 0 {
-		if err := json.Unmarshal(r.GetReverseOpsJson(), &ops); err != nil {
-			return nil, err
-		}
-	}
-	return ops, nil
+	return base64.StdEncoding.DecodeString(strings.TrimSpace(stdout))
 }
 
-// InvokeProvider asks the host to invoke ANOTHER provider (class, word, op) on this plugin's behalf
-// (F10 plugin↔plugin) — the host resolves it in the registry (lazily connecting it from the
-// project's candy closure on a miss, S2) and Invokes it, returning the raw result JSON. params/env
-// are the step's input / env (nil for none). opts carries the optional S1 venue descriptor +
-// the optional S3b canonical-ref fallback; the zero value ops.InvokeProviderOpts{} reproduces the
-// pre-S1 behavior exactly.
-func (e *Executor) InvokeProvider(ctx context.Context, class, word, op string, params, env []byte, opts ops.InvokeProviderOpts) ([]byte, error) {
-	req := &pb.InvokeProviderRequest{Class: class, Reserved: word, Op: op, ParamsJson: params, EnvJson: env, ExtraRef: opts.ExtraRef, CommandParent: opts.CommandParent}
-	if opts.VenueDescriptor != nil {
-		vdj, err := json.Marshal(opts.VenueDescriptor)
-		if err != nil {
-			return nil, fmt.Errorf("exec: InvokeProvider: marshal venue descriptor: %w", err)
-		}
-		req.VenueDescriptorJson = vdj
-	}
-	r, err := e.client.InvokeProvider(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return r.GetResultJson(), nil
+func (e *Executor) execCollect(ctx context.Context, script, runAs string) (stdout, stderr string, exit int, err error) {
+	var out, errOut strings.Builder
+	exit, err = e.exec(ctx, script, runAs, nil, &out, &errOut)
+	return out.String(), errOut.String(), exit, err
 }
 
-// HostBuild asks the host to run the registered host-builder for kind (F10 host-build) with the
-// opaque spec, returning the builder's opaque result JSON. A non-empty reply error is a build
-// failure (the RPC itself succeeded).
-func (e *Executor) HostBuild(ctx context.Context, kind string, spec []byte) ([]byte, error) {
-	r, err := e.client.HostBuild(ctx, &pb.HostBuildRequest{Kind: kind, SpecJson: spec})
-	if err != nil {
-		return nil, err
-	}
-	if r.GetError() != "" {
-		return nil, errors.New(r.GetError())
-	}
-	return r.GetResultJson(), nil
-}
-
-// DescribeProvider asks the host for the CACHED capability metadata of another provider by
-// (class, word) — no live Describe round-trip, no Invoke (K5-A item 2). found=false means no
-// CONNECTED provider resolves (class, word); a plugin routing on this can distinguish that from a
-// transport failure, which the returned error alone would not. contract is nil unless the
-// resolved provider is class="step" and declares one (F3) — nil for every other class, exactly
-// mirroring ProvidedCapability.step_contract's own optionality.
-func (e *Executor) DescribeProvider(ctx context.Context, class, word string) (found bool, contract *spec.StepContract, err error) {
-	r, err := e.client.DescribeProvider(ctx, &pb.DescribeProviderRequest{Class: class, Word: word})
-	if err != nil {
-		return false, nil, err
-	}
-	if !r.GetFound() {
-		return false, nil, nil
-	}
-	if sc := r.GetStepContract(); sc != nil {
-		contract = &spec.StepContract{
-			Scope:       spec.ScopeFromName(sc.GetScope()),
-			Venue:       spec.Venue(sc.GetVenue()),
-			Gate:        spec.Gate(sc.GetGate()),
-			Emits:       sc.GetEmits(),
-			PluginPaths: sc.GetPluginPaths(),
-		}
-	}
-	return true, contract, nil
-}
-
-// Get is the host `get` (DESIGN §4.6): one entry by its store key, returned keyed by its store. The
-// host decides the permission from the call this executor serves (D-PROTO-12).
+// Get is the host `get` (DESIGN §4.6): one entry by its store key.
 func (e *Executor) Get(ctx context.Context, key spec.StoreKeyWire) (spec.StoreValueWire, error) {
 	in, err := json.Marshal(key)
 	if err != nil {
 		return spec.StoreValueWire{}, fmt.Errorf("encode #StoreKey: %w", err)
 	}
-	r, err := e.client.Get(ctx, &pb.StoreGetRequest{InputJson: in})
+	r, err := e.client.Get(ctx, &pb.GetInput{Get: in})
 	if err != nil {
 		return spec.StoreValueWire{}, err
 	}
+	if msg := errorOf(r.GetErrorJson()); msg != "" {
+		return spec.StoreValueWire{}, errors.New(msg)
+	}
 	var out spec.StoreValueWire
-	if err := json.Unmarshal(r.GetOutputJson(), &out); err != nil {
+	if err := json.Unmarshal(r.GetGet(), &out); err != nil {
 		return spec.StoreValueWire{}, fmt.Errorf("decode #StoreValue: %w", err)
 	}
 	return out, nil
 }
 
-// Put is the host `put` (DESIGN §4.6): one value written to the store its arm names, returning the
-// digest of what was written. The host decides the permission from the call this executor serves
-// (D-PROTO-12).
+// Put is the host `put` (DESIGN §4.6): one value written to the store its arm names.
 func (e *Executor) Put(ctx context.Context, input spec.PutInputWire) (spec.PutOutput, error) {
 	in, err := json.Marshal(input)
 	if err != nil {
 		return spec.PutOutput{}, fmt.Errorf("encode #PutInput: %w", err)
 	}
-	r, err := e.client.Put(ctx, &pb.StorePutRequest{InputJson: in})
+	r, err := e.client.Put(ctx, &pb.PutInput{Put: in})
 	if err != nil {
 		return spec.PutOutput{}, err
 	}
+	if msg := errorOf(r.GetErrorJson()); msg != "" {
+		return spec.PutOutput{}, errors.New(msg)
+	}
 	var out spec.PutOutput
-	if err := json.Unmarshal(r.GetOutputJson(), &out); err != nil {
+	if err := json.Unmarshal(r.GetPut(), &out); err != nil {
 		return spec.PutOutput{}, fmt.Errorf("decode #PutOutput: %w", err)
 	}
 	return out, nil
+}
+
+// errorOf decodes the #Error a reply carries, returning its message (empty when absent).
+func errorOf(encoded []byte) string {
+	if len(encoded) == 0 {
+		return ""
+	}
+	var e struct {
+		Message string `json:"message"`
+	}
+	if json.Unmarshal(encoded, &e) != nil {
+		return string(encoded)
+	}
+	return e.Message
 }

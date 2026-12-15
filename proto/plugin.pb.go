@@ -698,40 +698,30 @@ func (x *StepContract) GetPluginPaths() bool {
 	return false
 }
 
-type InvokeRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// the reserved word, e.g. "exampleprobe","cdp","local"
-	Reserved string `protobuf:"bytes,1,opt,name=reserved,proto3" json:"reserved,omitempty"`
-	// operation selector for the word's class
-	Op string `protobuf:"bytes,2,opt,name=op,proto3" json:"op,omitempty"`
-	// the CUE-generated params (Op for verbs/steps; entity for kinds)
-	ParamsJson []byte `protobuf:"bytes,3,opt,name=params_json,json=paramsJson,proto3" json:"params_json,omitempty"`
-	// snapshotCheckEnv / venue descriptor (serializable invocation ctx)
-	EnvJson []byte `protobuf:"bytes,4,opt,name=env_json,json=envJson,proto3" json:"env_json,omitempty"`
-	// the ProviderClass ("verb"/"kind"/...) — words aren't unique across classes
-	Class string `protobuf:"bytes,5,opt,name=class,proto3" json:"class,omitempty"`
-	// E3b: the go-plugin broker id the host serves ExecutorService on for a deploy/step/builder op; 0 = none (verb/kind ops need no executor)
-	ExecutorBrokerId uint32 `protobuf:"varint,6,opt,name=executor_broker_id,json=executorBrokerId,proto3" json:"executor_broker_id,omitempty"`
-	// set ONLY for a NESTED class="command": the parent command word, so the target resolves by its full identity `<class>:<word>:<command_parent>` (a nested command is never reachable by its bare word). Empty/absent — a top-level provider.
-	CommandParent string `protobuf:"bytes,7,opt,name=command_parent,json=commandParent,proto3" json:"command_parent,omitempty"`
+// `validate`: the #NodeInput as JSON, with the call header.
+type ValidateInput struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Validate []byte                 `protobuf:"bytes,1,opt,name=validate,proto3" json:"validate,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *InvokeRequest) Reset() {
-	*x = InvokeRequest{}
+func (x *ValidateInput) Reset() {
+	*x = ValidateInput{}
 	mi := &file_plugin_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *InvokeRequest) String() string {
+func (x *ValidateInput) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*InvokeRequest) ProtoMessage() {}
+func (*ValidateInput) ProtoMessage() {}
 
-func (x *InvokeRequest) ProtoReflect() protoreflect.Message {
+func (x *ValidateInput) ProtoReflect() protoreflect.Message {
 	mi := &file_plugin_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -743,82 +733,49 @@ func (x *InvokeRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use InvokeRequest.ProtoReflect.Descriptor instead.
-func (*InvokeRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use ValidateInput.ProtoReflect.Descriptor instead.
+func (*ValidateInput) Descriptor() ([]byte, []int) {
 	return file_plugin_proto_rawDescGZIP(), []int{7}
 }
 
-func (x *InvokeRequest) GetReserved() string {
+func (x *ValidateInput) GetValidate() []byte {
 	if x != nil {
-		return x.Reserved
-	}
-	return ""
-}
-
-func (x *InvokeRequest) GetOp() string {
-	if x != nil {
-		return x.Op
-	}
-	return ""
-}
-
-func (x *InvokeRequest) GetParamsJson() []byte {
-	if x != nil {
-		return x.ParamsJson
+		return x.Validate
 	}
 	return nil
 }
 
-func (x *InvokeRequest) GetEnvJson() []byte {
+func (x *ValidateInput) GetHeaderJson() []byte {
 	if x != nil {
-		return x.EnvJson
+		return x.HeaderJson
 	}
 	return nil
 }
 
-func (x *InvokeRequest) GetClass() string {
-	if x != nil {
-		return x.Class
-	}
-	return ""
-}
-
-func (x *InvokeRequest) GetExecutorBrokerId() uint32 {
-	if x != nil {
-		return x.ExecutorBrokerId
-	}
-	return 0
-}
-
-func (x *InvokeRequest) GetCommandParent() string {
-	if x != nil {
-		return x.CommandParent
-	}
-	return ""
-}
-
-// CheckResult / InstallPlan / Diagnostics, JSON
-type InvokeReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ResultJson    []byte                 `protobuf:"bytes,1,opt,name=result_json,json=resultJson,proto3" json:"result_json,omitempty"`
+// `resolve`: the #NodeInput as JSON, with the call header.
+type ResolveInput struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Resolve []byte                 `protobuf:"bytes,1,opt,name=resolve,proto3" json:"resolve,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *InvokeReply) Reset() {
-	*x = InvokeReply{}
+func (x *ResolveInput) Reset() {
+	*x = ResolveInput{}
 	mi := &file_plugin_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *InvokeReply) String() string {
+func (x *ResolveInput) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*InvokeReply) ProtoMessage() {}
+func (*ResolveInput) ProtoMessage() {}
 
-func (x *InvokeReply) ProtoReflect() protoreflect.Message {
+func (x *ResolveInput) ProtoReflect() protoreflect.Message {
 	mi := &file_plugin_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -830,42 +787,49 @@ func (x *InvokeReply) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use InvokeReply.ProtoReflect.Descriptor instead.
-func (*InvokeReply) Descriptor() ([]byte, []int) {
+// Deprecated: Use ResolveInput.ProtoReflect.Descriptor instead.
+func (*ResolveInput) Descriptor() ([]byte, []int) {
 	return file_plugin_proto_rawDescGZIP(), []int{8}
 }
 
-func (x *InvokeReply) GetResultJson() []byte {
+func (x *ResolveInput) GetResolve() []byte {
 	if x != nil {
-		return x.ResultJson
+		return x.Resolve
 	}
 	return nil
 }
 
-// the marshalled #BindInput — `need`, `provided_by`, `deployment`, all three from schema/bind.cue (spec#352). Carried as JSON in bytes, exactly as InvokeRequest carries params_json.
-type BindRequest struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	InputJson []byte                 `protobuf:"bytes,1,opt,name=input_json,json=inputJson,proto3" json:"input_json,omitempty"`
-	// the go-plugin broker id the host serves ExecutorService on for this call (as InvokeRequest.executor_broker_id): the type owner reaches the host's get/put/state_commit and the deployment's venue through it while it delivers the binding (DESIGN §4.6, D-PROTO-12); 0 = none
-	ExecutorBrokerId uint32 `protobuf:"varint,2,opt,name=executor_broker_id,json=executorBrokerId,proto3" json:"executor_broker_id,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+func (x *ResolveInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
 }
 
-func (x *BindRequest) Reset() {
-	*x = BindRequest{}
+// `migrate`: the #MigrateInput as JSON, with the call header.
+type MigrateInput struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Migrate []byte                 `protobuf:"bytes,1,opt,name=migrate,proto3" json:"migrate,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MigrateInput) Reset() {
+	*x = MigrateInput{}
 	mi := &file_plugin_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *BindRequest) String() string {
+func (x *MigrateInput) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*BindRequest) ProtoMessage() {}
+func (*MigrateInput) ProtoMessage() {}
 
-func (x *BindRequest) ProtoReflect() protoreflect.Message {
+func (x *MigrateInput) ProtoReflect() protoreflect.Message {
 	mi := &file_plugin_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -877,47 +841,49 @@ func (x *BindRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use BindRequest.ProtoReflect.Descriptor instead.
-func (*BindRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use MigrateInput.ProtoReflect.Descriptor instead.
+func (*MigrateInput) Descriptor() ([]byte, []int) {
 	return file_plugin_proto_rawDescGZIP(), []int{9}
 }
 
-func (x *BindRequest) GetInputJson() []byte {
+func (x *MigrateInput) GetMigrate() []byte {
 	if x != nil {
-		return x.InputJson
+		return x.Migrate
 	}
 	return nil
 }
 
-func (x *BindRequest) GetExecutorBrokerId() uint32 {
+func (x *MigrateInput) GetHeaderJson() []byte {
 	if x != nil {
-		return x.ExecutorBrokerId
+		return x.HeaderJson
 	}
-	return 0
+	return nil
 }
 
-// the marshalled #BindOutput — `binding`, the HANDLE the type owner mints for this pairing, opaque to core and the only thing a later `unbind` can name. ONE field, mirroring InvokeReply: a failure crosses as the gRPC status, never as a reply field.
-type BindReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OutputJson    []byte                 `protobuf:"bytes,1,opt,name=output_json,json=outputJson,proto3" json:"output_json,omitempty"`
+// `build`: the #BuildInput as JSON, with the call header.
+type BuildInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Build []byte                 `protobuf:"bytes,1,opt,name=build,proto3" json:"build,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *BindReply) Reset() {
-	*x = BindReply{}
+func (x *BuildInput) Reset() {
+	*x = BuildInput{}
 	mi := &file_plugin_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *BindReply) String() string {
+func (x *BuildInput) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*BindReply) ProtoMessage() {}
+func (*BuildInput) ProtoMessage() {}
 
-func (x *BindReply) ProtoReflect() protoreflect.Message {
+func (x *BuildInput) ProtoReflect() protoreflect.Message {
 	mi := &file_plugin_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -929,42 +895,49 @@ func (x *BindReply) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use BindReply.ProtoReflect.Descriptor instead.
-func (*BindReply) Descriptor() ([]byte, []int) {
+// Deprecated: Use BuildInput.ProtoReflect.Descriptor instead.
+func (*BuildInput) Descriptor() ([]byte, []int) {
 	return file_plugin_proto_rawDescGZIP(), []int{10}
 }
 
-func (x *BindReply) GetOutputJson() []byte {
+func (x *BuildInput) GetBuild() []byte {
 	if x != nil {
-		return x.OutputJson
+		return x.Build
 	}
 	return nil
 }
 
-// the marshalled #UnbindInput — the binding handle the owner minted at bind. JSON in bytes, like every other domain payload on this wire.
-type UnbindRequest struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	InputJson []byte                 `protobuf:"bytes,1,opt,name=input_json,json=inputJson,proto3" json:"input_json,omitempty"`
-	// the go-plugin broker id the host serves ExecutorService on for this call (as InvokeRequest.executor_broker_id): the type owner reaches the host's get/put/state_commit and the deployment's venue through it while it removes what it delivered (DESIGN §4.6, D-PROTO-12); 0 = none
-	ExecutorBrokerId uint32 `protobuf:"varint,2,opt,name=executor_broker_id,json=executorBrokerId,proto3" json:"executor_broker_id,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+func (x *BuildInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
 }
 
-func (x *UnbindRequest) Reset() {
-	*x = UnbindRequest{}
+// `realize`: the #RealizeInput as JSON, with the call header.
+type RealizeInput struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Realize []byte                 `protobuf:"bytes,1,opt,name=realize,proto3" json:"realize,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RealizeInput) Reset() {
+	*x = RealizeInput{}
 	mi := &file_plugin_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *UnbindRequest) String() string {
+func (x *RealizeInput) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*UnbindRequest) ProtoMessage() {}
+func (*RealizeInput) ProtoMessage() {}
 
-func (x *UnbindRequest) ProtoReflect() protoreflect.Message {
+func (x *RealizeInput) ProtoReflect() protoreflect.Message {
 	mi := &file_plugin_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -976,47 +949,49 @@ func (x *UnbindRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use UnbindRequest.ProtoReflect.Descriptor instead.
-func (*UnbindRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use RealizeInput.ProtoReflect.Descriptor instead.
+func (*RealizeInput) Descriptor() ([]byte, []int) {
 	return file_plugin_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *UnbindRequest) GetInputJson() []byte {
+func (x *RealizeInput) GetRealize() []byte {
 	if x != nil {
-		return x.InputJson
+		return x.Realize
 	}
 	return nil
 }
 
-func (x *UnbindRequest) GetExecutorBrokerId() uint32 {
+func (x *RealizeInput) GetHeaderJson() []byte {
 	if x != nil {
-		return x.ExecutorBrokerId
+		return x.HeaderJson
 	}
-	return 0
+	return nil
 }
 
-// the marshalled #StoreKey (schema/store.cue, DESIGN.cue:1425) — the host `get` input: exactly one store, by its key. JSON in bytes, like every domain payload on this wire.
-type StoreGetRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InputJson     []byte                 `protobuf:"bytes,1,opt,name=input_json,json=inputJson,proto3" json:"input_json,omitempty"`
+// `transition`: the #TransitionInput as JSON, with the call header.
+type TransitionInput struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Transition []byte                 `protobuf:"bytes,1,opt,name=transition,proto3" json:"transition,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *StoreGetRequest) Reset() {
-	*x = StoreGetRequest{}
+func (x *TransitionInput) Reset() {
+	*x = TransitionInput{}
 	mi := &file_plugin_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *StoreGetRequest) String() string {
+func (x *TransitionInput) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*StoreGetRequest) ProtoMessage() {}
+func (*TransitionInput) ProtoMessage() {}
 
-func (x *StoreGetRequest) ProtoReflect() protoreflect.Message {
+func (x *TransitionInput) ProtoReflect() protoreflect.Message {
 	mi := &file_plugin_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1028,40 +1003,49 @@ func (x *StoreGetRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use StoreGetRequest.ProtoReflect.Descriptor instead.
-func (*StoreGetRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use TransitionInput.ProtoReflect.Descriptor instead.
+func (*TransitionInput) Descriptor() ([]byte, []int) {
 	return file_plugin_proto_rawDescGZIP(), []int{12}
 }
 
-func (x *StoreGetRequest) GetInputJson() []byte {
+func (x *TransitionInput) GetTransition() []byte {
 	if x != nil {
-		return x.InputJson
+		return x.Transition
 	}
 	return nil
 }
 
-// the marshalled #StoreValue — the entry, keyed by its store. A missing entry crosses as gRPC NotFound, never as an empty value.
-type StoreGetReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OutputJson    []byte                 `protobuf:"bytes,1,opt,name=output_json,json=outputJson,proto3" json:"output_json,omitempty"`
+func (x *TransitionInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `status`: the #NodeInput as JSON, with the call header.
+type StatusInput struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Status []byte                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *StoreGetReply) Reset() {
-	*x = StoreGetReply{}
+func (x *StatusInput) Reset() {
+	*x = StatusInput{}
 	mi := &file_plugin_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *StoreGetReply) String() string {
+func (x *StatusInput) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*StoreGetReply) ProtoMessage() {}
+func (*StatusInput) ProtoMessage() {}
 
-func (x *StoreGetReply) ProtoReflect() protoreflect.Message {
+func (x *StatusInput) ProtoReflect() protoreflect.Message {
 	mi := &file_plugin_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1073,1527 +1057,1340 @@ func (x *StoreGetReply) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use StoreGetReply.ProtoReflect.Descriptor instead.
-func (*StoreGetReply) Descriptor() ([]byte, []int) {
+// Deprecated: Use StatusInput.ProtoReflect.Descriptor instead.
+func (*StatusInput) Descriptor() ([]byte, []int) {
 	return file_plugin_proto_rawDescGZIP(), []int{13}
 }
 
-func (x *StoreGetReply) GetOutputJson() []byte {
-	if x != nil {
-		return x.OutputJson
-	}
-	return nil
-}
-
-// the marshalled #PutInput (DESIGN.cue:1429-1432, D-PROTO-13) — the value, keyed by its store, with its key unless the store is content-addressed. `config` has no put arm (D-STORE-2).
-type StorePutRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InputJson     []byte                 `protobuf:"bytes,1,opt,name=input_json,json=inputJson,proto3" json:"input_json,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StorePutRequest) Reset() {
-	*x = StorePutRequest{}
-	mi := &file_plugin_proto_msgTypes[14]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StorePutRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StorePutRequest) ProtoMessage() {}
-
-func (x *StorePutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[14]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StorePutRequest.ProtoReflect.Descriptor instead.
-func (*StorePutRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{14}
-}
-
-func (x *StorePutRequest) GetInputJson() []byte {
-	if x != nil {
-		return x.InputJson
-	}
-	return nil
-}
-
-// the marshalled #PutOutput — the digest of the value written.
-type StorePutReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OutputJson    []byte                 `protobuf:"bytes,1,opt,name=output_json,json=outputJson,proto3" json:"output_json,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StorePutReply) Reset() {
-	*x = StorePutReply{}
-	mi := &file_plugin_proto_msgTypes[15]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StorePutReply) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StorePutReply) ProtoMessage() {}
-
-func (x *StorePutReply) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[15]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StorePutReply.ProtoReflect.Descriptor instead.
-func (*StorePutReply) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{15}
-}
-
-func (x *StorePutReply) GetOutputJson() []byte {
-	if x != nil {
-		return x.OutputJson
-	}
-	return nil
-}
-
-// the marshalled #StateCommitInput (DESIGN.cue:1453) — a deployment's state records replaced together, guarded by the revision the caller read (D-DEP-4, D-DEP-5). A stale revision crosses as gRPC Aborted.
-type StateCommitRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InputJson     []byte                 `protobuf:"bytes,1,opt,name=input_json,json=inputJson,proto3" json:"input_json,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StateCommitRequest) Reset() {
-	*x = StateCommitRequest{}
-	mi := &file_plugin_proto_msgTypes[16]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StateCommitRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StateCommitRequest) ProtoMessage() {}
-
-func (x *StateCommitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[16]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StateCommitRequest.ProtoReflect.Descriptor instead.
-func (*StateCommitRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{16}
-}
-
-func (x *StateCommitRequest) GetInputJson() []byte {
-	if x != nil {
-		return x.InputJson
-	}
-	return nil
-}
-
-// one streamed result frame (single-shot sends one)
-type Frame struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ResultJson    []byte                 `protobuf:"bytes,1,opt,name=result_json,json=resultJson,proto3" json:"result_json,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Frame) Reset() {
-	*x = Frame{}
-	mi := &file_plugin_proto_msgTypes[17]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Frame) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Frame) ProtoMessage() {}
-
-func (x *Frame) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[17]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Frame.ProtoReflect.Descriptor instead.
-func (*Frame) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{17}
-}
-
-func (x *Frame) GetResultJson() []byte {
-	if x != nil {
-		return x.ResultJson
-	}
-	return nil
-}
-
-// ChannelFrame is the generic, bidirectional provider process channel. Domain payloads remain CUE-generated JSON; this envelope owns ordering, flow control, terminal data, and lifecycle signals without naming a runtime or transport.
-type ChannelFrame struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// stable idempotency/correlation key for the channel
-	RequestId string `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	// monotonic sender sequence; zero is reserved for an unsequenced open
-	Sequence uint64 `protobuf:"varint,2,opt,name=sequence,proto3" json:"sequence,omitempty"`
-	// highest contiguous peer sequence consumed
-	AckSequence uint64 `protobuf:"varint,3,opt,name=ack_sequence,json=ackSequence,proto3" json:"ack_sequence,omitempty"`
-	// open|stdin|stdout|stderr|terminal|status|resize|signal|ack|cancel|exit|error|resync
-	Kind string `protobuf:"bytes,4,opt,name=kind,proto3" json:"kind,omitempty"`
-	// provider class, set on open
-	Class string `protobuf:"bytes,5,opt,name=class,proto3" json:"class,omitempty"`
-	// provider word, set on open
-	Reserved string `protobuf:"bytes,6,opt,name=reserved,proto3" json:"reserved,omitempty"`
-	// provider operation, set on open
-	Op string `protobuf:"bytes,7,opt,name=op,proto3" json:"op,omitempty"`
-	// CUE-generated domain payload or structured status
-	PayloadJson []byte `protobuf:"bytes,8,opt,name=payload_json,json=payloadJson,proto3" json:"payload_json,omitempty"`
-	// binary-safe process or terminal bytes; never shell-interpreted
-	Data []byte `protobuf:"bytes,9,opt,name=data,proto3" json:"data,omitempty"`
-	// canonical key, signal, stream, or status name
-	Name     string `protobuf:"bytes,10,opt,name=name,proto3" json:"name,omitempty"`
-	Cols     uint32 `protobuf:"varint,11,opt,name=cols,proto3" json:"cols,omitempty"`
-	Rows     uint32 `protobuf:"varint,12,opt,name=rows,proto3" json:"rows,omitempty"`
-	ExitCode int32  `protobuf:"varint,13,opt,name=exit_code,json=exitCode,proto3" json:"exit_code,omitempty"`
-	Error    string `protobuf:"bytes,14,opt,name=error,proto3" json:"error,omitempty"`
-	// CUE-generated generic target chain, set on open
-	TargetJson []byte `protobuf:"bytes,15,opt,name=target_json,json=targetJson,proto3" json:"target_json,omitempty"`
-	// first sequence requested during attach/resynchronization
-	ReplayFrom    uint64 `protobuf:"varint,16,opt,name=replay_from,json=replayFrom,proto3" json:"replay_from,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ChannelFrame) Reset() {
-	*x = ChannelFrame{}
-	mi := &file_plugin_proto_msgTypes[18]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ChannelFrame) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ChannelFrame) ProtoMessage() {}
-
-func (x *ChannelFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[18]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ChannelFrame.ProtoReflect.Descriptor instead.
-func (*ChannelFrame) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{18}
-}
-
-func (x *ChannelFrame) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-func (x *ChannelFrame) GetSequence() uint64 {
-	if x != nil {
-		return x.Sequence
-	}
-	return 0
-}
-
-func (x *ChannelFrame) GetAckSequence() uint64 {
-	if x != nil {
-		return x.AckSequence
-	}
-	return 0
-}
-
-func (x *ChannelFrame) GetKind() string {
-	if x != nil {
-		return x.Kind
-	}
-	return ""
-}
-
-func (x *ChannelFrame) GetClass() string {
-	if x != nil {
-		return x.Class
-	}
-	return ""
-}
-
-func (x *ChannelFrame) GetReserved() string {
-	if x != nil {
-		return x.Reserved
-	}
-	return ""
-}
-
-func (x *ChannelFrame) GetOp() string {
-	if x != nil {
-		return x.Op
-	}
-	return ""
-}
-
-func (x *ChannelFrame) GetPayloadJson() []byte {
-	if x != nil {
-		return x.PayloadJson
-	}
-	return nil
-}
-
-func (x *ChannelFrame) GetData() []byte {
-	if x != nil {
-		return x.Data
-	}
-	return nil
-}
-
-func (x *ChannelFrame) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *ChannelFrame) GetCols() uint32 {
-	if x != nil {
-		return x.Cols
-	}
-	return 0
-}
-
-func (x *ChannelFrame) GetRows() uint32 {
-	if x != nil {
-		return x.Rows
-	}
-	return 0
-}
-
-func (x *ChannelFrame) GetExitCode() int32 {
-	if x != nil {
-		return x.ExitCode
-	}
-	return 0
-}
-
-func (x *ChannelFrame) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-func (x *ChannelFrame) GetTargetJson() []byte {
-	if x != nil {
-		return x.TargetJson
-	}
-	return nil
-}
-
-func (x *ChannelFrame) GetReplayFrom() uint64 {
-	if x != nil {
-		return x.ReplayFrom
-	}
-	return 0
-}
-
-// InvokeProviderRequest mirrors InvokeRequest minus the broker id (the host already holds the
-// reverse context): dispatch op `op` on provider (class, reserved) with params/env (F10).
-type InvokeProviderRequest struct {
-	state      protoimpl.MessageState `protogen:"open.v1"`
-	Class      string                 `protobuf:"bytes,1,opt,name=class,proto3" json:"class,omitempty"`
-	Reserved   string                 `protobuf:"bytes,2,opt,name=reserved,proto3" json:"reserved,omitempty"`
-	Op         string                 `protobuf:"bytes,3,opt,name=op,proto3" json:"op,omitempty"`
-	ParamsJson []byte                 `protobuf:"bytes,4,opt,name=params_json,json=paramsJson,proto3" json:"params_json,omitempty"`
-	EnvJson    []byte                 `protobuf:"bytes,5,opt,name=env_json,json=envJson,proto3" json:"env_json,omitempty"`
-	// OPTIONAL marshalled spec.VenueDescriptor (S1 — the venue-scoped-executor-session
-	// seam). The calling plugin supplies its OWN self-described venue (shell or ssh) when
-	// it wants the target provider Invoked WITH a live executor but holds no enclosing
-	// executor of its own to forward (e.g. a verb/kind Invoke with no deploy-context
-	// broker). On presence, the host re-materializes a FRESH DeployExecutor from the
-	// descriptor (venueFromDescriptor) and threads THAT onto the nested InvokeWithExecutor
-	// call instead of the caller's own executor. Empty/absent — byte-identical prior
-	// behavior (the caller's own executor, if any, is forwarded as before).
-	VenueDescriptorJson []byte `protobuf:"bytes,6,opt,name=venue_descriptor_json,json=venueDescriptorJson,proto3" json:"venue_descriptor_json,omitempty"`
-	// OPTIONAL canonical candy ref (S3b — the Pass-2 lazy-connect gap). The host's
-	// InvokeProvider handler falls back to connectPluginByWordRef(class, word, extraRef)
-	// on a registry miss (S2); passing "" only ever reaches Pass-1 (the calling project's
-	// own candy closure) — a target declared nowhere in that closure but resolvable via an
-	// explicit @github canonical ref (the same Pass-2 fetch the credential/vm/kube host
-	// adapters already use) needs this field set. Empty/absent — byte-identical S2
-	// behavior (Pass-1 only).
-	ExtraRef string `protobuf:"bytes,7,opt,name=extra_ref,json=extraRef,proto3" json:"extra_ref,omitempty"`
-	// set ONLY when the target is a NESTED class="command" capability: its parent
-	// command word (e.g. "box" for `charly box validate`). The host resolves the target
-	// by its full identity `<class>:<word>:<command_parent>` — a nested command is never
-	// reachable by its bare word alone, so a peer invoking one names the parent exactly
-	// as the CLI grammar and the registry key do. Empty/absent — a top-level target.
-	CommandParent string `protobuf:"bytes,8,opt,name=command_parent,json=commandParent,proto3" json:"command_parent,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *InvokeProviderRequest) Reset() {
-	*x = InvokeProviderRequest{}
-	mi := &file_plugin_proto_msgTypes[19]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *InvokeProviderRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*InvokeProviderRequest) ProtoMessage() {}
-
-func (x *InvokeProviderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[19]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use InvokeProviderRequest.ProtoReflect.Descriptor instead.
-func (*InvokeProviderRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{19}
-}
-
-func (x *InvokeProviderRequest) GetClass() string {
-	if x != nil {
-		return x.Class
-	}
-	return ""
-}
-
-func (x *InvokeProviderRequest) GetReserved() string {
-	if x != nil {
-		return x.Reserved
-	}
-	return ""
-}
-
-func (x *InvokeProviderRequest) GetOp() string {
-	if x != nil {
-		return x.Op
-	}
-	return ""
-}
-
-func (x *InvokeProviderRequest) GetParamsJson() []byte {
-	if x != nil {
-		return x.ParamsJson
-	}
-	return nil
-}
-
-func (x *InvokeProviderRequest) GetEnvJson() []byte {
-	if x != nil {
-		return x.EnvJson
-	}
-	return nil
-}
-
-func (x *InvokeProviderRequest) GetVenueDescriptorJson() []byte {
-	if x != nil {
-		return x.VenueDescriptorJson
-	}
-	return nil
-}
-
-func (x *InvokeProviderRequest) GetExtraRef() string {
-	if x != nil {
-		return x.ExtraRef
-	}
-	return ""
-}
-
-func (x *InvokeProviderRequest) GetCommandParent() string {
-	if x != nil {
-		return x.CommandParent
-	}
-	return ""
-}
-
-// HostBuildRequest names a registered host-builder `kind` (e.g. "plugin-binary", and — added by
-// M13/M14 — "kustomize"/"image") + an opaque `spec_json` it interprets (F10). HostBuildReply
-// carries the builder's opaque result (e.g. an artifact path/handle JSON) or an error.
-type HostBuildRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Kind          string                 `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
-	SpecJson      []byte                 `protobuf:"bytes,2,opt,name=spec_json,json=specJson,proto3" json:"spec_json,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *HostBuildRequest) Reset() {
-	*x = HostBuildRequest{}
-	mi := &file_plugin_proto_msgTypes[20]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *HostBuildRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*HostBuildRequest) ProtoMessage() {}
-
-func (x *HostBuildRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[20]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use HostBuildRequest.ProtoReflect.Descriptor instead.
-func (*HostBuildRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{20}
-}
-
-func (x *HostBuildRequest) GetKind() string {
-	if x != nil {
-		return x.Kind
-	}
-	return ""
-}
-
-func (x *HostBuildRequest) GetSpecJson() []byte {
-	if x != nil {
-		return x.SpecJson
-	}
-	return nil
-}
-
-// DescribeProviderRequest (K5-A item 2): ask the host for the CACHED capability
-// metadata of another provider by (class, word) — no live Describe round-trip, no
-// Invoke. This is what a plugin needs to make a routing DECISION about a peer
-// provider (e.g. "does class:step word X declare Emits=true?") without holding its
-// own copy of the provider registry — the same registry-consult gap InvokeProvider
-// solves for DISPATCH, DescribeProvider solves for METADATA. class/word are DATA (the
-// F11 uniform-API invariant): the RPC itself never names a plugin word.
-type DescribeProviderRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Class         string                 `protobuf:"bytes,1,opt,name=class,proto3" json:"class,omitempty"`
-	Word          string                 `protobuf:"bytes,2,opt,name=word,proto3" json:"word,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DescribeProviderRequest) Reset() {
-	*x = DescribeProviderRequest{}
-	mi := &file_plugin_proto_msgTypes[21]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DescribeProviderRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DescribeProviderRequest) ProtoMessage() {}
-
-func (x *DescribeProviderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[21]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DescribeProviderRequest.ProtoReflect.Descriptor instead.
-func (*DescribeProviderRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{21}
-}
-
-func (x *DescribeProviderRequest) GetClass() string {
-	if x != nil {
-		return x.Class
-	}
-	return ""
-}
-
-func (x *DescribeProviderRequest) GetWord() string {
-	if x != nil {
-		return x.Word
-	}
-	return ""
-}
-
-// found=false means (class, word) resolves to no CONNECTED provider (mirrors
-// InvokeProvider's own "provider not connected" failure mode, but as a query result
-// rather than an RPC error — a plugin routing decision often wants to distinguish
-// "not found" from a transport failure). step_contract is populated only when the
-// resolved provider is class="step" AND declares one (F3) — absent/nil for every
-// other class, exactly like ProvidedCapability.step_contract's own optionality. Kept
-// narrowly scoped to StepContract (the ONE cached sub-shape a consumer needs today,
-// oci_step_emit.go's relocation) rather than the whole ProvidedCapability — extend
-// with additional cached fields only when a consumer actually needs them.
-type DescribeProviderReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Found         bool                   `protobuf:"varint,1,opt,name=found,proto3" json:"found,omitempty"`
-	StepContract  *StepContract          `protobuf:"bytes,2,opt,name=step_contract,json=stepContract,proto3" json:"step_contract,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DescribeProviderReply) Reset() {
-	*x = DescribeProviderReply{}
-	mi := &file_plugin_proto_msgTypes[22]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DescribeProviderReply) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DescribeProviderReply) ProtoMessage() {}
-
-func (x *DescribeProviderReply) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[22]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DescribeProviderReply.ProtoReflect.Descriptor instead.
-func (*DescribeProviderReply) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{22}
-}
-
-func (x *DescribeProviderReply) GetFound() bool {
-	if x != nil {
-		return x.Found
-	}
-	return false
-}
-
-func (x *DescribeProviderReply) GetStepContract() *StepContract {
-	if x != nil {
-		return x.StepContract
-	}
-	return nil
-}
-
-type HostBuildReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ResultJson    []byte                 `protobuf:"bytes,1,opt,name=result_json,json=resultJson,proto3" json:"result_json,omitempty"`
-	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *HostBuildReply) Reset() {
-	*x = HostBuildReply{}
-	mi := &file_plugin_proto_msgTypes[23]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *HostBuildReply) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*HostBuildReply) ProtoMessage() {}
-
-func (x *HostBuildReply) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[23]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use HostBuildReply.ProtoReflect.Descriptor instead.
-func (*HostBuildReply) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{23}
-}
-
-func (x *HostBuildReply) GetResultJson() []byte {
-	if x != nil {
-		return x.ResultJson
-	}
-	return nil
-}
-
-func (x *HostBuildReply) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-type VenueReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Venue         string                 `protobuf:"bytes,1,opt,name=venue,proto3" json:"venue,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *VenueReply) Reset() {
-	*x = VenueReply{}
-	mi := &file_plugin_proto_msgTypes[24]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *VenueReply) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*VenueReply) ProtoMessage() {}
-
-func (x *VenueReply) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[24]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use VenueReply.ProtoReflect.Descriptor instead.
-func (*VenueReply) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{24}
-}
-
-func (x *VenueReply) GetVenue() string {
-	if x != nil {
-		return x.Venue
-	}
-	return ""
-}
-
-// opts_json = EmitOpts, JSON
-type RunRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Script        string                 `protobuf:"bytes,1,opt,name=script,proto3" json:"script,omitempty"`
-	OptsJson      []byte                 `protobuf:"bytes,2,opt,name=opts_json,json=optsJson,proto3" json:"opts_json,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RunRequest) Reset() {
-	*x = RunRequest{}
-	mi := &file_plugin_proto_msgTypes[25]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RunRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RunRequest) ProtoMessage() {}
-
-func (x *RunRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[25]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RunRequest.ProtoReflect.Descriptor instead.
-func (*RunRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{25}
-}
-
-func (x *RunRequest) GetScript() string {
-	if x != nil {
-		return x.Script
-	}
-	return ""
-}
-
-func (x *RunRequest) GetOptsJson() []byte {
-	if x != nil {
-		return x.OptsJson
-	}
-	return nil
-}
-
-// empty error = success
-type RunReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Error         string                 `protobuf:"bytes,1,opt,name=error,proto3" json:"error,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RunReply) Reset() {
-	*x = RunReply{}
-	mi := &file_plugin_proto_msgTypes[26]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RunReply) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RunReply) ProtoMessage() {}
-
-func (x *RunReply) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[26]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RunReply.ProtoReflect.Descriptor instead.
-func (*RunReply) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{26}
-}
-
-func (x *RunReply) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-// content placed at path; mode = octal perms; opts_json = EmitOpts
-type PutFileRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
-	Content       []byte                 `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
-	Mode          uint32                 `protobuf:"varint,3,opt,name=mode,proto3" json:"mode,omitempty"`
-	OwnerRoot     bool                   `protobuf:"varint,4,opt,name=owner_root,json=ownerRoot,proto3" json:"owner_root,omitempty"`
-	OptsJson      []byte                 `protobuf:"bytes,5,opt,name=opts_json,json=optsJson,proto3" json:"opts_json,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PutFileRequest) Reset() {
-	*x = PutFileRequest{}
-	mi := &file_plugin_proto_msgTypes[27]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PutFileRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PutFileRequest) ProtoMessage() {}
-
-func (x *PutFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[27]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PutFileRequest.ProtoReflect.Descriptor instead.
-func (*PutFileRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{27}
-}
-
-func (x *PutFileRequest) GetPath() string {
-	if x != nil {
-		return x.Path
-	}
-	return ""
-}
-
-func (x *PutFileRequest) GetContent() []byte {
-	if x != nil {
-		return x.Content
-	}
-	return nil
-}
-
-func (x *PutFileRequest) GetMode() uint32 {
-	if x != nil {
-		return x.Mode
-	}
-	return 0
-}
-
-func (x *PutFileRequest) GetOwnerRoot() bool {
-	if x != nil {
-		return x.OwnerRoot
-	}
-	return false
-}
-
-func (x *PutFileRequest) GetOptsJson() []byte {
-	if x != nil {
-		return x.OptsJson
-	}
-	return nil
-}
-
-// empty error = success
-type PutFileReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Error         string                 `protobuf:"bytes,1,opt,name=error,proto3" json:"error,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PutFileReply) Reset() {
-	*x = PutFileReply{}
-	mi := &file_plugin_proto_msgTypes[28]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PutFileReply) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PutFileReply) ProtoMessage() {}
-
-func (x *PutFileReply) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[28]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PutFileReply.ProtoReflect.Descriptor instead.
-func (*PutFileReply) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{28}
-}
-
-func (x *PutFileReply) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-// error = execution failure, NOT a non-zero exit
-type CaptureReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Stdout        string                 `protobuf:"bytes,1,opt,name=stdout,proto3" json:"stdout,omitempty"`
-	Stderr        string                 `protobuf:"bytes,2,opt,name=stderr,proto3" json:"stderr,omitempty"`
-	ExitCode      int32                  `protobuf:"varint,3,opt,name=exit_code,json=exitCode,proto3" json:"exit_code,omitempty"`
-	Error         string                 `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CaptureReply) Reset() {
-	*x = CaptureReply{}
-	mi := &file_plugin_proto_msgTypes[29]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CaptureReply) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CaptureReply) ProtoMessage() {}
-
-func (x *CaptureReply) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[29]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CaptureReply.ProtoReflect.Descriptor instead.
-func (*CaptureReply) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{29}
-}
-
-func (x *CaptureReply) GetStdout() string {
-	if x != nil {
-		return x.Stdout
-	}
-	return ""
-}
-
-func (x *CaptureReply) GetStderr() string {
-	if x != nil {
-		return x.Stderr
-	}
-	return ""
-}
-
-func (x *CaptureReply) GetExitCode() int32 {
-	if x != nil {
-		return x.ExitCode
-	}
-	return 0
-}
-
-func (x *CaptureReply) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-// F12 RunInteractive/RunStream: stdout/stderr/stdin went LIVE to the operator's terminal (host-held), so no buffers — only the session's exit code; error = execution/spawn failure, NOT a non-zero exit (CaptureReply's split, sans buffers)
-type LiveReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ExitCode      int32                  `protobuf:"varint,1,opt,name=exit_code,json=exitCode,proto3" json:"exit_code,omitempty"`
-	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *LiveReply) Reset() {
-	*x = LiveReply{}
-	mi := &file_plugin_proto_msgTypes[30]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LiveReply) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LiveReply) ProtoMessage() {}
-
-func (x *LiveReply) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[30]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LiveReply.ProtoReflect.Descriptor instead.
-func (*LiveReply) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{30}
-}
-
-func (x *LiveReply) GetExitCode() int32 {
-	if x != nil {
-		return x.ExitCode
-	}
-	return 0
-}
-
-func (x *LiveReply) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-type GetFileRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
-	AsRoot        bool                   `protobuf:"varint,2,opt,name=as_root,json=asRoot,proto3" json:"as_root,omitempty"`
-	OptsJson      []byte                 `protobuf:"bytes,3,opt,name=opts_json,json=optsJson,proto3" json:"opts_json,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetFileRequest) Reset() {
-	*x = GetFileRequest{}
-	mi := &file_plugin_proto_msgTypes[31]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetFileRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetFileRequest) ProtoMessage() {}
-
-func (x *GetFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[31]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetFileRequest.ProtoReflect.Descriptor instead.
-func (*GetFileRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{31}
-}
-
-func (x *GetFileRequest) GetPath() string {
-	if x != nil {
-		return x.Path
-	}
-	return ""
-}
-
-func (x *GetFileRequest) GetAsRoot() bool {
-	if x != nil {
-		return x.AsRoot
-	}
-	return false
-}
-
-func (x *GetFileRequest) GetOptsJson() []byte {
-	if x != nil {
-		return x.OptsJson
-	}
-	return nil
-}
-
-type GetFileReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Content       []byte                 `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
-	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetFileReply) Reset() {
-	*x = GetFileReply{}
-	mi := &file_plugin_proto_msgTypes[32]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetFileReply) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetFileReply) ProtoMessage() {}
-
-func (x *GetFileReply) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[32]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetFileReply.ProtoReflect.Descriptor instead.
-func (*GetFileReply) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{32}
-}
-
-func (x *GetFileReply) GetContent() []byte {
-	if x != nil {
-		return x.Content
-	}
-	return nil
-}
-
-func (x *GetFileReply) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-// step_json = ONE spec.InstallStepView (a HOST-ENGINE step kind — Builder, LocalPkgInstall,
-// SystemPackages, an act-verb Op, or ExternalPlugin — projected by stepToView); opts_json =
-// EmitOpts. reverse_ops_json = the step's recorded []spec.ReverseOp (the plugin folds them
-// into its DeployReply for record-and-replay teardown). error = a host-engine/apply FAILURE
-// on the venue (the RPC itself succeeds — the failure rides the reply field, like
-// RunReply/CaptureReply).
-type HostStepRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	StepJson      []byte                 `protobuf:"bytes,1,opt,name=step_json,json=stepJson,proto3" json:"step_json,omitempty"`
-	OptsJson      []byte                 `protobuf:"bytes,2,opt,name=opts_json,json=optsJson,proto3" json:"opts_json,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *HostStepRequest) Reset() {
-	*x = HostStepRequest{}
-	mi := &file_plugin_proto_msgTypes[33]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *HostStepRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*HostStepRequest) ProtoMessage() {}
-
-func (x *HostStepRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[33]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use HostStepRequest.ProtoReflect.Descriptor instead.
-func (*HostStepRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{33}
-}
-
-func (x *HostStepRequest) GetStepJson() []byte {
-	if x != nil {
-		return x.StepJson
-	}
-	return nil
-}
-
-func (x *HostStepRequest) GetOptsJson() []byte {
-	if x != nil {
-		return x.OptsJson
-	}
-	return nil
-}
-
-type HostStepReply struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	ReverseOpsJson []byte                 `protobuf:"bytes,1,opt,name=reverse_ops_json,json=reverseOpsJson,proto3" json:"reverse_ops_json,omitempty"`
-	Error          string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *HostStepReply) Reset() {
-	*x = HostStepReply{}
-	mi := &file_plugin_proto_msgTypes[34]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *HostStepReply) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*HostStepReply) ProtoMessage() {}
-
-func (x *HostStepReply) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[34]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use HostStepReply.ProtoReflect.Descriptor instead.
-func (*HostStepReply) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{34}
-}
-
-func (x *HostStepReply) GetReverseOpsJson() []byte {
-	if x != nil {
-		return x.ReverseOpsJson
-	}
-	return nil
-}
-
-func (x *HostStepReply) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-// HTTPDoRequest carries the FULL request + per-request policy the host needs to build the
-// client (httpClientFor) host-side: ca_pem is the resolved CA PEM bytes (the candy reads its
-// authored ca_file host-side and ships the bytes), timeout is a Go duration string ("" = base).
-type HTTPDoRequest struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	Method            string                 `protobuf:"bytes,1,opt,name=method,proto3" json:"method,omitempty"`
-	Url               string                 `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
-	Body              []byte                 `protobuf:"bytes,3,opt,name=body,proto3" json:"body,omitempty"`
-	Headers           map[string]string      `protobuf:"bytes,4,rep,name=headers,proto3" json:"headers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	Timeout           string                 `protobuf:"bytes,5,opt,name=timeout,proto3" json:"timeout,omitempty"`
-	AllowInsecure     bool                   `protobuf:"varint,6,opt,name=allow_insecure,json=allowInsecure,proto3" json:"allow_insecure,omitempty"`
-	NoFollowRedirects bool                   `protobuf:"varint,7,opt,name=no_follow_redirects,json=noFollowRedirects,proto3" json:"no_follow_redirects,omitempty"`
-	CaPem             []byte                 `protobuf:"bytes,8,opt,name=ca_pem,json=caPem,proto3" json:"ca_pem,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
-}
-
-func (x *HTTPDoRequest) Reset() {
-	*x = HTTPDoRequest{}
-	mi := &file_plugin_proto_msgTypes[35]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *HTTPDoRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*HTTPDoRequest) ProtoMessage() {}
-
-func (x *HTTPDoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[35]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use HTTPDoRequest.ProtoReflect.Descriptor instead.
-func (*HTTPDoRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{35}
-}
-
-func (x *HTTPDoRequest) GetMethod() string {
-	if x != nil {
-		return x.Method
-	}
-	return ""
-}
-
-func (x *HTTPDoRequest) GetUrl() string {
-	if x != nil {
-		return x.Url
-	}
-	return ""
-}
-
-func (x *HTTPDoRequest) GetBody() []byte {
-	if x != nil {
-		return x.Body
-	}
-	return nil
-}
-
-func (x *HTTPDoRequest) GetHeaders() map[string]string {
-	if x != nil {
-		return x.Headers
-	}
-	return nil
-}
-
-func (x *HTTPDoRequest) GetTimeout() string {
-	if x != nil {
-		return x.Timeout
-	}
-	return ""
-}
-
-func (x *HTTPDoRequest) GetAllowInsecure() bool {
-	if x != nil {
-		return x.AllowInsecure
-	}
-	return false
-}
-
-func (x *HTTPDoRequest) GetNoFollowRedirects() bool {
-	if x != nil {
-		return x.NoFollowRedirects
-	}
-	return false
-}
-
-func (x *HTTPDoRequest) GetCaPem() []byte {
-	if x != nil {
-		return x.CaPem
-	}
-	return nil
-}
-
-// HTTPDoReply: status + body + response headers, or a transport-level error (the RPC itself
-// succeeds — a failed request rides the error field, like RunReply/CaptureReply).
-type HTTPDoReply struct {
-	state  protoimpl.MessageState `protogen:"open.v1"`
-	Status int32                  `protobuf:"varint,1,opt,name=status,proto3" json:"status,omitempty"`
-	Body   []byte                 `protobuf:"bytes,2,opt,name=body,proto3" json:"body,omitempty"`
-	// pre-formatted "Key: value\n" blob (multi-value preserved), matcher-ready
-	HeaderBlob    string `protobuf:"bytes,3,opt,name=header_blob,json=headerBlob,proto3" json:"header_blob,omitempty"`
-	Error         string `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *HTTPDoReply) Reset() {
-	*x = HTTPDoReply{}
-	mi := &file_plugin_proto_msgTypes[36]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *HTTPDoReply) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*HTTPDoReply) ProtoMessage() {}
-
-func (x *HTTPDoReply) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[36]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use HTTPDoReply.ProtoReflect.Descriptor instead.
-func (*HTTPDoReply) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{36}
-}
-
-func (x *HTTPDoReply) GetStatus() int32 {
+func (x *StatusInput) GetStatus() []byte {
 	if x != nil {
 		return x.Status
 	}
-	return 0
+	return nil
 }
 
-func (x *HTTPDoReply) GetBody() []byte {
+func (x *StatusInput) GetHeaderJson() []byte {
 	if x != nil {
-		return x.Body
+		return x.HeaderJson
 	}
 	return nil
 }
 
-func (x *HTTPDoReply) GetHeaderBlob() string {
-	if x != nil {
-		return x.HeaderBlob
-	}
-	return ""
-}
-
-func (x *HTTPDoReply) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-type AddBackgroundRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Pid           int32                  `protobuf:"varint,1,opt,name=pid,proto3" json:"pid,omitempty"`
+// `admit`: the #AdmitInput as JSON, with the call header.
+type AdmitInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Admit []byte                 `protobuf:"bytes,1,opt,name=admit,proto3" json:"admit,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *AddBackgroundRequest) Reset() {
-	*x = AddBackgroundRequest{}
+func (x *AdmitInput) Reset() {
+	*x = AdmitInput{}
+	mi := &file_plugin_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdmitInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdmitInput) ProtoMessage() {}
+
+func (x *AdmitInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdmitInput.ProtoReflect.Descriptor instead.
+func (*AdmitInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *AdmitInput) GetAdmit() []byte {
+	if x != nil {
+		return x.Admit
+	}
+	return nil
+}
+
+func (x *AdmitInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `activate`: the #ActivateInput as JSON, with the call header.
+type ActivateInput struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Activate []byte                 `protobuf:"bytes,1,opt,name=activate,proto3" json:"activate,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ActivateInput) Reset() {
+	*x = ActivateInput{}
+	mi := &file_plugin_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ActivateInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ActivateInput) ProtoMessage() {}
+
+func (x *ActivateInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ActivateInput.ProtoReflect.Descriptor instead.
+func (*ActivateInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ActivateInput) GetActivate() []byte {
+	if x != nil {
+		return x.Activate
+	}
+	return nil
+}
+
+func (x *ActivateInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `log`: the #LogInput as JSON, with the call header.
+type LogInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Log   []byte                 `protobuf:"bytes,1,opt,name=log,proto3" json:"log,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LogInput) Reset() {
+	*x = LogInput{}
+	mi := &file_plugin_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LogInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LogInput) ProtoMessage() {}
+
+func (x *LogInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LogInput.ProtoReflect.Descriptor instead.
+func (*LogInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *LogInput) GetLog() []byte {
+	if x != nil {
+		return x.Log
+	}
+	return nil
+}
+
+func (x *LogInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `venue`: the #NodeInput as JSON, with the call header.
+type VenueInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Venue []byte                 `protobuf:"bytes,1,opt,name=venue,proto3" json:"venue,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VenueInput) Reset() {
+	*x = VenueInput{}
+	mi := &file_plugin_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VenueInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VenueInput) ProtoMessage() {}
+
+func (x *VenueInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VenueInput.ProtoReflect.Descriptor instead.
+func (*VenueInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *VenueInput) GetVenue() []byte {
+	if x != nil {
+		return x.Venue
+	}
+	return nil
+}
+
+func (x *VenueInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `capture`: the #CaptureInput as JSON, with the call header.
+type CaptureInput struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Capture []byte                 `protobuf:"bytes,1,opt,name=capture,proto3" json:"capture,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CaptureInput) Reset() {
+	*x = CaptureInput{}
+	mi := &file_plugin_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CaptureInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CaptureInput) ProtoMessage() {}
+
+func (x *CaptureInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CaptureInput.ProtoReflect.Descriptor instead.
+func (*CaptureInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *CaptureInput) GetCapture() []byte {
+	if x != nil {
+		return x.Capture
+	}
+	return nil
+}
+
+func (x *CaptureInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `restore`: the #RestoreInput as JSON, with the call header.
+type RestoreInput struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Restore []byte                 `protobuf:"bytes,1,opt,name=restore,proto3" json:"restore,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestoreInput) Reset() {
+	*x = RestoreInput{}
+	mi := &file_plugin_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestoreInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestoreInput) ProtoMessage() {}
+
+func (x *RestoreInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestoreInput.ProtoReflect.Descriptor instead.
+func (*RestoreInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *RestoreInput) GetRestore() []byte {
+	if x != nil {
+		return x.Restore
+	}
+	return nil
+}
+
+func (x *RestoreInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `grant`: the #GrantInput as JSON, with the call header.
+type GrantInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Grant []byte                 `protobuf:"bytes,1,opt,name=grant,proto3" json:"grant,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GrantInput) Reset() {
+	*x = GrantInput{}
+	mi := &file_plugin_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GrantInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GrantInput) ProtoMessage() {}
+
+func (x *GrantInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GrantInput.ProtoReflect.Descriptor instead.
+func (*GrantInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *GrantInput) GetGrant() []byte {
+	if x != nil {
+		return x.Grant
+	}
+	return nil
+}
+
+func (x *GrantInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `check`: the #CheckInput as JSON, with the call header.
+type CheckInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Check []byte                 `protobuf:"bytes,1,opt,name=check,proto3" json:"check,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CheckInput) Reset() {
+	*x = CheckInput{}
+	mi := &file_plugin_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CheckInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CheckInput) ProtoMessage() {}
+
+func (x *CheckInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CheckInput.ProtoReflect.Descriptor instead.
+func (*CheckInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *CheckInput) GetCheck() []byte {
+	if x != nil {
+		return x.Check
+	}
+	return nil
+}
+
+func (x *CheckInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `bind`: the #BindInput as JSON, with the call header.
+type BindInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Bind  []byte                 `protobuf:"bytes,1,opt,name=bind,proto3" json:"bind,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BindInput) Reset() {
+	*x = BindInput{}
+	mi := &file_plugin_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BindInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BindInput) ProtoMessage() {}
+
+func (x *BindInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BindInput.ProtoReflect.Descriptor instead.
+func (*BindInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *BindInput) GetBind() []byte {
+	if x != nil {
+		return x.Bind
+	}
+	return nil
+}
+
+func (x *BindInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `unbind`: the #UnbindInput as JSON, with the call header.
+type UnbindInput struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Unbind []byte                 `protobuf:"bytes,1,opt,name=unbind,proto3" json:"unbind,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnbindInput) Reset() {
+	*x = UnbindInput{}
+	mi := &file_plugin_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnbindInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnbindInput) ProtoMessage() {}
+
+func (x *UnbindInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnbindInput.ProtoReflect.Descriptor instead.
+func (*UnbindInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *UnbindInput) GetUnbind() []byte {
+	if x != nil {
+		return x.Unbind
+	}
+	return nil
+}
+
+func (x *UnbindInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `call`: the #CallInput as JSON, with the call header.
+type CallInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Call  []byte                 `protobuf:"bytes,1,opt,name=call,proto3" json:"call,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CallInput) Reset() {
+	*x = CallInput{}
+	mi := &file_plugin_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CallInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CallInput) ProtoMessage() {}
+
+func (x *CallInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CallInput.ProtoReflect.Descriptor instead.
+func (*CallInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *CallInput) GetCall() []byte {
+	if x != nil {
+		return x.Call
+	}
+	return nil
+}
+
+func (x *CallInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `get`: the #StoreKey as JSON, with the call header.
+type GetInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Get   []byte                 `protobuf:"bytes,1,opt,name=get,proto3" json:"get,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetInput) Reset() {
+	*x = GetInput{}
+	mi := &file_plugin_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetInput) ProtoMessage() {}
+
+func (x *GetInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetInput.ProtoReflect.Descriptor instead.
+func (*GetInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *GetInput) GetGet() []byte {
+	if x != nil {
+		return x.Get
+	}
+	return nil
+}
+
+func (x *GetInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `put`: the #PutInput as JSON, with the call header.
+type PutInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Put   []byte                 `protobuf:"bytes,1,opt,name=put,proto3" json:"put,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PutInput) Reset() {
+	*x = PutInput{}
+	mi := &file_plugin_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PutInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PutInput) ProtoMessage() {}
+
+func (x *PutInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PutInput.ProtoReflect.Descriptor instead.
+func (*PutInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *PutInput) GetPut() []byte {
+	if x != nil {
+		return x.Put
+	}
+	return nil
+}
+
+func (x *PutInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `project`: the #ProjectInput as JSON, with the call header.
+type ProjectInput struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Project []byte                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProjectInput) Reset() {
+	*x = ProjectInput{}
+	mi := &file_plugin_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectInput) ProtoMessage() {}
+
+func (x *ProjectInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProjectInput.ProtoReflect.Descriptor instead.
+func (*ProjectInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *ProjectInput) GetProject() []byte {
+	if x != nil {
+		return x.Project
+	}
+	return nil
+}
+
+func (x *ProjectInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `report`: the #Event as JSON, with the call header.
+type ReportInput struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Report []byte                 `protobuf:"bytes,1,opt,name=report,proto3" json:"report,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportInput) Reset() {
+	*x = ReportInput{}
+	mi := &file_plugin_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportInput) ProtoMessage() {}
+
+func (x *ReportInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportInput.ProtoReflect.Descriptor instead.
+func (*ReportInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *ReportInput) GetReport() []byte {
+	if x != nil {
+		return x.Report
+	}
+	return nil
+}
+
+func (x *ReportInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `commit`: the #CommitInput as JSON, with the call header.
+type CommitInput struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Commit []byte                 `protobuf:"bytes,1,opt,name=commit,proto3" json:"commit,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CommitInput) Reset() {
+	*x = CommitInput{}
+	mi := &file_plugin_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CommitInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CommitInput) ProtoMessage() {}
+
+func (x *CommitInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CommitInput.ProtoReflect.Descriptor instead.
+func (*CommitInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *CommitInput) GetCommit() []byte {
+	if x != nil {
+		return x.Commit
+	}
+	return nil
+}
+
+func (x *CommitInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `audit`: the #AuditInput as JSON, with the call header.
+type AuditInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Audit []byte                 `protobuf:"bytes,1,opt,name=audit,proto3" json:"audit,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AuditInput) Reset() {
+	*x = AuditInput{}
+	mi := &file_plugin_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AuditInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AuditInput) ProtoMessage() {}
+
+func (x *AuditInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AuditInput.ProtoReflect.Descriptor instead.
+func (*AuditInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *AuditInput) GetAudit() []byte {
+	if x != nil {
+		return x.Audit
+	}
+	return nil
+}
+
+func (x *AuditInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `validate`: the #ValidateOutput as JSON, or the one error.
+type ValidateOutput struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Validate []byte                 `protobuf:"bytes,1,opt,name=validate,proto3" json:"validate,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ValidateOutput) Reset() {
+	*x = ValidateOutput{}
+	mi := &file_plugin_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ValidateOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ValidateOutput) ProtoMessage() {}
+
+func (x *ValidateOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ValidateOutput.ProtoReflect.Descriptor instead.
+func (*ValidateOutput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *ValidateOutput) GetValidate() []byte {
+	if x != nil {
+		return x.Validate
+	}
+	return nil
+}
+
+func (x *ValidateOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *ValidateOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+// `resolve`: the #ResolveOutput as JSON, or the one error.
+type ResolveOutput struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Resolve []byte                 `protobuf:"bytes,1,opt,name=resolve,proto3" json:"resolve,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveOutput) Reset() {
+	*x = ResolveOutput{}
+	mi := &file_plugin_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveOutput) ProtoMessage() {}
+
+func (x *ResolveOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveOutput.ProtoReflect.Descriptor instead.
+func (*ResolveOutput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *ResolveOutput) GetResolve() []byte {
+	if x != nil {
+		return x.Resolve
+	}
+	return nil
+}
+
+func (x *ResolveOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *ResolveOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+// `migrate`: the #MigrateOutput as JSON, or the one error.
+type MigrateOutput struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Migrate []byte                 `protobuf:"bytes,1,opt,name=migrate,proto3" json:"migrate,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MigrateOutput) Reset() {
+	*x = MigrateOutput{}
+	mi := &file_plugin_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MigrateOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MigrateOutput) ProtoMessage() {}
+
+func (x *MigrateOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MigrateOutput.ProtoReflect.Descriptor instead.
+func (*MigrateOutput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *MigrateOutput) GetMigrate() []byte {
+	if x != nil {
+		return x.Migrate
+	}
+	return nil
+}
+
+func (x *MigrateOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *MigrateOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+// `build`: the #BuildOutput as JSON, or the one error.
+type BuildOutput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Build []byte                 `protobuf:"bytes,1,opt,name=build,proto3" json:"build,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BuildOutput) Reset() {
+	*x = BuildOutput{}
+	mi := &file_plugin_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BuildOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BuildOutput) ProtoMessage() {}
+
+func (x *BuildOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BuildOutput.ProtoReflect.Descriptor instead.
+func (*BuildOutput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *BuildOutput) GetBuild() []byte {
+	if x != nil {
+		return x.Build
+	}
+	return nil
+}
+
+func (x *BuildOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *BuildOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+// `transition`: the #Done as JSON, or the one error.
+type TransitionOutput struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Transition []byte                 `protobuf:"bytes,1,opt,name=transition,proto3" json:"transition,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TransitionOutput) Reset() {
+	*x = TransitionOutput{}
+	mi := &file_plugin_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TransitionOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TransitionOutput) ProtoMessage() {}
+
+func (x *TransitionOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TransitionOutput.ProtoReflect.Descriptor instead.
+func (*TransitionOutput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *TransitionOutput) GetTransition() []byte {
+	if x != nil {
+		return x.Transition
+	}
+	return nil
+}
+
+func (x *TransitionOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *TransitionOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+// `status`: the #StatusOutput as JSON, or the one error.
+type StatusOutput struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Status []byte                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StatusOutput) Reset() {
+	*x = StatusOutput{}
+	mi := &file_plugin_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StatusOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StatusOutput) ProtoMessage() {}
+
+func (x *StatusOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StatusOutput.ProtoReflect.Descriptor instead.
+func (*StatusOutput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *StatusOutput) GetStatus() []byte {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+func (x *StatusOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *StatusOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+// `admit`: the #AdmitOutput as JSON, or the one error.
+type AdmitOutput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Admit []byte                 `protobuf:"bytes,1,opt,name=admit,proto3" json:"admit,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdmitOutput) Reset() {
+	*x = AdmitOutput{}
 	mi := &file_plugin_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *AddBackgroundRequest) String() string {
+func (x *AdmitOutput) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*AddBackgroundRequest) ProtoMessage() {}
+func (*AdmitOutput) ProtoMessage() {}
 
-func (x *AddBackgroundRequest) ProtoReflect() protoreflect.Message {
+func (x *AdmitOutput) ProtoReflect() protoreflect.Message {
 	mi := &file_plugin_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2605,40 +2402,57 @@ func (x *AddBackgroundRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use AddBackgroundRequest.ProtoReflect.Descriptor instead.
-func (*AddBackgroundRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use AdmitOutput.ProtoReflect.Descriptor instead.
+func (*AdmitOutput) Descriptor() ([]byte, []int) {
 	return file_plugin_proto_rawDescGZIP(), []int{37}
 }
 
-func (x *AddBackgroundRequest) GetPid() int32 {
+func (x *AdmitOutput) GetAdmit() []byte {
 	if x != nil {
-		return x.Pid
+		return x.Admit
 	}
-	return 0
+	return nil
 }
 
-// ResolveEndpointRequest: the in-venue TCP port to resolve to a host-reachable address.
-type ResolveEndpointRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Port          int32                  `protobuf:"varint,1,opt,name=port,proto3" json:"port,omitempty"`
+func (x *AdmitOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *AdmitOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+// `activate`: the #Done as JSON, or the one error.
+type ActivateOutput struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Activate []byte                 `protobuf:"bytes,1,opt,name=activate,proto3" json:"activate,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ResolveEndpointRequest) Reset() {
-	*x = ResolveEndpointRequest{}
+func (x *ActivateOutput) Reset() {
+	*x = ActivateOutput{}
 	mi := &file_plugin_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ResolveEndpointRequest) String() string {
+func (x *ActivateOutput) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ResolveEndpointRequest) ProtoMessage() {}
+func (*ActivateOutput) ProtoMessage() {}
 
-func (x *ResolveEndpointRequest) ProtoReflect() protoreflect.Message {
+func (x *ActivateOutput) ProtoReflect() protoreflect.Message {
 	mi := &file_plugin_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2650,41 +2464,57 @@ func (x *ResolveEndpointRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ResolveEndpointRequest.ProtoReflect.Descriptor instead.
-func (*ResolveEndpointRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use ActivateOutput.ProtoReflect.Descriptor instead.
+func (*ActivateOutput) Descriptor() ([]byte, []int) {
 	return file_plugin_proto_rawDescGZIP(), []int{38}
 }
 
-func (x *ResolveEndpointRequest) GetPort() int32 {
+func (x *ActivateOutput) GetActivate() []byte {
 	if x != nil {
-		return x.Port
+		return x.Activate
 	}
-	return 0
+	return nil
 }
 
-// ResolveEndpointReply: the host-reachable "host:port" addr, or a resolution error.
-type ResolveEndpointReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Addr          string                 `protobuf:"bytes,1,opt,name=addr,proto3" json:"addr,omitempty"`
-	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+func (x *ActivateOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *ActivateOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+// `venue`: the #VenueOutput as JSON, or the one error.
+type VenueOutput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Venue []byte                 `protobuf:"bytes,1,opt,name=venue,proto3" json:"venue,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ResolveEndpointReply) Reset() {
-	*x = ResolveEndpointReply{}
+func (x *VenueOutput) Reset() {
+	*x = VenueOutput{}
 	mi := &file_plugin_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ResolveEndpointReply) String() string {
+func (x *VenueOutput) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ResolveEndpointReply) ProtoMessage() {}
+func (*VenueOutput) ProtoMessage() {}
 
-func (x *ResolveEndpointReply) ProtoReflect() protoreflect.Message {
+func (x *VenueOutput) ProtoReflect() protoreflect.Message {
 	mi := &file_plugin_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2696,47 +2526,57 @@ func (x *ResolveEndpointReply) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ResolveEndpointReply.ProtoReflect.Descriptor instead.
-func (*ResolveEndpointReply) Descriptor() ([]byte, []int) {
+// Deprecated: Use VenueOutput.ProtoReflect.Descriptor instead.
+func (*VenueOutput) Descriptor() ([]byte, []int) {
 	return file_plugin_proto_rawDescGZIP(), []int{39}
 }
 
-func (x *ResolveEndpointReply) GetAddr() string {
+func (x *VenueOutput) GetVenue() []byte {
 	if x != nil {
-		return x.Addr
+		return x.Venue
+	}
+	return nil
+}
+
+func (x *VenueOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *VenueOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
 	}
 	return ""
 }
 
-func (x *ResolveEndpointReply) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-// ResolveGraphicsEndpointRequest: the graphics kind to resolve ("vnc" | "spice").
-type ResolveGraphicsEndpointRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Kind          string                 `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
+// `grant`: the #GrantOutput as JSON, or the one error.
+type GrantOutput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Grant []byte                 `protobuf:"bytes,1,opt,name=grant,proto3" json:"grant,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ResolveGraphicsEndpointRequest) Reset() {
-	*x = ResolveGraphicsEndpointRequest{}
+func (x *GrantOutput) Reset() {
+	*x = GrantOutput{}
 	mi := &file_plugin_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ResolveGraphicsEndpointRequest) String() string {
+func (x *GrantOutput) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ResolveGraphicsEndpointRequest) ProtoMessage() {}
+func (*GrantOutput) ProtoMessage() {}
 
-func (x *ResolveGraphicsEndpointRequest) ProtoReflect() protoreflect.Message {
+func (x *GrantOutput) ProtoReflect() protoreflect.Message {
 	mi := &file_plugin_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2748,47 +2588,57 @@ func (x *ResolveGraphicsEndpointRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ResolveGraphicsEndpointRequest.ProtoReflect.Descriptor instead.
-func (*ResolveGraphicsEndpointRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use GrantOutput.ProtoReflect.Descriptor instead.
+func (*GrantOutput) Descriptor() ([]byte, []int) {
 	return file_plugin_proto_rawDescGZIP(), []int{40}
 }
 
-func (x *ResolveGraphicsEndpointRequest) GetKind() string {
+func (x *GrantOutput) GetGrant() []byte {
 	if x != nil {
-		return x.Kind
+		return x.Grant
+	}
+	return nil
+}
+
+func (x *GrantOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *GrantOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
 	}
 	return ""
 }
 
-// ResolveGraphicsEndpointReply: the dialable endpoint. Exactly one of addr / socket is set;
-// password is the resolved ticket (empty = no auth). skip=true with skip_message signals a
-// deployment with no graphics device of that kind (an N/A skip, not a failure).
-type ResolveGraphicsEndpointReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Addr          string                 `protobuf:"bytes,1,opt,name=addr,proto3" json:"addr,omitempty"`
-	Socket        string                 `protobuf:"bytes,2,opt,name=socket,proto3" json:"socket,omitempty"`
-	Password      string                 `protobuf:"bytes,3,opt,name=password,proto3" json:"password,omitempty"`
-	Skip          bool                   `protobuf:"varint,4,opt,name=skip,proto3" json:"skip,omitempty"`
-	SkipMessage   string                 `protobuf:"bytes,5,opt,name=skip_message,json=skipMessage,proto3" json:"skip_message,omitempty"`
-	Error         string                 `protobuf:"bytes,6,opt,name=error,proto3" json:"error,omitempty"`
+// `check`: the #CheckOutput as JSON, or the one error.
+type CheckOutput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Check []byte                 `protobuf:"bytes,1,opt,name=check,proto3" json:"check,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ResolveGraphicsEndpointReply) Reset() {
-	*x = ResolveGraphicsEndpointReply{}
+func (x *CheckOutput) Reset() {
+	*x = CheckOutput{}
 	mi := &file_plugin_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ResolveGraphicsEndpointReply) String() string {
+func (x *CheckOutput) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ResolveGraphicsEndpointReply) ProtoMessage() {}
+func (*CheckOutput) ProtoMessage() {}
 
-func (x *ResolveGraphicsEndpointReply) ProtoReflect() protoreflect.Message {
+func (x *CheckOutput) ProtoReflect() protoreflect.Message {
 	mi := &file_plugin_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2800,75 +2650,57 @@ func (x *ResolveGraphicsEndpointReply) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ResolveGraphicsEndpointReply.ProtoReflect.Descriptor instead.
-func (*ResolveGraphicsEndpointReply) Descriptor() ([]byte, []int) {
+// Deprecated: Use CheckOutput.ProtoReflect.Descriptor instead.
+func (*CheckOutput) Descriptor() ([]byte, []int) {
 	return file_plugin_proto_rawDescGZIP(), []int{41}
 }
 
-func (x *ResolveGraphicsEndpointReply) GetAddr() string {
+func (x *CheckOutput) GetCheck() []byte {
 	if x != nil {
-		return x.Addr
+		return x.Check
+	}
+	return nil
+}
+
+func (x *CheckOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *CheckOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
 	}
 	return ""
 }
 
-func (x *ResolveGraphicsEndpointReply) GetSocket() string {
-	if x != nil {
-		return x.Socket
-	}
-	return ""
-}
-
-func (x *ResolveGraphicsEndpointReply) GetPassword() string {
-	if x != nil {
-		return x.Password
-	}
-	return ""
-}
-
-func (x *ResolveGraphicsEndpointReply) GetSkip() bool {
-	if x != nil {
-		return x.Skip
-	}
-	return false
-}
-
-func (x *ResolveGraphicsEndpointReply) GetSkipMessage() string {
-	if x != nil {
-		return x.SkipMessage
-	}
-	return ""
-}
-
-func (x *ResolveGraphicsEndpointReply) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-// ResolveImageLabelRequest: the OCI label name to read (e.g. "ai.opencharly.mcp_provide").
-type ResolveImageLabelRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Label         string                 `protobuf:"bytes,1,opt,name=label,proto3" json:"label,omitempty"`
+// `bind`: the #BindOutput as JSON, or the one error.
+type BindOutput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Bind  []byte                 `protobuf:"bytes,1,opt,name=bind,proto3" json:"bind,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ResolveImageLabelRequest) Reset() {
-	*x = ResolveImageLabelRequest{}
+func (x *BindOutput) Reset() {
+	*x = BindOutput{}
 	mi := &file_plugin_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ResolveImageLabelRequest) String() string {
+func (x *BindOutput) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ResolveImageLabelRequest) ProtoMessage() {}
+func (*BindOutput) ProtoMessage() {}
 
-func (x *ResolveImageLabelRequest) ProtoReflect() protoreflect.Message {
+func (x *BindOutput) ProtoReflect() protoreflect.Message {
 	mi := &file_plugin_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2880,41 +2712,57 @@ func (x *ResolveImageLabelRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ResolveImageLabelRequest.ProtoReflect.Descriptor instead.
-func (*ResolveImageLabelRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use BindOutput.ProtoReflect.Descriptor instead.
+func (*BindOutput) Descriptor() ([]byte, []int) {
 	return file_plugin_proto_rawDescGZIP(), []int{42}
 }
 
-func (x *ResolveImageLabelRequest) GetLabel() string {
+func (x *BindOutput) GetBind() []byte {
 	if x != nil {
-		return x.Label
+		return x.Bind
+	}
+	return nil
+}
+
+func (x *BindOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *BindOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
 	}
 	return ""
 }
 
-// ResolveImageLabelReply: the raw label value ("" = label absent on the image).
-type ResolveImageLabelReply struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Value         string                 `protobuf:"bytes,1,opt,name=value,proto3" json:"value,omitempty"`
-	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+// `unbind`: the #Done as JSON, or the one error.
+type UnbindOutput struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Unbind []byte                 `protobuf:"bytes,1,opt,name=unbind,proto3" json:"unbind,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ResolveImageLabelReply) Reset() {
-	*x = ResolveImageLabelReply{}
+func (x *UnbindOutput) Reset() {
+	*x = UnbindOutput{}
 	mi := &file_plugin_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ResolveImageLabelReply) String() string {
+func (x *UnbindOutput) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ResolveImageLabelReply) ProtoMessage() {}
+func (*UnbindOutput) ProtoMessage() {}
 
-func (x *ResolveImageLabelReply) ProtoReflect() protoreflect.Message {
+func (x *UnbindOutput) ProtoReflect() protoreflect.Message {
 	mi := &file_plugin_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2926,21 +2774,578 @@ func (x *ResolveImageLabelReply) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ResolveImageLabelReply.ProtoReflect.Descriptor instead.
-func (*ResolveImageLabelReply) Descriptor() ([]byte, []int) {
+// Deprecated: Use UnbindOutput.ProtoReflect.Descriptor instead.
+func (*UnbindOutput) Descriptor() ([]byte, []int) {
 	return file_plugin_proto_rawDescGZIP(), []int{43}
 }
 
-func (x *ResolveImageLabelReply) GetValue() string {
+func (x *UnbindOutput) GetUnbind() []byte {
 	if x != nil {
-		return x.Value
+		return x.Unbind
+	}
+	return nil
+}
+
+func (x *UnbindOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *UnbindOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
 	}
 	return ""
 }
 
-func (x *ResolveImageLabelReply) GetError() string {
+// `call`: the #CallOutput as JSON, or the one error.
+type CallOutput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Call  []byte                 `protobuf:"bytes,1,opt,name=call,proto3" json:"call,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CallOutput) Reset() {
+	*x = CallOutput{}
+	mi := &file_plugin_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CallOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CallOutput) ProtoMessage() {}
+
+func (x *CallOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[44]
 	if x != nil {
-		return x.Error
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CallOutput.ProtoReflect.Descriptor instead.
+func (*CallOutput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *CallOutput) GetCall() []byte {
+	if x != nil {
+		return x.Call
+	}
+	return nil
+}
+
+func (x *CallOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *CallOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+// `get`: the #StoreValue as JSON, or the one error.
+type GetOutput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Get   []byte                 `protobuf:"bytes,1,opt,name=get,proto3" json:"get,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetOutput) Reset() {
+	*x = GetOutput{}
+	mi := &file_plugin_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetOutput) ProtoMessage() {}
+
+func (x *GetOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetOutput.ProtoReflect.Descriptor instead.
+func (*GetOutput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *GetOutput) GetGet() []byte {
+	if x != nil {
+		return x.Get
+	}
+	return nil
+}
+
+func (x *GetOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *GetOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+// `put`: the #PutOutput as JSON, or the one error.
+type PutOutput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Put   []byte                 `protobuf:"bytes,1,opt,name=put,proto3" json:"put,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PutOutput) Reset() {
+	*x = PutOutput{}
+	mi := &file_plugin_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PutOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PutOutput) ProtoMessage() {}
+
+func (x *PutOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PutOutput.ProtoReflect.Descriptor instead.
+func (*PutOutput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *PutOutput) GetPut() []byte {
+	if x != nil {
+		return x.Put
+	}
+	return nil
+}
+
+func (x *PutOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *PutOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+// `project`: the #Resolved as JSON, or the one error.
+type ProjectOutput struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Project []byte                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProjectOutput) Reset() {
+	*x = ProjectOutput{}
+	mi := &file_plugin_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectOutput) ProtoMessage() {}
+
+func (x *ProjectOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProjectOutput.ProtoReflect.Descriptor instead.
+func (*ProjectOutput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *ProjectOutput) GetProject() []byte {
+	if x != nil {
+		return x.Project
+	}
+	return nil
+}
+
+func (x *ProjectOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *ProjectOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+// `report`: the #Done as JSON, or the one error.
+type ReportOutput struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Report []byte                 `protobuf:"bytes,1,opt,name=report,proto3" json:"report,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportOutput) Reset() {
+	*x = ReportOutput{}
+	mi := &file_plugin_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportOutput) ProtoMessage() {}
+
+func (x *ReportOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportOutput.ProtoReflect.Descriptor instead.
+func (*ReportOutput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *ReportOutput) GetReport() []byte {
+	if x != nil {
+		return x.Report
+	}
+	return nil
+}
+
+func (x *ReportOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *ReportOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+// `commit`: the #Done as JSON, or the one error.
+type CommitOutput struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Commit []byte                 `protobuf:"bytes,1,opt,name=commit,proto3" json:"commit,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CommitOutput) Reset() {
+	*x = CommitOutput{}
+	mi := &file_plugin_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CommitOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CommitOutput) ProtoMessage() {}
+
+func (x *CommitOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CommitOutput.ProtoReflect.Descriptor instead.
+func (*CommitOutput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *CommitOutput) GetCommit() []byte {
+	if x != nil {
+		return x.Commit
+	}
+	return nil
+}
+
+func (x *CommitOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *CommitOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+// `audit`: the #Done as JSON, or the one error.
+type AuditOutput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Audit []byte                 `protobuf:"bytes,1,opt,name=audit,proto3" json:"audit,omitempty"`
+	// #Error as JSON
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AuditOutput) Reset() {
+	*x = AuditOutput{}
+	mi := &file_plugin_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AuditOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AuditOutput) ProtoMessage() {}
+
+func (x *AuditOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AuditOutput.ProtoReflect.Descriptor instead.
+func (*AuditOutput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{50}
+}
+
+func (x *AuditOutput) GetAudit() []byte {
+	if x != nil {
+		return x.Audit
+	}
+	return nil
+}
+
+func (x *AuditOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *AuditOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+// A terminal call's frame: the row's input (first client message), or a #Stream arm.
+type TerminalFrame struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// the row's input, as JSON; set on the first client message
+	InputJson []byte `protobuf:"bytes,1,opt,name=input_json,json=inputJson,proto3" json:"input_json,omitempty"`
+	// one #Stream arm, as JSON
+	StreamJson    []byte `protobuf:"bytes,2,opt,name=stream_json,json=streamJson,proto3" json:"stream_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TerminalFrame) Reset() {
+	*x = TerminalFrame{}
+	mi := &file_plugin_proto_msgTypes[51]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TerminalFrame) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TerminalFrame) ProtoMessage() {}
+
+func (x *TerminalFrame) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[51]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TerminalFrame.ProtoReflect.Descriptor instead.
+func (*TerminalFrame) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{51}
+}
+
+func (x *TerminalFrame) GetInputJson() []byte {
+	if x != nil {
+		return x.InputJson
+	}
+	return nil
+}
+
+func (x *TerminalFrame) GetStreamJson() []byte {
+	if x != nil {
+		return x.StreamJson
+	}
+	return nil
+}
+
+func (x *TerminalFrame) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+// One #Stream arm: a chunk (stdin/stdout/stderr), a resize, or an exit.
+type StreamFrame struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	StreamJson    []byte                 `protobuf:"bytes,1,opt,name=stream_json,json=streamJson,proto3" json:"stream_json,omitempty"`
+	CallId        string                 `protobuf:"bytes,2,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StreamFrame) Reset() {
+	*x = StreamFrame{}
+	mi := &file_plugin_proto_msgTypes[52]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StreamFrame) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StreamFrame) ProtoMessage() {}
+
+func (x *StreamFrame) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[52]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StreamFrame.ProtoReflect.Descriptor instead.
+func (*StreamFrame) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{52}
+}
+
+func (x *StreamFrame) GetStreamJson() []byte {
+	if x != nil {
+		return x.StreamJson
+	}
+	return nil
+}
+
+func (x *StreamFrame) GetCallId() string {
+	if x != nil {
+		return x.CallId
 	}
 	return ""
 }
@@ -3007,202 +3412,255 @@ const file_plugin_proto_rawDesc = "" +
 	"\x05venue\x18\x02 \x01(\x05R\x05venue\x12\x12\n" +
 	"\x04gate\x18\x03 \x01(\tR\x04gate\x12\x14\n" +
 	"\x05emits\x18\x04 \x01(\bR\x05emits\x12!\n" +
-	"\fplugin_paths\x18\x05 \x01(\bR\vpluginPaths\"\xe2\x01\n" +
-	"\rInvokeRequest\x12\x1a\n" +
-	"\breserved\x18\x01 \x01(\tR\breserved\x12\x0e\n" +
-	"\x02op\x18\x02 \x01(\tR\x02op\x12\x1f\n" +
-	"\vparams_json\x18\x03 \x01(\fR\n" +
-	"paramsJson\x12\x19\n" +
-	"\benv_json\x18\x04 \x01(\fR\aenvJson\x12\x14\n" +
-	"\x05class\x18\x05 \x01(\tR\x05class\x12,\n" +
-	"\x12executor_broker_id\x18\x06 \x01(\rR\x10executorBrokerId\x12%\n" +
-	"\x0ecommand_parent\x18\a \x01(\tR\rcommandParent\".\n" +
-	"\vInvokeReply\x12\x1f\n" +
-	"\vresult_json\x18\x01 \x01(\fR\n" +
-	"resultJson\"Z\n" +
-	"\vBindRequest\x12\x1d\n" +
+	"\fplugin_paths\x18\x05 \x01(\bR\vpluginPaths\"L\n" +
+	"\rValidateInput\x12\x1a\n" +
+	"\bvalidate\x18\x01 \x01(\fR\bvalidate\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"I\n" +
+	"\fResolveInput\x12\x18\n" +
+	"\aresolve\x18\x01 \x01(\fR\aresolve\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"I\n" +
+	"\fMigrateInput\x12\x18\n" +
+	"\amigrate\x18\x01 \x01(\fR\amigrate\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"C\n" +
 	"\n" +
-	"input_json\x18\x01 \x01(\fR\tinputJson\x12,\n" +
-	"\x12executor_broker_id\x18\x02 \x01(\rR\x10executorBrokerId\",\n" +
-	"\tBindReply\x12\x1f\n" +
-	"\voutput_json\x18\x01 \x01(\fR\n" +
-	"outputJson\"\\\n" +
-	"\rUnbindRequest\x12\x1d\n" +
+	"BuildInput\x12\x14\n" +
+	"\x05build\x18\x01 \x01(\fR\x05build\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"I\n" +
+	"\fRealizeInput\x12\x18\n" +
+	"\arealize\x18\x01 \x01(\fR\arealize\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"R\n" +
+	"\x0fTransitionInput\x12\x1e\n" +
 	"\n" +
-	"input_json\x18\x01 \x01(\fR\tinputJson\x12,\n" +
-	"\x12executor_broker_id\x18\x02 \x01(\rR\x10executorBrokerId\"0\n" +
-	"\x0fStoreGetRequest\x12\x1d\n" +
+	"transition\x18\x01 \x01(\fR\n" +
+	"transition\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"F\n" +
+	"\vStatusInput\x12\x16\n" +
+	"\x06status\x18\x01 \x01(\fR\x06status\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"C\n" +
 	"\n" +
-	"input_json\x18\x01 \x01(\fR\tinputJson\"0\n" +
-	"\rStoreGetReply\x12\x1f\n" +
-	"\voutput_json\x18\x01 \x01(\fR\n" +
-	"outputJson\"0\n" +
-	"\x0fStorePutRequest\x12\x1d\n" +
+	"AdmitInput\x12\x14\n" +
+	"\x05admit\x18\x01 \x01(\fR\x05admit\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"L\n" +
+	"\rActivateInput\x12\x1a\n" +
+	"\bactivate\x18\x01 \x01(\fR\bactivate\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"=\n" +
+	"\bLogInput\x12\x10\n" +
+	"\x03log\x18\x01 \x01(\fR\x03log\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"C\n" +
 	"\n" +
-	"input_json\x18\x01 \x01(\fR\tinputJson\"0\n" +
-	"\rStorePutReply\x12\x1f\n" +
-	"\voutput_json\x18\x01 \x01(\fR\n" +
-	"outputJson\"3\n" +
-	"\x12StateCommitRequest\x12\x1d\n" +
+	"VenueInput\x12\x14\n" +
+	"\x05venue\x18\x01 \x01(\fR\x05venue\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"I\n" +
+	"\fCaptureInput\x12\x18\n" +
+	"\acapture\x18\x01 \x01(\fR\acapture\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"I\n" +
+	"\fRestoreInput\x12\x18\n" +
+	"\arestore\x18\x01 \x01(\fR\arestore\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"C\n" +
 	"\n" +
-	"input_json\x18\x01 \x01(\fR\tinputJson\"(\n" +
-	"\x05Frame\x12\x1f\n" +
-	"\vresult_json\x18\x01 \x01(\fR\n" +
-	"resultJson\"\xaa\x03\n" +
-	"\fChannelFrame\x12\x1d\n" +
+	"GrantInput\x12\x14\n" +
+	"\x05grant\x18\x01 \x01(\fR\x05grant\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"C\n" +
 	"\n" +
-	"request_id\x18\x01 \x01(\tR\trequestId\x12\x1a\n" +
-	"\bsequence\x18\x02 \x01(\x04R\bsequence\x12!\n" +
-	"\fack_sequence\x18\x03 \x01(\x04R\vackSequence\x12\x12\n" +
-	"\x04kind\x18\x04 \x01(\tR\x04kind\x12\x14\n" +
-	"\x05class\x18\x05 \x01(\tR\x05class\x12\x1a\n" +
-	"\breserved\x18\x06 \x01(\tR\breserved\x12\x0e\n" +
-	"\x02op\x18\a \x01(\tR\x02op\x12!\n" +
-	"\fpayload_json\x18\b \x01(\fR\vpayloadJson\x12\x12\n" +
-	"\x04data\x18\t \x01(\fR\x04data\x12\x12\n" +
-	"\x04name\x18\n" +
-	" \x01(\tR\x04name\x12\x12\n" +
-	"\x04cols\x18\v \x01(\rR\x04cols\x12\x12\n" +
-	"\x04rows\x18\f \x01(\rR\x04rows\x12\x1b\n" +
-	"\texit_code\x18\r \x01(\x05R\bexitCode\x12\x14\n" +
-	"\x05error\x18\x0e \x01(\tR\x05error\x12\x1f\n" +
-	"\vtarget_json\x18\x0f \x01(\fR\n" +
-	"targetJson\x12\x1f\n" +
-	"\vreplay_from\x18\x10 \x01(\x04R\n" +
-	"replayFrom\"\x8d\x02\n" +
-	"\x15InvokeProviderRequest\x12\x14\n" +
-	"\x05class\x18\x01 \x01(\tR\x05class\x12\x1a\n" +
-	"\breserved\x18\x02 \x01(\tR\breserved\x12\x0e\n" +
-	"\x02op\x18\x03 \x01(\tR\x02op\x12\x1f\n" +
-	"\vparams_json\x18\x04 \x01(\fR\n" +
-	"paramsJson\x12\x19\n" +
-	"\benv_json\x18\x05 \x01(\fR\aenvJson\x122\n" +
-	"\x15venue_descriptor_json\x18\x06 \x01(\fR\x13venueDescriptorJson\x12\x1b\n" +
-	"\textra_ref\x18\a \x01(\tR\bextraRef\x12%\n" +
-	"\x0ecommand_parent\x18\b \x01(\tR\rcommandParent\"C\n" +
-	"\x10HostBuildRequest\x12\x12\n" +
-	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x1b\n" +
-	"\tspec_json\x18\x02 \x01(\fR\bspecJson\"C\n" +
-	"\x17DescribeProviderRequest\x12\x14\n" +
-	"\x05class\x18\x01 \x01(\tR\x05class\x12\x12\n" +
-	"\x04word\x18\x02 \x01(\tR\x04word\"n\n" +
-	"\x15DescribeProviderReply\x12\x14\n" +
-	"\x05found\x18\x01 \x01(\bR\x05found\x12?\n" +
-	"\rstep_contract\x18\x02 \x01(\v2\x1a.charlyplugin.StepContractR\fstepContract\"G\n" +
-	"\x0eHostBuildReply\x12\x1f\n" +
-	"\vresult_json\x18\x01 \x01(\fR\n" +
-	"resultJson\x12\x14\n" +
-	"\x05error\x18\x02 \x01(\tR\x05error\"\"\n" +
+	"CheckInput\x12\x14\n" +
+	"\x05check\x18\x01 \x01(\fR\x05check\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"@\n" +
+	"\tBindInput\x12\x12\n" +
+	"\x04bind\x18\x01 \x01(\fR\x04bind\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"F\n" +
+	"\vUnbindInput\x12\x16\n" +
+	"\x06unbind\x18\x01 \x01(\fR\x06unbind\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"@\n" +
+	"\tCallInput\x12\x12\n" +
+	"\x04call\x18\x01 \x01(\fR\x04call\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"=\n" +
+	"\bGetInput\x12\x10\n" +
+	"\x03get\x18\x01 \x01(\fR\x03get\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"=\n" +
+	"\bPutInput\x12\x10\n" +
+	"\x03put\x18\x01 \x01(\fR\x03put\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"I\n" +
+	"\fProjectInput\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\fR\aproject\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"F\n" +
+	"\vReportInput\x12\x16\n" +
+	"\x06report\x18\x01 \x01(\fR\x06report\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"F\n" +
+	"\vCommitInput\x12\x16\n" +
+	"\x06commit\x18\x01 \x01(\fR\x06commit\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"C\n" +
 	"\n" +
-	"VenueReply\x12\x14\n" +
-	"\x05venue\x18\x01 \x01(\tR\x05venue\"A\n" +
+	"AuditInput\x12\x14\n" +
+	"\x05audit\x18\x01 \x01(\fR\x05audit\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"d\n" +
+	"\x0eValidateOutput\x12\x1a\n" +
+	"\bvalidate\x18\x01 \x01(\fR\bvalidate\x12\x1d\n" +
 	"\n" +
-	"RunRequest\x12\x16\n" +
-	"\x06script\x18\x01 \x01(\tR\x06script\x12\x1b\n" +
-	"\topts_json\x18\x02 \x01(\fR\boptsJson\" \n" +
-	"\bRunReply\x12\x14\n" +
-	"\x05error\x18\x01 \x01(\tR\x05error\"\x8e\x01\n" +
-	"\x0ePutFileRequest\x12\x12\n" +
-	"\x04path\x18\x01 \x01(\tR\x04path\x12\x18\n" +
-	"\acontent\x18\x02 \x01(\fR\acontent\x12\x12\n" +
-	"\x04mode\x18\x03 \x01(\rR\x04mode\x12\x1d\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"a\n" +
+	"\rResolveOutput\x12\x18\n" +
+	"\aresolve\x18\x01 \x01(\fR\aresolve\x12\x1d\n" +
 	"\n" +
-	"owner_root\x18\x04 \x01(\bR\townerRoot\x12\x1b\n" +
-	"\topts_json\x18\x05 \x01(\fR\boptsJson\"$\n" +
-	"\fPutFileReply\x12\x14\n" +
-	"\x05error\x18\x01 \x01(\tR\x05error\"q\n" +
-	"\fCaptureReply\x12\x16\n" +
-	"\x06stdout\x18\x01 \x01(\tR\x06stdout\x12\x16\n" +
-	"\x06stderr\x18\x02 \x01(\tR\x06stderr\x12\x1b\n" +
-	"\texit_code\x18\x03 \x01(\x05R\bexitCode\x12\x14\n" +
-	"\x05error\x18\x04 \x01(\tR\x05error\">\n" +
-	"\tLiveReply\x12\x1b\n" +
-	"\texit_code\x18\x01 \x01(\x05R\bexitCode\x12\x14\n" +
-	"\x05error\x18\x02 \x01(\tR\x05error\"Z\n" +
-	"\x0eGetFileRequest\x12\x12\n" +
-	"\x04path\x18\x01 \x01(\tR\x04path\x12\x17\n" +
-	"\aas_root\x18\x02 \x01(\bR\x06asRoot\x12\x1b\n" +
-	"\topts_json\x18\x03 \x01(\fR\boptsJson\">\n" +
-	"\fGetFileReply\x12\x18\n" +
-	"\acontent\x18\x01 \x01(\fR\acontent\x12\x14\n" +
-	"\x05error\x18\x02 \x01(\tR\x05error\"K\n" +
-	"\x0fHostStepRequest\x12\x1b\n" +
-	"\tstep_json\x18\x01 \x01(\fR\bstepJson\x12\x1b\n" +
-	"\topts_json\x18\x02 \x01(\fR\boptsJson\"O\n" +
-	"\rHostStepReply\x12(\n" +
-	"\x10reverse_ops_json\x18\x01 \x01(\fR\x0ereverseOpsJson\x12\x14\n" +
-	"\x05error\x18\x02 \x01(\tR\x05error\"\xd5\x02\n" +
-	"\rHTTPDoRequest\x12\x16\n" +
-	"\x06method\x18\x01 \x01(\tR\x06method\x12\x10\n" +
-	"\x03url\x18\x02 \x01(\tR\x03url\x12\x12\n" +
-	"\x04body\x18\x03 \x01(\fR\x04body\x12B\n" +
-	"\aheaders\x18\x04 \x03(\v2(.charlyplugin.HTTPDoRequest.HeadersEntryR\aheaders\x12\x18\n" +
-	"\atimeout\x18\x05 \x01(\tR\atimeout\x12%\n" +
-	"\x0eallow_insecure\x18\x06 \x01(\bR\rallowInsecure\x12.\n" +
-	"\x13no_follow_redirects\x18\a \x01(\bR\x11noFollowRedirects\x12\x15\n" +
-	"\x06ca_pem\x18\b \x01(\fR\x05caPem\x1a:\n" +
-	"\fHeadersEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"p\n" +
-	"\vHTTPDoReply\x12\x16\n" +
-	"\x06status\x18\x01 \x01(\x05R\x06status\x12\x12\n" +
-	"\x04body\x18\x02 \x01(\fR\x04body\x12\x1f\n" +
-	"\vheader_blob\x18\x03 \x01(\tR\n" +
-	"headerBlob\x12\x14\n" +
-	"\x05error\x18\x04 \x01(\tR\x05error\"(\n" +
-	"\x14AddBackgroundRequest\x12\x10\n" +
-	"\x03pid\x18\x01 \x01(\x05R\x03pid\",\n" +
-	"\x16ResolveEndpointRequest\x12\x12\n" +
-	"\x04port\x18\x01 \x01(\x05R\x04port\"@\n" +
-	"\x14ResolveEndpointReply\x12\x12\n" +
-	"\x04addr\x18\x01 \x01(\tR\x04addr\x12\x14\n" +
-	"\x05error\x18\x02 \x01(\tR\x05error\"4\n" +
-	"\x1eResolveGraphicsEndpointRequest\x12\x12\n" +
-	"\x04kind\x18\x01 \x01(\tR\x04kind\"\xb3\x01\n" +
-	"\x1cResolveGraphicsEndpointReply\x12\x12\n" +
-	"\x04addr\x18\x01 \x01(\tR\x04addr\x12\x16\n" +
-	"\x06socket\x18\x02 \x01(\tR\x06socket\x12\x1a\n" +
-	"\bpassword\x18\x03 \x01(\tR\bpassword\x12\x12\n" +
-	"\x04skip\x18\x04 \x01(\bR\x04skip\x12!\n" +
-	"\fskip_message\x18\x05 \x01(\tR\vskipMessage\x12\x14\n" +
-	"\x05error\x18\x06 \x01(\tR\x05error\"0\n" +
-	"\x18ResolveImageLabelRequest\x12\x14\n" +
-	"\x05label\x18\x01 \x01(\tR\x05label\"D\n" +
-	"\x16ResolveImageLabelReply\x12\x14\n" +
-	"\x05value\x18\x01 \x01(\tR\x05value\x12\x14\n" +
-	"\x05error\x18\x02 \x01(\tR\x05error2I\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"a\n" +
+	"\rMigrateOutput\x12\x18\n" +
+	"\amigrate\x18\x01 \x01(\fR\amigrate\x12\x1d\n" +
 	"\n" +
-	"PluginMeta\x12;\n" +
-	"\bDescribe\x12\x13.charlyplugin.Empty\x1a\x1a.charlyplugin.Capabilities2\xcf\x02\n" +
-	"\bProvider\x12@\n" +
-	"\x06Invoke\x12\x1b.charlyplugin.InvokeRequest\x1a\x19.charlyplugin.InvokeReply\x12B\n" +
-	"\fInvokeStream\x12\x1b.charlyplugin.InvokeRequest\x1a\x13.charlyplugin.Frame0\x01\x12E\n" +
-	"\aChannel\x12\x1a.charlyplugin.ChannelFrame\x1a\x1a.charlyplugin.ChannelFrame(\x010\x01\x12:\n" +
-	"\x04Bind\x12\x19.charlyplugin.BindRequest\x1a\x17.charlyplugin.BindReply\x12:\n" +
-	"\x06Unbind\x12\x1b.charlyplugin.UnbindRequest\x1a\x13.charlyplugin.Empty2\xac\b\n" +
-	"\x0fExecutorService\x126\n" +
-	"\x05Venue\x12\x13.charlyplugin.Empty\x1a\x18.charlyplugin.VenueReply\x12=\n" +
-	"\tRunSystem\x12\x18.charlyplugin.RunRequest\x1a\x16.charlyplugin.RunReply\x12;\n" +
-	"\aRunUser\x12\x18.charlyplugin.RunRequest\x1a\x16.charlyplugin.RunReply\x12C\n" +
-	"\aPutFile\x12\x1c.charlyplugin.PutFileRequest\x1a\x1a.charlyplugin.PutFileReply\x12B\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"[\n" +
+	"\vBuildOutput\x12\x14\n" +
+	"\x05build\x18\x01 \x01(\fR\x05build\x12\x1d\n" +
 	"\n" +
-	"RunCapture\x12\x18.charlyplugin.RunRequest\x1a\x1a.charlyplugin.CaptureReply\x12C\n" +
-	"\x0eRunInteractive\x12\x18.charlyplugin.RunRequest\x1a\x17.charlyplugin.LiveReply\x12>\n" +
-	"\tRunStream\x12\x18.charlyplugin.RunRequest\x1a\x17.charlyplugin.LiveReply\x12C\n" +
-	"\aGetFile\x12\x1c.charlyplugin.GetFileRequest\x1a\x1a.charlyplugin.GetFileReply\x12I\n" +
-	"\vRunHostStep\x12\x1d.charlyplugin.HostStepRequest\x1a\x1b.charlyplugin.HostStepReply\x12P\n" +
-	"\x0eInvokeProvider\x12#.charlyplugin.InvokeProviderRequest\x1a\x19.charlyplugin.InvokeReply\x12I\n" +
-	"\tHostBuild\x12\x1e.charlyplugin.HostBuildRequest\x1a\x1c.charlyplugin.HostBuildReply\x12^\n" +
-	"\x10DescribeProvider\x12%.charlyplugin.DescribeProviderRequest\x1a#.charlyplugin.DescribeProviderReply\x12A\n" +
-	"\x03Get\x12\x1d.charlyplugin.StoreGetRequest\x1a\x1b.charlyplugin.StoreGetReply\x12A\n" +
-	"\x03Put\x12\x1d.charlyplugin.StorePutRequest\x1a\x1b.charlyplugin.StorePutReply\x12D\n" +
-	"\vStateCommit\x12 .charlyplugin.StateCommitRequest\x1a\x13.charlyplugin.Empty2\xd6\x03\n" +
-	"\x13CheckContextService\x12@\n" +
-	"\x06HTTPDo\x12\x1b.charlyplugin.HTTPDoRequest\x1a\x19.charlyplugin.HTTPDoReply\x12H\n" +
-	"\rAddBackground\x12\".charlyplugin.AddBackgroundRequest\x1a\x13.charlyplugin.Empty\x12[\n" +
-	"\x0fResolveEndpoint\x12$.charlyplugin.ResolveEndpointRequest\x1a\".charlyplugin.ResolveEndpointReply\x12s\n" +
-	"\x17ResolveGraphicsEndpoint\x12,.charlyplugin.ResolveGraphicsEndpointRequest\x1a*.charlyplugin.ResolveGraphicsEndpointReply\x12a\n" +
-	"\x11ResolveImageLabel\x12&.charlyplugin.ResolveImageLabelRequest\x1a$.charlyplugin.ResolveImageLabelReplyB\"Z github.com/opencharly/spec/protob\x06proto3"
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"j\n" +
+	"\x10TransitionOutput\x12\x1e\n" +
+	"\n" +
+	"transition\x18\x01 \x01(\fR\n" +
+	"transition\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"^\n" +
+	"\fStatusOutput\x12\x16\n" +
+	"\x06status\x18\x01 \x01(\fR\x06status\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"[\n" +
+	"\vAdmitOutput\x12\x14\n" +
+	"\x05admit\x18\x01 \x01(\fR\x05admit\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"d\n" +
+	"\x0eActivateOutput\x12\x1a\n" +
+	"\bactivate\x18\x01 \x01(\fR\bactivate\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"[\n" +
+	"\vVenueOutput\x12\x14\n" +
+	"\x05venue\x18\x01 \x01(\fR\x05venue\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"[\n" +
+	"\vGrantOutput\x12\x14\n" +
+	"\x05grant\x18\x01 \x01(\fR\x05grant\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"[\n" +
+	"\vCheckOutput\x12\x14\n" +
+	"\x05check\x18\x01 \x01(\fR\x05check\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"X\n" +
+	"\n" +
+	"BindOutput\x12\x12\n" +
+	"\x04bind\x18\x01 \x01(\fR\x04bind\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"^\n" +
+	"\fUnbindOutput\x12\x16\n" +
+	"\x06unbind\x18\x01 \x01(\fR\x06unbind\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"X\n" +
+	"\n" +
+	"CallOutput\x12\x12\n" +
+	"\x04call\x18\x01 \x01(\fR\x04call\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"U\n" +
+	"\tGetOutput\x12\x10\n" +
+	"\x03get\x18\x01 \x01(\fR\x03get\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"U\n" +
+	"\tPutOutput\x12\x10\n" +
+	"\x03put\x18\x01 \x01(\fR\x03put\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"a\n" +
+	"\rProjectOutput\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\fR\aproject\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"^\n" +
+	"\fReportOutput\x12\x16\n" +
+	"\x06report\x18\x01 \x01(\fR\x06report\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"^\n" +
+	"\fCommitOutput\x12\x16\n" +
+	"\x06commit\x18\x01 \x01(\fR\x06commit\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"[\n" +
+	"\vAuditOutput\x12\x14\n" +
+	"\x05audit\x18\x01 \x01(\fR\x05audit\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"h\n" +
+	"\rTerminalFrame\x12\x1d\n" +
+	"\n" +
+	"input_json\x18\x01 \x01(\fR\tinputJson\x12\x1f\n" +
+	"\vstream_json\x18\x02 \x01(\fR\n" +
+	"streamJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"G\n" +
+	"\vStreamFrame\x12\x1f\n" +
+	"\vstream_json\x18\x01 \x01(\fR\n" +
+	"streamJson\x12\x17\n" +
+	"\acall_id\x18\x02 \x01(\tR\x06callId2\x93\x0e\n" +
+	"\x06Charly\x12E\n" +
+	"\bvalidate\x12\x1b.charlyplugin.ValidateInput\x1a\x1c.charlyplugin.ValidateOutput\x12B\n" +
+	"\aresolve\x12\x1a.charlyplugin.ResolveInput\x1a\x1b.charlyplugin.ResolveOutput\x12B\n" +
+	"\amigrate\x12\x1a.charlyplugin.MigrateInput\x1a\x1b.charlyplugin.MigrateOutput\x12<\n" +
+	"\x05build\x12\x18.charlyplugin.BuildInput\x1a\x19.charlyplugin.BuildOutput\x12K\n" +
+	"\n" +
+	"transition\x12\x1d.charlyplugin.TransitionInput\x1a\x1e.charlyplugin.TransitionOutput\x12?\n" +
+	"\x06status\x12\x19.charlyplugin.StatusInput\x1a\x1a.charlyplugin.StatusOutput\x12<\n" +
+	"\x05admit\x12\x18.charlyplugin.AdmitInput\x1a\x19.charlyplugin.AdmitOutput\x12E\n" +
+	"\bactivate\x12\x1b.charlyplugin.ActivateInput\x1a\x1c.charlyplugin.ActivateOutput\x12<\n" +
+	"\x05venue\x12\x18.charlyplugin.VenueInput\x1a\x19.charlyplugin.VenueOutput\x12<\n" +
+	"\x05grant\x12\x18.charlyplugin.GrantInput\x1a\x19.charlyplugin.GrantOutput\x12<\n" +
+	"\x05check\x12\x18.charlyplugin.CheckInput\x1a\x19.charlyplugin.CheckOutput\x129\n" +
+	"\x04bind\x12\x17.charlyplugin.BindInput\x1a\x18.charlyplugin.BindOutput\x12?\n" +
+	"\x06unbind\x12\x19.charlyplugin.UnbindInput\x1a\x1a.charlyplugin.UnbindOutput\x129\n" +
+	"\x04call\x12\x17.charlyplugin.CallInput\x1a\x18.charlyplugin.CallOutput\x126\n" +
+	"\x03get\x12\x16.charlyplugin.GetInput\x1a\x17.charlyplugin.GetOutput\x126\n" +
+	"\x03put\x12\x16.charlyplugin.PutInput\x1a\x17.charlyplugin.PutOutput\x12B\n" +
+	"\aproject\x12\x1a.charlyplugin.ProjectInput\x1a\x1b.charlyplugin.ProjectOutput\x12?\n" +
+	"\x06report\x12\x19.charlyplugin.ReportInput\x1a\x1a.charlyplugin.ReportOutput\x12?\n" +
+	"\x06commit\x12\x19.charlyplugin.CommitInput\x1a\x1a.charlyplugin.CommitOutput\x12<\n" +
+	"\x05audit\x12\x18.charlyplugin.AuditInput\x1a\x19.charlyplugin.AuditOutput\x12B\n" +
+	"\arealize\x12\x1a.charlyplugin.RealizeInput\x1a\x19.charlyplugin.StreamFrame0\x01\x12:\n" +
+	"\x03log\x12\x16.charlyplugin.LogInput\x1a\x19.charlyplugin.StreamFrame0\x01\x12B\n" +
+	"\acapture\x12\x1a.charlyplugin.CaptureInput\x1a\x19.charlyplugin.StreamFrame0\x01\x12B\n" +
+	"\arestore\x12\x1a.charlyplugin.RestoreInput\x1a\x19.charlyplugin.StreamFrame0\x01\x12C\n" +
+	"\x03run\x12\x1b.charlyplugin.TerminalFrame\x1a\x1b.charlyplugin.TerminalFrame(\x010\x01\x12D\n" +
+	"\x04exec\x12\x1b.charlyplugin.TerminalFrame\x1a\x1b.charlyplugin.TerminalFrame(\x010\x01\x12;\n" +
+	"\bdescribe\x12\x13.charlyplugin.Empty\x1a\x1a.charlyplugin.Capabilities\x124\n" +
+	"\bshutdown\x12\x13.charlyplugin.Empty\x1a\x13.charlyplugin.EmptyB\"Z github.com/opencharly/spec/protob\x06proto3"
 
 var (
 	file_plugin_proto_rawDescOnce sync.Once
@@ -3216,53 +3674,61 @@ func file_plugin_proto_rawDescGZIP() []byte {
 	return file_plugin_proto_rawDescData
 }
 
-var file_plugin_proto_msgTypes = make([]protoimpl.MessageInfo, 45)
+var file_plugin_proto_msgTypes = make([]protoimpl.MessageInfo, 53)
 var file_plugin_proto_goTypes = []any{
-	(*Empty)(nil),                          // 0: charlyplugin.Empty
-	(*Capabilities)(nil),                   // 1: charlyplugin.Capabilities
-	(*PluginRequirement)(nil),              // 2: charlyplugin.PluginRequirement
-	(*ProvidedCapability)(nil),             // 3: charlyplugin.ProvidedCapability
-	(*CLISubcommand)(nil),                  // 4: charlyplugin.CLISubcommand
-	(*DeployTraits)(nil),                   // 5: charlyplugin.DeployTraits
-	(*StepContract)(nil),                   // 6: charlyplugin.StepContract
-	(*InvokeRequest)(nil),                  // 7: charlyplugin.InvokeRequest
-	(*InvokeReply)(nil),                    // 8: charlyplugin.InvokeReply
-	(*BindRequest)(nil),                    // 9: charlyplugin.BindRequest
-	(*BindReply)(nil),                      // 10: charlyplugin.BindReply
-	(*UnbindRequest)(nil),                  // 11: charlyplugin.UnbindRequest
-	(*StoreGetRequest)(nil),                // 12: charlyplugin.StoreGetRequest
-	(*StoreGetReply)(nil),                  // 13: charlyplugin.StoreGetReply
-	(*StorePutRequest)(nil),                // 14: charlyplugin.StorePutRequest
-	(*StorePutReply)(nil),                  // 15: charlyplugin.StorePutReply
-	(*StateCommitRequest)(nil),             // 16: charlyplugin.StateCommitRequest
-	(*Frame)(nil),                          // 17: charlyplugin.Frame
-	(*ChannelFrame)(nil),                   // 18: charlyplugin.ChannelFrame
-	(*InvokeProviderRequest)(nil),          // 19: charlyplugin.InvokeProviderRequest
-	(*HostBuildRequest)(nil),               // 20: charlyplugin.HostBuildRequest
-	(*DescribeProviderRequest)(nil),        // 21: charlyplugin.DescribeProviderRequest
-	(*DescribeProviderReply)(nil),          // 22: charlyplugin.DescribeProviderReply
-	(*HostBuildReply)(nil),                 // 23: charlyplugin.HostBuildReply
-	(*VenueReply)(nil),                     // 24: charlyplugin.VenueReply
-	(*RunRequest)(nil),                     // 25: charlyplugin.RunRequest
-	(*RunReply)(nil),                       // 26: charlyplugin.RunReply
-	(*PutFileRequest)(nil),                 // 27: charlyplugin.PutFileRequest
-	(*PutFileReply)(nil),                   // 28: charlyplugin.PutFileReply
-	(*CaptureReply)(nil),                   // 29: charlyplugin.CaptureReply
-	(*LiveReply)(nil),                      // 30: charlyplugin.LiveReply
-	(*GetFileRequest)(nil),                 // 31: charlyplugin.GetFileRequest
-	(*GetFileReply)(nil),                   // 32: charlyplugin.GetFileReply
-	(*HostStepRequest)(nil),                // 33: charlyplugin.HostStepRequest
-	(*HostStepReply)(nil),                  // 34: charlyplugin.HostStepReply
-	(*HTTPDoRequest)(nil),                  // 35: charlyplugin.HTTPDoRequest
-	(*HTTPDoReply)(nil),                    // 36: charlyplugin.HTTPDoReply
-	(*AddBackgroundRequest)(nil),           // 37: charlyplugin.AddBackgroundRequest
-	(*ResolveEndpointRequest)(nil),         // 38: charlyplugin.ResolveEndpointRequest
-	(*ResolveEndpointReply)(nil),           // 39: charlyplugin.ResolveEndpointReply
-	(*ResolveGraphicsEndpointRequest)(nil), // 40: charlyplugin.ResolveGraphicsEndpointRequest
-	(*ResolveGraphicsEndpointReply)(nil),   // 41: charlyplugin.ResolveGraphicsEndpointReply
-	(*ResolveImageLabelRequest)(nil),       // 42: charlyplugin.ResolveImageLabelRequest
-	(*ResolveImageLabelReply)(nil),         // 43: charlyplugin.ResolveImageLabelReply
-	nil,                                    // 44: charlyplugin.HTTPDoRequest.HeadersEntry
+	(*Empty)(nil),              // 0: charlyplugin.Empty
+	(*Capabilities)(nil),       // 1: charlyplugin.Capabilities
+	(*PluginRequirement)(nil),  // 2: charlyplugin.PluginRequirement
+	(*ProvidedCapability)(nil), // 3: charlyplugin.ProvidedCapability
+	(*CLISubcommand)(nil),      // 4: charlyplugin.CLISubcommand
+	(*DeployTraits)(nil),       // 5: charlyplugin.DeployTraits
+	(*StepContract)(nil),       // 6: charlyplugin.StepContract
+	(*ValidateInput)(nil),      // 7: charlyplugin.ValidateInput
+	(*ResolveInput)(nil),       // 8: charlyplugin.ResolveInput
+	(*MigrateInput)(nil),       // 9: charlyplugin.MigrateInput
+	(*BuildInput)(nil),         // 10: charlyplugin.BuildInput
+	(*RealizeInput)(nil),       // 11: charlyplugin.RealizeInput
+	(*TransitionInput)(nil),    // 12: charlyplugin.TransitionInput
+	(*StatusInput)(nil),        // 13: charlyplugin.StatusInput
+	(*AdmitInput)(nil),         // 14: charlyplugin.AdmitInput
+	(*ActivateInput)(nil),      // 15: charlyplugin.ActivateInput
+	(*LogInput)(nil),           // 16: charlyplugin.LogInput
+	(*VenueInput)(nil),         // 17: charlyplugin.VenueInput
+	(*CaptureInput)(nil),       // 18: charlyplugin.CaptureInput
+	(*RestoreInput)(nil),       // 19: charlyplugin.RestoreInput
+	(*GrantInput)(nil),         // 20: charlyplugin.GrantInput
+	(*CheckInput)(nil),         // 21: charlyplugin.CheckInput
+	(*BindInput)(nil),          // 22: charlyplugin.BindInput
+	(*UnbindInput)(nil),        // 23: charlyplugin.UnbindInput
+	(*CallInput)(nil),          // 24: charlyplugin.CallInput
+	(*GetInput)(nil),           // 25: charlyplugin.GetInput
+	(*PutInput)(nil),           // 26: charlyplugin.PutInput
+	(*ProjectInput)(nil),       // 27: charlyplugin.ProjectInput
+	(*ReportInput)(nil),        // 28: charlyplugin.ReportInput
+	(*CommitInput)(nil),        // 29: charlyplugin.CommitInput
+	(*AuditInput)(nil),         // 30: charlyplugin.AuditInput
+	(*ValidateOutput)(nil),     // 31: charlyplugin.ValidateOutput
+	(*ResolveOutput)(nil),      // 32: charlyplugin.ResolveOutput
+	(*MigrateOutput)(nil),      // 33: charlyplugin.MigrateOutput
+	(*BuildOutput)(nil),        // 34: charlyplugin.BuildOutput
+	(*TransitionOutput)(nil),   // 35: charlyplugin.TransitionOutput
+	(*StatusOutput)(nil),       // 36: charlyplugin.StatusOutput
+	(*AdmitOutput)(nil),        // 37: charlyplugin.AdmitOutput
+	(*ActivateOutput)(nil),     // 38: charlyplugin.ActivateOutput
+	(*VenueOutput)(nil),        // 39: charlyplugin.VenueOutput
+	(*GrantOutput)(nil),        // 40: charlyplugin.GrantOutput
+	(*CheckOutput)(nil),        // 41: charlyplugin.CheckOutput
+	(*BindOutput)(nil),         // 42: charlyplugin.BindOutput
+	(*UnbindOutput)(nil),       // 43: charlyplugin.UnbindOutput
+	(*CallOutput)(nil),         // 44: charlyplugin.CallOutput
+	(*GetOutput)(nil),          // 45: charlyplugin.GetOutput
+	(*PutOutput)(nil),          // 46: charlyplugin.PutOutput
+	(*ProjectOutput)(nil),      // 47: charlyplugin.ProjectOutput
+	(*ReportOutput)(nil),       // 48: charlyplugin.ReportOutput
+	(*CommitOutput)(nil),       // 49: charlyplugin.CommitOutput
+	(*AuditOutput)(nil),        // 50: charlyplugin.AuditOutput
+	(*TerminalFrame)(nil),      // 51: charlyplugin.TerminalFrame
+	(*StreamFrame)(nil),        // 52: charlyplugin.StreamFrame
 }
 var file_plugin_proto_depIdxs = []int32{
 	3,  // 0: charlyplugin.Capabilities.provided:type_name -> charlyplugin.ProvidedCapability
@@ -3270,65 +3736,67 @@ var file_plugin_proto_depIdxs = []int32{
 	6,  // 2: charlyplugin.ProvidedCapability.step_contract:type_name -> charlyplugin.StepContract
 	5,  // 3: charlyplugin.ProvidedCapability.deploy_traits:type_name -> charlyplugin.DeployTraits
 	4,  // 4: charlyplugin.ProvidedCapability.subcommands:type_name -> charlyplugin.CLISubcommand
-	6,  // 5: charlyplugin.DescribeProviderReply.step_contract:type_name -> charlyplugin.StepContract
-	44, // 6: charlyplugin.HTTPDoRequest.headers:type_name -> charlyplugin.HTTPDoRequest.HeadersEntry
-	0,  // 7: charlyplugin.PluginMeta.Describe:input_type -> charlyplugin.Empty
-	7,  // 8: charlyplugin.Provider.Invoke:input_type -> charlyplugin.InvokeRequest
-	7,  // 9: charlyplugin.Provider.InvokeStream:input_type -> charlyplugin.InvokeRequest
-	18, // 10: charlyplugin.Provider.Channel:input_type -> charlyplugin.ChannelFrame
-	9,  // 11: charlyplugin.Provider.Bind:input_type -> charlyplugin.BindRequest
-	11, // 12: charlyplugin.Provider.Unbind:input_type -> charlyplugin.UnbindRequest
-	0,  // 13: charlyplugin.ExecutorService.Venue:input_type -> charlyplugin.Empty
-	25, // 14: charlyplugin.ExecutorService.RunSystem:input_type -> charlyplugin.RunRequest
-	25, // 15: charlyplugin.ExecutorService.RunUser:input_type -> charlyplugin.RunRequest
-	27, // 16: charlyplugin.ExecutorService.PutFile:input_type -> charlyplugin.PutFileRequest
-	25, // 17: charlyplugin.ExecutorService.RunCapture:input_type -> charlyplugin.RunRequest
-	25, // 18: charlyplugin.ExecutorService.RunInteractive:input_type -> charlyplugin.RunRequest
-	25, // 19: charlyplugin.ExecutorService.RunStream:input_type -> charlyplugin.RunRequest
-	31, // 20: charlyplugin.ExecutorService.GetFile:input_type -> charlyplugin.GetFileRequest
-	33, // 21: charlyplugin.ExecutorService.RunHostStep:input_type -> charlyplugin.HostStepRequest
-	19, // 22: charlyplugin.ExecutorService.InvokeProvider:input_type -> charlyplugin.InvokeProviderRequest
-	20, // 23: charlyplugin.ExecutorService.HostBuild:input_type -> charlyplugin.HostBuildRequest
-	21, // 24: charlyplugin.ExecutorService.DescribeProvider:input_type -> charlyplugin.DescribeProviderRequest
-	12, // 25: charlyplugin.ExecutorService.Get:input_type -> charlyplugin.StoreGetRequest
-	14, // 26: charlyplugin.ExecutorService.Put:input_type -> charlyplugin.StorePutRequest
-	16, // 27: charlyplugin.ExecutorService.StateCommit:input_type -> charlyplugin.StateCommitRequest
-	35, // 28: charlyplugin.CheckContextService.HTTPDo:input_type -> charlyplugin.HTTPDoRequest
-	37, // 29: charlyplugin.CheckContextService.AddBackground:input_type -> charlyplugin.AddBackgroundRequest
-	38, // 30: charlyplugin.CheckContextService.ResolveEndpoint:input_type -> charlyplugin.ResolveEndpointRequest
-	40, // 31: charlyplugin.CheckContextService.ResolveGraphicsEndpoint:input_type -> charlyplugin.ResolveGraphicsEndpointRequest
-	42, // 32: charlyplugin.CheckContextService.ResolveImageLabel:input_type -> charlyplugin.ResolveImageLabelRequest
-	1,  // 33: charlyplugin.PluginMeta.Describe:output_type -> charlyplugin.Capabilities
-	8,  // 34: charlyplugin.Provider.Invoke:output_type -> charlyplugin.InvokeReply
-	17, // 35: charlyplugin.Provider.InvokeStream:output_type -> charlyplugin.Frame
-	18, // 36: charlyplugin.Provider.Channel:output_type -> charlyplugin.ChannelFrame
-	10, // 37: charlyplugin.Provider.Bind:output_type -> charlyplugin.BindReply
-	0,  // 38: charlyplugin.Provider.Unbind:output_type -> charlyplugin.Empty
-	24, // 39: charlyplugin.ExecutorService.Venue:output_type -> charlyplugin.VenueReply
-	26, // 40: charlyplugin.ExecutorService.RunSystem:output_type -> charlyplugin.RunReply
-	26, // 41: charlyplugin.ExecutorService.RunUser:output_type -> charlyplugin.RunReply
-	28, // 42: charlyplugin.ExecutorService.PutFile:output_type -> charlyplugin.PutFileReply
-	29, // 43: charlyplugin.ExecutorService.RunCapture:output_type -> charlyplugin.CaptureReply
-	30, // 44: charlyplugin.ExecutorService.RunInteractive:output_type -> charlyplugin.LiveReply
-	30, // 45: charlyplugin.ExecutorService.RunStream:output_type -> charlyplugin.LiveReply
-	32, // 46: charlyplugin.ExecutorService.GetFile:output_type -> charlyplugin.GetFileReply
-	34, // 47: charlyplugin.ExecutorService.RunHostStep:output_type -> charlyplugin.HostStepReply
-	8,  // 48: charlyplugin.ExecutorService.InvokeProvider:output_type -> charlyplugin.InvokeReply
-	23, // 49: charlyplugin.ExecutorService.HostBuild:output_type -> charlyplugin.HostBuildReply
-	22, // 50: charlyplugin.ExecutorService.DescribeProvider:output_type -> charlyplugin.DescribeProviderReply
-	13, // 51: charlyplugin.ExecutorService.Get:output_type -> charlyplugin.StoreGetReply
-	15, // 52: charlyplugin.ExecutorService.Put:output_type -> charlyplugin.StorePutReply
-	0,  // 53: charlyplugin.ExecutorService.StateCommit:output_type -> charlyplugin.Empty
-	36, // 54: charlyplugin.CheckContextService.HTTPDo:output_type -> charlyplugin.HTTPDoReply
-	0,  // 55: charlyplugin.CheckContextService.AddBackground:output_type -> charlyplugin.Empty
-	39, // 56: charlyplugin.CheckContextService.ResolveEndpoint:output_type -> charlyplugin.ResolveEndpointReply
-	41, // 57: charlyplugin.CheckContextService.ResolveGraphicsEndpoint:output_type -> charlyplugin.ResolveGraphicsEndpointReply
-	43, // 58: charlyplugin.CheckContextService.ResolveImageLabel:output_type -> charlyplugin.ResolveImageLabelReply
-	33, // [33:59] is the sub-list for method output_type
-	7,  // [7:33] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	7,  // 5: charlyplugin.Charly.validate:input_type -> charlyplugin.ValidateInput
+	8,  // 6: charlyplugin.Charly.resolve:input_type -> charlyplugin.ResolveInput
+	9,  // 7: charlyplugin.Charly.migrate:input_type -> charlyplugin.MigrateInput
+	10, // 8: charlyplugin.Charly.build:input_type -> charlyplugin.BuildInput
+	12, // 9: charlyplugin.Charly.transition:input_type -> charlyplugin.TransitionInput
+	13, // 10: charlyplugin.Charly.status:input_type -> charlyplugin.StatusInput
+	14, // 11: charlyplugin.Charly.admit:input_type -> charlyplugin.AdmitInput
+	15, // 12: charlyplugin.Charly.activate:input_type -> charlyplugin.ActivateInput
+	17, // 13: charlyplugin.Charly.venue:input_type -> charlyplugin.VenueInput
+	20, // 14: charlyplugin.Charly.grant:input_type -> charlyplugin.GrantInput
+	21, // 15: charlyplugin.Charly.check:input_type -> charlyplugin.CheckInput
+	22, // 16: charlyplugin.Charly.bind:input_type -> charlyplugin.BindInput
+	23, // 17: charlyplugin.Charly.unbind:input_type -> charlyplugin.UnbindInput
+	24, // 18: charlyplugin.Charly.call:input_type -> charlyplugin.CallInput
+	25, // 19: charlyplugin.Charly.get:input_type -> charlyplugin.GetInput
+	26, // 20: charlyplugin.Charly.put:input_type -> charlyplugin.PutInput
+	27, // 21: charlyplugin.Charly.project:input_type -> charlyplugin.ProjectInput
+	28, // 22: charlyplugin.Charly.report:input_type -> charlyplugin.ReportInput
+	29, // 23: charlyplugin.Charly.commit:input_type -> charlyplugin.CommitInput
+	30, // 24: charlyplugin.Charly.audit:input_type -> charlyplugin.AuditInput
+	11, // 25: charlyplugin.Charly.realize:input_type -> charlyplugin.RealizeInput
+	16, // 26: charlyplugin.Charly.log:input_type -> charlyplugin.LogInput
+	18, // 27: charlyplugin.Charly.capture:input_type -> charlyplugin.CaptureInput
+	19, // 28: charlyplugin.Charly.restore:input_type -> charlyplugin.RestoreInput
+	51, // 29: charlyplugin.Charly.run:input_type -> charlyplugin.TerminalFrame
+	51, // 30: charlyplugin.Charly.exec:input_type -> charlyplugin.TerminalFrame
+	0,  // 31: charlyplugin.Charly.describe:input_type -> charlyplugin.Empty
+	0,  // 32: charlyplugin.Charly.shutdown:input_type -> charlyplugin.Empty
+	31, // 33: charlyplugin.Charly.validate:output_type -> charlyplugin.ValidateOutput
+	32, // 34: charlyplugin.Charly.resolve:output_type -> charlyplugin.ResolveOutput
+	33, // 35: charlyplugin.Charly.migrate:output_type -> charlyplugin.MigrateOutput
+	34, // 36: charlyplugin.Charly.build:output_type -> charlyplugin.BuildOutput
+	35, // 37: charlyplugin.Charly.transition:output_type -> charlyplugin.TransitionOutput
+	36, // 38: charlyplugin.Charly.status:output_type -> charlyplugin.StatusOutput
+	37, // 39: charlyplugin.Charly.admit:output_type -> charlyplugin.AdmitOutput
+	38, // 40: charlyplugin.Charly.activate:output_type -> charlyplugin.ActivateOutput
+	39, // 41: charlyplugin.Charly.venue:output_type -> charlyplugin.VenueOutput
+	40, // 42: charlyplugin.Charly.grant:output_type -> charlyplugin.GrantOutput
+	41, // 43: charlyplugin.Charly.check:output_type -> charlyplugin.CheckOutput
+	42, // 44: charlyplugin.Charly.bind:output_type -> charlyplugin.BindOutput
+	43, // 45: charlyplugin.Charly.unbind:output_type -> charlyplugin.UnbindOutput
+	44, // 46: charlyplugin.Charly.call:output_type -> charlyplugin.CallOutput
+	45, // 47: charlyplugin.Charly.get:output_type -> charlyplugin.GetOutput
+	46, // 48: charlyplugin.Charly.put:output_type -> charlyplugin.PutOutput
+	47, // 49: charlyplugin.Charly.project:output_type -> charlyplugin.ProjectOutput
+	48, // 50: charlyplugin.Charly.report:output_type -> charlyplugin.ReportOutput
+	49, // 51: charlyplugin.Charly.commit:output_type -> charlyplugin.CommitOutput
+	50, // 52: charlyplugin.Charly.audit:output_type -> charlyplugin.AuditOutput
+	52, // 53: charlyplugin.Charly.realize:output_type -> charlyplugin.StreamFrame
+	52, // 54: charlyplugin.Charly.log:output_type -> charlyplugin.StreamFrame
+	52, // 55: charlyplugin.Charly.capture:output_type -> charlyplugin.StreamFrame
+	52, // 56: charlyplugin.Charly.restore:output_type -> charlyplugin.StreamFrame
+	51, // 57: charlyplugin.Charly.run:output_type -> charlyplugin.TerminalFrame
+	51, // 58: charlyplugin.Charly.exec:output_type -> charlyplugin.TerminalFrame
+	1,  // 59: charlyplugin.Charly.describe:output_type -> charlyplugin.Capabilities
+	0,  // 60: charlyplugin.Charly.shutdown:output_type -> charlyplugin.Empty
+	33, // [33:61] is the sub-list for method output_type
+	5,  // [5:33] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_plugin_proto_init() }
@@ -3342,9 +3810,9 @@ func file_plugin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_plugin_proto_rawDesc), len(file_plugin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   45,
+			NumMessages:   53,
 			NumExtensions: 0,
-			NumServices:   4,
+			NumServices:   1,
 		},
 		GoTypes:           file_plugin_proto_goTypes,
 		DependencyIndexes: file_plugin_proto_depIdxs,

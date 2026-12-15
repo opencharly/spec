@@ -1,0 +1,235 @@
+package exec
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"io"
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+	"time"
+
+	"google.golang.org/grpc"
+
+	pb "github.com/opencharly/spec/proto"
+)
+
+// execStream is the client half of an `exec` call: it records what the executor sends and replays
+// the frames the venue would stream (D-PROTO-10).
+type execStream struct {
+	grpc.ClientStream
+	venue     []*pb.TerminalFrame
+	sent      *[]*pb.TerminalFrame
+	stdinSeen chan struct{}
+}
+
+func (s *execStream) Send(f *pb.TerminalFrame) error {
+	*s.sent = append(*s.sent, f)
+	if s.stdinSeen != nil && len(*s.sent) > 1 {
+		select {
+		case s.stdinSeen <- struct{}{}:
+		default:
+		}
+	}
+	return nil
+}
+func (s *execStream) Recv() (*pb.TerminalFrame, error) {
+	if s.stdinSeen != nil {
+		select {
+		case <-s.stdinSeen:
+		case <-time.After(5 * time.Second):
+			return nil, errors.New("the executor never sent stdin")
+		}
+		s.stdinSeen = nil
+	}
+	if len(s.venue) == 0 {
+		return nil, io.EOF
+	}
+	f := s.venue[0]
+	s.venue = s.venue[1:]
+	return f, nil
+}
+func (s *execStream) CloseSend() error { return nil }
+
+// venueClient is a CharlyClient whose `exec` row is a scripted venue.
+type venueClient struct {
+	pb.CharlyClient
+	venue     []*pb.TerminalFrame
+	sent      []*pb.TerminalFrame
+	stdinSeen chan struct{}
+}
+
+func (c *venueClient) Exec(context.Context, ...grpc.CallOption) (pb.Charly_ExecClient, error) {
+	return &execStream{venue: c.venue, sent: &c.sent, stdinSeen: c.stdinSeen}, nil
+}
+
+func arm(stream, data string) *pb.TerminalFrame {
+	arm, _ := json.Marshal(map[string]any{"chunk": map[string]any{"stream": stream, "data": base64.StdEncoding.EncodeToString([]byte(data))}})
+	return &pb.TerminalFrame{StreamJson: arm}
+}
+
+func exitFrame(code int) *pb.TerminalFrame {
+	arm, _ := json.Marshal(map[string]any{"exit": map[string]any{"exit_status": code}})
+	return &pb.TerminalFrame{StreamJson: arm}
+}
+
+// inputOf returns the row input the executor sent in its first frame.
+func inputOf(t *testing.T, sent []*pb.TerminalFrame) map[string]any {
+	t.Helper()
+	if len(sent) == 0 {
+		t.Fatal("the executor sent no frame")
+	}
+	var in map[string]any
+	if err := json.Unmarshal(sent[0].GetInputJson(), &in); err != nil {
+		t.Fatalf("first frame carries no row input: %v", err)
+	}
+	return in
+}
+
+func TestExecCaptureSplitsStreamsAndReturnsTheExit(t *testing.T) {
+	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "out"), arm("stderr", "err"), exitFrame(3)}}
+	stdout, stderr, exit, err := NewInProcExecutor(c, "web").RunCapture(context.Background(), "true")
+	if err != nil {
+		t.Fatalf("RunCapture: %v", err)
+	}
+	if stdout != "out" || stderr != "err" || exit != 3 {
+		t.Fatalf("RunCapture = (%q, %q, %d), want (out, err, 3)", stdout, stderr, exit)
+	}
+	in := inputOf(t, c.sent)
+	if cmd, _ := in["command"].([]any); len(cmd) != 3 || cmd[0] != "sh" || cmd[2] != "true" {
+		t.Fatalf("command = %v, want sh -c true", in["command"])
+	}
+	if in["identity"] != "web" {
+		t.Fatalf("identity = %v, want web", in["identity"])
+	}
+}
+
+func TestRunSystemFailsOnANonZeroExitAndRunsAsRoot(t *testing.T) {
+	c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(2)}}
+	if err := NewInProcExecutor(c, "web").RunSystem(context.Background(), "false", nil); err == nil {
+		t.Fatal("RunSystem with exit 2 returned nil")
+	}
+	if got := inputOf(t, c.sent)["run_as"]; got != "root" {
+		t.Fatalf("run_as = %v, want root", got)
+	}
+}
+
+func TestRunUserRunsAsTheDeploymentUser(t *testing.T) {
+	c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}}
+	if err := NewInProcExecutor(c, "web").RunUser(context.Background(), "id", nil); err != nil {
+		t.Fatalf("RunUser: %v", err)
+	}
+	if got := inputOf(t, c.sent)["run_as"]; got != nil && got != "" {
+		t.Fatalf("run_as = %v, want empty (the deployment's user)", got)
+	}
+}
+
+func TestRunStreamRelaysToTheTerminal(t *testing.T) {
+	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "out"), arm("stderr", "err"), exitFrame(0)}}
+	var out, errOut strings.Builder
+	e := NewInProcExecutor(c, "web")
+	e.stdout, e.stderr = &out, &errOut
+	exit, err := e.RunStream(context.Background(), "logs -f")
+	if err != nil || exit != 0 {
+		t.Fatalf("RunStream = (%d, %v), want (0, nil)", exit, err)
+	}
+	if out.String() != "out" || errOut.String() != "err" {
+		t.Fatalf("RunStream relayed (%q, %q), want (out, err)", out.String(), errOut.String())
+	}
+}
+
+func TestRunInteractiveRelaysStdinAndTheTerminal(t *testing.T) {
+	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "ok"), exitFrame(7)}, stdinSeen: make(chan struct{}, 1)}
+	var out, errOut strings.Builder
+	e := NewInProcExecutor(c, "web")
+	e.stdin, e.stdout, e.stderr = strings.NewReader("typed"), &out, &errOut
+	exit, err := e.RunInteractive(context.Background(), "sh")
+	if err != nil || exit != 7 {
+		t.Fatalf("RunInteractive = (%d, %v), want (7, nil)", exit, err)
+	}
+	if out.String() != "ok" {
+		t.Fatalf("RunInteractive stdout = %q, want ok", out.String())
+	}
+}
+
+func TestExecRejectsAStreamWithoutAnExit(t *testing.T) {
+	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "out")}}
+	if _, _, _, err := NewInProcExecutor(c, "web").RunCapture(context.Background(), "true"); err == nil {
+		t.Fatal("a stream that ended without an exit status passed")
+	}
+}
+
+func TestExecRelaysStdinAsChunks(t *testing.T) {
+	c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}, stdinSeen: make(chan struct{}, 1)}
+	if _, err := NewInProcExecutor(c, "web").exec(context.Background(), "cat", "", strings.NewReader("hello"), nil, nil); err != nil {
+		t.Fatalf("exec: %v", err)
+	}
+	found := false
+	for _, f := range c.sent[1:] {
+		var a struct {
+			Chunk *struct {
+				Stream string
+				Data   []byte
+			} `json:"chunk"`
+		}
+		if json.Unmarshal(f.GetStreamJson(), &a) == nil && a.Chunk != nil && a.Chunk.Stream == "stdin" && string(a.Chunk.Data) == "hello" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("no stdin chunk of %q in %d sent frames", "hello", len(c.sent))
+	}
+}
+
+// TestPutFileShellQuotesThePath runs the generated script for real: a path naming `$`, a backtick,
+// a space and a quote lands verbatim, because the path never reaches the shell unquoted (D-SCH-7).
+func TestPutFileShellQuotesThePath(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"plain", "with space", "dollar$HOME", "back`tick", "quote'name"} {
+		path := dir + "/" + name
+		c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}}
+		if err := NewInProcExecutor(c, "web").PutFile(context.Background(), path, []byte("body"), 0o600, false); err != nil {
+			t.Fatalf("PutFile: %v", err)
+		}
+		script, _ := inputOf(t, c.sent)["command"].([]any)
+		if out, err := execScript(script[2].(string)); err != nil {
+			t.Fatalf("%s: the generated script failed: %v\n%s", name, err, out)
+		}
+		got, err := os.ReadFile(path)
+		if err != nil || string(got) != "body" {
+			t.Fatalf("%s: the file was not written where the path names it: %q %v", name, got, err)
+		}
+	}
+}
+
+// execScript runs a generated venue script with the local shell.
+func execScript(script string) (string, error) {
+	out, err := exec.Command("sh", "-c", script).CombinedOutput()
+	return string(out), err
+}
+
+func TestPutFileAndGetFileUseTheVenue(t *testing.T) {
+	c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}}
+	if err := NewInProcExecutor(c, "web").PutFile(context.Background(), "/etc/x", []byte("hi"), 0o600, true); err != nil {
+		t.Fatalf("PutFile: %v", err)
+	}
+	in := inputOf(t, c.sent)
+	if in["run_as"] != "root" {
+		t.Fatalf("PutFile run_as = %v, want root", in["run_as"])
+	}
+	script, _ := in["command"].([]any)
+	if len(script) != 3 || !strings.Contains(script[2].(string), base64.StdEncoding.EncodeToString([]byte("hi"))) {
+		t.Fatalf("PutFile script does not carry the content: %v", in["command"])
+	}
+	c2 := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", base64.StdEncoding.EncodeToString([]byte("file"))), exitFrame(0)}}
+	got, err := NewInProcExecutor(c2, "web").GetFile(context.Background(), "/etc/x", false)
+	if err != nil || string(got) != "file" {
+		t.Fatalf("GetFile = (%q, %v), want file", got, err)
+	}
+	if errors.Is(err, io.EOF) {
+		t.Fatal("unreachable")
+	}
+}

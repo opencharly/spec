@@ -33,26 +33,26 @@ func TestServeStateRoundTripUnderAPermittingScope(t *testing.T) {
 	sc := ownsComfyui()
 	key := spec.StateKey{Identity: "comfyui", Name: "binding"}
 
-	_, err := s.ServeGet(sc, &pb.StoreGetRequest{InputJson: mustJSON(t, spec.StoreKeyWire{State: &key})})
+	_, err := s.ServeGet(sc, &pb.GetInput{Get: mustJSON(t, spec.StoreKeyWire{State: &key})})
 	if status.Code(err) != codes.NotFound {
 		t.Fatalf("get before put: code %v (%v), want NotFound", status.Code(err), err)
 	}
 	value := spec.Opaque{"env": map[string]any{}}
-	put, err := s.ServePut(sc, &pb.StorePutRequest{InputJson: mustJSON(t, spec.PutInputWire{State: &value, Key: key})})
+	put, err := s.ServePut(sc, &pb.PutInput{Put: mustJSON(t, spec.PutInputWire{State: &value, Key: key})})
 	if err != nil {
 		t.Fatalf("put: %v", err)
 	}
 	var po spec.PutOutput
-	_ = json.Unmarshal(put.GetOutputJson(), &po)
+	_ = json.Unmarshal(put.GetPut(), &po)
 	if want, _ := statestore.Digest(value); po.Digest != want {
 		t.Fatalf("put digest %s, want %s", po.Digest, want)
 	}
-	got, err := s.ServeGet(sc, &pb.StoreGetRequest{InputJson: mustJSON(t, spec.StoreKeyWire{State: &key})})
+	got, err := s.ServeGet(sc, &pb.GetInput{Get: mustJSON(t, spec.StoreKeyWire{State: &key})})
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
 	var gv spec.StoreValueWire
-	_ = json.Unmarshal(got.GetOutputJson(), &gv)
+	_ = json.Unmarshal(got.GetGet(), &gv)
 	if gv.State == nil {
 		t.Fatal("get returned no state arm")
 	}
@@ -62,10 +62,10 @@ func TestServeStateRoundTripUnderAPermittingScope(t *testing.T) {
 
 	rev, _ := s.Revision("comfyui")
 	stale, _ := statestore.Digest("not the current set")
-	if _, err := s.ServeStateCommit(sc, &pb.StateCommitRequest{InputJson: mustJSON(t, spec.StateCommitInput{Identity: "comfyui", Revision: stale})}); status.Code(err) != codes.Aborted {
+	if _, err := s.ServeCommit(sc, &pb.CommitInput{Commit: mustJSON(t, spec.StateCommitInput{Identity: "comfyui", Revision: stale})}); status.Code(err) != codes.Aborted {
 		t.Fatalf("a stale commit: code %v (%v), want Aborted", status.Code(err), err)
 	}
-	if _, err := s.ServeStateCommit(sc, &pb.StateCommitRequest{InputJson: mustJSON(t, spec.StateCommitInput{Identity: "comfyui", Revision: rev, Record: []spec.StateRecord{}})}); err != nil {
+	if _, err := s.ServeCommit(sc, &pb.CommitInput{Commit: mustJSON(t, spec.StateCommitInput{Identity: "comfyui", Revision: rev, Record: []spec.StateRecord{}})}); err != nil {
 		t.Fatalf("a current commit: %v", err)
 	}
 }
@@ -76,13 +76,13 @@ func TestStateIsDeniedOutsideTheCallersKind(t *testing.T) {
 	s := open(t)
 	key := spec.StateKey{Identity: "openwebui", Name: "binding"}
 	for name, sc := range map[string]*statestore.Scope{"no scope": nil, "another deployment's kind": ownsComfyui(), "a scope with no owner func": {}} {
-		if _, err := s.ServeGet(sc, &pb.StoreGetRequest{InputJson: mustJSON(t, spec.StoreKeyWire{State: &key})}); status.Code(err) != codes.PermissionDenied {
+		if _, err := s.ServeGet(sc, &pb.GetInput{Get: mustJSON(t, spec.StoreKeyWire{State: &key})}); status.Code(err) != codes.PermissionDenied {
 			t.Errorf("%s: get code %v (%v), want PermissionDenied", name, status.Code(err), err)
 		}
-		if _, err := s.ServePut(sc, &pb.StorePutRequest{InputJson: mustJSON(t, spec.PutInputWire{State: &spec.Opaque{}, Key: key})}); status.Code(err) != codes.PermissionDenied {
+		if _, err := s.ServePut(sc, &pb.PutInput{Put: mustJSON(t, spec.PutInputWire{State: &spec.Opaque{}, Key: key})}); status.Code(err) != codes.PermissionDenied {
 			t.Errorf("%s: put code %v (%v), want PermissionDenied", name, status.Code(err), err)
 		}
-		if _, err := s.ServeStateCommit(sc, &pb.StateCommitRequest{InputJson: mustJSON(t, spec.StateCommitInput{Identity: "openwebui"})}); status.Code(err) != codes.PermissionDenied {
+		if _, err := s.ServeCommit(sc, &pb.CommitInput{Commit: mustJSON(t, spec.StateCommitInput{Identity: "openwebui"})}); status.Code(err) != codes.PermissionDenied {
 			t.Errorf("%s: commit code %v (%v), want PermissionDenied", name, status.Code(err), err)
 		}
 	}
@@ -100,12 +100,12 @@ func TestTheUnservedRowsAnswerUnimplementedNamingTheirIssue(t *testing.T) {
 		"content": {Content: spec.Digest("sha256:" + "aa")},
 		"secret":  {Secret: "comfy-api-token"},
 	} {
-		_, err := s.ServeGet(sc, &pb.StoreGetRequest{InputJson: mustJSON(t, key)})
+		_, err := s.ServeGet(sc, &pb.GetInput{Get: mustJSON(t, key)})
 		if status.Code(err) != codes.Unimplemented || !strings.Contains(err.Error(), "opencharly/charly#1362") || !strings.Contains(err.Error(), name) {
 			t.Errorf("get %s: %v, want Unimplemented naming the %s row and opencharly/charly#1362", name, err, name)
 		}
 	}
-	_, err := s.ServePut(sc, &pb.StorePutRequest{InputJson: mustJSON(t, spec.PutInputWire{Secret: "aGVsbG8=", Key: "x"})})
+	_, err := s.ServePut(sc, &pb.PutInput{Put: mustJSON(t, spec.PutInputWire{Secret: "aGVsbG8=", Key: "x"})})
 	if status.Code(err) != codes.Unimplemented {
 		t.Errorf("put secret: code %v (%v), want Unimplemented", status.Code(err), err)
 	}
@@ -117,17 +117,17 @@ func TestAnEmptyStateRecordIsServedAsAPresentArm(t *testing.T) {
 	s := open(t)
 	sc := ownsComfyui()
 	key := spec.StateKey{Identity: "comfyui", Name: "binding"}
-	if _, err := s.ServePut(sc, &pb.StorePutRequest{InputJson: mustJSON(t, spec.PutInputWire{State: &spec.Opaque{}, Key: key})}); err != nil {
+	if _, err := s.ServePut(sc, &pb.PutInput{Put: mustJSON(t, spec.PutInputWire{State: &spec.Opaque{}, Key: key})}); err != nil {
 		t.Fatalf("put of an empty record: %v", err)
 	}
-	got, err := s.ServeGet(sc, &pb.StoreGetRequest{InputJson: mustJSON(t, spec.StoreKeyWire{State: &key})})
+	got, err := s.ServeGet(sc, &pb.GetInput{Get: mustJSON(t, spec.StoreKeyWire{State: &key})})
 	if err != nil {
 		t.Fatalf("get of an empty record: %v", err)
 	}
 	var gv spec.StoreValueWire
-	_ = json.Unmarshal(got.GetOutputJson(), &gv)
+	_ = json.Unmarshal(got.GetGet(), &gv)
 	if gv.State == nil || len(*gv.State) != 0 {
-		t.Fatalf("get returned %s, want a present, empty state arm", got.GetOutputJson())
+		t.Fatalf("get returned %s, want a present, empty state arm", got.GetGet())
 	}
 }
 
@@ -136,16 +136,16 @@ func TestAnEmptyStateRecordIsServedAsAPresentArm(t *testing.T) {
 func TestTheConfigRowServesTheCallersOwnSection(t *testing.T) {
 	s := open(t)
 	own := spec.Opaque{"retention": map[string]any{"image": float64(3)}}
-	rep, err := s.ServeGet(&statestore.Scope{Config: own}, &pb.StoreGetRequest{InputJson: mustJSON(t, spec.StoreKeyWire{Config: &struct{}{}})})
+	rep, err := s.ServeGet(&statestore.Scope{Config: own}, &pb.GetInput{Get: mustJSON(t, spec.StoreKeyWire{Config: &struct{}{}})})
 	if err != nil {
 		t.Fatalf("get config: %v", err)
 	}
 	var got spec.StoreValueWire
-	if err := json.Unmarshal(rep.GetOutputJson(), &got); err != nil {
+	if err := json.Unmarshal(rep.GetGet(), &got); err != nil {
 		t.Fatalf("decode #StoreValue: %v", err)
 	}
 	if got.Config == nil || !reflect.DeepEqual(*got.Config, own) || got.State != nil {
-		t.Fatalf("get config = %s, want exactly the caller's section %v", rep.GetOutputJson(), own)
+		t.Fatalf("get config = %s, want exactly the caller's section %v", rep.GetGet(), own)
 	}
 }
 
@@ -154,12 +154,12 @@ func TestTheConfigRowServesTheCallersOwnSection(t *testing.T) {
 func TestTheConfigRowOfACallerWithNoSectionIsAPresentEmptyArm(t *testing.T) {
 	s := open(t)
 	for name, sc := range map[string]*statestore.Scope{"no section": {}, "no scope": nil} {
-		rep, err := s.ServeGet(sc, &pb.StoreGetRequest{InputJson: mustJSON(t, spec.StoreKeyWire{Config: &struct{}{}})})
+		rep, err := s.ServeGet(sc, &pb.GetInput{Get: mustJSON(t, spec.StoreKeyWire{Config: &struct{}{}})})
 		if err != nil {
 			t.Fatalf("%s: get config: %v", name, err)
 		}
-		if string(rep.GetOutputJson()) != `{"config":{}}` {
-			t.Errorf("%s: get config = %s, want {\"config\":{}}", name, rep.GetOutputJson())
+		if string(rep.GetGet()) != `{"config":{}}` {
+			t.Errorf("%s: get config = %s, want {\"config\":{}}", name, rep.GetGet())
 		}
 	}
 }

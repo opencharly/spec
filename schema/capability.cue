@@ -111,12 +111,13 @@ _subsystemWord: [for w, _ in _subsystem {w}]
 	tool?:      #Text
 }
 // ONE declaration, carrying the row pattern and the rows (see `_device` above): `_driverWord`
-// derives DESIGN's fourteen drivers, and every row is a `#DriverRow`.
+// derives DESIGN's driver words, and every row is a `#DriverRow`.
 _driver: {
 	[#Word]: #DriverRow
 	podman:         {subsystem: "pod", tool: "podman", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem", "process"], grant: {gpu: "shared", device: "shared"}}
 	docker:         {subsystem: "pod", tool: "docker", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}}
 	containerd:     {subsystem: "pod", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}}
+	bubblewrap:     {subsystem: "pod", tool: "bwrap", form: ["image"], access: ["exec", "log", "console"]}
 	libvirt:        {subsystem: "vm", tool: "virsh", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem", "process"], grant: {gpu: "exclusive", device: "exclusive"}}
 	qemu:           {subsystem: "vm", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem"], grant: {gpu: "exclusive", device: "exclusive"}}
 	krun:           {subsystem: "vm", form: ["image"], access: ["copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared"}}
@@ -132,6 +133,9 @@ _driverWord: [for w, _ in _driver {w}]
 _subsystemDriver: {for k, _ in _subsystem {(k): [for w, r in _driver if r.subsystem == k {w}]}}
 // D-DRV-1: a subsystem's default is one of its own drivers; `cue vet` of the package checks it.
 _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver[k])}}
+
+// D-DRV-1: one driver per subsystem, a word of that subsystem's rows of the driver table.
+#Driver: {for s, d in _subsystemDefault {(s): *d | or(_subsystemDriver[s])}}
 
 // ── the roles a registry key names (D-ROLE-6), the capability table's last row ──
 _role: {kind: {}, verb: {}, subcommand: {}, type: {}, api: {}} @vocab(spec)

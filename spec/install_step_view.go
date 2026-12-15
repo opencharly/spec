@@ -82,8 +82,6 @@ func StepToView(step InstallStep) InstallStepView {
 		v.Unit = s.Unit
 		v.TargetScope = s.TargetScope
 		v.Enable = s.Enable
-		v.OverridesText = s.OverridesText
-		v.OverridesPath = s.OverridesPath
 		v.CandyName = s.CandyName
 		v.PriorEnabled = s.PriorEnabled
 	case *ServiceCustomStep:
@@ -199,13 +197,11 @@ func StepFromView(v InstallStepView) (InstallStep, error) {
 		return &FileStep{Dest: v.Dest, File: *v.FileEntry, CandyName: v.CandyName, CandyDir: v.CandyDir}, nil
 	case StepKindServicePackaged:
 		return &ServicePackagedStep{
-			Unit:          v.Unit,
-			TargetScope:   v.TargetScope,
-			Enable:        v.Enable,
-			OverridesText: v.OverridesText,
-			OverridesPath: v.OverridesPath,
-			CandyName:     v.CandyName,
-			PriorEnabled:  v.PriorEnabled,
+			Unit:         v.Unit,
+			TargetScope:  v.TargetScope,
+			Enable:       v.Enable,
+			CandyName:    v.CandyName,
+			PriorEnabled: v.PriorEnabled,
 		}, nil
 	case StepKindServiceCustom:
 		return &ServiceCustomStep{

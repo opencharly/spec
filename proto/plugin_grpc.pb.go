@@ -26,142 +26,266 @@ import (
 const _ = grpc.SupportPackageIsVersion7
 
 const (
-	PluginMeta_Describe_FullMethodName = "/charlyplugin.PluginMeta/Describe"
+	Charly_Validate_FullMethodName   = "/charlyplugin.Charly/validate"
+	Charly_Resolve_FullMethodName    = "/charlyplugin.Charly/resolve"
+	Charly_Migrate_FullMethodName    = "/charlyplugin.Charly/migrate"
+	Charly_Build_FullMethodName      = "/charlyplugin.Charly/build"
+	Charly_Transition_FullMethodName = "/charlyplugin.Charly/transition"
+	Charly_Status_FullMethodName     = "/charlyplugin.Charly/status"
+	Charly_Admit_FullMethodName      = "/charlyplugin.Charly/admit"
+	Charly_Activate_FullMethodName   = "/charlyplugin.Charly/activate"
+	Charly_Venue_FullMethodName      = "/charlyplugin.Charly/venue"
+	Charly_Grant_FullMethodName      = "/charlyplugin.Charly/grant"
+	Charly_Check_FullMethodName      = "/charlyplugin.Charly/check"
+	Charly_Bind_FullMethodName       = "/charlyplugin.Charly/bind"
+	Charly_Unbind_FullMethodName     = "/charlyplugin.Charly/unbind"
+	Charly_Call_FullMethodName       = "/charlyplugin.Charly/call"
+	Charly_Get_FullMethodName        = "/charlyplugin.Charly/get"
+	Charly_Put_FullMethodName        = "/charlyplugin.Charly/put"
+	Charly_Project_FullMethodName    = "/charlyplugin.Charly/project"
+	Charly_Report_FullMethodName     = "/charlyplugin.Charly/report"
+	Charly_Commit_FullMethodName     = "/charlyplugin.Charly/commit"
+	Charly_Audit_FullMethodName      = "/charlyplugin.Charly/audit"
+	Charly_Realize_FullMethodName    = "/charlyplugin.Charly/realize"
+	Charly_Log_FullMethodName        = "/charlyplugin.Charly/log"
+	Charly_Capture_FullMethodName    = "/charlyplugin.Charly/capture"
+	Charly_Restore_FullMethodName    = "/charlyplugin.Charly/restore"
+	Charly_Run_FullMethodName        = "/charlyplugin.Charly/run"
+	Charly_Exec_FullMethodName       = "/charlyplugin.Charly/exec"
+	Charly_Describe_FullMethodName   = "/charlyplugin.Charly/describe"
+	Charly_Shutdown_FullMethodName   = "/charlyplugin.Charly/shutdown"
 )
 
-// PluginMetaClient is the client API for PluginMeta service.
+// CharlyClient is the client API for Charly service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-type PluginMetaClient interface {
+type CharlyClient interface {
+	Validate(ctx context.Context, in *ValidateInput, opts ...grpc.CallOption) (*ValidateOutput, error)
+	Resolve(ctx context.Context, in *ResolveInput, opts ...grpc.CallOption) (*ResolveOutput, error)
+	Migrate(ctx context.Context, in *MigrateInput, opts ...grpc.CallOption) (*MigrateOutput, error)
+	Build(ctx context.Context, in *BuildInput, opts ...grpc.CallOption) (*BuildOutput, error)
+	Transition(ctx context.Context, in *TransitionInput, opts ...grpc.CallOption) (*TransitionOutput, error)
+	Status(ctx context.Context, in *StatusInput, opts ...grpc.CallOption) (*StatusOutput, error)
+	Admit(ctx context.Context, in *AdmitInput, opts ...grpc.CallOption) (*AdmitOutput, error)
+	Activate(ctx context.Context, in *ActivateInput, opts ...grpc.CallOption) (*ActivateOutput, error)
+	Venue(ctx context.Context, in *VenueInput, opts ...grpc.CallOption) (*VenueOutput, error)
+	Grant(ctx context.Context, in *GrantInput, opts ...grpc.CallOption) (*GrantOutput, error)
+	Check(ctx context.Context, in *CheckInput, opts ...grpc.CallOption) (*CheckOutput, error)
+	Bind(ctx context.Context, in *BindInput, opts ...grpc.CallOption) (*BindOutput, error)
+	Unbind(ctx context.Context, in *UnbindInput, opts ...grpc.CallOption) (*UnbindOutput, error)
+	Call(ctx context.Context, in *CallInput, opts ...grpc.CallOption) (*CallOutput, error)
+	Get(ctx context.Context, in *GetInput, opts ...grpc.CallOption) (*GetOutput, error)
+	Put(ctx context.Context, in *PutInput, opts ...grpc.CallOption) (*PutOutput, error)
+	Project(ctx context.Context, in *ProjectInput, opts ...grpc.CallOption) (*ProjectOutput, error)
+	Report(ctx context.Context, in *ReportInput, opts ...grpc.CallOption) (*ReportOutput, error)
+	Commit(ctx context.Context, in *CommitInput, opts ...grpc.CallOption) (*CommitOutput, error)
+	Audit(ctx context.Context, in *AuditInput, opts ...grpc.CallOption) (*AuditOutput, error)
+	Realize(ctx context.Context, in *RealizeInput, opts ...grpc.CallOption) (Charly_RealizeClient, error)
+	Log(ctx context.Context, in *LogInput, opts ...grpc.CallOption) (Charly_LogClient, error)
+	Capture(ctx context.Context, in *CaptureInput, opts ...grpc.CallOption) (Charly_CaptureClient, error)
+	Restore(ctx context.Context, in *RestoreInput, opts ...grpc.CallOption) (Charly_RestoreClient, error)
+	Run(ctx context.Context, opts ...grpc.CallOption) (Charly_RunClient, error)
+	Exec(ctx context.Context, opts ...grpc.CallOption) (Charly_ExecClient, error)
+	// the plugin's capabilities, read once on connect: the keys it serves, the roles it provides, and the contract every one of them carries
 	Describe(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*Capabilities, error)
+	// stop the plugin at the end of the invocation: core calls it once, after the last call it serves, and a plugin that is not called this way ends with core
+	Shutdown(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*Empty, error)
 }
 
-type pluginMetaClient struct {
+type charlyClient struct {
 	cc grpc.ClientConnInterface
 }
 
-func NewPluginMetaClient(cc grpc.ClientConnInterface) PluginMetaClient {
-	return &pluginMetaClient{cc}
+func NewCharlyClient(cc grpc.ClientConnInterface) CharlyClient {
+	return &charlyClient{cc}
 }
 
-func (c *pluginMetaClient) Describe(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*Capabilities, error) {
-	out := new(Capabilities)
-	err := c.cc.Invoke(ctx, PluginMeta_Describe_FullMethodName, in, out, opts...)
+func (c *charlyClient) Validate(ctx context.Context, in *ValidateInput, opts ...grpc.CallOption) (*ValidateOutput, error) {
+	out := new(ValidateOutput)
+	err := c.cc.Invoke(ctx, Charly_Validate_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// PluginMetaServer is the server API for PluginMeta service.
-// All implementations must embed UnimplementedPluginMetaServer
-// for forward compatibility
-type PluginMetaServer interface {
-	Describe(context.Context, *Empty) (*Capabilities, error)
-	mustEmbedUnimplementedPluginMetaServer()
-}
-
-// UnimplementedPluginMetaServer must be embedded to have forward compatible implementations.
-type UnimplementedPluginMetaServer struct {
-}
-
-func (UnimplementedPluginMetaServer) Describe(context.Context, *Empty) (*Capabilities, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method Describe not implemented")
-}
-func (UnimplementedPluginMetaServer) mustEmbedUnimplementedPluginMetaServer() {}
-
-// UnsafePluginMetaServer may be embedded to opt out of forward compatibility for this service.
-// Use of this interface is not recommended, as added methods to PluginMetaServer will
-// result in compilation errors.
-type UnsafePluginMetaServer interface {
-	mustEmbedUnimplementedPluginMetaServer()
-}
-
-func RegisterPluginMetaServer(s grpc.ServiceRegistrar, srv PluginMetaServer) {
-	s.RegisterService(&PluginMeta_ServiceDesc, srv)
-}
-
-func _PluginMeta_Describe_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(Empty)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(PluginMetaServer).Describe(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: PluginMeta_Describe_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(PluginMetaServer).Describe(ctx, req.(*Empty))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-// PluginMeta_ServiceDesc is the grpc.ServiceDesc for PluginMeta service.
-// It's only intended for direct use with grpc.RegisterService,
-// and not to be introspected or modified (even as a copy)
-var PluginMeta_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "charlyplugin.PluginMeta",
-	HandlerType: (*PluginMetaServer)(nil),
-	Methods: []grpc.MethodDesc{
-		{
-			MethodName: "Describe",
-			Handler:    _PluginMeta_Describe_Handler,
-		},
-	},
-	Streams:  []grpc.StreamDesc{},
-	Metadata: "plugin.proto",
-}
-
-const (
-	Provider_Invoke_FullMethodName       = "/charlyplugin.Provider/Invoke"
-	Provider_InvokeStream_FullMethodName = "/charlyplugin.Provider/InvokeStream"
-	Provider_Channel_FullMethodName      = "/charlyplugin.Provider/Channel"
-	Provider_Bind_FullMethodName         = "/charlyplugin.Provider/Bind"
-	Provider_Unbind_FullMethodName       = "/charlyplugin.Provider/Unbind"
-)
-
-// ProviderClient is the client API for Provider service.
-//
-// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-type ProviderClient interface {
-	// single-shot (the common path)
-	Invoke(ctx context.Context, in *InvokeRequest, opts ...grpc.CallOption) (*InvokeReply, error)
-	// streaming (record/logcat/execute)
-	InvokeStream(ctx context.Context, in *InvokeRequest, opts ...grpc.CallOption) (Provider_InvokeStreamClient, error)
-	// generic bidirectional provider/process stream with explicit ordering, acknowledgements, cancellation, and resynchronization
-	Channel(ctx context.Context, opts ...grpc.CallOption) (Provider_ChannelClient, error)
-	// the capability type owner's `bind` — DESIGN.md:413: a binding is `a need or use paired with its provide, delivered by bind to the owner of the capability type`. The reply IS the binding, and a binding is STATE (D-CAP-4), so nothing here names a destination: how the owner effectuates it is the owner's business.
-	Bind(ctx context.Context, in *BindRequest, opts ...grpc.CallOption) (*BindReply, error)
-	// the capability type owner's `unbind` — removes the binding the owner minted. A failure crosses as the gRPC status, like Invoke's: the reply is Empty.
-	Unbind(ctx context.Context, in *UnbindRequest, opts ...grpc.CallOption) (*Empty, error)
-}
-
-type providerClient struct {
-	cc grpc.ClientConnInterface
-}
-
-func NewProviderClient(cc grpc.ClientConnInterface) ProviderClient {
-	return &providerClient{cc}
-}
-
-func (c *providerClient) Invoke(ctx context.Context, in *InvokeRequest, opts ...grpc.CallOption) (*InvokeReply, error) {
-	out := new(InvokeReply)
-	err := c.cc.Invoke(ctx, Provider_Invoke_FullMethodName, in, out, opts...)
+func (c *charlyClient) Resolve(ctx context.Context, in *ResolveInput, opts ...grpc.CallOption) (*ResolveOutput, error) {
+	out := new(ResolveOutput)
+	err := c.cc.Invoke(ctx, Charly_Resolve_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *providerClient) InvokeStream(ctx context.Context, in *InvokeRequest, opts ...grpc.CallOption) (Provider_InvokeStreamClient, error) {
-	stream, err := c.cc.NewStream(ctx, &Provider_ServiceDesc.Streams[0], Provider_InvokeStream_FullMethodName, opts...)
+func (c *charlyClient) Migrate(ctx context.Context, in *MigrateInput, opts ...grpc.CallOption) (*MigrateOutput, error) {
+	out := new(MigrateOutput)
+	err := c.cc.Invoke(ctx, Charly_Migrate_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
-	x := &providerInvokeStreamClient{stream}
+	return out, nil
+}
+
+func (c *charlyClient) Build(ctx context.Context, in *BuildInput, opts ...grpc.CallOption) (*BuildOutput, error) {
+	out := new(BuildOutput)
+	err := c.cc.Invoke(ctx, Charly_Build_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Transition(ctx context.Context, in *TransitionInput, opts ...grpc.CallOption) (*TransitionOutput, error) {
+	out := new(TransitionOutput)
+	err := c.cc.Invoke(ctx, Charly_Transition_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Status(ctx context.Context, in *StatusInput, opts ...grpc.CallOption) (*StatusOutput, error) {
+	out := new(StatusOutput)
+	err := c.cc.Invoke(ctx, Charly_Status_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Admit(ctx context.Context, in *AdmitInput, opts ...grpc.CallOption) (*AdmitOutput, error) {
+	out := new(AdmitOutput)
+	err := c.cc.Invoke(ctx, Charly_Admit_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Activate(ctx context.Context, in *ActivateInput, opts ...grpc.CallOption) (*ActivateOutput, error) {
+	out := new(ActivateOutput)
+	err := c.cc.Invoke(ctx, Charly_Activate_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Venue(ctx context.Context, in *VenueInput, opts ...grpc.CallOption) (*VenueOutput, error) {
+	out := new(VenueOutput)
+	err := c.cc.Invoke(ctx, Charly_Venue_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Grant(ctx context.Context, in *GrantInput, opts ...grpc.CallOption) (*GrantOutput, error) {
+	out := new(GrantOutput)
+	err := c.cc.Invoke(ctx, Charly_Grant_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Check(ctx context.Context, in *CheckInput, opts ...grpc.CallOption) (*CheckOutput, error) {
+	out := new(CheckOutput)
+	err := c.cc.Invoke(ctx, Charly_Check_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Bind(ctx context.Context, in *BindInput, opts ...grpc.CallOption) (*BindOutput, error) {
+	out := new(BindOutput)
+	err := c.cc.Invoke(ctx, Charly_Bind_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Unbind(ctx context.Context, in *UnbindInput, opts ...grpc.CallOption) (*UnbindOutput, error) {
+	out := new(UnbindOutput)
+	err := c.cc.Invoke(ctx, Charly_Unbind_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Call(ctx context.Context, in *CallInput, opts ...grpc.CallOption) (*CallOutput, error) {
+	out := new(CallOutput)
+	err := c.cc.Invoke(ctx, Charly_Call_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Get(ctx context.Context, in *GetInput, opts ...grpc.CallOption) (*GetOutput, error) {
+	out := new(GetOutput)
+	err := c.cc.Invoke(ctx, Charly_Get_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Put(ctx context.Context, in *PutInput, opts ...grpc.CallOption) (*PutOutput, error) {
+	out := new(PutOutput)
+	err := c.cc.Invoke(ctx, Charly_Put_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Project(ctx context.Context, in *ProjectInput, opts ...grpc.CallOption) (*ProjectOutput, error) {
+	out := new(ProjectOutput)
+	err := c.cc.Invoke(ctx, Charly_Project_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Report(ctx context.Context, in *ReportInput, opts ...grpc.CallOption) (*ReportOutput, error) {
+	out := new(ReportOutput)
+	err := c.cc.Invoke(ctx, Charly_Report_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Commit(ctx context.Context, in *CommitInput, opts ...grpc.CallOption) (*CommitOutput, error) {
+	out := new(CommitOutput)
+	err := c.cc.Invoke(ctx, Charly_Commit_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Audit(ctx context.Context, in *AuditInput, opts ...grpc.CallOption) (*AuditOutput, error) {
+	out := new(AuditOutput)
+	err := c.cc.Invoke(ctx, Charly_Audit_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Realize(ctx context.Context, in *RealizeInput, opts ...grpc.CallOption) (Charly_RealizeClient, error) {
+	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[0], Charly_Realize_FullMethodName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &charlyRealizeClient{stream}
 	if err := x.ClientStream.SendMsg(in); err != nil {
 		return nil, err
 	}
@@ -171,1150 +295,998 @@ func (c *providerClient) InvokeStream(ctx context.Context, in *InvokeRequest, op
 	return x, nil
 }
 
-type Provider_InvokeStreamClient interface {
-	Recv() (*Frame, error)
+type Charly_RealizeClient interface {
+	Recv() (*StreamFrame, error)
 	grpc.ClientStream
 }
 
-type providerInvokeStreamClient struct {
+type charlyRealizeClient struct {
 	grpc.ClientStream
 }
 
-func (x *providerInvokeStreamClient) Recv() (*Frame, error) {
-	m := new(Frame)
+func (x *charlyRealizeClient) Recv() (*StreamFrame, error) {
+	m := new(StreamFrame)
 	if err := x.ClientStream.RecvMsg(m); err != nil {
 		return nil, err
 	}
 	return m, nil
 }
 
-func (c *providerClient) Channel(ctx context.Context, opts ...grpc.CallOption) (Provider_ChannelClient, error) {
-	stream, err := c.cc.NewStream(ctx, &Provider_ServiceDesc.Streams[1], Provider_Channel_FullMethodName, opts...)
+func (c *charlyClient) Log(ctx context.Context, in *LogInput, opts ...grpc.CallOption) (Charly_LogClient, error) {
+	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[1], Charly_Log_FullMethodName, opts...)
 	if err != nil {
 		return nil, err
 	}
-	x := &providerChannelClient{stream}
+	x := &charlyLogClient{stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
 	return x, nil
 }
 
-type Provider_ChannelClient interface {
-	Send(*ChannelFrame) error
-	Recv() (*ChannelFrame, error)
+type Charly_LogClient interface {
+	Recv() (*StreamFrame, error)
 	grpc.ClientStream
 }
 
-type providerChannelClient struct {
+type charlyLogClient struct {
 	grpc.ClientStream
 }
 
-func (x *providerChannelClient) Send(m *ChannelFrame) error {
-	return x.ClientStream.SendMsg(m)
-}
-
-func (x *providerChannelClient) Recv() (*ChannelFrame, error) {
-	m := new(ChannelFrame)
+func (x *charlyLogClient) Recv() (*StreamFrame, error) {
+	m := new(StreamFrame)
 	if err := x.ClientStream.RecvMsg(m); err != nil {
 		return nil, err
 	}
 	return m, nil
 }
 
-func (c *providerClient) Bind(ctx context.Context, in *BindRequest, opts ...grpc.CallOption) (*BindReply, error) {
-	out := new(BindReply)
-	err := c.cc.Invoke(ctx, Provider_Bind_FullMethodName, in, out, opts...)
+func (c *charlyClient) Capture(ctx context.Context, in *CaptureInput, opts ...grpc.CallOption) (Charly_CaptureClient, error) {
+	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[2], Charly_Capture_FullMethodName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &charlyCaptureClient{stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+type Charly_CaptureClient interface {
+	Recv() (*StreamFrame, error)
+	grpc.ClientStream
+}
+
+type charlyCaptureClient struct {
+	grpc.ClientStream
+}
+
+func (x *charlyCaptureClient) Recv() (*StreamFrame, error) {
+	m := new(StreamFrame)
+	if err := x.ClientStream.RecvMsg(m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+func (c *charlyClient) Restore(ctx context.Context, in *RestoreInput, opts ...grpc.CallOption) (Charly_RestoreClient, error) {
+	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[3], Charly_Restore_FullMethodName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &charlyRestoreClient{stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+type Charly_RestoreClient interface {
+	Recv() (*StreamFrame, error)
+	grpc.ClientStream
+}
+
+type charlyRestoreClient struct {
+	grpc.ClientStream
+}
+
+func (x *charlyRestoreClient) Recv() (*StreamFrame, error) {
+	m := new(StreamFrame)
+	if err := x.ClientStream.RecvMsg(m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+func (c *charlyClient) Run(ctx context.Context, opts ...grpc.CallOption) (Charly_RunClient, error) {
+	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[4], Charly_Run_FullMethodName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &charlyRunClient{stream}
+	return x, nil
+}
+
+type Charly_RunClient interface {
+	Send(*TerminalFrame) error
+	Recv() (*TerminalFrame, error)
+	grpc.ClientStream
+}
+
+type charlyRunClient struct {
+	grpc.ClientStream
+}
+
+func (x *charlyRunClient) Send(m *TerminalFrame) error {
+	return x.ClientStream.SendMsg(m)
+}
+
+func (x *charlyRunClient) Recv() (*TerminalFrame, error) {
+	m := new(TerminalFrame)
+	if err := x.ClientStream.RecvMsg(m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+func (c *charlyClient) Exec(ctx context.Context, opts ...grpc.CallOption) (Charly_ExecClient, error) {
+	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[5], Charly_Exec_FullMethodName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &charlyExecClient{stream}
+	return x, nil
+}
+
+type Charly_ExecClient interface {
+	Send(*TerminalFrame) error
+	Recv() (*TerminalFrame, error)
+	grpc.ClientStream
+}
+
+type charlyExecClient struct {
+	grpc.ClientStream
+}
+
+func (x *charlyExecClient) Send(m *TerminalFrame) error {
+	return x.ClientStream.SendMsg(m)
+}
+
+func (x *charlyExecClient) Recv() (*TerminalFrame, error) {
+	m := new(TerminalFrame)
+	if err := x.ClientStream.RecvMsg(m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+func (c *charlyClient) Describe(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*Capabilities, error) {
+	out := new(Capabilities)
+	err := c.cc.Invoke(ctx, Charly_Describe_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *providerClient) Unbind(ctx context.Context, in *UnbindRequest, opts ...grpc.CallOption) (*Empty, error) {
+func (c *charlyClient) Shutdown(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*Empty, error) {
 	out := new(Empty)
-	err := c.cc.Invoke(ctx, Provider_Unbind_FullMethodName, in, out, opts...)
+	err := c.cc.Invoke(ctx, Charly_Shutdown_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// ProviderServer is the server API for Provider service.
-// All implementations must embed UnimplementedProviderServer
+// CharlyServer is the server API for Charly service.
+// All implementations must embed UnimplementedCharlyServer
 // for forward compatibility
-type ProviderServer interface {
-	// single-shot (the common path)
-	Invoke(context.Context, *InvokeRequest) (*InvokeReply, error)
-	// streaming (record/logcat/execute)
-	InvokeStream(*InvokeRequest, Provider_InvokeStreamServer) error
-	// generic bidirectional provider/process stream with explicit ordering, acknowledgements, cancellation, and resynchronization
-	Channel(Provider_ChannelServer) error
-	// the capability type owner's `bind` — DESIGN.md:413: a binding is `a need or use paired with its provide, delivered by bind to the owner of the capability type`. The reply IS the binding, and a binding is STATE (D-CAP-4), so nothing here names a destination: how the owner effectuates it is the owner's business.
-	Bind(context.Context, *BindRequest) (*BindReply, error)
-	// the capability type owner's `unbind` — removes the binding the owner minted. A failure crosses as the gRPC status, like Invoke's: the reply is Empty.
-	Unbind(context.Context, *UnbindRequest) (*Empty, error)
-	mustEmbedUnimplementedProviderServer()
+type CharlyServer interface {
+	Validate(context.Context, *ValidateInput) (*ValidateOutput, error)
+	Resolve(context.Context, *ResolveInput) (*ResolveOutput, error)
+	Migrate(context.Context, *MigrateInput) (*MigrateOutput, error)
+	Build(context.Context, *BuildInput) (*BuildOutput, error)
+	Transition(context.Context, *TransitionInput) (*TransitionOutput, error)
+	Status(context.Context, *StatusInput) (*StatusOutput, error)
+	Admit(context.Context, *AdmitInput) (*AdmitOutput, error)
+	Activate(context.Context, *ActivateInput) (*ActivateOutput, error)
+	Venue(context.Context, *VenueInput) (*VenueOutput, error)
+	Grant(context.Context, *GrantInput) (*GrantOutput, error)
+	Check(context.Context, *CheckInput) (*CheckOutput, error)
+	Bind(context.Context, *BindInput) (*BindOutput, error)
+	Unbind(context.Context, *UnbindInput) (*UnbindOutput, error)
+	Call(context.Context, *CallInput) (*CallOutput, error)
+	Get(context.Context, *GetInput) (*GetOutput, error)
+	Put(context.Context, *PutInput) (*PutOutput, error)
+	Project(context.Context, *ProjectInput) (*ProjectOutput, error)
+	Report(context.Context, *ReportInput) (*ReportOutput, error)
+	Commit(context.Context, *CommitInput) (*CommitOutput, error)
+	Audit(context.Context, *AuditInput) (*AuditOutput, error)
+	Realize(*RealizeInput, Charly_RealizeServer) error
+	Log(*LogInput, Charly_LogServer) error
+	Capture(*CaptureInput, Charly_CaptureServer) error
+	Restore(*RestoreInput, Charly_RestoreServer) error
+	Run(Charly_RunServer) error
+	Exec(Charly_ExecServer) error
+	// the plugin's capabilities, read once on connect: the keys it serves, the roles it provides, and the contract every one of them carries
+	Describe(context.Context, *Empty) (*Capabilities, error)
+	// stop the plugin at the end of the invocation: core calls it once, after the last call it serves, and a plugin that is not called this way ends with core
+	Shutdown(context.Context, *Empty) (*Empty, error)
+	mustEmbedUnimplementedCharlyServer()
 }
 
-// UnimplementedProviderServer must be embedded to have forward compatible implementations.
-type UnimplementedProviderServer struct {
+// UnimplementedCharlyServer must be embedded to have forward compatible implementations.
+type UnimplementedCharlyServer struct {
 }
 
-func (UnimplementedProviderServer) Invoke(context.Context, *InvokeRequest) (*InvokeReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method Invoke not implemented")
+func (UnimplementedCharlyServer) Validate(context.Context, *ValidateInput) (*ValidateOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Validate not implemented")
 }
-func (UnimplementedProviderServer) InvokeStream(*InvokeRequest, Provider_InvokeStreamServer) error {
-	return status.Errorf(codes.Unimplemented, "method InvokeStream not implemented")
+func (UnimplementedCharlyServer) Resolve(context.Context, *ResolveInput) (*ResolveOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Resolve not implemented")
 }
-func (UnimplementedProviderServer) Channel(Provider_ChannelServer) error {
-	return status.Errorf(codes.Unimplemented, "method Channel not implemented")
+func (UnimplementedCharlyServer) Migrate(context.Context, *MigrateInput) (*MigrateOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Migrate not implemented")
 }
-func (UnimplementedProviderServer) Bind(context.Context, *BindRequest) (*BindReply, error) {
+func (UnimplementedCharlyServer) Build(context.Context, *BuildInput) (*BuildOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Build not implemented")
+}
+func (UnimplementedCharlyServer) Transition(context.Context, *TransitionInput) (*TransitionOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Transition not implemented")
+}
+func (UnimplementedCharlyServer) Status(context.Context, *StatusInput) (*StatusOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Status not implemented")
+}
+func (UnimplementedCharlyServer) Admit(context.Context, *AdmitInput) (*AdmitOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Admit not implemented")
+}
+func (UnimplementedCharlyServer) Activate(context.Context, *ActivateInput) (*ActivateOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Activate not implemented")
+}
+func (UnimplementedCharlyServer) Venue(context.Context, *VenueInput) (*VenueOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Venue not implemented")
+}
+func (UnimplementedCharlyServer) Grant(context.Context, *GrantInput) (*GrantOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Grant not implemented")
+}
+func (UnimplementedCharlyServer) Check(context.Context, *CheckInput) (*CheckOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Check not implemented")
+}
+func (UnimplementedCharlyServer) Bind(context.Context, *BindInput) (*BindOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Bind not implemented")
 }
-func (UnimplementedProviderServer) Unbind(context.Context, *UnbindRequest) (*Empty, error) {
+func (UnimplementedCharlyServer) Unbind(context.Context, *UnbindInput) (*UnbindOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Unbind not implemented")
 }
-func (UnimplementedProviderServer) mustEmbedUnimplementedProviderServer() {}
+func (UnimplementedCharlyServer) Call(context.Context, *CallInput) (*CallOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Call not implemented")
+}
+func (UnimplementedCharlyServer) Get(context.Context, *GetInput) (*GetOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Get not implemented")
+}
+func (UnimplementedCharlyServer) Put(context.Context, *PutInput) (*PutOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Put not implemented")
+}
+func (UnimplementedCharlyServer) Project(context.Context, *ProjectInput) (*ProjectOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Project not implemented")
+}
+func (UnimplementedCharlyServer) Report(context.Context, *ReportInput) (*ReportOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Report not implemented")
+}
+func (UnimplementedCharlyServer) Commit(context.Context, *CommitInput) (*CommitOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Commit not implemented")
+}
+func (UnimplementedCharlyServer) Audit(context.Context, *AuditInput) (*AuditOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Audit not implemented")
+}
+func (UnimplementedCharlyServer) Realize(*RealizeInput, Charly_RealizeServer) error {
+	return status.Errorf(codes.Unimplemented, "method Realize not implemented")
+}
+func (UnimplementedCharlyServer) Log(*LogInput, Charly_LogServer) error {
+	return status.Errorf(codes.Unimplemented, "method Log not implemented")
+}
+func (UnimplementedCharlyServer) Capture(*CaptureInput, Charly_CaptureServer) error {
+	return status.Errorf(codes.Unimplemented, "method Capture not implemented")
+}
+func (UnimplementedCharlyServer) Restore(*RestoreInput, Charly_RestoreServer) error {
+	return status.Errorf(codes.Unimplemented, "method Restore not implemented")
+}
+func (UnimplementedCharlyServer) Run(Charly_RunServer) error {
+	return status.Errorf(codes.Unimplemented, "method Run not implemented")
+}
+func (UnimplementedCharlyServer) Exec(Charly_ExecServer) error {
+	return status.Errorf(codes.Unimplemented, "method Exec not implemented")
+}
+func (UnimplementedCharlyServer) Describe(context.Context, *Empty) (*Capabilities, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Describe not implemented")
+}
+func (UnimplementedCharlyServer) Shutdown(context.Context, *Empty) (*Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Shutdown not implemented")
+}
+func (UnimplementedCharlyServer) mustEmbedUnimplementedCharlyServer() {}
 
-// UnsafeProviderServer may be embedded to opt out of forward compatibility for this service.
-// Use of this interface is not recommended, as added methods to ProviderServer will
+// UnsafeCharlyServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to CharlyServer will
 // result in compilation errors.
-type UnsafeProviderServer interface {
-	mustEmbedUnimplementedProviderServer()
+type UnsafeCharlyServer interface {
+	mustEmbedUnimplementedCharlyServer()
 }
 
-func RegisterProviderServer(s grpc.ServiceRegistrar, srv ProviderServer) {
-	s.RegisterService(&Provider_ServiceDesc, srv)
+func RegisterCharlyServer(s grpc.ServiceRegistrar, srv CharlyServer) {
+	s.RegisterService(&Charly_ServiceDesc, srv)
 }
 
-func _Provider_Invoke_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(InvokeRequest)
+func _Charly_Validate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ValidateInput)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ProviderServer).Invoke(ctx, in)
+		return srv.(CharlyServer).Validate(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Provider_Invoke_FullMethodName,
+		FullMethod: Charly_Validate_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ProviderServer).Invoke(ctx, req.(*InvokeRequest))
+		return srv.(CharlyServer).Validate(ctx, req.(*ValidateInput))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Provider_InvokeStream_Handler(srv interface{}, stream grpc.ServerStream) error {
-	m := new(InvokeRequest)
+func _Charly_Resolve_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResolveInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Resolve(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Resolve_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Resolve(ctx, req.(*ResolveInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Migrate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MigrateInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Migrate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Migrate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Migrate(ctx, req.(*MigrateInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Build_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BuildInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Build(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Build_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Build(ctx, req.(*BuildInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Transition_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TransitionInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Transition(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Transition_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Transition(ctx, req.(*TransitionInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Status_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StatusInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Status(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Status_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Status(ctx, req.(*StatusInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Admit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdmitInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Admit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Admit_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Admit(ctx, req.(*AdmitInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Activate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ActivateInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Activate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Activate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Activate(ctx, req.(*ActivateInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Venue_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VenueInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Venue(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Venue_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Venue(ctx, req.(*VenueInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Grant_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GrantInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Grant(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Grant_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Grant(ctx, req.(*GrantInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Check_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CheckInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Check(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Check_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Check(ctx, req.(*CheckInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Bind_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BindInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Bind(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Bind_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Bind(ctx, req.(*BindInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Unbind_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UnbindInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Unbind(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Unbind_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Unbind(ctx, req.(*UnbindInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Call_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CallInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Call(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Call_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Call(ctx, req.(*CallInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Get_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Get(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Get_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Get(ctx, req.(*GetInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Put_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PutInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Put(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Put_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Put(ctx, req.(*PutInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Project_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ProjectInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Project(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Project_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Project(ctx, req.(*ProjectInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Report_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReportInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Report(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Report_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Report(ctx, req.(*ReportInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Commit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CommitInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Commit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Commit_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Commit(ctx, req.(*CommitInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Audit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AuditInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Audit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Audit_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Audit(ctx, req.(*AuditInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Realize_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(RealizeInput)
 	if err := stream.RecvMsg(m); err != nil {
 		return err
 	}
-	return srv.(ProviderServer).InvokeStream(m, &providerInvokeStreamServer{stream})
+	return srv.(CharlyServer).Realize(m, &charlyRealizeServer{stream})
 }
 
-type Provider_InvokeStreamServer interface {
-	Send(*Frame) error
+type Charly_RealizeServer interface {
+	Send(*StreamFrame) error
 	grpc.ServerStream
 }
 
-type providerInvokeStreamServer struct {
+type charlyRealizeServer struct {
 	grpc.ServerStream
 }
 
-func (x *providerInvokeStreamServer) Send(m *Frame) error {
+func (x *charlyRealizeServer) Send(m *StreamFrame) error {
 	return x.ServerStream.SendMsg(m)
 }
 
-func _Provider_Channel_Handler(srv interface{}, stream grpc.ServerStream) error {
-	return srv.(ProviderServer).Channel(&providerChannelServer{stream})
+func _Charly_Log_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(LogInput)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(CharlyServer).Log(m, &charlyLogServer{stream})
 }
 
-type Provider_ChannelServer interface {
-	Send(*ChannelFrame) error
-	Recv() (*ChannelFrame, error)
+type Charly_LogServer interface {
+	Send(*StreamFrame) error
 	grpc.ServerStream
 }
 
-type providerChannelServer struct {
+type charlyLogServer struct {
 	grpc.ServerStream
 }
 
-func (x *providerChannelServer) Send(m *ChannelFrame) error {
+func (x *charlyLogServer) Send(m *StreamFrame) error {
 	return x.ServerStream.SendMsg(m)
 }
 
-func (x *providerChannelServer) Recv() (*ChannelFrame, error) {
-	m := new(ChannelFrame)
+func _Charly_Capture_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(CaptureInput)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(CharlyServer).Capture(m, &charlyCaptureServer{stream})
+}
+
+type Charly_CaptureServer interface {
+	Send(*StreamFrame) error
+	grpc.ServerStream
+}
+
+type charlyCaptureServer struct {
+	grpc.ServerStream
+}
+
+func (x *charlyCaptureServer) Send(m *StreamFrame) error {
+	return x.ServerStream.SendMsg(m)
+}
+
+func _Charly_Restore_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(RestoreInput)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(CharlyServer).Restore(m, &charlyRestoreServer{stream})
+}
+
+type Charly_RestoreServer interface {
+	Send(*StreamFrame) error
+	grpc.ServerStream
+}
+
+type charlyRestoreServer struct {
+	grpc.ServerStream
+}
+
+func (x *charlyRestoreServer) Send(m *StreamFrame) error {
+	return x.ServerStream.SendMsg(m)
+}
+
+func _Charly_Run_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(CharlyServer).Run(&charlyRunServer{stream})
+}
+
+type Charly_RunServer interface {
+	Send(*TerminalFrame) error
+	Recv() (*TerminalFrame, error)
+	grpc.ServerStream
+}
+
+type charlyRunServer struct {
+	grpc.ServerStream
+}
+
+func (x *charlyRunServer) Send(m *TerminalFrame) error {
+	return x.ServerStream.SendMsg(m)
+}
+
+func (x *charlyRunServer) Recv() (*TerminalFrame, error) {
+	m := new(TerminalFrame)
 	if err := x.ServerStream.RecvMsg(m); err != nil {
 		return nil, err
 	}
 	return m, nil
 }
 
-func _Provider_Bind_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(BindRequest)
-	if err := dec(in); err != nil {
+func _Charly_Exec_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(CharlyServer).Exec(&charlyExecServer{stream})
+}
+
+type Charly_ExecServer interface {
+	Send(*TerminalFrame) error
+	Recv() (*TerminalFrame, error)
+	grpc.ServerStream
+}
+
+type charlyExecServer struct {
+	grpc.ServerStream
+}
+
+func (x *charlyExecServer) Send(m *TerminalFrame) error {
+	return x.ServerStream.SendMsg(m)
+}
+
+func (x *charlyExecServer) Recv() (*TerminalFrame, error) {
+	m := new(TerminalFrame)
+	if err := x.ServerStream.RecvMsg(m); err != nil {
 		return nil, err
 	}
-	if interceptor == nil {
-		return srv.(ProviderServer).Bind(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Provider_Bind_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ProviderServer).Bind(ctx, req.(*BindRequest))
-	}
-	return interceptor(ctx, in, info, handler)
+	return m, nil
 }
 
-func _Provider_Unbind_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UnbindRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ProviderServer).Unbind(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Provider_Unbind_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ProviderServer).Unbind(ctx, req.(*UnbindRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-// Provider_ServiceDesc is the grpc.ServiceDesc for Provider service.
-// It's only intended for direct use with grpc.RegisterService,
-// and not to be introspected or modified (even as a copy)
-var Provider_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "charlyplugin.Provider",
-	HandlerType: (*ProviderServer)(nil),
-	Methods: []grpc.MethodDesc{
-		{
-			MethodName: "Invoke",
-			Handler:    _Provider_Invoke_Handler,
-		},
-		{
-			MethodName: "Bind",
-			Handler:    _Provider_Bind_Handler,
-		},
-		{
-			MethodName: "Unbind",
-			Handler:    _Provider_Unbind_Handler,
-		},
-	},
-	Streams: []grpc.StreamDesc{
-		{
-			StreamName:    "InvokeStream",
-			Handler:       _Provider_InvokeStream_Handler,
-			ServerStreams: true,
-		},
-		{
-			StreamName:    "Channel",
-			Handler:       _Provider_Channel_Handler,
-			ServerStreams: true,
-			ClientStreams: true,
-		},
-	},
-	Metadata: "plugin.proto",
-}
-
-const (
-	ExecutorService_Venue_FullMethodName            = "/charlyplugin.ExecutorService/Venue"
-	ExecutorService_RunSystem_FullMethodName        = "/charlyplugin.ExecutorService/RunSystem"
-	ExecutorService_RunUser_FullMethodName          = "/charlyplugin.ExecutorService/RunUser"
-	ExecutorService_PutFile_FullMethodName          = "/charlyplugin.ExecutorService/PutFile"
-	ExecutorService_RunCapture_FullMethodName       = "/charlyplugin.ExecutorService/RunCapture"
-	ExecutorService_RunInteractive_FullMethodName   = "/charlyplugin.ExecutorService/RunInteractive"
-	ExecutorService_RunStream_FullMethodName        = "/charlyplugin.ExecutorService/RunStream"
-	ExecutorService_GetFile_FullMethodName          = "/charlyplugin.ExecutorService/GetFile"
-	ExecutorService_RunHostStep_FullMethodName      = "/charlyplugin.ExecutorService/RunHostStep"
-	ExecutorService_InvokeProvider_FullMethodName   = "/charlyplugin.ExecutorService/InvokeProvider"
-	ExecutorService_HostBuild_FullMethodName        = "/charlyplugin.ExecutorService/HostBuild"
-	ExecutorService_DescribeProvider_FullMethodName = "/charlyplugin.ExecutorService/DescribeProvider"
-	ExecutorService_Get_FullMethodName              = "/charlyplugin.ExecutorService/Get"
-	ExecutorService_Put_FullMethodName              = "/charlyplugin.ExecutorService/Put"
-	ExecutorService_StateCommit_FullMethodName      = "/charlyplugin.ExecutorService/StateCommit"
-)
-
-// ExecutorServiceClient is the client API for ExecutorService service.
-//
-// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-type ExecutorServiceClient interface {
-	Venue(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*VenueReply, error)
-	RunSystem(ctx context.Context, in *RunRequest, opts ...grpc.CallOption) (*RunReply, error)
-	RunUser(ctx context.Context, in *RunRequest, opts ...grpc.CallOption) (*RunReply, error)
-	// place file content on the venue (binary-safe; owner_root → root:root via sudo)
-	PutFile(ctx context.Context, in *PutFileRequest, opts ...grpc.CallOption) (*PutFileReply, error)
-	// capture stdout/stderr/exit (no root escalation — callers add sudo)
-	RunCapture(ctx context.Context, in *RunRequest, opts ...grpc.CallOption) (*CaptureReply, error)
-	// F12: run script on the venue wired to the operator's LIVE TTY (the host reverse-server runs IN the charly process, so it inherits os.Stdin/os.Stdout/os.Stderr = the operator's terminal — stdio NEVER crosses the wire, only script→exit; the child podman exec -it / ssh -t owns the PTY + resize + Ctrl-C). Blocks until the session ends; UNARY (host holds the TTY — the hostBuildCli doctrine). Consumers: charly shell (-it), charly cmd (-i)
-	RunInteractive(ctx context.Context, in *RunRequest, opts ...grpc.CallOption) (*LiveReply, error)
-	// F12: run script on the venue streaming stdout/stderr LIVE to the operator (inherited os.Stdout/os.Stderr; no stdin). Blocks until exit. UNARY (host holds the terminal). Consumer: charly logs --follow
-	RunStream(ctx context.Context, in *RunRequest, opts ...grpc.CallOption) (*LiveReply, error)
-	// read a venue file (e.g. a record/screenshot artifact pulled back to the host)
-	GetFile(ctx context.Context, in *GetFileRequest, opts ...grpc.CallOption) (*GetFileReply, error)
-	// run a HOST-ENGINE step (Builder/LocalPkgInstall/SystemPackages/act-RunStep/ExternalPlugin) on the host engine + apply onto the venue
-	RunHostStep(ctx context.Context, in *HostStepRequest, opts ...grpc.CallOption) (*HostStepReply, error)
-	// F10 plugin↔plugin: the host resolves another provider by (class,word) + Invokes it on the calling plugin's behalf (threading the SAME venue executor) — the generalization of the RunHostStep ExternalPlugin arm to ANY class/op
-	InvokeProvider(ctx context.Context, in *InvokeProviderRequest, opts ...grpc.CallOption) (*InvokeReply, error)
-	// F10 host-build: the calling plugin requests a HOST-side build (the build engine stays in core) — the host runs the registered host-builder for `kind` and returns its result
-	HostBuild(ctx context.Context, in *HostBuildRequest, opts ...grpc.CallOption) (*HostBuildReply, error)
-	// K5-A item 2: the host resolves another provider by (class,word) and returns its CACHED capability metadata (today: StepContract) — no Invoke, no live Describe round-trip. The metadata twin of InvokeProvider (dispatch) and HostBuild (host-side build).
-	DescribeProvider(ctx context.Context, in *DescribeProviderRequest, opts ...grpc.CallOption) (*DescribeProviderReply, error)
-	// the host `get` (DESIGN §4.6, M8, D-PROTO-13): one method reaches every store a plugin may use — content, state, secret, config — named by the #StoreKey it carries.
-	Get(ctx context.Context, in *StoreGetRequest, opts ...grpc.CallOption) (*StoreGetReply, error)
-	// the host `put` (DESIGN §4.6, M8): writes one value to the store it names and returns its digest.
-	Put(ctx context.Context, in *StorePutRequest, opts ...grpc.CallOption) (*StorePutReply, error)
-	// the host `state_commit` (DESIGN §4.6, D-DEP-5): the transaction `put` cannot be — a deployment's state records replaced together under the deployment lock (D-DEP-4), refused as Aborted when the caller's revision is stale.
-	StateCommit(ctx context.Context, in *StateCommitRequest, opts ...grpc.CallOption) (*Empty, error)
-}
-
-type executorServiceClient struct {
-	cc grpc.ClientConnInterface
-}
-
-func NewExecutorServiceClient(cc grpc.ClientConnInterface) ExecutorServiceClient {
-	return &executorServiceClient{cc}
-}
-
-func (c *executorServiceClient) Venue(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*VenueReply, error) {
-	out := new(VenueReply)
-	err := c.cc.Invoke(ctx, ExecutorService_Venue_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *executorServiceClient) RunSystem(ctx context.Context, in *RunRequest, opts ...grpc.CallOption) (*RunReply, error) {
-	out := new(RunReply)
-	err := c.cc.Invoke(ctx, ExecutorService_RunSystem_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *executorServiceClient) RunUser(ctx context.Context, in *RunRequest, opts ...grpc.CallOption) (*RunReply, error) {
-	out := new(RunReply)
-	err := c.cc.Invoke(ctx, ExecutorService_RunUser_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *executorServiceClient) PutFile(ctx context.Context, in *PutFileRequest, opts ...grpc.CallOption) (*PutFileReply, error) {
-	out := new(PutFileReply)
-	err := c.cc.Invoke(ctx, ExecutorService_PutFile_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *executorServiceClient) RunCapture(ctx context.Context, in *RunRequest, opts ...grpc.CallOption) (*CaptureReply, error) {
-	out := new(CaptureReply)
-	err := c.cc.Invoke(ctx, ExecutorService_RunCapture_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *executorServiceClient) RunInteractive(ctx context.Context, in *RunRequest, opts ...grpc.CallOption) (*LiveReply, error) {
-	out := new(LiveReply)
-	err := c.cc.Invoke(ctx, ExecutorService_RunInteractive_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *executorServiceClient) RunStream(ctx context.Context, in *RunRequest, opts ...grpc.CallOption) (*LiveReply, error) {
-	out := new(LiveReply)
-	err := c.cc.Invoke(ctx, ExecutorService_RunStream_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *executorServiceClient) GetFile(ctx context.Context, in *GetFileRequest, opts ...grpc.CallOption) (*GetFileReply, error) {
-	out := new(GetFileReply)
-	err := c.cc.Invoke(ctx, ExecutorService_GetFile_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *executorServiceClient) RunHostStep(ctx context.Context, in *HostStepRequest, opts ...grpc.CallOption) (*HostStepReply, error) {
-	out := new(HostStepReply)
-	err := c.cc.Invoke(ctx, ExecutorService_RunHostStep_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *executorServiceClient) InvokeProvider(ctx context.Context, in *InvokeProviderRequest, opts ...grpc.CallOption) (*InvokeReply, error) {
-	out := new(InvokeReply)
-	err := c.cc.Invoke(ctx, ExecutorService_InvokeProvider_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *executorServiceClient) HostBuild(ctx context.Context, in *HostBuildRequest, opts ...grpc.CallOption) (*HostBuildReply, error) {
-	out := new(HostBuildReply)
-	err := c.cc.Invoke(ctx, ExecutorService_HostBuild_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *executorServiceClient) DescribeProvider(ctx context.Context, in *DescribeProviderRequest, opts ...grpc.CallOption) (*DescribeProviderReply, error) {
-	out := new(DescribeProviderReply)
-	err := c.cc.Invoke(ctx, ExecutorService_DescribeProvider_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *executorServiceClient) Get(ctx context.Context, in *StoreGetRequest, opts ...grpc.CallOption) (*StoreGetReply, error) {
-	out := new(StoreGetReply)
-	err := c.cc.Invoke(ctx, ExecutorService_Get_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *executorServiceClient) Put(ctx context.Context, in *StorePutRequest, opts ...grpc.CallOption) (*StorePutReply, error) {
-	out := new(StorePutReply)
-	err := c.cc.Invoke(ctx, ExecutorService_Put_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *executorServiceClient) StateCommit(ctx context.Context, in *StateCommitRequest, opts ...grpc.CallOption) (*Empty, error) {
-	out := new(Empty)
-	err := c.cc.Invoke(ctx, ExecutorService_StateCommit_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-// ExecutorServiceServer is the server API for ExecutorService service.
-// All implementations must embed UnimplementedExecutorServiceServer
-// for forward compatibility
-type ExecutorServiceServer interface {
-	Venue(context.Context, *Empty) (*VenueReply, error)
-	RunSystem(context.Context, *RunRequest) (*RunReply, error)
-	RunUser(context.Context, *RunRequest) (*RunReply, error)
-	// place file content on the venue (binary-safe; owner_root → root:root via sudo)
-	PutFile(context.Context, *PutFileRequest) (*PutFileReply, error)
-	// capture stdout/stderr/exit (no root escalation — callers add sudo)
-	RunCapture(context.Context, *RunRequest) (*CaptureReply, error)
-	// F12: run script on the venue wired to the operator's LIVE TTY (the host reverse-server runs IN the charly process, so it inherits os.Stdin/os.Stdout/os.Stderr = the operator's terminal — stdio NEVER crosses the wire, only script→exit; the child podman exec -it / ssh -t owns the PTY + resize + Ctrl-C). Blocks until the session ends; UNARY (host holds the TTY — the hostBuildCli doctrine). Consumers: charly shell (-it), charly cmd (-i)
-	RunInteractive(context.Context, *RunRequest) (*LiveReply, error)
-	// F12: run script on the venue streaming stdout/stderr LIVE to the operator (inherited os.Stdout/os.Stderr; no stdin). Blocks until exit. UNARY (host holds the terminal). Consumer: charly logs --follow
-	RunStream(context.Context, *RunRequest) (*LiveReply, error)
-	// read a venue file (e.g. a record/screenshot artifact pulled back to the host)
-	GetFile(context.Context, *GetFileRequest) (*GetFileReply, error)
-	// run a HOST-ENGINE step (Builder/LocalPkgInstall/SystemPackages/act-RunStep/ExternalPlugin) on the host engine + apply onto the venue
-	RunHostStep(context.Context, *HostStepRequest) (*HostStepReply, error)
-	// F10 plugin↔plugin: the host resolves another provider by (class,word) + Invokes it on the calling plugin's behalf (threading the SAME venue executor) — the generalization of the RunHostStep ExternalPlugin arm to ANY class/op
-	InvokeProvider(context.Context, *InvokeProviderRequest) (*InvokeReply, error)
-	// F10 host-build: the calling plugin requests a HOST-side build (the build engine stays in core) — the host runs the registered host-builder for `kind` and returns its result
-	HostBuild(context.Context, *HostBuildRequest) (*HostBuildReply, error)
-	// K5-A item 2: the host resolves another provider by (class,word) and returns its CACHED capability metadata (today: StepContract) — no Invoke, no live Describe round-trip. The metadata twin of InvokeProvider (dispatch) and HostBuild (host-side build).
-	DescribeProvider(context.Context, *DescribeProviderRequest) (*DescribeProviderReply, error)
-	// the host `get` (DESIGN §4.6, M8, D-PROTO-13): one method reaches every store a plugin may use — content, state, secret, config — named by the #StoreKey it carries.
-	Get(context.Context, *StoreGetRequest) (*StoreGetReply, error)
-	// the host `put` (DESIGN §4.6, M8): writes one value to the store it names and returns its digest.
-	Put(context.Context, *StorePutRequest) (*StorePutReply, error)
-	// the host `state_commit` (DESIGN §4.6, D-DEP-5): the transaction `put` cannot be — a deployment's state records replaced together under the deployment lock (D-DEP-4), refused as Aborted when the caller's revision is stale.
-	StateCommit(context.Context, *StateCommitRequest) (*Empty, error)
-	mustEmbedUnimplementedExecutorServiceServer()
-}
-
-// UnimplementedExecutorServiceServer must be embedded to have forward compatible implementations.
-type UnimplementedExecutorServiceServer struct {
-}
-
-func (UnimplementedExecutorServiceServer) Venue(context.Context, *Empty) (*VenueReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method Venue not implemented")
-}
-func (UnimplementedExecutorServiceServer) RunSystem(context.Context, *RunRequest) (*RunReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method RunSystem not implemented")
-}
-func (UnimplementedExecutorServiceServer) RunUser(context.Context, *RunRequest) (*RunReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method RunUser not implemented")
-}
-func (UnimplementedExecutorServiceServer) PutFile(context.Context, *PutFileRequest) (*PutFileReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method PutFile not implemented")
-}
-func (UnimplementedExecutorServiceServer) RunCapture(context.Context, *RunRequest) (*CaptureReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method RunCapture not implemented")
-}
-func (UnimplementedExecutorServiceServer) RunInteractive(context.Context, *RunRequest) (*LiveReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method RunInteractive not implemented")
-}
-func (UnimplementedExecutorServiceServer) RunStream(context.Context, *RunRequest) (*LiveReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method RunStream not implemented")
-}
-func (UnimplementedExecutorServiceServer) GetFile(context.Context, *GetFileRequest) (*GetFileReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetFile not implemented")
-}
-func (UnimplementedExecutorServiceServer) RunHostStep(context.Context, *HostStepRequest) (*HostStepReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method RunHostStep not implemented")
-}
-func (UnimplementedExecutorServiceServer) InvokeProvider(context.Context, *InvokeProviderRequest) (*InvokeReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method InvokeProvider not implemented")
-}
-func (UnimplementedExecutorServiceServer) HostBuild(context.Context, *HostBuildRequest) (*HostBuildReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method HostBuild not implemented")
-}
-func (UnimplementedExecutorServiceServer) DescribeProvider(context.Context, *DescribeProviderRequest) (*DescribeProviderReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method DescribeProvider not implemented")
-}
-func (UnimplementedExecutorServiceServer) Get(context.Context, *StoreGetRequest) (*StoreGetReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method Get not implemented")
-}
-func (UnimplementedExecutorServiceServer) Put(context.Context, *StorePutRequest) (*StorePutReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method Put not implemented")
-}
-func (UnimplementedExecutorServiceServer) StateCommit(context.Context, *StateCommitRequest) (*Empty, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method StateCommit not implemented")
-}
-func (UnimplementedExecutorServiceServer) mustEmbedUnimplementedExecutorServiceServer() {}
-
-// UnsafeExecutorServiceServer may be embedded to opt out of forward compatibility for this service.
-// Use of this interface is not recommended, as added methods to ExecutorServiceServer will
-// result in compilation errors.
-type UnsafeExecutorServiceServer interface {
-	mustEmbedUnimplementedExecutorServiceServer()
-}
-
-func RegisterExecutorServiceServer(s grpc.ServiceRegistrar, srv ExecutorServiceServer) {
-	s.RegisterService(&ExecutorService_ServiceDesc, srv)
-}
-
-func _ExecutorService_Venue_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _Charly_Describe_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(Empty)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ExecutorServiceServer).Venue(ctx, in)
+		return srv.(CharlyServer).Describe(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ExecutorService_Venue_FullMethodName,
+		FullMethod: Charly_Describe_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExecutorServiceServer).Venue(ctx, req.(*Empty))
+		return srv.(CharlyServer).Describe(ctx, req.(*Empty))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ExecutorService_RunSystem_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RunRequest)
+func _Charly_Shutdown_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Empty)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ExecutorServiceServer).RunSystem(ctx, in)
+		return srv.(CharlyServer).Shutdown(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ExecutorService_RunSystem_FullMethodName,
+		FullMethod: Charly_Shutdown_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExecutorServiceServer).RunSystem(ctx, req.(*RunRequest))
+		return srv.(CharlyServer).Shutdown(ctx, req.(*Empty))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ExecutorService_RunUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RunRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ExecutorServiceServer).RunUser(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ExecutorService_RunUser_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExecutorServiceServer).RunUser(ctx, req.(*RunRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _ExecutorService_PutFile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(PutFileRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ExecutorServiceServer).PutFile(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ExecutorService_PutFile_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExecutorServiceServer).PutFile(ctx, req.(*PutFileRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _ExecutorService_RunCapture_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RunRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ExecutorServiceServer).RunCapture(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ExecutorService_RunCapture_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExecutorServiceServer).RunCapture(ctx, req.(*RunRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _ExecutorService_RunInteractive_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RunRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ExecutorServiceServer).RunInteractive(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ExecutorService_RunInteractive_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExecutorServiceServer).RunInteractive(ctx, req.(*RunRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _ExecutorService_RunStream_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RunRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ExecutorServiceServer).RunStream(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ExecutorService_RunStream_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExecutorServiceServer).RunStream(ctx, req.(*RunRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _ExecutorService_GetFile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetFileRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ExecutorServiceServer).GetFile(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ExecutorService_GetFile_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExecutorServiceServer).GetFile(ctx, req.(*GetFileRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _ExecutorService_RunHostStep_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(HostStepRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ExecutorServiceServer).RunHostStep(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ExecutorService_RunHostStep_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExecutorServiceServer).RunHostStep(ctx, req.(*HostStepRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _ExecutorService_InvokeProvider_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(InvokeProviderRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ExecutorServiceServer).InvokeProvider(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ExecutorService_InvokeProvider_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExecutorServiceServer).InvokeProvider(ctx, req.(*InvokeProviderRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _ExecutorService_HostBuild_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(HostBuildRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ExecutorServiceServer).HostBuild(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ExecutorService_HostBuild_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExecutorServiceServer).HostBuild(ctx, req.(*HostBuildRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _ExecutorService_DescribeProvider_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(DescribeProviderRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ExecutorServiceServer).DescribeProvider(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ExecutorService_DescribeProvider_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExecutorServiceServer).DescribeProvider(ctx, req.(*DescribeProviderRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _ExecutorService_Get_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(StoreGetRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ExecutorServiceServer).Get(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ExecutorService_Get_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExecutorServiceServer).Get(ctx, req.(*StoreGetRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _ExecutorService_Put_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(StorePutRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ExecutorServiceServer).Put(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ExecutorService_Put_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExecutorServiceServer).Put(ctx, req.(*StorePutRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _ExecutorService_StateCommit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(StateCommitRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ExecutorServiceServer).StateCommit(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ExecutorService_StateCommit_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ExecutorServiceServer).StateCommit(ctx, req.(*StateCommitRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-// ExecutorService_ServiceDesc is the grpc.ServiceDesc for ExecutorService service.
+// Charly_ServiceDesc is the grpc.ServiceDesc for Charly service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
-var ExecutorService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "charlyplugin.ExecutorService",
-	HandlerType: (*ExecutorServiceServer)(nil),
+var Charly_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "charlyplugin.Charly",
+	HandlerType: (*CharlyServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "Venue",
-			Handler:    _ExecutorService_Venue_Handler,
+			MethodName: "validate",
+			Handler:    _Charly_Validate_Handler,
 		},
 		{
-			MethodName: "RunSystem",
-			Handler:    _ExecutorService_RunSystem_Handler,
+			MethodName: "resolve",
+			Handler:    _Charly_Resolve_Handler,
 		},
 		{
-			MethodName: "RunUser",
-			Handler:    _ExecutorService_RunUser_Handler,
+			MethodName: "migrate",
+			Handler:    _Charly_Migrate_Handler,
 		},
 		{
-			MethodName: "PutFile",
-			Handler:    _ExecutorService_PutFile_Handler,
+			MethodName: "build",
+			Handler:    _Charly_Build_Handler,
 		},
 		{
-			MethodName: "RunCapture",
-			Handler:    _ExecutorService_RunCapture_Handler,
+			MethodName: "transition",
+			Handler:    _Charly_Transition_Handler,
 		},
 		{
-			MethodName: "RunInteractive",
-			Handler:    _ExecutorService_RunInteractive_Handler,
+			MethodName: "status",
+			Handler:    _Charly_Status_Handler,
 		},
 		{
-			MethodName: "RunStream",
-			Handler:    _ExecutorService_RunStream_Handler,
+			MethodName: "admit",
+			Handler:    _Charly_Admit_Handler,
 		},
 		{
-			MethodName: "GetFile",
-			Handler:    _ExecutorService_GetFile_Handler,
+			MethodName: "activate",
+			Handler:    _Charly_Activate_Handler,
 		},
 		{
-			MethodName: "RunHostStep",
-			Handler:    _ExecutorService_RunHostStep_Handler,
+			MethodName: "venue",
+			Handler:    _Charly_Venue_Handler,
 		},
 		{
-			MethodName: "InvokeProvider",
-			Handler:    _ExecutorService_InvokeProvider_Handler,
+			MethodName: "grant",
+			Handler:    _Charly_Grant_Handler,
 		},
 		{
-			MethodName: "HostBuild",
-			Handler:    _ExecutorService_HostBuild_Handler,
+			MethodName: "check",
+			Handler:    _Charly_Check_Handler,
 		},
 		{
-			MethodName: "DescribeProvider",
-			Handler:    _ExecutorService_DescribeProvider_Handler,
+			MethodName: "bind",
+			Handler:    _Charly_Bind_Handler,
 		},
 		{
-			MethodName: "Get",
-			Handler:    _ExecutorService_Get_Handler,
+			MethodName: "unbind",
+			Handler:    _Charly_Unbind_Handler,
 		},
 		{
-			MethodName: "Put",
-			Handler:    _ExecutorService_Put_Handler,
+			MethodName: "call",
+			Handler:    _Charly_Call_Handler,
 		},
 		{
-			MethodName: "StateCommit",
-			Handler:    _ExecutorService_StateCommit_Handler,
+			MethodName: "get",
+			Handler:    _Charly_Get_Handler,
+		},
+		{
+			MethodName: "put",
+			Handler:    _Charly_Put_Handler,
+		},
+		{
+			MethodName: "project",
+			Handler:    _Charly_Project_Handler,
+		},
+		{
+			MethodName: "report",
+			Handler:    _Charly_Report_Handler,
+		},
+		{
+			MethodName: "commit",
+			Handler:    _Charly_Commit_Handler,
+		},
+		{
+			MethodName: "audit",
+			Handler:    _Charly_Audit_Handler,
+		},
+		{
+			MethodName: "describe",
+			Handler:    _Charly_Describe_Handler,
+		},
+		{
+			MethodName: "shutdown",
+			Handler:    _Charly_Shutdown_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
-	Metadata: "plugin.proto",
-}
-
-const (
-	CheckContextService_HTTPDo_FullMethodName                  = "/charlyplugin.CheckContextService/HTTPDo"
-	CheckContextService_AddBackground_FullMethodName           = "/charlyplugin.CheckContextService/AddBackground"
-	CheckContextService_ResolveEndpoint_FullMethodName         = "/charlyplugin.CheckContextService/ResolveEndpoint"
-	CheckContextService_ResolveGraphicsEndpoint_FullMethodName = "/charlyplugin.CheckContextService/ResolveGraphicsEndpoint"
-	CheckContextService_ResolveImageLabel_FullMethodName       = "/charlyplugin.CheckContextService/ResolveImageLabel"
-)
-
-// CheckContextServiceClient is the client API for CheckContextService service.
-//
-// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-type CheckContextServiceClient interface {
-	HTTPDo(ctx context.Context, in *HTTPDoRequest, opts ...grpc.CallOption) (*HTTPDoReply, error)
-	AddBackground(ctx context.Context, in *AddBackgroundRequest, opts ...grpc.CallOption) (*Empty, error)
-	// ResolveEndpoint: resolve the check target's venue (container / VM / ssh / local) and
-	// return a host-reachable address for an in-venue TCP port — opening (and host-side
-	// tracking, for post-Invoke teardown) any ssh -L forward a VM/ssh venue needs. Class-
-	// generic: ANY endpoint check verb (cdp/vnc/spice/…) declares its port and dials the addr.
-	ResolveEndpoint(ctx context.Context, in *ResolveEndpointRequest, opts ...grpc.CallOption) (*ResolveEndpointReply, error)
-	// ResolveGraphicsEndpoint: resolve a VM's <graphics type='<kind>'> listener (kind = "vnc"
-	// | "spice") to a dialable endpoint — the host owns the go-libvirt resolution, any
-	// qemu+ssh:// tunnel (tracked for post-Invoke teardown), the socket->TCP bridge a TCP-only
-	// client needs, and the credential-store password. Class-generic: parameterized by kind,
-	// shared by the vnc + spice verbs (never a per-verb RPC).
-	ResolveGraphicsEndpoint(ctx context.Context, in *ResolveGraphicsEndpointRequest, opts ...grpc.CallOption) (*ResolveGraphicsEndpointReply, error)
-	// ResolveImageLabel: read one OCI label value off the deployment-under-test's image — the
-	// host owns the podman engine + container→image resolution the out-of-process plugin cannot
-	// reach. Class-generic (parameterized by label name): the mcp verb reads ai.opencharly.mcp_provide;
-	// any verb needing a baked label uses it. Empty value (label absent) is a valid reply.
-	ResolveImageLabel(ctx context.Context, in *ResolveImageLabelRequest, opts ...grpc.CallOption) (*ResolveImageLabelReply, error)
-}
-
-type checkContextServiceClient struct {
-	cc grpc.ClientConnInterface
-}
-
-func NewCheckContextServiceClient(cc grpc.ClientConnInterface) CheckContextServiceClient {
-	return &checkContextServiceClient{cc}
-}
-
-func (c *checkContextServiceClient) HTTPDo(ctx context.Context, in *HTTPDoRequest, opts ...grpc.CallOption) (*HTTPDoReply, error) {
-	out := new(HTTPDoReply)
-	err := c.cc.Invoke(ctx, CheckContextService_HTTPDo_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *checkContextServiceClient) AddBackground(ctx context.Context, in *AddBackgroundRequest, opts ...grpc.CallOption) (*Empty, error) {
-	out := new(Empty)
-	err := c.cc.Invoke(ctx, CheckContextService_AddBackground_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *checkContextServiceClient) ResolveEndpoint(ctx context.Context, in *ResolveEndpointRequest, opts ...grpc.CallOption) (*ResolveEndpointReply, error) {
-	out := new(ResolveEndpointReply)
-	err := c.cc.Invoke(ctx, CheckContextService_ResolveEndpoint_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *checkContextServiceClient) ResolveGraphicsEndpoint(ctx context.Context, in *ResolveGraphicsEndpointRequest, opts ...grpc.CallOption) (*ResolveGraphicsEndpointReply, error) {
-	out := new(ResolveGraphicsEndpointReply)
-	err := c.cc.Invoke(ctx, CheckContextService_ResolveGraphicsEndpoint_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *checkContextServiceClient) ResolveImageLabel(ctx context.Context, in *ResolveImageLabelRequest, opts ...grpc.CallOption) (*ResolveImageLabelReply, error) {
-	out := new(ResolveImageLabelReply)
-	err := c.cc.Invoke(ctx, CheckContextService_ResolveImageLabel_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-// CheckContextServiceServer is the server API for CheckContextService service.
-// All implementations must embed UnimplementedCheckContextServiceServer
-// for forward compatibility
-type CheckContextServiceServer interface {
-	HTTPDo(context.Context, *HTTPDoRequest) (*HTTPDoReply, error)
-	AddBackground(context.Context, *AddBackgroundRequest) (*Empty, error)
-	// ResolveEndpoint: resolve the check target's venue (container / VM / ssh / local) and
-	// return a host-reachable address for an in-venue TCP port — opening (and host-side
-	// tracking, for post-Invoke teardown) any ssh -L forward a VM/ssh venue needs. Class-
-	// generic: ANY endpoint check verb (cdp/vnc/spice/…) declares its port and dials the addr.
-	ResolveEndpoint(context.Context, *ResolveEndpointRequest) (*ResolveEndpointReply, error)
-	// ResolveGraphicsEndpoint: resolve a VM's <graphics type='<kind>'> listener (kind = "vnc"
-	// | "spice") to a dialable endpoint — the host owns the go-libvirt resolution, any
-	// qemu+ssh:// tunnel (tracked for post-Invoke teardown), the socket->TCP bridge a TCP-only
-	// client needs, and the credential-store password. Class-generic: parameterized by kind,
-	// shared by the vnc + spice verbs (never a per-verb RPC).
-	ResolveGraphicsEndpoint(context.Context, *ResolveGraphicsEndpointRequest) (*ResolveGraphicsEndpointReply, error)
-	// ResolveImageLabel: read one OCI label value off the deployment-under-test's image — the
-	// host owns the podman engine + container→image resolution the out-of-process plugin cannot
-	// reach. Class-generic (parameterized by label name): the mcp verb reads ai.opencharly.mcp_provide;
-	// any verb needing a baked label uses it. Empty value (label absent) is a valid reply.
-	ResolveImageLabel(context.Context, *ResolveImageLabelRequest) (*ResolveImageLabelReply, error)
-	mustEmbedUnimplementedCheckContextServiceServer()
-}
-
-// UnimplementedCheckContextServiceServer must be embedded to have forward compatible implementations.
-type UnimplementedCheckContextServiceServer struct {
-}
-
-func (UnimplementedCheckContextServiceServer) HTTPDo(context.Context, *HTTPDoRequest) (*HTTPDoReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method HTTPDo not implemented")
-}
-func (UnimplementedCheckContextServiceServer) AddBackground(context.Context, *AddBackgroundRequest) (*Empty, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method AddBackground not implemented")
-}
-func (UnimplementedCheckContextServiceServer) ResolveEndpoint(context.Context, *ResolveEndpointRequest) (*ResolveEndpointReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ResolveEndpoint not implemented")
-}
-func (UnimplementedCheckContextServiceServer) ResolveGraphicsEndpoint(context.Context, *ResolveGraphicsEndpointRequest) (*ResolveGraphicsEndpointReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ResolveGraphicsEndpoint not implemented")
-}
-func (UnimplementedCheckContextServiceServer) ResolveImageLabel(context.Context, *ResolveImageLabelRequest) (*ResolveImageLabelReply, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ResolveImageLabel not implemented")
-}
-func (UnimplementedCheckContextServiceServer) mustEmbedUnimplementedCheckContextServiceServer() {}
-
-// UnsafeCheckContextServiceServer may be embedded to opt out of forward compatibility for this service.
-// Use of this interface is not recommended, as added methods to CheckContextServiceServer will
-// result in compilation errors.
-type UnsafeCheckContextServiceServer interface {
-	mustEmbedUnimplementedCheckContextServiceServer()
-}
-
-func RegisterCheckContextServiceServer(s grpc.ServiceRegistrar, srv CheckContextServiceServer) {
-	s.RegisterService(&CheckContextService_ServiceDesc, srv)
-}
-
-func _CheckContextService_HTTPDo_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(HTTPDoRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(CheckContextServiceServer).HTTPDo(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: CheckContextService_HTTPDo_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(CheckContextServiceServer).HTTPDo(ctx, req.(*HTTPDoRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _CheckContextService_AddBackground_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(AddBackgroundRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(CheckContextServiceServer).AddBackground(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: CheckContextService_AddBackground_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(CheckContextServiceServer).AddBackground(ctx, req.(*AddBackgroundRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _CheckContextService_ResolveEndpoint_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ResolveEndpointRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(CheckContextServiceServer).ResolveEndpoint(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: CheckContextService_ResolveEndpoint_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(CheckContextServiceServer).ResolveEndpoint(ctx, req.(*ResolveEndpointRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _CheckContextService_ResolveGraphicsEndpoint_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ResolveGraphicsEndpointRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(CheckContextServiceServer).ResolveGraphicsEndpoint(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: CheckContextService_ResolveGraphicsEndpoint_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(CheckContextServiceServer).ResolveGraphicsEndpoint(ctx, req.(*ResolveGraphicsEndpointRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _CheckContextService_ResolveImageLabel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ResolveImageLabelRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(CheckContextServiceServer).ResolveImageLabel(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: CheckContextService_ResolveImageLabel_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(CheckContextServiceServer).ResolveImageLabel(ctx, req.(*ResolveImageLabelRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-// CheckContextService_ServiceDesc is the grpc.ServiceDesc for CheckContextService service.
-// It's only intended for direct use with grpc.RegisterService,
-// and not to be introspected or modified (even as a copy)
-var CheckContextService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "charlyplugin.CheckContextService",
-	HandlerType: (*CheckContextServiceServer)(nil),
-	Methods: []grpc.MethodDesc{
+	Streams: []grpc.StreamDesc{
 		{
-			MethodName: "HTTPDo",
-			Handler:    _CheckContextService_HTTPDo_Handler,
+			StreamName:    "realize",
+			Handler:       _Charly_Realize_Handler,
+			ServerStreams: true,
 		},
 		{
-			MethodName: "AddBackground",
-			Handler:    _CheckContextService_AddBackground_Handler,
+			StreamName:    "log",
+			Handler:       _Charly_Log_Handler,
+			ServerStreams: true,
 		},
 		{
-			MethodName: "ResolveEndpoint",
-			Handler:    _CheckContextService_ResolveEndpoint_Handler,
+			StreamName:    "capture",
+			Handler:       _Charly_Capture_Handler,
+			ServerStreams: true,
 		},
 		{
-			MethodName: "ResolveGraphicsEndpoint",
-			Handler:    _CheckContextService_ResolveGraphicsEndpoint_Handler,
+			StreamName:    "restore",
+			Handler:       _Charly_Restore_Handler,
+			ServerStreams: true,
 		},
 		{
-			MethodName: "ResolveImageLabel",
-			Handler:    _CheckContextService_ResolveImageLabel_Handler,
+			StreamName:    "run",
+			Handler:       _Charly_Run_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
+		},
+		{
+			StreamName:    "exec",
+			Handler:       _Charly_Exec_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
 	Metadata: "plugin.proto",
 }
