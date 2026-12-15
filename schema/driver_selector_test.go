@@ -49,3 +49,34 @@ func TestDriverSelector(t *testing.T) {
 		})
 	}
 }
+
+// Every declared subsystem has its default in the generated selector. Keep
+// this table-driven so it also checks any subsystem added after this test.
+func TestDriverSelectorDefaultsFromEverySubsystem(t *testing.T) {
+	v := compileShipped(t)
+	defaults := v.LookupPath(cue.MakePath(cue.Hid("_subsystemDefault", "_")))
+	fields, err := defaults.Fields()
+	if err != nil {
+		t.Fatal(err)
+	}
+	selector := v.LookupPath(cue.ParsePath("#Driver"))
+	if err := selector.Validate(cue.Concrete(true)); err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for fields.Next() {
+		count++
+		key := fields.Selector()
+		want, err := fields.Value().String()
+		if err != nil {
+			t.Fatalf("table default for %s: %v", key, err)
+		}
+		got, err := selector.LookupPath(cue.MakePath(key)).String()
+		if err != nil || got != want {
+			t.Errorf("#Driver.%s = %q (%v), want table default %q", key, got, err, want)
+		}
+	}
+	if count == 0 {
+		t.Fatal("no subsystem defaults found")
+	}
+}
