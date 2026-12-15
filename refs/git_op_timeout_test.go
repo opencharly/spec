@@ -33,9 +33,8 @@ import (
 // The metadata deadline has to end a hung request and let a healthy one finish. A healthy request
 // spawns git, git-remote-http and the http-backend CGI, so its duration follows the host's load, and
 // a shared runner's later request can be an order of magnitude slower than its first: the deadline is
-// 20x the SLOWEST of three healthy requests measured here, and never below 2s. Measurements behind
-// the floor: 10.2ms idle, 17.9ms beside six concurrent copies of this suite, and over 300ms on a
-// loaded shared runner.
+// 20x the SLOWEST of three healthy requests measured here, and never below 2s: the floor carries a
+// host whose healthy request is a hundred times this one, which a shared runner does.
 func useFastGitOp(t *testing.T) {
 	t.Helper()
 	healthy := slowestHealthyGitOp(t, 3)
@@ -420,14 +419,13 @@ func TestGitOpDoesNotRetryPermanentFailure(t *testing.T) {
 	}
 }
 
-// TestGitOpFinishesAHealthyOpSlowerThanTheOldWindow is the arm the deadline's derivation needs: the
-// host answers slowly, as a loaded runner does, and the FIRST attempt still returns the tag. The
-// delay is longer than the derivation this helper replaced (max(300ms, 4x one quiet sample)) and
-// well inside the current one (max(2s, 20x the slowest of three samples)), so lowering the floor
-// back fails here rather than on a runner nobody is watching.
-func TestGitOpFinishesAHealthyOpSlowerThanTheOldWindow(t *testing.T) {
+// TestGitOpReturnsOnTheFirstAttemptWhenTheHostIsSlow is the arm the deadline's derivation needs: the
+// host answers a healthy request slowly, and the first attempt still returns the tag, with no retry.
+// It holds the floor down — a floor lowered toward the speed of a quiet host fails here rather than
+// on a runner nobody is watching.
+func TestGitOpReturnsOnTheFirstAttemptWhenTheHostIsSlow(t *testing.T) {
 	useFastGitOp(t)
-	const slow = 600 * time.Millisecond
+	const slow = 600 * time.Millisecond // a slow but healthy host: far above this one's, far inside the window
 	backend := &gitBackend{root: newBareGitRepo(t), delay: slow}
 	ts := httptest.NewServer(backend)
 	defer ts.Close()
