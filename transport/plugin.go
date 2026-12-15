@@ -13,8 +13,6 @@ package transport
 
 import (
 	"context"
-	"errors"
-	"io"
 	"os"
 	"time"
 
@@ -158,26 +156,6 @@ func runParentWatch(startPPID int, interval time.Duration, getppid func() int, o
 		if getppid() != startPPID {
 			onOrphaned()
 			return
-		}
-	}
-}
-
-// CopyChannel relays frames until EOF or cancellation. It is intentionally a
-// byte-preserving transport primitive; it does not inspect agent or terminal
-// payloads.
-func CopyChannel(dst interface{ Send(*pb.ChannelFrame) error }, src interface {
-	Recv() (*pb.ChannelFrame, error)
-}) error {
-	for {
-		frame, err := src.Recv()
-		if errors.Is(err, io.EOF) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		if err := dst.Send(frame); err != nil {
-			return err
 		}
 	}
 }

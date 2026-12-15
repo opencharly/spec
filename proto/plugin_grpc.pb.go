@@ -86,9 +86,9 @@ type CharlyClient interface {
 	Restore(ctx context.Context, in *RestoreInput, opts ...grpc.CallOption) (Charly_RestoreClient, error)
 	Run(ctx context.Context, opts ...grpc.CallOption) (Charly_RunClient, error)
 	Exec(ctx context.Context, opts ...grpc.CallOption) (Charly_ExecClient, error)
-	// the plugin's capabilities, read once on connect
+	// the plugin's capabilities, read once on connect: the keys it serves, the roles it provides, and the contract every one of them carries
 	Describe(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*Capabilities, error)
-	// stop the plugin at the end of the invocation
+	// stop the plugin at the end of the invocation: core calls it once, after the last call it serves, and a plugin that is not called this way ends with core
 	Shutdown(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*Empty, error)
 }
 
@@ -518,9 +518,9 @@ type CharlyServer interface {
 	Restore(*RestoreInput, Charly_RestoreServer) error
 	Run(Charly_RunServer) error
 	Exec(Charly_ExecServer) error
-	// the plugin's capabilities, read once on connect
+	// the plugin's capabilities, read once on connect: the keys it serves, the roles it provides, and the contract every one of them carries
 	Describe(context.Context, *Empty) (*Capabilities, error)
-	// stop the plugin at the end of the invocation
+	// stop the plugin at the end of the invocation: core calls it once, after the last call it serves, and a plugin that is not called this way ends with core
 	Shutdown(context.Context, *Empty) (*Empty, error)
 	mustEmbedUnimplementedCharlyServer()
 }

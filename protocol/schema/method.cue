@@ -10,7 +10,7 @@ import "list"
 // (S4); a reply carries the row's output, or the one #Error (D-PROTO-7); a `stream` row's RPC is
 // server-streaming and carries StreamFrame messages (D-PROTO-10).
 
-#RowRequest: [for w, r in #MethodTable {{
+#RowRequest: [for w, r in #MethodTable if w != "run" && w != "exec" {{
 	name: r.msg + "Input"
 	doc:  "`" + w + "`: the " + r.input + " as JSON, with the call header."
 	fields: [
@@ -19,7 +19,7 @@ import "list"
 	]
 }}]
 
-#RowReply: [for w, r in #MethodTable {{
+#RowReply: [for w, r in #MethodTable if w != "run" && w != "exec" && !(r.stream || false) {{
 	name: r.msg + "Output"
 	doc:  "`" + w + "`: the " + r.output + " as JSON, or the one error."
 	fields: [
@@ -80,8 +80,8 @@ import "list"
 			server_streaming: true
 		}}],
 		[
-			{name: "describe", request: "Empty", response: "Capabilities", doc: "the plugin's capabilities, read once on connect"},
-			{name: "shutdown", request: "Empty", response: "Empty", doc: "stop the plugin at the end of the invocation"},
+			{name: "describe", request: "Empty", response: "Capabilities", doc: "the plugin's capabilities, read once on connect: the keys it serves, the roles it provides, and the contract every one of them carries"},
+			{name: "shutdown", request: "Empty", response: "Empty", doc: "stop the plugin at the end of the invocation: core calls it once, after the last call it serves, and a plugin that is not called this way ends with core"},
 		],
 	])
 }

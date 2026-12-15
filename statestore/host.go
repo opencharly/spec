@@ -11,9 +11,9 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
-// host.go — the host's `get`/`put`/`state_commit` (DESIGN §4.6) for the `state` and `config` rows of
-// the store table, over the store messages of ExecutorService. charly's reverse server
-// delegates its three RPCs here, so the serving logic lives once, beside the store it serves.
+// host.go — the host's `get`, `put` and `commit` rows (DESIGN §4.6) for the `state` and `config`
+// rows of the store table, as they arrive on the one method-table service (D-PROTO-1). charly's
+// server delegates those three rows here, so the serving logic lives once, beside the store.
 //
 // PERMISSION (D-PROTO-12, the §4.6 "Permitted when" column): a `state` get, put or commit is allowed
 // only when "the caller's plugin owns that deployment's kind". The host derives that from the call it
@@ -55,9 +55,9 @@ func (sc *Scope) permits(identity spec.Ref) bool {
 }
 
 // ServeGet answers a host `get`.
-func (s *Store) ServeGet(scope *Scope, in *pb.StoreGetRequest) (*pb.StoreGetReply, error) {
+func (s *Store) ServeGet(scope *Scope, in *pb.GetInput) (*pb.GetOutput, error) {
 	var key spec.StoreKeyWire
-	if err := json.Unmarshal(in.GetInputJson(), &key); err != nil {
+	if err := json.Unmarshal(in.GetGet(), &key); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "decode #StoreKey: %v", err)
 	}
 	if key.Config != nil {
@@ -66,7 +66,7 @@ func (s *Store) ServeGet(scope *Scope, in *pb.StoreGetRequest) (*pb.StoreGetRepl
 		if err != nil {
 			return nil, status.Errorf(codes.Internal, "encode #StoreValue: %v", err)
 		}
-		return &pb.StoreGetReply{OutputJson: out}, nil
+		return &pb.GetOutput{Get: out}, nil
 	}
 	if key.State == nil {
 		return nil, unserved(key.Content != "", key.Secret != "")
@@ -82,13 +82,13 @@ func (s *Store) ServeGet(scope *Scope, in *pb.StoreGetRequest) (*pb.StoreGetRepl
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "encode #StoreValue: %v", err)
 	}
-	return &pb.StoreGetReply{OutputJson: out}, nil
+	return &pb.GetOutput{Get: out}, nil
 }
 
 // ServePut answers a host `put`.
-func (s *Store) ServePut(scope *Scope, in *pb.StorePutRequest) (*pb.StorePutReply, error) {
+func (s *Store) ServePut(scope *Scope, in *pb.PutInput) (*pb.PutOutput, error) {
 	var put spec.PutInputWire
-	if err := json.Unmarshal(in.GetInputJson(), &put); err != nil {
+	if err := json.Unmarshal(in.GetPut(), &put); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "decode #PutInput: %v", err)
 	}
 	if put.State == nil {
@@ -113,13 +113,13 @@ func (s *Store) ServePut(scope *Scope, in *pb.StorePutRequest) (*pb.StorePutRepl
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "encode #PutOutput: %v", err)
 	}
-	return &pb.StorePutReply{OutputJson: out}, nil
+	return &pb.PutOutput{Put: out}, nil
 }
 
-// ServeStateCommit answers a host `state_commit`.
-func (s *Store) ServeStateCommit(scope *Scope, in *pb.StateCommitRequest) (*pb.Empty, error) {
+// ServeCommit answers a host `commit`.
+func (s *Store) ServeCommit(scope *Scope, in *pb.CommitInput) (*pb.CommitOutput, error) {
 	var c spec.StateCommitInput
-	if err := json.Unmarshal(in.GetInputJson(), &c); err != nil {
+	if err := json.Unmarshal(in.GetCommit(), &c); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "decode #StateCommitInput: %v", err)
 	}
 	if !scope.permits(c.Identity) {
@@ -128,7 +128,7 @@ func (s *Store) ServeStateCommit(scope *Scope, in *pb.StateCommitRequest) (*pb.E
 	if err := s.Commit(c); err != nil {
 		return nil, grpcError(err)
 	}
-	return &pb.Empty{}, nil
+	return &pb.CommitOutput{}, nil
 }
 
 func denied(identity spec.Ref) error {

@@ -103,37 +103,23 @@ func TestProtocolDocsComplete(t *testing.T) {
 		"ProvidedCapability":           {"plugin_input. The schema travels with the plugin", "no Title-case naming convention"},
 		"DeployTraits":                 {"Canonical table: pod=container", "external-in-place"},
 		"StepContract":                 {"WITHOUT a compiled-in case", "non-step capabilities"},
-		"InvokeProviderRequest":        {"reverse context): dispatch op"},
-		"HostBuildRequest":             {"kustomize", "artifact path/handle JSON"},
-		"HostStepRequest":              {"record-and-replay teardown", "RunReply/CaptureReply"},
 		"HTTPDoRequest":                {"httpClientFor", "Go duration string"},
-		"HTTPDoReply":                  {"a failed request rides the error field"},
 		"ResolveGraphicsEndpointReply": {"skip_message", "N/A skip, not a failure"},
 	})
 	addMessages(0, map[string][]string{
 		// Attribution locks: these docs belong to THIS element — the
 		// bootstrap shift had moved each one to its neighbour.
-		"InvokeReply":    {"CheckResult / InstallPlan / Diagnostics, JSON"},
-		"Frame":          {"one streamed result frame (single-shot sends one)"},
-		"RunRequest":     {"opts_json = EmitOpts, JSON"},
-		"RunReply":       {"empty error = success"},
-		"PutFileRequest": {"content placed at path; mode = octal perms"},
-		"PutFileReply":   {"empty error = success"},
-		"CaptureReply":   {"error = execution failure, NOT a non-zero exit"},
-		"LiveReply":      {"stdout/stderr/stdin went LIVE to the operator's terminal"},
+		"InvokeReply": {"CheckResult / InstallPlan / Diagnostics, JSON"},
 	})
 	services := map[string][]string{
-		"Provider":            {"snapshotCheckEnv", "reserved` is the reserved word"},
-		"ExecutorService":     {"The plugin owns the plan WALK ordering", "GRPCBroker", "NESTED reverse channel"},
-		"CheckContextService": {"Uniform API Invariant", "NOT this service"},
+		"Charly": {"one plugin service", "relays every other request"},
 	}
 	for name, phrases := range services {
 		expectations["service "+name] = docExpectation{serviceDocs[name], 120, phrases}
 	}
 	methods := map[string][]string{
-		"CheckContextService.ResolveEndpoint":         {"ssh -L forward", "Class-"},
-		"CheckContextService.ResolveGraphicsEndpoint": {"go-libvirt", "never a per-verb RPC"},
-		"CheckContextService.ResolveImageLabel":       {"ai.opencharly.mcp_provide", "label absent"},
+		"Charly.describe": {"capabilities", "read once on connect"},
+		"Charly.shutdown": {"stop the plugin", "end of the invocation"},
 	}
 	for name, phrases := range methods {
 		expectations["method "+name] = docExpectation{methodDocs[name], 120, phrases}
@@ -152,11 +138,6 @@ func TestProtocolDocsComplete(t *testing.T) {
 				t.Errorf("%s: doc missing continuation text %q — truncated or mis-homed?: %q", name, phrase, want.doc)
 			}
 		}
-	}
-	// Mis-homed docs the bootstrap shift produced: Frame carried InvokeReply's
-	// doc and GetFileRequest carried LiveReply's. Both must stay clean.
-	if strings.Contains(messageDocs["Frame"], "CheckResult / InstallPlan") {
-		t.Errorf("message Frame: carries InvokeReply's doc — the one-line-message comment shift is back: %q", messageDocs["Frame"])
 	}
 	if messageDocs["GetFileRequest"] != "" {
 		t.Errorf("message GetFileRequest: undocumented in the source proto, must not carry a shifted doc: %q", messageDocs["GetFileRequest"])

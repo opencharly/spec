@@ -15,20 +15,27 @@ import (
 	"github.com/opencharly/spec/statestore"
 )
 
-// hostStore is an in-proc ExecutorServiceClient whose `get` and `put` are the host's own serving
-// logic.
+// hostStore is an in-proc CharlyClient whose `get` and `put` are the host's own serving logic.
 type hostStore struct {
-	pb.ExecutorServiceClient
+	pb.CharlyClient
 	st    *statestore.Store
 	scope *statestore.Scope
 }
 
-func (h hostStore) Get(_ context.Context, in *pb.StoreGetRequest, _ ...grpc.CallOption) (*pb.StoreGetReply, error) {
-	return h.st.ServeGet(h.scope, in)
+func (h hostStore) Get(_ context.Context, in *pb.GetInput, _ ...grpc.CallOption) (*pb.GetOutput, error) {
+	rep, err := h.st.ServeGet(h.scope, in)
+	if err != nil {
+		return nil, err
+	}
+	return rep, nil
 }
 
-func (h hostStore) Put(_ context.Context, in *pb.StorePutRequest, _ ...grpc.CallOption) (*pb.StorePutReply, error) {
-	return h.st.ServePut(h.scope, in)
+func (h hostStore) Put(_ context.Context, in *pb.PutInput, _ ...grpc.CallOption) (*pb.PutOutput, error) {
+	rep, err := h.st.ServePut(h.scope, in)
+	if err != nil {
+		return nil, err
+	}
+	return rep, nil
 }
 
 func newHostStore(t *testing.T, scope *statestore.Scope) *exec.Executor {
@@ -37,7 +44,7 @@ func newHostStore(t *testing.T, scope *statestore.Scope) *exec.Executor {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return exec.NewInProcExecutor(hostStore{st: st, scope: scope})
+	return exec.NewInProcExecutor(hostStore{st: st, scope: scope}, "web")
 }
 
 // TestGetReturnsTheCallersOwnConfigSection: a plugin's `get {config: {}}` comes back keyed by the
