@@ -58,7 +58,10 @@ const schedulingMargin = 5 * time.Second
 // a loaded runner the faulted path's own process spawning grows with the healthy sample the
 // deadline was derived from, so a fixed margin is too small exactly where it is needed.
 func gitOpWindow() time.Duration {
-	return time.Duration(gitOpRetries+1)*(gitOpMetadataTimeout+gitOpGrace) + gitOpBackoff + max(schedulingMargin, gitOpMetadataTimeout)
+	// Three times the mechanism, plus the margin: the bound tells a RETURN from a HANG — the defect
+	// this guards never returned at all — so it must not sit close enough to the mechanism to red on
+	// a runner's scheduling delay.
+	return 3*time.Duration(gitOpRetries+1)*(gitOpMetadataTimeout+gitOpGrace) + gitOpBackoff + max(schedulingMargin, gitOpMetadataTimeout)
 }
 
 // slowestHealthyGitOp is the SLOWEST wall time of n unfaulted requests against a gitBackend on this
