@@ -73,8 +73,6 @@ package schema
 #InitServiceSchema: {
 	service_template?:     string @go(ServiceTemplate)
 	unit_path_template?:   string @go(UnitPathTemplate)
-	dropin_template?:      string @go(DropinTemplate)
-	dropin_path_template?: string @go(DropinPathTemplate)
 	supports_packaged?:    bool   @go(SupportsPackaged)
 }
 
@@ -112,73 +110,28 @@ package schema
 	exec?:  string @go(Exec)
 	env?: {[string]: string} @go(Env)
 	env_list?: [...#EnvKV] @go(EnvList)
-	restart?:           string @go(Restart)
-	working_directory?: string @go(WorkingDirectory)
-	user?:              string @go(User)
+	restart?:         string @go(Restart)
+	working_dir?:     string @go(WorkingDir)
+	user?:            string @go(User)
 	after?: [...string] @go(After)
-	before?: [...string] @go(Before)
-	wanted_by?: [...string] @go(WantedBy)
-	stdout?:            string @go(Stdout)
-	stop_timeout?:      string @go(StopTimeout)
-	scope?:             string @go(Scope)
-	packaged_unit?:     string @go(PackagedUnit)
-	home?:              string @go(Home)
-	system_unit_dir?:   string @go(SystemUnitDir)
-	user_unit_dir?:     string @go(UserUnitDir)
-	fragment_dir?:      string @go(FragmentDir)
-
-	// Lifecycle directives (supervisord + systemd).
-	kind?:          string @go(Kind)
-	events?:        string @go(Events)
-	auto_start?:    bool   @go(AutoStart,type=*bool)
-	start_retries?: int    @go(StartRetries,type=int)
-	start_secs?:    int    @go(StartSecs,type=int)
-	stop_signal?:   string @go(StopSignal)
-	exit_codes?:    string @go(ExitCodes)
-	priority?:      int    @go(Priority,type=int)
-
-	// Start hooks (systemd only — supervisord's service_template references
-	// neither, exactly as it already ignores wanted_by/before). Carried through
-	// from the entry's exec_start_pre/exec_start_post so the template emits one
-	// ExecStartPre=/ExecStartPost= line per element, in authored order.
-	exec_start_pre?: [...string] @go(ExecStartPre)
-	exec_start_post?: [...string] @go(ExecStartPost)
-
-	// Portable lifecycle field, carried verbatim from the entry and honoured by
-	// both inits. An init-specific directive rides in unit_options below.
-	type?: string @go(Type)
-
-	// unit_options — init-specific directives, keyed init-name -> directive -> value.
-	// A template reads only its OWN key, so this stays ONE field on the shared
-	// envelope no matter how many inits exist. See #CandyService.unit_options for
-	// why this is a map rather than a field per directive.
-	unit_options?: {[string]: {[string]: string | [...string]}} @go(UnitOptions)
-
-	// wait_for — the readiness precondition, carried from the entry so each init's
-	// template can lower it in its own idiom.
-	wait_for?: #ServiceWaitFor @go(WaitFor,optional=nillable)
-
-	// render_dropin is the host-precomputed drop-in decision (the entry
-	// carries Overrides). PackagedUnit != "" selects the packaged branch. The
-	// host derives both from the ServiceEntry so the plugin renders from the
-	// ctx alone.
-	render_dropin?: bool @go(RenderDropin)
+	stop_timeout?:    string @go(StopTimeout)
+	scope?:           string @go(Scope)
+	home?:            string @go(Home)
+	system_unit_dir?: string @go(SystemUnitDir)
+	user_unit_dir?:   string @go(UserUnitDir)
+	fragment_dir?:    string @go(FragmentDir)
 }
 
-// #RenderedService is the renderer output: the unit text, where it lands, and
-// any drop-in for packaged-unit reuse.
+// #RenderedService is the renderer output: the unit text and where it lands.
 #RenderedService: {
 	unit_text?:   string @go(UnitText)
 	unit_path?:   string @go(UnitPath)
-	dropin_text?: string @go(DropinText)
-	dropin_path?: string @go(DropinPath)
 }
 
 // #ServiceRenderInput is candy/plugin-init's OpResolve input for the
 // service-render leg: the OPAQUE init body (the chosen init system's config) +
-// the host-built render context (all entry-derived fields, home-expanded,
-// with the packaged/drop-in branch decisions precomputed). The plugin renders
-// from the ctx alone.
+// the host-built render context (all entry-derived fields, home-expanded).
+// The plugin renders from the ctx alone.
 #ServiceRenderInput: {
 	init!: bytes @go(Init,type=RawBody)
 	ctx!:  #ServiceRenderContext @go(Ctx)

@@ -123,102 +123,28 @@ func unifyDefFinal(t *testing.T, def, value string) error {
 	return unifyDefMode(t, def, value, cue.Final())
 }
 
-// The portable lifecycle field must be authorable on a service. It is honoured by both
-// inits — the admission rule that keeps a single-init knob out of the shared schema and
-// in unit_options: instead.
-func TestCandyServiceAcceptsPortableLifecycleFields(t *testing.T) {
-	for _, tc := range []struct{ name, val string }{
-		{"type", `{name: "x", exec: "/bin/x", type: "notify"}`},
+// TestCandyServiceIsDesigns pins a candy's `service:` to DESIGN.cue's #Service: one init-neutral
+// entry per service, keyed by its name.
+func TestCandyServiceIsDesigns(t *testing.T) {
+	ok := `{exec: "~/bin/svc", user: "app", restart: "on_failure", after: ["db"], env: {DATA: "$HOME/d"}, working_dir: "/srv", scope: "user", stop_timeout: "30s"}`
+	if err := unifyDef(t, "#Service", ok); err != nil {
+		t.Fatalf("#Service refuses DESIGN's service:\n%v", err)
+	}
+	if err := unifyDef(t, "#Candy", `{description: "d", service: {sshd: {exec: "/usr/bin/sshd -D"}}}`); err != nil {
+		t.Fatalf("#Candy refuses a service keyed by name:\n%v", err)
+	}
+	for name, val := range map[string]string{
+		"a list of services":        `{description: "d", service: [{name: "x", exec: "/bin/x"}]}`,
+		"a packaged unit":           `{description: "d", service: {sshd: {use_packaged: "sshd.service"}}}`,
+		"an enable flag":            `{description: "d", service: {sshd: {exec: "/bin/x", enable: true}}}`,
+		"a distro filter":           `{description: "d", service: {sshd: {exec: "/bin/x", distro: ["arch"]}}}`,
+		"a start delay":             `{description: "d", service: {sshd: {exec: "/bin/x", start_sec: 5}}}`,
+		"a readiness poll":          `{description: "d", service: {sshd: {exec: "/bin/x", wait_for: {paths: ["/a"]}}}}`,
+		"a restart word of systemd": `{description: "d", service: {sshd: {exec: "/bin/x", restart: "on-failure"}}}`,
+		"an init specifier":         `{description: "d", service: {sshd: {exec: "%(ENV_HOME)s/bin/x"}}}`,
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			if err := unifyDef(t, "#CandyService", tc.val); err != nil {
-				t.Errorf("#CandyService rejects %s:\n%v", tc.name, err)
-			}
-		})
-	}
-}
-
-// requires, restart_sec and watchdog_sec are single-init knobs: only systemd honours them
-// of the two inits in the build vocabulary, so the admission rule places each in
-// unit_options.systemd — the typed field must be REJECTED (#CandyService is closed) and
-// the systemd directive must be authorable through the escape hatch.
-func TestCandyServiceSingleInitLifecycleKnobsLiveInUnitOptions(t *testing.T) {
-	for _, tc := range []struct{ name, val string }{
-		{"requires", `{name: "x", exec: "/bin/x", requires: ["a.service"]}`},
-		{"restart_sec", `{name: "x", exec: "/bin/x", restart_sec: "5s"}`},
-		{"watchdog_sec", `{name: "x", exec: "/bin/x", watchdog_sec: "30s"}`},
-	} {
-		t.Run("reject typed "+tc.name, func(t *testing.T) {
-			if err := unifyDef(t, "#CandyService", tc.val); err == nil {
-				t.Errorf("#CandyService accepts the typed %s field, which only systemd honours", tc.name)
-			}
-		})
-	}
-	ok := `{name: "x", exec: "/bin/x", unit_options: {systemd: {Requires: ["a.service"], RestartSec: "5s", WatchdogSec: "30s"}}}`
-	if err := unifyDef(t, "#CandyService", ok); err != nil {
-		t.Errorf("#CandyService rejects the systemd lifecycle directives through unit_options:\n%v", err)
-	}
-}
-
-// type: is an enum, not free text — a typo must not reach a template and render an
-// invalid Type= directive.
-func TestCandyServiceTypeIsConstrained(t *testing.T) {
-	if err := unifyDef(t, "#CandyService", `{name: "x", exec: "/bin/x", type: "notifyy"}`); err == nil {
-		t.Error("#CandyService accepts an unknown service type; the field constrains nothing")
-	}
-}
-
-// unit_options is the one escape hatch for init-specific directives. It must take a
-// scalar OR a list per directive — systemd repeats directives such as
-// RuntimeDirectory= once per element — and it must be keyed by init name, so a
-// template reads only its own.
-func TestCandyServiceUnitOptionsTakeScalarsAndLists(t *testing.T) {
-	val := `{
-		name: "x", exec: "/bin/x",
-		unit_options: {
-			systemd: {
-				KillMode: "process"
-				RuntimeDirectory: ["cstream", "cstream/leaders"]
-			}
-			supervisord: {stopasgroup: "true"}
+		if err := unifyDefFinal(t, "#Candy", val); err == nil {
+			t.Errorf("#Candy accepts %s", name)
 		}
-	}`
-	if err := unifyDef(t, "#CandyService", val); err != nil {
-		t.Errorf("#CandyService rejects unit_options with a scalar and a list:\n%v", err)
-	}
-}
-
-// The render context is what every init's template renders against, so the same
-// fields have to reach it — a field on the entry that never lands in the context is
-// unreachable from any template.
-func TestServiceRenderContextCarriesTheSameFields(t *testing.T) {
-	val := `{
-		name: "x", exec: "/bin/x", type: "notify",
-		unit_options: {systemd: {Slice: "session.slice"}}
-	}`
-	if err := unifyDef(t, "#ServiceRenderContext", val); err != nil {
-		t.Errorf("#ServiceRenderContext cannot carry the portable fields:\n%v", err)
-	}
-}
-
-// wait_for replaces nine hand-rolled poll loops in the candy corpus. paths is the
-// whole surface: every one of those loops waits on a filesystem path.
-func TestCandyServiceAcceptsWaitFor(t *testing.T) {
-	ok := `{name: "x", exec: "/bin/x", wait_for: {paths: ["/run/a.sock"], timeout: "30s"}}`
-	if err := unifyDef(t, "#CandyService", ok); err != nil {
-		t.Errorf("#CandyService rejects wait_for:\n%v", err)
-	}
-	// A bare int timeout, matching stop_timeout's shape rather than a second convention.
-	if err := unifyDef(t, "#CandyService", `{name: "x", exec: "/bin/x", wait_for: {paths: ["/a"], timeout: 30}}`); err != nil {
-		t.Errorf("#CandyService rejects an integer wait_for timeout:\n%v", err)
-	}
-	// paths is REQUIRED: a wait_for waiting for nothing is a no-op that reads like a
-	// guard. Required-field violations only surface under final validation, so this
-	// case validates concretely rather than structurally.
-	if err := unifyDefFinal(t, "#CandyService", `{name: "x", exec: "/bin/x", wait_for: {timeout: "30s"}}`); err == nil {
-		t.Error("#CandyService accepts a wait_for with no paths — a guard that guards nothing")
-	}
-	if err := unifyDef(t, "#ServiceRenderContext", ok); err != nil {
-		t.Errorf("#ServiceRenderContext cannot carry wait_for:\n%v", err)
 	}
 }

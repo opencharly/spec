@@ -63,13 +63,11 @@ func TestStepView_RoundTrip(t *testing.T) {
 			CandyDir:  "/proj/candy/mycandy",
 		}},
 		{"ServicePackaged", &ServicePackagedStep{
-			Unit:          "postgresql.service",
-			TargetScope:   ScopeUser,
-			Enable:        true,
-			OverridesText: "[Service]\nEnvironment=X=1\n",
-			OverridesPath: "/home/u/.config/systemd/user/postgresql.service.d/charly.conf",
-			CandyName:     "postgresql",
-			PriorEnabled:  true,
+			Unit:         "postgresql.service",
+			TargetScope:  ScopeUser,
+			Enable:       true,
+			CandyName:    "postgresql",
+			PriorEnabled: true,
 		}},
 		{"ServiceCustom", &ServiceCustomStep{
 			Name:        "charly-ollama-ollama",
