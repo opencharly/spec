@@ -156,7 +156,6 @@ package schema
 
 	// --- services / mounts / aliases / extract / data ---
 	service?: {[#Name]: #Service} // S5: one init-neutral entry per service, keyed by its name (D-CANDY-3)
-	os_override?: {[#Name]: #OsOverride} @go(OsOverride,type=map[string]OsOverride) // a per-`os` form of the same content; the most specific key wins
 	mount?: {[#Name]: #MountPoint}
 	alias?: [...#CandyAlias]
 	extract?: [...#CandyExtract]
@@ -283,8 +282,7 @@ package schema
 }
 
 // #Service — one service a candy runs, as DESIGN.cue writes it: init-neutral (D-CANDY-3), so it
-// names no init system and no unit; the `os`'s init renders it. A per-OS form sits under the
-// candy's `os_override:`.
+// names no init system and no unit; the `os`'s init renders it.
 #Service: {
 	exec?:         #InitNeutral
 	user?:         #Name
@@ -295,14 +293,6 @@ package schema
 	skill_dir?:    #AbsPath @go(SkillDir) // the skill tree this harness reads when a step names no skill
 	scope:         *"system" | or(_scopeWord)
 	stop_timeout?: #Duration @go(StopTimeout) // how long a stop waits before the process is killed
-}
-
-// #OsOverride — the content a candy replaces under one `os`, as DESIGN.cue writes it: the same
-// shape as the candy's own fields, for the `os` family or node named by its key. This module
-// carries the service half; the package and repository halves belong to the same definition
-// and are added with the package cutover (opencharly/spec#666).
-#OsOverride: {
-	service?: {[#Name]: #Service} @go(Service,type=map[string]Service)
 }
 
 // MountYAML — a mount point a candy declares (DESIGN D-VOL-1): the guest path, the lease mode

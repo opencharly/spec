@@ -3841,8 +3841,6 @@ type Candy struct {
 	// --- services / mounts / aliases / extract / data ---
 	Service map[string]Service `yaml:"service,omitempty" json:"service,omitempty"`
 
-	OsOverride map[string]OsOverride `yaml:"os_override,omitempty" json:"os_override,omitempty"`
-
 	Mount map[string]MountPoint `yaml:"mount,omitempty" json:"mount,omitempty"`
 
 	Alias []CandyAlias `yaml:"alias,omitempty" json:"alias,omitempty"`
@@ -4027,8 +4025,7 @@ type CandyRoute struct {
 }
 
 // #Service — one service a candy runs, as DESIGN.cue writes it: init-neutral (D-CANDY-3), so it
-// names no init system and no unit; the `os`'s init renders it. A per-OS form sits under the
-// candy's `os_override:`.
+// names no init system and no unit; the `os`'s init renders it.
 type Service struct {
 	Exec InitNeutral `yaml:"exec,omitempty" json:"exec,omitempty"`
 
@@ -4182,14 +4179,6 @@ type PackagingSystemdUnit struct {
 	Environment map[string]string `yaml:"environment,omitempty" json:"environment,omitempty"`
 
 	Working_directory string `yaml:"working_directory,omitempty" json:"working_directory,omitempty"`
-}
-
-// #OsOverride — the content a candy replaces under one `os`, as DESIGN.cue writes it: the same
-// shape as the candy's own fields, for the `os` family or node named by its key. This module
-// carries the service half; the package and repository halves belong to the same definition
-// and are added with the package cutover (opencharly/spec#666).
-type OsOverride struct {
-	Service map[string]Service `yaml:"service,omitempty" json:"service,omitempty"`
 }
 
 // #MCPProvideEntry is a RESOLVED mcp_provide entry — a CandyMCPProvide (the raw baked label

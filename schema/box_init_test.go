@@ -123,23 +123,6 @@ func unifyDefFinal(t *testing.T, def, value string) error {
 	return unifyDefMode(t, def, value, cue.Final())
 }
 
-// TestCandyOsOverrideCarriesServices pins the per-`os` form of a candy service: the candy's own
-// `service:` map stays, and one `os` may replace it under `os_override:`.
-func TestCandyOsOverrideCarriesServices(t *testing.T) {
-	ok := `{description: "d", service: {sshd: {exec: "/usr/bin/sshd -D"}}, os_override: {arch: {service: {sshd: {exec: "/usr/sbin/sshd -D"}}}, debian: {service: {sshd: {exec: "/usr/sbin/sshd -D -e"}}}}}`
-	if err := unifyDef(t, "#Candy", ok); err != nil {
-		t.Fatalf("#Candy refuses a per-os service override:\n%v", err)
-	}
-	for name, val := range map[string]string{
-		"a field #OsOverride does not carry": `{description: "d", os_override: {arch: {mount: {}}}}`,
-		"a service shape DESIGN refuses":     `{description: "d", os_override: {arch: {service: {sshd: {use_packaged: "sshd.service"}}}}}`,
-	} {
-		if err := unifyDefFinal(t, "#Candy", val); err == nil {
-			t.Errorf("#Candy accepts %s", name)
-		}
-	}
-}
-
 // TestCandyServicesAreDesigns pins a candy's `service:` to DESIGN.cue's #Service: one init-neutral
 // entry per service, keyed by its name.
 func TestCandyServicesAreDesigns(t *testing.T) {
