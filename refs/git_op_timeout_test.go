@@ -31,13 +31,16 @@ import (
 // vars is race-free.
 //
 // The metadata deadline has to end a hung request and let a healthy one finish. A healthy request
-// spawns git, git-remote-http and the http-backend CGI, so its duration follows the host's load: the
-// deadline is four times one healthy request measured here, and never below 300ms.
+// spawns git, git-remote-http and the http-backend CGI, so its duration follows the host's load, and
+// a shared runner's later request can be an order of magnitude slower than its first: the deadline is
+// 20x the SLOWEST of three healthy requests measured here, and never below 2s. Measurements behind
+// the floor: 10.2ms idle, 17.9ms beside six concurrent copies of this suite, and over 300ms on a
+// loaded shared runner.
 func useFastGitOp(t *testing.T) {
 	t.Helper()
-	healthy := timeHealthyGitOp(t)
+	healthy := slowestHealthyGitOp(t, 3)
 	savedTimeout, savedRetries, savedBackoff, savedWaitDelay := gitOpMetadataTimeout, gitOpRetries, gitOpBackoff, gitOpGrace
-	gitOpMetadataTimeout = max(300*time.Millisecond, 4*healthy)
+	gitOpMetadataTimeout = max(2*time.Second, 20*healthy)
 	gitOpRetries = 1
 	gitOpBackoff = 30 * time.Millisecond
 	gitOpGrace = 100 * time.Millisecond
@@ -46,16 +49,21 @@ func useFastGitOp(t *testing.T) {
 	})
 }
 
-// timeHealthyGitOp is the wall time of one unfaulted request against a gitBackend on this host.
-func timeHealthyGitOp(t *testing.T) time.Duration {
+// slowestHealthyGitOp is the SLOWEST wall time of n unfaulted requests against a gitBackend on this
+// host: a scheduling overshoot shows in the tail, never in the first sample.
+func slowestHealthyGitOp(t *testing.T, n int) time.Duration {
 	t.Helper()
 	ts := httptest.NewServer(&gitBackend{root: newBareGitRepo(t)})
 	defer ts.Close()
-	start := time.Now()
-	if _, err := GitLatestTag(ts.URL + "/repo.git"); err != nil {
-		t.Fatalf("GitLatestTag against a healthy backend: %v", err)
+	var slowest time.Duration
+	for i := 0; i < n; i++ {
+		start := time.Now()
+		if _, err := GitLatestTag(ts.URL + "/repo.git"); err != nil {
+			t.Fatalf("GitLatestTag against a healthy backend: %v", err)
+		}
+		slowest = max(slowest, time.Since(start))
 	}
-	return time.Since(start)
+	return slowest
 }
 
 // gitBackend serves a REAL git smart-HTTP backend (git http-backend — the same
