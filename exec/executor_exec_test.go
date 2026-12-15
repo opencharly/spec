@@ -117,6 +117,44 @@ func TestRunSystemFailsOnANonZeroExitAndRunsAsRoot(t *testing.T) {
 	}
 }
 
+func TestRunUserRunsAsTheDeploymentUser(t *testing.T) {
+	c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}}
+	if err := NewInProcExecutor(c, "web").RunUser(context.Background(), "id", nil); err != nil {
+		t.Fatalf("RunUser: %v", err)
+	}
+	if got := inputOf(t, c.sent)["run_as"]; got != nil && got != "" {
+		t.Fatalf("run_as = %v, want empty (the deployment's user)", got)
+	}
+}
+
+func TestRunStreamRelaysToTheTerminal(t *testing.T) {
+	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "out"), arm("stderr", "err"), exitFrame(0)}}
+	var out, errOut strings.Builder
+	e := NewInProcExecutor(c, "web")
+	e.stdout, e.stderr = &out, &errOut
+	exit, err := e.RunStream(context.Background(), "logs -f")
+	if err != nil || exit != 0 {
+		t.Fatalf("RunStream = (%d, %v), want (0, nil)", exit, err)
+	}
+	if out.String() != "out" || errOut.String() != "err" {
+		t.Fatalf("RunStream relayed (%q, %q), want (out, err)", out.String(), errOut.String())
+	}
+}
+
+func TestRunInteractiveRelaysStdinAndTheTerminal(t *testing.T) {
+	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "ok"), exitFrame(7)}, stdinSeen: make(chan struct{}, 1)}
+	var out, errOut strings.Builder
+	e := NewInProcExecutor(c, "web")
+	e.stdin, e.stdout, e.stderr = strings.NewReader("typed"), &out, &errOut
+	exit, err := e.RunInteractive(context.Background(), "sh")
+	if err != nil || exit != 7 {
+		t.Fatalf("RunInteractive = (%d, %v), want (7, nil)", exit, err)
+	}
+	if out.String() != "ok" {
+		t.Fatalf("RunInteractive stdout = %q, want ok", out.String())
+	}
+}
+
 func TestExecRejectsAStreamWithoutAnExit(t *testing.T) {
 	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "out")}}
 	if _, _, _, err := NewInProcExecutor(c, "web").RunCapture(context.Background(), "true"); err == nil {

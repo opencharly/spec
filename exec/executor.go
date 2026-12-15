@@ -24,6 +24,25 @@ import (
 type Executor struct {
 	client   pb.CharlyClient
 	identity string
+	// stdin, stdout and stderr are the terminal a `run`/`exec` relay reads and writes; a nil field is
+	// this process's own, so an installed plugin uses its real terminal and a test its buffers.
+	stdin          io.Reader
+	stdout, stderr io.Writer
+}
+
+// terminal resolves the relay's endpoints, defaulting each to this process's own.
+func (e *Executor) terminal() (io.Reader, io.Writer, io.Writer) {
+	in, out, errw := e.stdin, e.stdout, e.stderr
+	if in == nil {
+		in = os.Stdin
+	}
+	if out == nil {
+		out = os.Stdout
+	}
+	if errw == nil {
+		errw = os.Stderr
+	}
+	return in, out, errw
 }
 
 // ExecutorFromInvoke dials the host's Charly service using the broker id the host passed with
@@ -210,15 +229,16 @@ func (e *Executor) RunCapture(ctx context.Context, script string) (stdout, stder
 	return e.execCollect(ctx, script, "")
 }
 
-// RunInteractive runs a command wired to the operator's live terminal: stdin, stdout and stderr
-// are this process's own.
+// RunInteractive runs a command wired to the operator's live terminal.
 func (e *Executor) RunInteractive(ctx context.Context, script string) (int, error) {
-	return e.exec(ctx, script, "", os.Stdin, os.Stdout, os.Stderr)
+	in, out, errw := e.terminal()
+	return e.exec(ctx, script, "", in, out, errw)
 }
 
 // RunStream runs a command streaming stdout/stderr live, with no stdin.
 func (e *Executor) RunStream(ctx context.Context, script string) (int, error) {
-	return e.exec(ctx, script, "", nil, os.Stdout, os.Stderr)
+	_, out, errw := e.terminal()
+	return e.exec(ctx, script, "", nil, out, errw)
 }
 
 // VenueHasTool reports whether tool is on PATH on the venue.
