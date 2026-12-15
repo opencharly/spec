@@ -19,9 +19,9 @@ func boxMapOf(m map[string]BoxConfig) BoxMap {
 func TestResolveEffectiveBuilder_Precedence(t *testing.T) {
 	cfg := &Config{
 		Box: boxMapOf(map[string]BoxConfig{
-			"pixi-builder":   {Candy: []string{}},
-			"custom-builder": {Candy: []string{}},
-			"base":           {Candy: []string{}, Builder: BuilderMap{"pixi": "pixi-builder"}},
+			"pixi-builder":   {Require: []string{}},
+			"custom-builder": {Require: []string{}},
+			"base":           {Require: []string{}, Builder: BuilderMap{"pixi": "pixi-builder"}},
 		}),
 	}
 	// A ROOT-local base contributes its builder map (no document-wide default exists, D-DEF-2).

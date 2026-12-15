@@ -75,7 +75,9 @@ package schema
 	// a future enhancement — collapse for now).
 	build?: (#BuildFormat | [...#BuildFormat]) @go(Build,type=[]string)
 
-	candy?: [...#CandyRef]
+	// A box is a candy with `from:` (§14.1), so it composes with `require:` like any
+	// candy; DESIGN names no `candy:` list on either.
+	require?: [...#CandyRef]
 
 	// A box declares NO port: — its endpoints are inherited from the candy chain
 	// (`provide: endpoint`), and a deployment publishes them by name (D-PUB-1). A

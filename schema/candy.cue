@@ -38,7 +38,6 @@ package schema
 	reboot?: bool
 
 	// --- composition ---
-	candy?: [...#CandyRef]
 	require?: [...#CandyRef]
 	// need/use — the authored capability-ask surface (§8): what this candy MUST be given and what
 	// it CAN be given, one entry per capability type. #Need/#Use/#CandyNeed/#CandyUse are the §8
