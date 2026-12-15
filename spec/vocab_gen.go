@@ -68,8 +68,6 @@ var CapabilityTypes = []string{
 	"cpu",
 	"memory",
 	"storage",
-	"mount",
-	"nesting",
 	"isolation",
 	"privilege",
 	"driver_api",

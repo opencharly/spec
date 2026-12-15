@@ -10,10 +10,7 @@ import "list"
 // M3 driver table its `driver_api` row draws its words from (`#DriverRow`, `_driver`), and the role
 // vocabulary its last row loops over (`_role`). This file is that declaration moved into the
 // contract module so Go can be generated from it — the NAMES, the WORD TABLES and the FIELD SETS
-// are DESIGN.cue's, with one divergence: this file keeps a `_nesting` table
-// (`container`, `vm`, `userns`) that DESIGN.cue does not have, and its `_isolation` lacks the
-// `userns` DESIGN.cue gives it; opencharly/spec#428 conforms the port. Nothing else here is a new
-// shape.
+// are DESIGN.cue's.
 //
 // The primitives it names are DESIGN.cue's too, byte for byte, because a port that re-spells a
 // primitive is not a port; the ones the module already declares are REUSED, never re-declared:
@@ -70,8 +67,6 @@ _device: {
 	kfd:       {native: "/dev/kfd"}
 } @vocab(spec)
 _deviceWord: [for w, _ in _device {w}]
-_nesting: {container: {}, vm: {}, userns: {}} @vocab(spec)
-_nestingWord: [for w, _ in _nesting {w}]
 _isolation: {microvm: {}, userns: {}} @vocab(spec)
 _isolationWord: [for w, _ in _isolation {w}]
 _privilege: {rootful: {}} @vocab(spec)
@@ -171,8 +166,6 @@ _capability: {
 	cpu:        {key: or(_cpuWord), need: #CountNeed, use: #CountNeed, lease: true}
 	memory:     {key: or(_memoryWord), need: #SizeNeed, use: #SizeNeed, lease: true}
 	storage:    {key: or(_storageWord), need: #SizeNeed, use: #SizeNeed, lease: true}
-	mount:      {key: #Name, need: #MountNeed, use: #MountNeed, lease: true}
-	nesting:    {key: or(_nestingWord), need: {}, use: {}}
 	isolation:  {key: or(_isolationWord), need: {}, use: {}} // D-HW-7: a boundary is a need, never a runtime setting
 	privilege:  {key: or(_privilegeWord), need: {}, use: {}}
 	driver_api: {key: or(_driverWord), need: {}, use: {}}
@@ -210,12 +203,6 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 #CountNeed: {count!: #Count}
 #SizeNeed: {size!: #Size}
 #GpuNeed: {memory?: #Size} // D-HW-11: the device memory a deployment needs on the card
-#MountNeed: {
-	host!:      #AbsPath
-	path!:      #AbsPath
-	writable:   *false | bool
-	exclusive:  *false | bool
-}
 
 // An endpoint the content serves: its port and transport, and the protocol, path and host name it
 // is reached by. A deployment publishes endpoints by name (D-VAL-13). `listen: "loopback"` says the
