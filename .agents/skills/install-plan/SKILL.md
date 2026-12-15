@@ -80,6 +80,15 @@ proven by running it against `sh` with each of those path shapes (`exec/executor
 | `charly/install_plan_test.go` | IR unit tests (scope/venue/gate/reverse derivations) |
 | `sdk/deploykit/plan_compile_test.go` | Compiler integration tests (ripgrep, dev-tools, pixi layer — the former `charly/install_build_test.go` is DELETED, K-wave 2) |
 
+## The plugin reaches the host through its named socket
+
+A plugin does not hold the host's executor: it reaches the host's rows — `exec`, `get`, `put` and
+the relay — as a client of the service core serves for it at `CHARLY_HOST_SOCKET` (D-PROTO-2,
+D-PROTO-13). `transport.HostClient` is that client. A transport is proven in both directions: the
+test serves the service on a socket, names it in the environment, and calls a row through the
+client (`transport/host_client_test.go`); a schema alone proves nothing about the direction a
+plugin needs.
+
 ## Reference Index
 
 | Topic | File |
