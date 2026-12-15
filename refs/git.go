@@ -27,6 +27,7 @@ import (
 	"github.com/opencharly/spec/calver"
 	"github.com/opencharly/spec/lock"
 	"github.com/opencharly/spec/proc"
+	root "github.com/opencharly/spec/spec"
 )
 
 // ---------------------------------------------------------------------------
@@ -468,23 +469,16 @@ func gitCloneByCommit(repoURL string, commit string, targetDir string) error {
 	return nil
 }
 
-// RepoPath is a repository reference's `repo` as a path that names its host. DESIGN gives that
-// field two forms: `owner/name` for a repository on GitHub, `host/owner/name` for one on any other
-// host. This qualifies the first form with `github.com` and leaves the second alone, so every
-// caller that builds a URL or a cache key from the value gets a host either way. A value with one
-// segment or none is returned unchanged: it names no repository, and inventing a host for it would
-// hide the caller's error.
-func RepoPath(repo string) string {
-	if strings.Count(repo, "/") != 1 {
-		return repo
-	}
-	return "github.com/" + repo
-}
-
 // RepoGitURL converts a repo path to a git clone URL.
+//
+// DESIGN gives a reference's `repo` two forms — `owner/name` for a repository on GitHub and
+// `host/owner/name` for one on any other host — and this builder needs a host either way, so it
+// takes the host from spec.NormalizeRepoSpec, the ONE implementation of that rule.
+//
 // e.g. "github.com/opencharly/ml-layers" -> "https://github.com/opencharly/ml-layers.git"
 func RepoGitURL(repoPath string) string {
-	return "https://" + RepoPath(repoPath) + ".git"
+	hosted, _ := root.NormalizeRepoSpec(repoPath)
+	return "https://" + hosted + ".git"
 }
 
 // IsMutableRef reports whether a repo ref version can ADVANCE upstream (a
