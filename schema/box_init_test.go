@@ -123,8 +123,6 @@ func unifyDefFinal(t *testing.T, def, value string) error {
 	return unifyDefMode(t, def, value, cue.Final())
 }
 
-// TestCandyServicesAreDesigns pins a candy's `service:` to DESIGN.cue's #Service: one init-neutral
-// entry per service, keyed by its name.
 // TestCandyOsOverrideCarriesServices pins the per-`os` form of a candy service: the candy's own
 // `service:` map stays, and one `os` may replace it under `os_override:`.
 func TestCandyOsOverrideCarriesServices(t *testing.T) {
@@ -142,6 +140,8 @@ func TestCandyOsOverrideCarriesServices(t *testing.T) {
 	}
 }
 
+// TestCandyServicesAreDesigns pins a candy's `service:` to DESIGN.cue's #Service: one init-neutral
+// entry per service, keyed by its name.
 func TestCandyServicesAreDesigns(t *testing.T) {
 	ok := `{exec: "~/bin/svc", user: "app", restart: "on_failure", after: ["db"], env: {DATA: "$HOME/d"}, working_dir: "/srv", scope: "user", stop_timeout: "30s"}`
 	if err := unifyDef(t, "#Service", ok); err != nil {
