@@ -759,10 +759,6 @@ type Digest string
 
 type Timestamp string
 
-type TopName string
-
-type Namespace TopName
-
 // A record says a value was there WITHOUT holding it (D-AUDIT-3): "an audit that holds a secret is a
 // leak with a timestamp". The shape is a bare marker — there is no field a value could occupy, which
 // is a stronger guarantee than validating a string that is supposed to be a name.
@@ -813,6 +809,10 @@ type AuditEvent struct {
 	// takes.
 	Detail []AuditDetail `yaml:"detail,omitempty" json:"detail,omitempty"`
 }
+
+type Namespace TopName
+
+type TopName string
 
 // #AuditAppendInput is the host method's input (the host method `audit_append`): one event, exactly one.
 //

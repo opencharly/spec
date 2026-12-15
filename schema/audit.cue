@@ -20,8 +20,6 @@ import "list"
 #Ref:       =~"^[a-z][a-z0-9]*(-[a-z0-9]+)*(\\.[a-z][a-z0-9]*(-[a-z0-9]+)*)*$"
 #Digest:    =~"^sha256:[0-9a-f]{64}$"
 #Timestamp: =~"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
-#TopName:   =~"^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
-#Namespace: #TopName
 
 // ── one append-only record per mutation and per authority decision (D-AUDIT) ──
 //
