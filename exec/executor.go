@@ -207,9 +207,7 @@ func (e *Executor) PutFile(ctx context.Context, remotePath string, content []byt
 
 // RunCapture runs a command on the venue and returns stdout/stderr/exit separately.
 func (e *Executor) RunCapture(ctx context.Context, script string) (stdout, stderr string, exit int, err error) {
-	var out, errOut strings.Builder
-	exit, err = e.exec(ctx, script, "", nil, &out, &errOut)
-	return out.String(), errOut.String(), exit, err
+	return e.execCollect(ctx, script, "")
 }
 
 // RunInteractive runs a command wired to the operator's live terminal: stdin, stdout and stderr
