@@ -100,16 +100,13 @@ func TestProtocolDocsComplete(t *testing.T) {
 		}
 	}
 	addMessages(120, map[string][]string{
-		"ProvidedCapability":           {"plugin_input. The schema travels with the plugin", "no Title-case naming convention"},
-		"DeployTraits":                 {"Canonical table: pod=container", "external-in-place"},
-		"StepContract":                 {"WITHOUT a compiled-in case", "non-step capabilities"},
-		"HTTPDoRequest":                {"httpClientFor", "Go duration string"},
-		"ResolveGraphicsEndpointReply": {"skip_message", "N/A skip, not a failure"},
+		"ProvidedCapability": {"plugin_input. The schema travels with the plugin", "no Title-case naming convention"},
+		"DeployTraits":       {"Canonical table: pod=container", "external-in-place"},
+		"StepContract":       {"WITHOUT a compiled-in case", "non-step capabilities"},
 	})
 	addMessages(0, map[string][]string{
 		// Attribution locks: these docs belong to THIS element — the
 		// bootstrap shift had moved each one to its neighbour.
-		"InvokeReply": {"CheckResult / InstallPlan / Diagnostics, JSON"},
 	})
 	services := map[string][]string{
 		"Charly": {"one plugin service", "relays every other request"},

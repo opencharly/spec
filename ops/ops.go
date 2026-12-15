@@ -12,9 +12,6 @@
 package ops
 
 import (
-	"encoding/json"
-
-	pb "github.com/opencharly/spec/proto"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -223,90 +220,6 @@ const (
 	// soft, logged warning, unchanged).
 	EphemeralPanicMarker = "ephemeral op panic:"
 )
-
-// resultWire is the {status,message} wire form every out-of-process check verb returns (the
-// host's pluginCheckResult). status ∈ "pass" | "fail" | "skip".
-//
-// CapturedValue is the OPTIONAL structured value a check verb captured while making its
-// judgement — the parsed body of an HTTP probe, the matched fields of a log scan, the row a
-// SQL check read. It is carried as raw JSON so a consumer addresses it by dotted path (a
-// workflow's `$<id>.captured.<field>`) WITHOUT the contract module having to name every
-// verb's shape. Omitted when a verb captures nothing, so the wire stays byte-identical to the
-// pre-extension form for every existing producer (the `omitempty` is the compatibility
-// guarantee, not a style choice).
-type resultWire struct {
-	Status        string          `json:"status"`
-	Message       string          `json:"message"`
-	CapturedValue json.RawMessage `json:"captured_value,omitempty"`
-}
-
-// ResultJSON builds the InvokeReply an out-of-process check verb's Invoke returns — the SAME
-// {status,message} shape every verb plugin (and ServeCheckVerb) emits (R3).
-func ResultJSON(status, msg string) (*pb.InvokeReply, error) {
-	j, err := json.Marshal(resultWire{Status: status, Message: msg})
-	if err != nil {
-		return nil, err
-	}
-	return &pb.InvokeReply{ResultJson: j}, nil
-}
-
-// ResultJSONCaptured is ResultJSON for a verb that ALSO captured a structured value. `captured`
-// is marshalled as-is and reaches the consumer untouched; a nil `captured` produces exactly the
-// bytes ResultJSON produces (the field drops out), so a caller may pass an optional capture
-// without branching.
-func ResultJSONCaptured(status, msg string, captured any) (*pb.InvokeReply, error) {
-	w := resultWire{Status: status, Message: msg}
-	if captured != nil {
-		raw, err := json.Marshal(captured)
-		if err != nil {
-			return nil, err
-		}
-		w.CapturedValue = raw
-	}
-	j, err := json.Marshal(w)
-	if err != nil {
-		return nil, err
-	}
-	return &pb.InvokeReply{ResultJson: j}, nil
-}
-
-// ParseResultJSON decodes the {status,message} wire that ResultJSON builds — the counterpart of
-// the encoder directly above, so the contract module owns BOTH directions of this wire surface
-// (R3: one declaration per wire surface). A consumer that hand-rolls the shape duplicates the
-// contract; this is the shared decoder it should call instead. status ∈ "pass" | "fail" | "skip".
-//
-// A nil reply or an empty ResultJson decodes to ("", "", nil) — the verb produced no result,
-// which callers distinguish from a malformed payload by the non-nil error.
-func ParseResultJSON(reply *pb.InvokeReply) (status, message string, err error) {
-	if reply == nil || len(reply.GetResultJson()) == 0 {
-		return "", "", nil
-	}
-	var w resultWire
-	if err := json.Unmarshal(reply.GetResultJson(), &w); err != nil {
-		return "", "", err
-	}
-	return w.Status, w.Message, nil
-}
-
-// ParseResultJSONFull is ParseResultJSON for a consumer that ALSO needs the captured value
-// (the workflow engine addressing `$<id>.captured.<field>`, the CLI echoing a probe's payload).
-// It is deliberately a SEPARATE entry point rather than a fourth return on ParseResultJSON:
-// the two-return form is called from many places that must not be forced to grow a branch, and
-// one signature serves one need (R3: one declaration per wire surface, not one declaration per
-// caller).
-//
-// `captured` is nil both when the producer captured nothing AND when the reply is absent/empty
-// — callers tell those apart exactly as ParseResultJSON's callers do, by the status being "".
-func ParseResultJSONFull(reply *pb.InvokeReply) (status, message string, captured json.RawMessage, err error) {
-	if reply == nil || len(reply.GetResultJson()) == 0 {
-		return "", "", nil, nil
-	}
-	var w resultWire
-	if err := json.Unmarshal(reply.GetResultJson(), &w); err != nil {
-		return "", "", nil, err
-	}
-	return w.Status, w.Message, w.CapturedValue, nil
-}
 
 // InvokeProviderOpts carries the OPTIONAL extras to an InvokeProvider peer-dispatch call. The zero
 // value is byte-identical to the pre-S1 behavior: no venue descriptor, so the host threads the

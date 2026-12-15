@@ -149,56 +149,6 @@ message StepContract {
   bool plugin_paths = 5;
 }
 
-// CheckResult / InstallPlan / Diagnostics, JSON
-message InvokeReply {
-  bytes result_json = 1;
-}
-
-// the marshalled #BindInput — `need`, `provided_by`, `deployment`, all three from schema/bind.cue (spec#352). Carried as JSON in bytes, exactly as InvokeRequest carries params_json.
-message BindRequest {
-  bytes input_json = 1;
-  // the go-plugin broker id the host serves ExecutorService on for this call (as InvokeRequest.executor_broker_id): the type owner reaches the host's get/put/state_commit and the deployment's venue through it while it delivers the binding (DESIGN §4.6, D-PROTO-12); 0 = none
-  uint32 executor_broker_id = 2;
-}
-
-// the marshalled #BindOutput — `binding`, the HANDLE the type owner mints for this pairing, opaque to core and the only thing a later `unbind` can name. ONE field, mirroring InvokeReply: a failure crosses as the gRPC status, never as a reply field.
-message BindReply {
-  bytes output_json = 1;
-}
-
-// the marshalled #UnbindInput — the binding handle the owner minted at bind. JSON in bytes, like every other domain payload on this wire.
-message UnbindRequest {
-  bytes input_json = 1;
-  // the go-plugin broker id the host serves ExecutorService on for this call (as InvokeRequest.executor_broker_id): the type owner reaches the host's get/put/state_commit and the deployment's venue through it while it removes what it delivered (DESIGN §4.6, D-PROTO-12); 0 = none
-  uint32 executor_broker_id = 2;
-}
-
-// HTTPDoRequest carries the FULL request + per-request policy the host needs to build the
-// client (httpClientFor) host-side: ca_pem is the resolved CA PEM bytes (the candy reads its
-// authored ca_file host-side and ships the bytes), timeout is a Go duration string ("" = base).
-message HTTPDoRequest {
-  string method = 1;
-  string url = 2;
-  bytes body = 3;
-  map<string, string> headers = 4;
-  string timeout = 5;
-  bool allow_insecure = 6;
-  bool no_follow_redirects = 7;
-  bytes ca_pem = 8;
-}
-
-// ResolveGraphicsEndpointReply: the dialable endpoint. Exactly one of addr / socket is set;
-// password is the resolved ticket (empty = no auth). skip=true with skip_message signals a
-// deployment with no graphics device of that kind (an N/A skip, not a failure).
-message ResolveGraphicsEndpointReply {
-  string addr = 1;
-  string socket = 2;
-  string password = 3;
-  bool skip = 4;
-  string skip_message = 5;
-  string error = 6;
-}
-
 // `validate`: the #NodeInput as JSON, with the call header.
 message ValidateInput {
   bytes validate = 1;

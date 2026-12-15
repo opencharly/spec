@@ -13,7 +13,7 @@ package spec
 // a type alias (kit.go) so the candy call sites compile UNCHANGED.
 //
 // These types are IN-PROCESS: none is the marshaled gRPC payload. The wire forms are the
-// separate proto messages (pb.HTTPDoRequest/Reply, pb.ResolveGraphicsEndpointReply, …,
+// separate rows of the one service (the `exec` row, the endpoint bindings, …,
 // hand-mapped field-by-field in charly's checkContextReverseServer AND the sdk out-of-process
 // client) plus the CUE-sourced spec.CheckEnv snapshot (the run mode crosses as its "box"/"live"
 // string) — so the contract needs no CUE source, matching the hand-Go DeployExecutor precedent.
