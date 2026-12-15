@@ -3,7 +3,7 @@ package spec
 import "testing"
 
 // TestCompositionIsRequireOnly pins D-CANDY-2's one composition field as DESIGN names it: a candy
-// composes with `require:`, and the retired `candy:` list is refused. The same field serves a box,
+// composes with `require:`, and a `candy:` list is refused. The same field serves a box,
 // which is a candy with `from:` (§14.1).
 func TestCompositionIsRequireOnly(t *testing.T) {
 	schema := loadVmSchema(t)
@@ -12,7 +12,7 @@ func TestCompositionIsRequireOnly(t *testing.T) {
 			t.Errorf("%s: require: refused with %v, want acceptance", def, err)
 		}
 		if err := validateDef(t, schema, def, `{description: "x", candy: ["a"]}`); err == nil {
-			t.Errorf("%s: the retired candy: list was accepted", def)
+			t.Errorf("%s: the candy: list was accepted", def)
 		}
 	}
 }
