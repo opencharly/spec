@@ -277,84 +277,6 @@ type VmSnapshotPolicy struct {
 	ForceStop bool `yaml:"force_stop,omitempty" json:"force_stop,omitempty"`
 }
 
-type Agent struct {
-	Description string `yaml:"description,omitempty" json:"description,omitempty"`
-
-	Command []string `yaml:"command,omitempty" json:"command"`
-
-	PromptVia string `yaml:"prompt_via,omitempty" json:"prompt_via"`
-
-	VersionCommand []string `yaml:"version_command,omitempty" json:"version_command,omitempty"`
-
-	Timeout Duration `yaml:"timeout,omitempty" json:"timeout,omitempty"`
-
-	Env StrMap `yaml:"env,omitempty" json:"env,omitempty"`
-
-	WorkingDir string `yaml:"working_dir,omitempty" json:"working_dir,omitempty"`
-
-	Credential []CredentialMount `yaml:"credential,omitempty" json:"credential,omitempty"`
-
-	ProgressCheckInterval Duration `yaml:"progress_check_interval,omitempty" json:"progress_check_interval,omitempty"`
-
-	ProgressNoImprovementTimeout Duration `yaml:"progress_no_improvement_timeout,omitempty" json:"progress_no_improvement_timeout,omitempty"`
-
-	OutputFormat string `yaml:"output_format,omitempty" json:"output_format"`
-}
-
-type CredentialMount struct {
-	Src string `yaml:"src,omitempty" json:"src"`
-
-	Dst string `yaml:"dst,omitempty" json:"dst"`
-
-	Mode string `yaml:"mode,omitempty" json:"mode,omitempty"`
-
-	Optional bool `yaml:"optional,omitempty" json:"optional,omitempty"`
-}
-
-// #AgentResolveInput is candy/plugin-agent's OpResolve input: the opaque agent
-// bodies (the name-keyed AI-CLI catalog) + the selected agent name ("" picks
-// the sole entry, or errors when several are configured).
-type AgentResolveInput struct {
-	Agents map[string]RawBody `yaml:"agents,omitempty" json:"agents,omitempty"`
-
-	Name string `yaml:"name,omitempty" json:"name,omitempty"`
-}
-
-// #AgentResolveReply is the OpResolve reply: the resolved exec spec + the
-// chosen agent's catalog name.
-type AgentResolveReply struct {
-	Spec *AgentExecSpec `yaml:"spec,omitempty" json:"spec,omitempty"`
-
-	Name string `yaml:"name,omitempty" json:"name,omitempty"`
-}
-
-// #AgentExecSpec is a fully-resolved long-running-CLI invocation descriptor —
-// the resolve-to-envelope form of an agent, with Go-level defaults applied by
-// the plugin (Timeout, PromptVia). Kind-agnostic: it describes HOW to launch a
-// CLI, capture its version, and poll it in a plateau-bounded loop — not
-// "agent-kind" knowledge.
-type AgentExecSpec struct {
-	Command []string `yaml:"command,omitempty" json:"command,omitempty"`
-
-	PromptVia string `yaml:"prompt_via,omitempty" json:"prompt_via,omitempty"`
-
-	VersionCommand []string `yaml:"version_command,omitempty" json:"version_command,omitempty"`
-
-	Timeout Duration `yaml:"timeout,omitempty" json:"timeout,omitempty"`
-
-	Env StrMap `yaml:"env,omitempty" json:"env,omitempty"`
-
-	WorkingDir string `yaml:"working_dir,omitempty" json:"working_dir,omitempty"`
-
-	Credential []CredentialMount `yaml:"credential,omitempty" json:"credential,omitempty"`
-
-	ProgressCheckInterval Duration `yaml:"progress_check_interval,omitempty" json:"progress_check_interval,omitempty"`
-
-	ProgressNoImprovementTimeout Duration `yaml:"progress_no_improvement_timeout,omitempty" json:"progress_no_improvement_timeout,omitempty"`
-
-	OutputFormat string `yaml:"output_format,omitempty" json:"output_format,omitempty"`
-}
-
 type UUIDv7 string
 
 type TargetHop struct {
@@ -2371,9 +2293,6 @@ type ResolvedProject struct {
 	// kind templates (validate localtemplates + status kubernetes enumeration).
 	Templates *ProjectTemplates `yaml:"templates,omitempty" json:"templates,omitempty"`
 
-	// kind:agent catalog (the harness AI-CLI pick — plugin-check reads it off this envelope; charly feature list-agent).
-	AgentBodies map[string]RawBody `yaml:"agent_bodies,omitempty" json:"agent_bodies,omitempty"`
-
 	// build order + auto-intermediates (charly box list targets).
 	BuildTargets []BuildTarget `yaml:"build_targets,omitempty" json:"build_targets,omitempty"`
 
@@ -3216,6 +3135,8 @@ type CandySecret struct {
 // (validate localtemplates, status kubernetes) decode a RawBody into the
 // concrete spec kind type themselves — a plugin MAY know kinds, the kernel may not.
 type ProjectTemplates struct {
+	Harness map[string]RawBody `yaml:"harness,omitempty" json:"harness,omitempty"`
+
 	Local map[string]RawBody `yaml:"local,omitempty" json:"local,omitempty"`
 
 	Kubernetes map[string]RawBody `yaml:"kubernetes,omitempty" json:"kubernetes,omitempty"`
@@ -7166,6 +7087,49 @@ type GpuSwitchReply struct {
 	Wedged bool `yaml:"wedged,omitempty" json:"wedged,omitempty"`
 
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
+}
+
+type Harness struct {
+	Description Text `yaml:"description,omitempty" json:"description"`
+
+	Argv []Text `yaml:"argv,omitempty" json:"argv"`
+
+	Model Text `yaml:"model,omitempty" json:"model,omitempty"`
+
+	Need Need `yaml:"need,omitempty" json:"need,omitempty"`
+
+	Use Use `yaml:"use,omitempty" json:"use,omitempty"`
+
+	// The tools this harness may call by default; a step's own `tool` narrows it, as `llm` does.
+	Tool []Text `yaml:"tool,omitempty" json:"tool,omitempty"`
+
+	// `standard` observes only, so it is the default.
+	Permission string `yaml:"permission,omitempty" json:"permission"`
+
+	// How the prompt reaches the CLI: on its argv, or through a file it reads.
+	Prompt_via string `yaml:"prompt_via,omitempty" json:"prompt_via"`
+
+	// How the CLI reports its own version.
+	Version_command []Text `yaml:"version_command,omitempty" json:"version_command,omitempty"`
+
+	Timeout Duration `yaml:"timeout,omitempty" json:"timeout,omitempty"`
+
+	Env map[string]Text `yaml:"env,omitempty" json:"env,omitempty"`
+
+	// D-STORE-13: the harness runs on the host.
+	Working_dir HostPath `yaml:"working_dir,omitempty" json:"working_dir,omitempty"`
+
+	// The shape the tool's own output is parsed as (e.g. a line-delimited stream).
+	Output_format Text `yaml:"output_format,omitempty" json:"output_format,omitempty"`
+
+	// How often progress is sampled, and how long with none ends the run.
+	Progress HarnessProgress `yaml:"progress,omitempty" json:"progress,omitempty"`
+}
+
+type HarnessProgress struct {
+	Interval Duration `yaml:"interval,omitempty" json:"interval,omitempty"`
+
+	No_improvement Duration `yaml:"no_improvement,omitempty" json:"no_improvement,omitempty"`
 }
 
 // CUE schema for the `hook` KIND — a first-class HARNESS hook entity (the migration of the
