@@ -4353,6 +4353,8 @@ type Driver struct {
 	Secret string `yaml:"secret,omitempty" json:"secret"`
 }
 
+type SelectedDriver map[string]any
+
 // ── one table of capability types; a need and a provide are rows of it (M4) ──
 //
 // A capability type: what its entries are keyed by, what a need entry and a provide entry add,
