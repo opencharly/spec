@@ -31,13 +31,15 @@ import (
 // vars is race-free.
 //
 // The metadata deadline has to end a hung request and let a healthy one finish. A healthy request
-// spawns git, git-remote-http and the http-backend CGI, so its duration follows the host's load: the
-// deadline is four times one healthy request measured here, and never below 300ms.
+// spawns git, git-remote-http and the http-backend CGI, so its duration follows the host's load, and
+// a shared runner's later request can be an order of magnitude slower than its first: the deadline is
+// 20x the SLOWEST of three healthy requests measured here, and never below 2s: the floor carries a
+// host whose healthy request is a hundred times this one, which a shared runner does.
 func useFastGitOp(t *testing.T) {
 	t.Helper()
-	healthy := timeHealthyGitOp(t)
+	healthy := slowestHealthyGitOp(t, 3)
 	savedTimeout, savedRetries, savedBackoff, savedWaitDelay := gitOpMetadataTimeout, gitOpRetries, gitOpBackoff, gitOpGrace
-	gitOpMetadataTimeout = max(300*time.Millisecond, 4*healthy)
+	gitOpMetadataTimeout = max(2*time.Second, 20*healthy)
 	gitOpRetries = 1
 	gitOpBackoff = 30 * time.Millisecond
 	gitOpGrace = 100 * time.Millisecond
@@ -46,16 +48,21 @@ func useFastGitOp(t *testing.T) {
 	})
 }
 
-// timeHealthyGitOp is the wall time of one unfaulted request against a gitBackend on this host.
-func timeHealthyGitOp(t *testing.T) time.Duration {
+// slowestHealthyGitOp is the SLOWEST wall time of n unfaulted requests against a gitBackend on this
+// host: a scheduling overshoot shows in the tail, never in the first sample.
+func slowestHealthyGitOp(t *testing.T, n int) time.Duration {
 	t.Helper()
 	ts := httptest.NewServer(&gitBackend{root: newBareGitRepo(t)})
 	defer ts.Close()
-	start := time.Now()
-	if _, err := GitLatestTag(ts.URL + "/repo.git"); err != nil {
-		t.Fatalf("GitLatestTag against a healthy backend: %v", err)
+	var slowest time.Duration
+	for i := 0; i < n; i++ {
+		start := time.Now()
+		if _, err := GitLatestTag(ts.URL + "/repo.git"); err != nil {
+			t.Fatalf("GitLatestTag against a healthy backend: %v", err)
+		}
+		slowest = max(slowest, time.Since(start))
 	}
-	return time.Since(start)
+	return slowest
 }
 
 // gitBackend serves a REAL git smart-HTTP backend (git http-backend — the same
@@ -64,6 +71,7 @@ func timeHealthyGitOp(t *testing.T) time.Duration {
 // silent (git's libcurl blocks forever — only a deadline can end it), dropOn
 // connections are killed mid-request (the curl-error-92 reset class).
 type gitBackend struct {
+	delay    time.Duration // sleep before serving a healthy request: a slow but healthy host
 	mu       sync.Mutex
 	requests int
 	hangOn   map[int]bool
@@ -104,6 +112,9 @@ func (g *gitBackend) Count() int {
 
 func (g *gitBackend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_, hang, drop, auth, hold := g.recordAll()
+	if g.delay > 0 && !hang && !drop && !auth && !hold {
+		time.Sleep(g.delay)
+	}
 	if auth {
 		w.Header().Set("WWW-Authenticate", `Basic realm="git"`)
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
@@ -405,5 +416,32 @@ func TestGitOpDoesNotRetryPermanentFailure(t *testing.T) {
 	}
 	if n := backend.Count(); n != 1 {
 		t.Fatalf("backend served %d requests, want exactly 1 (404 is not retried)", n)
+	}
+}
+
+// TestGitOpReturnsOnTheFirstAttemptWhenTheHostIsSlow is the arm the deadline's derivation needs: the
+// host answers a healthy request slowly, and the first attempt still returns the tag, with no retry.
+// It holds the floor down — a floor lowered toward the speed of a quiet host fails here rather than
+// on a runner nobody is watching.
+func TestGitOpReturnsOnTheFirstAttemptWhenTheHostIsSlow(t *testing.T) {
+	useFastGitOp(t)
+	const slow = 600 * time.Millisecond // a slow but healthy host: far above this one's, far inside the window
+	backend := &gitBackend{root: newBareGitRepo(t), delay: slow}
+	ts := httptest.NewServer(backend)
+	defer ts.Close()
+
+	start := time.Now()
+	tag, err := GitLatestTag(ts.URL + "/repo.git")
+	if err != nil {
+		t.Fatalf("GitLatestTag against a host answering in %v: %v (the deadline was %v)", slow, err, gitOpMetadataTimeout)
+	}
+	if tag != "v2.0.0" {
+		t.Fatalf("latest tag = %q, want v2.0.0", tag)
+	}
+	if n := backend.Count(); n != 1 {
+		t.Fatalf("backend served %d requests, want 1: the first attempt timed out and a retry answered", n)
+	}
+	if elapsed := time.Since(start); elapsed < slow {
+		t.Fatalf("the op returned in %v, less than the %v delay: the delay was not served", elapsed, slow)
 	}
 }
