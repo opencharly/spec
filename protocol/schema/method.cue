@@ -52,6 +52,7 @@ import "list"
 			name:             w
 			request:          r.msg + "Input"
 			response:         r.msg + "Output"
+			client_streaming: r.stream || false
 			server_streaming: r.stream || false
 		}}],
 		[

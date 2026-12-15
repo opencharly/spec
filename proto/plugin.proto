@@ -857,152 +857,28 @@ message StreamFrame {
   string call_id = 2;
 }
 
-// PluginMeta — read once on connect.
-service PluginMeta {
-  rpc Describe(Empty) returns (Capabilities);
-}
-
-// Provider — the ONE uniform capability service. `reserved` is the reserved word
-// (the registry key); `op` selects the operation for that word's class
-// (load/validate/run/emit/render/resolve); params_json + env_json carry the
-// CUE-typed params + the serializable invocation context (snapshotCheckEnv).
-service Provider {
-  // single-shot (the common path)
-  rpc Invoke(InvokeRequest) returns (InvokeReply);
-  // streaming (record/logcat/execute)
-  rpc InvokeStream(InvokeRequest) returns (stream Frame);
-  // generic bidirectional provider/process stream with explicit ordering, acknowledgements, cancellation, and resynchronization
-  rpc Channel(stream ChannelFrame) returns (stream ChannelFrame);
-  // the capability type owner's `bind` — DESIGN.md:413: a binding is `a need or use paired with its provide, delivered by bind to the owner of the capability type`. The reply IS the binding, and a binding is STATE (D-CAP-4), so nothing here names a destination: how the owner effectuates it is the owner's business.
-  rpc Bind(BindRequest) returns (BindReply);
-  // the capability type owner's `unbind` — removes the binding the owner minted. A failure crosses as the gRPC status, like Invoke's: the reply is Empty.
-  rpc Unbind(UnbindRequest) returns (Empty);
-}
-
-// ExecutorService — the HOST-SERVED reverse channel (E3b). A provider's live
-// DeployExecutor (shell/SSH on the venue) cannot cross the process boundary, so an
-// OUT-OF-PROCESS provider drives it by calling BACK to the host: the host serves this
-// service on the go-plugin GRPCBroker, passes its broker id in
-// InvokeRequest.executor_broker_id, and the plugin dials that id to run ops against the
-// real venue. Built-in providers use the typed DeployExecutor directly (no wire).
-// Get/Put/StateCommit are DESIGN §4.6's host `get`/`put`/`state_commit` (M8, D-DEP-5): one get and one put reach every store a plugin may use, and state_commit replaces a deployment's state records under its lock — the store a `bind` handle is recorded in (D-CAP-4, opencharly/spec#370). RunSystem/RunUser/Venue are the deploy/step/builder legs (fire-a-script, error-only);
-// PutFile is the deploy/step file-PLACEMENT leg — an out-of-process deploy/step plugin
-// that EXECUTES an InstallPlan's steps pushes file content (units, env.d, the charly
-// binary, builder artifacts) onto the venue, the kit.Executor.PutFile surface made
-// wire-backed (the host materializes the carried bytes to a temp file, then delegates
-// to the live DeployExecutor.PutFile). RunCapture/GetFile are the CHECK-VERB legs — an
-// out-of-process exec-based check verb (record — and dbus/wl when they externalize)
-// probes the live container by capturing stdout/stderr/exit or pulling a venue file (a
-// screenshot/recording artifact), the kit.Executor.RunCapture/GetFile surface made
-// wire-backed.
-//
-// RunHostStep is the HOST-ENGINE channel (the generalization of the former F3 build channel): the
-// irreducible host machinery — the build ENGINE (Generator / OCITarget / ResolveBox /
-// podman / BuilderRun / the injected EnsureImage closure / makepkg), the DistroConfig package-template
-// render, the in-proc provider registry (ProvisionActor act verbs), and the broker that
-// dispatches ANOTHER plugin — STAYS in charly's core (package main — it cannot move into
-// the leaf plugin/kit package without dragging package main in). So an OUT-OF-PROCESS
-// deploy/step plugin walking an InstallPlan that hits one of the HOST-ENGINE step kinds —
-// BuilderStep (pixi/npm/cargo/aur), LocalPkgInstallStep (makepkg + pacman/dnf/apt),
-// SystemPackagesStep (the format's host install template, rendered from the project
-// DistroConfig), an act-verb RunStep (a `run: plugin: <verb>` whose builtin ProvisionActor
-// shell needs the in-proc registry), or an ExternalPluginStep (a `run: plugin: <verb>`
-// served by ANOTHER out-of-process plugin, dispatched over a NESTED reverse channel) —
-// dials BACK to RunHostStep. The host reconstructs the step from its serializable view,
-// runs the EXISTING in-core machinery on the host, applies the effect onto the venue via
-// the EXISTING executor (the plugin's own venue, which the host already holds for this
-// Invoke), and returns the step's recorded ReverseOps so the plugin folds them into its
-// DeployReply (record-and-replay teardown). Every OTHER (plugin-renderable) step kind the
-// plugin EXECUTES itself via the RunSystem/RunUser/PutFile legs — reaching RunHostStep
-// with one of those is a plugin-walk bug. The plugin owns the plan WALK ordering; the host
-// owns the host ENGINE.
-service ExecutorService {
-  rpc Venue(Empty) returns (VenueReply);
-  rpc RunSystem(RunRequest) returns (RunReply);
-  rpc RunUser(RunRequest) returns (RunReply);
-  // place file content on the venue (binary-safe; owner_root → root:root via sudo)
-  rpc PutFile(PutFileRequest) returns (PutFileReply);
-  // capture stdout/stderr/exit (no root escalation — callers add sudo)
-  rpc RunCapture(RunRequest) returns (CaptureReply);
-  // F12: run script on the venue wired to the operator's LIVE TTY (the host reverse-server runs IN the charly process, so it inherits os.Stdin/os.Stdout/os.Stderr = the operator's terminal — stdio NEVER crosses the wire, only script→exit; the child podman exec -it / ssh -t owns the PTY + resize + Ctrl-C). Blocks until the session ends; UNARY (host holds the TTY — the hostBuildCli doctrine). Consumers: charly shell (-it), charly cmd (-i)
-  rpc RunInteractive(RunRequest) returns (LiveReply);
-  // F12: run script on the venue streaming stdout/stderr LIVE to the operator (inherited os.Stdout/os.Stderr; no stdin). Blocks until exit. UNARY (host holds the terminal). Consumer: charly logs --follow
-  rpc RunStream(RunRequest) returns (LiveReply);
-  // read a venue file (e.g. a record/screenshot artifact pulled back to the host)
-  rpc GetFile(GetFileRequest) returns (GetFileReply);
-  // run a HOST-ENGINE step (Builder/LocalPkgInstall/SystemPackages/act-RunStep/ExternalPlugin) on the host engine + apply onto the venue
-  rpc RunHostStep(HostStepRequest) returns (HostStepReply);
-  // F10 plugin↔plugin: the host resolves another provider by (class,word) + Invokes it on the calling plugin's behalf (threading the SAME venue executor) — the generalization of the RunHostStep ExternalPlugin arm to ANY class/op
-  rpc InvokeProvider(InvokeProviderRequest) returns (InvokeReply);
-  // F10 host-build: the calling plugin requests a HOST-side build (the build engine stays in core) — the host runs the registered host-builder for `kind` and returns its result
-  rpc HostBuild(HostBuildRequest) returns (HostBuildReply);
-  // K5-A item 2: the host resolves another provider by (class,word) and returns its CACHED capability metadata (today: StepContract) — no Invoke, no live Describe round-trip. The metadata twin of InvokeProvider (dispatch) and HostBuild (host-side build).
-  rpc DescribeProvider(DescribeProviderRequest) returns (DescribeProviderReply);
-  // the host `get` (DESIGN §4.6, M8, D-PROTO-13): one method reaches every store a plugin may use — content, state, secret, config — named by the #StoreKey it carries.
-  rpc Get(StoreGetRequest) returns (StoreGetReply);
-  // the host `put` (DESIGN §4.6, M8): writes one value to the store it names and returns its digest.
-  rpc Put(StorePutRequest) returns (StorePutReply);
-  // the host `state_commit` (DESIGN §4.6, D-DEP-5): the transaction `put` cannot be — a deployment's state records replaced together under the deployment lock (D-DEP-4), refused as Aborted when the caller's revision is stale.
-  rpc StateCommit(StateCommitRequest) returns (Empty);
-}
-
-// CheckContextService is the host-served reverse channel (F2) for the HOST-COUPLED
-// check-verb kit (kit): the legs kit.CheckContext exposes that cannot ride
-// the env_json snapshot because they hold a live host resource. It is served on the SAME
-// go-plugin broker as ExecutorService (the broker id in InvokeRequest.executor_broker_id),
-// so a kit verb served OUT-OF-PROCESS reaches BOTH the venue (Exec, via ExecutorService)
-// AND these host-vantage legs. Two RPCs, both class-generic (any kit verb may use either —
-// never a per-verb RPC, the Uniform API Invariant):
-// - HTTPDo: the host issues an HTTP request from the CHARLY HOST's network namespace with
-// the per-request TLS/redirect/CA policy applied (the http verb's cc.HTTPClient() leg —
-// an *http.Client cannot cross the wire, so the REQUEST crosses and the host dials).
-// - AddBackground: register a host-side background PID with the active plan run for teardown
-// reap (the command verb's fire-and-forget leg).
-// Mode/Box/Instance/Distros/DialTimeout are plain scalars and ride the env_json CheckEnv
-// snapshot, NOT this service.
-service CheckContextService {
-  rpc HTTPDo(HTTPDoRequest) returns (HTTPDoReply);
-  rpc AddBackground(AddBackgroundRequest) returns (Empty);
-  // ResolveEndpoint: resolve the check target's venue (container / VM / ssh / local) and
-  // return a host-reachable address for an in-venue TCP port — opening (and host-side
-  // tracking, for post-Invoke teardown) any ssh -L forward a VM/ssh venue needs. Class-
-  // generic: ANY endpoint check verb (cdp/vnc/spice/…) declares its port and dials the addr.
-  rpc ResolveEndpoint(ResolveEndpointRequest) returns (ResolveEndpointReply);
-  // ResolveGraphicsEndpoint: resolve a VM's <graphics type='<kind>'> listener (kind = "vnc"
-  // | "spice") to a dialable endpoint — the host owns the go-libvirt resolution, any
-  // qemu+ssh:// tunnel (tracked for post-Invoke teardown), the socket->TCP bridge a TCP-only
-  // client needs, and the credential-store password. Class-generic: parameterized by kind,
-  // shared by the vnc + spice verbs (never a per-verb RPC).
-  rpc ResolveGraphicsEndpoint(ResolveGraphicsEndpointRequest) returns (ResolveGraphicsEndpointReply);
-  // ResolveImageLabel: read one OCI label value off the deployment-under-test's image — the
-  // host owns the podman engine + container→image resolution the out-of-process plugin cannot
-  // reach. Class-generic (parameterized by label name): the mcp verb reads ai.opencharly.mcp_provide;
-  // any verb needing a baked label uses it. Empty value (label absent) is a valid reply.
-  rpc ResolveImageLabel(ResolveImageLabelRequest) returns (ResolveImageLabelReply);
-}
-
 // The one plugin service (D-PROTO-1). A plugin answers the rows of the roles it provides; core answers the host rows and relays every other request to its key's owner.
 service Charly {
   rpc validate(ValidateInput) returns (ValidateOutput);
   rpc resolve(ResolveInput) returns (ResolveOutput);
   rpc migrate(MigrateInput) returns (MigrateOutput);
   rpc build(BuildInput) returns (BuildOutput);
-  rpc realize(RealizeInput) returns (stream RealizeOutput);
+  rpc realize(stream RealizeInput) returns (stream RealizeOutput);
   rpc transition(TransitionInput) returns (TransitionOutput);
   rpc status(StatusInput) returns (StatusOutput);
   rpc admit(AdmitInput) returns (AdmitOutput);
   rpc activate(ActivateInput) returns (ActivateOutput);
-  rpc log(LogInput) returns (stream LogOutput);
+  rpc log(stream LogInput) returns (stream LogOutput);
   rpc venue(VenueInput) returns (VenueOutput);
-  rpc capture(CaptureInput) returns (stream CaptureOutput);
-  rpc restore(RestoreInput) returns (stream RestoreOutput);
+  rpc capture(stream CaptureInput) returns (stream CaptureOutput);
+  rpc restore(stream RestoreInput) returns (stream RestoreOutput);
   rpc grant(GrantInput) returns (GrantOutput);
   rpc check(CheckInput) returns (CheckOutput);
-  rpc run(RunInput) returns (stream RunOutput);
+  rpc run(stream RunInput) returns (stream RunOutput);
   rpc bind(BindInput) returns (BindOutput);
   rpc unbind(UnbindInput) returns (UnbindOutput);
   rpc call(CallInput) returns (CallOutput);
-  rpc exec(ExecInput) returns (stream ExecOutput);
+  rpc exec(stream ExecInput) returns (stream ExecOutput);
   rpc get(GetInput) returns (GetOutput);
   rpc put(PutInput) returns (PutOutput);
   rpc project(ProjectInput) returns (ProjectOutput);
