@@ -30,28 +30,28 @@ const (
 	Charly_Resolve_FullMethodName    = "/charlyplugin.Charly/resolve"
 	Charly_Migrate_FullMethodName    = "/charlyplugin.Charly/migrate"
 	Charly_Build_FullMethodName      = "/charlyplugin.Charly/build"
-	Charly_Realize_FullMethodName    = "/charlyplugin.Charly/realize"
 	Charly_Transition_FullMethodName = "/charlyplugin.Charly/transition"
 	Charly_Status_FullMethodName     = "/charlyplugin.Charly/status"
 	Charly_Admit_FullMethodName      = "/charlyplugin.Charly/admit"
 	Charly_Activate_FullMethodName   = "/charlyplugin.Charly/activate"
-	Charly_Log_FullMethodName        = "/charlyplugin.Charly/log"
 	Charly_Venue_FullMethodName      = "/charlyplugin.Charly/venue"
-	Charly_Capture_FullMethodName    = "/charlyplugin.Charly/capture"
-	Charly_Restore_FullMethodName    = "/charlyplugin.Charly/restore"
 	Charly_Grant_FullMethodName      = "/charlyplugin.Charly/grant"
 	Charly_Check_FullMethodName      = "/charlyplugin.Charly/check"
-	Charly_Run_FullMethodName        = "/charlyplugin.Charly/run"
 	Charly_Bind_FullMethodName       = "/charlyplugin.Charly/bind"
 	Charly_Unbind_FullMethodName     = "/charlyplugin.Charly/unbind"
 	Charly_Call_FullMethodName       = "/charlyplugin.Charly/call"
-	Charly_Exec_FullMethodName       = "/charlyplugin.Charly/exec"
 	Charly_Get_FullMethodName        = "/charlyplugin.Charly/get"
 	Charly_Put_FullMethodName        = "/charlyplugin.Charly/put"
 	Charly_Project_FullMethodName    = "/charlyplugin.Charly/project"
 	Charly_Report_FullMethodName     = "/charlyplugin.Charly/report"
 	Charly_Commit_FullMethodName     = "/charlyplugin.Charly/commit"
 	Charly_Audit_FullMethodName      = "/charlyplugin.Charly/audit"
+	Charly_Realize_FullMethodName    = "/charlyplugin.Charly/realize"
+	Charly_Log_FullMethodName        = "/charlyplugin.Charly/log"
+	Charly_Capture_FullMethodName    = "/charlyplugin.Charly/capture"
+	Charly_Restore_FullMethodName    = "/charlyplugin.Charly/restore"
+	Charly_Run_FullMethodName        = "/charlyplugin.Charly/run"
+	Charly_Exec_FullMethodName       = "/charlyplugin.Charly/exec"
 	Charly_Describe_FullMethodName   = "/charlyplugin.Charly/describe"
 	Charly_Shutdown_FullMethodName   = "/charlyplugin.Charly/shutdown"
 )
@@ -64,28 +64,28 @@ type CharlyClient interface {
 	Resolve(ctx context.Context, in *ResolveInput, opts ...grpc.CallOption) (*ResolveOutput, error)
 	Migrate(ctx context.Context, in *MigrateInput, opts ...grpc.CallOption) (*MigrateOutput, error)
 	Build(ctx context.Context, in *BuildInput, opts ...grpc.CallOption) (*BuildOutput, error)
-	Realize(ctx context.Context, opts ...grpc.CallOption) (Charly_RealizeClient, error)
 	Transition(ctx context.Context, in *TransitionInput, opts ...grpc.CallOption) (*TransitionOutput, error)
 	Status(ctx context.Context, in *StatusInput, opts ...grpc.CallOption) (*StatusOutput, error)
 	Admit(ctx context.Context, in *AdmitInput, opts ...grpc.CallOption) (*AdmitOutput, error)
 	Activate(ctx context.Context, in *ActivateInput, opts ...grpc.CallOption) (*ActivateOutput, error)
-	Log(ctx context.Context, opts ...grpc.CallOption) (Charly_LogClient, error)
 	Venue(ctx context.Context, in *VenueInput, opts ...grpc.CallOption) (*VenueOutput, error)
-	Capture(ctx context.Context, opts ...grpc.CallOption) (Charly_CaptureClient, error)
-	Restore(ctx context.Context, opts ...grpc.CallOption) (Charly_RestoreClient, error)
 	Grant(ctx context.Context, in *GrantInput, opts ...grpc.CallOption) (*GrantOutput, error)
 	Check(ctx context.Context, in *CheckInput, opts ...grpc.CallOption) (*CheckOutput, error)
-	Run(ctx context.Context, opts ...grpc.CallOption) (Charly_RunClient, error)
 	Bind(ctx context.Context, in *BindInput, opts ...grpc.CallOption) (*BindOutput, error)
 	Unbind(ctx context.Context, in *UnbindInput, opts ...grpc.CallOption) (*UnbindOutput, error)
 	Call(ctx context.Context, in *CallInput, opts ...grpc.CallOption) (*CallOutput, error)
-	Exec(ctx context.Context, opts ...grpc.CallOption) (Charly_ExecClient, error)
 	Get(ctx context.Context, in *GetInput, opts ...grpc.CallOption) (*GetOutput, error)
 	Put(ctx context.Context, in *PutInput, opts ...grpc.CallOption) (*PutOutput, error)
 	Project(ctx context.Context, in *ProjectInput, opts ...grpc.CallOption) (*ProjectOutput, error)
 	Report(ctx context.Context, in *ReportInput, opts ...grpc.CallOption) (*ReportOutput, error)
 	Commit(ctx context.Context, in *CommitInput, opts ...grpc.CallOption) (*CommitOutput, error)
 	Audit(ctx context.Context, in *AuditInput, opts ...grpc.CallOption) (*AuditOutput, error)
+	Realize(ctx context.Context, in *RealizeInput, opts ...grpc.CallOption) (Charly_RealizeClient, error)
+	Log(ctx context.Context, in *LogInput, opts ...grpc.CallOption) (Charly_LogClient, error)
+	Capture(ctx context.Context, in *CaptureInput, opts ...grpc.CallOption) (Charly_CaptureClient, error)
+	Restore(ctx context.Context, in *RestoreInput, opts ...grpc.CallOption) (Charly_RestoreClient, error)
+	Run(ctx context.Context, opts ...grpc.CallOption) (Charly_RunClient, error)
+	Exec(ctx context.Context, opts ...grpc.CallOption) (Charly_ExecClient, error)
 	// the plugin's capabilities, read once on connect
 	Describe(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*Capabilities, error)
 	// stop the plugin at the end of the invocation
@@ -136,37 +136,6 @@ func (c *charlyClient) Build(ctx context.Context, in *BuildInput, opts ...grpc.C
 	return out, nil
 }
 
-func (c *charlyClient) Realize(ctx context.Context, opts ...grpc.CallOption) (Charly_RealizeClient, error) {
-	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[0], Charly_Realize_FullMethodName, opts...)
-	if err != nil {
-		return nil, err
-	}
-	x := &charlyRealizeClient{stream}
-	return x, nil
-}
-
-type Charly_RealizeClient interface {
-	Send(*RealizeInput) error
-	Recv() (*RealizeOutput, error)
-	grpc.ClientStream
-}
-
-type charlyRealizeClient struct {
-	grpc.ClientStream
-}
-
-func (x *charlyRealizeClient) Send(m *RealizeInput) error {
-	return x.ClientStream.SendMsg(m)
-}
-
-func (x *charlyRealizeClient) Recv() (*RealizeOutput, error) {
-	m := new(RealizeOutput)
-	if err := x.ClientStream.RecvMsg(m); err != nil {
-		return nil, err
-	}
-	return m, nil
-}
-
 func (c *charlyClient) Transition(ctx context.Context, in *TransitionInput, opts ...grpc.CallOption) (*TransitionOutput, error) {
 	out := new(TransitionOutput)
 	err := c.cc.Invoke(ctx, Charly_Transition_FullMethodName, in, out, opts...)
@@ -203,37 +172,6 @@ func (c *charlyClient) Activate(ctx context.Context, in *ActivateInput, opts ...
 	return out, nil
 }
 
-func (c *charlyClient) Log(ctx context.Context, opts ...grpc.CallOption) (Charly_LogClient, error) {
-	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[1], Charly_Log_FullMethodName, opts...)
-	if err != nil {
-		return nil, err
-	}
-	x := &charlyLogClient{stream}
-	return x, nil
-}
-
-type Charly_LogClient interface {
-	Send(*LogInput) error
-	Recv() (*LogOutput, error)
-	grpc.ClientStream
-}
-
-type charlyLogClient struct {
-	grpc.ClientStream
-}
-
-func (x *charlyLogClient) Send(m *LogInput) error {
-	return x.ClientStream.SendMsg(m)
-}
-
-func (x *charlyLogClient) Recv() (*LogOutput, error) {
-	m := new(LogOutput)
-	if err := x.ClientStream.RecvMsg(m); err != nil {
-		return nil, err
-	}
-	return m, nil
-}
-
 func (c *charlyClient) Venue(ctx context.Context, in *VenueInput, opts ...grpc.CallOption) (*VenueOutput, error) {
 	out := new(VenueOutput)
 	err := c.cc.Invoke(ctx, Charly_Venue_FullMethodName, in, out, opts...)
@@ -241,68 +179,6 @@ func (c *charlyClient) Venue(ctx context.Context, in *VenueInput, opts ...grpc.C
 		return nil, err
 	}
 	return out, nil
-}
-
-func (c *charlyClient) Capture(ctx context.Context, opts ...grpc.CallOption) (Charly_CaptureClient, error) {
-	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[2], Charly_Capture_FullMethodName, opts...)
-	if err != nil {
-		return nil, err
-	}
-	x := &charlyCaptureClient{stream}
-	return x, nil
-}
-
-type Charly_CaptureClient interface {
-	Send(*CaptureInput) error
-	Recv() (*CaptureOutput, error)
-	grpc.ClientStream
-}
-
-type charlyCaptureClient struct {
-	grpc.ClientStream
-}
-
-func (x *charlyCaptureClient) Send(m *CaptureInput) error {
-	return x.ClientStream.SendMsg(m)
-}
-
-func (x *charlyCaptureClient) Recv() (*CaptureOutput, error) {
-	m := new(CaptureOutput)
-	if err := x.ClientStream.RecvMsg(m); err != nil {
-		return nil, err
-	}
-	return m, nil
-}
-
-func (c *charlyClient) Restore(ctx context.Context, opts ...grpc.CallOption) (Charly_RestoreClient, error) {
-	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[3], Charly_Restore_FullMethodName, opts...)
-	if err != nil {
-		return nil, err
-	}
-	x := &charlyRestoreClient{stream}
-	return x, nil
-}
-
-type Charly_RestoreClient interface {
-	Send(*RestoreInput) error
-	Recv() (*RestoreOutput, error)
-	grpc.ClientStream
-}
-
-type charlyRestoreClient struct {
-	grpc.ClientStream
-}
-
-func (x *charlyRestoreClient) Send(m *RestoreInput) error {
-	return x.ClientStream.SendMsg(m)
-}
-
-func (x *charlyRestoreClient) Recv() (*RestoreOutput, error) {
-	m := new(RestoreOutput)
-	if err := x.ClientStream.RecvMsg(m); err != nil {
-		return nil, err
-	}
-	return m, nil
 }
 
 func (c *charlyClient) Grant(ctx context.Context, in *GrantInput, opts ...grpc.CallOption) (*GrantOutput, error) {
@@ -321,37 +197,6 @@ func (c *charlyClient) Check(ctx context.Context, in *CheckInput, opts ...grpc.C
 		return nil, err
 	}
 	return out, nil
-}
-
-func (c *charlyClient) Run(ctx context.Context, opts ...grpc.CallOption) (Charly_RunClient, error) {
-	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[4], Charly_Run_FullMethodName, opts...)
-	if err != nil {
-		return nil, err
-	}
-	x := &charlyRunClient{stream}
-	return x, nil
-}
-
-type Charly_RunClient interface {
-	Send(*RunInput) error
-	Recv() (*RunOutput, error)
-	grpc.ClientStream
-}
-
-type charlyRunClient struct {
-	grpc.ClientStream
-}
-
-func (x *charlyRunClient) Send(m *RunInput) error {
-	return x.ClientStream.SendMsg(m)
-}
-
-func (x *charlyRunClient) Recv() (*RunOutput, error) {
-	m := new(RunOutput)
-	if err := x.ClientStream.RecvMsg(m); err != nil {
-		return nil, err
-	}
-	return m, nil
 }
 
 func (c *charlyClient) Bind(ctx context.Context, in *BindInput, opts ...grpc.CallOption) (*BindOutput, error) {
@@ -379,37 +224,6 @@ func (c *charlyClient) Call(ctx context.Context, in *CallInput, opts ...grpc.Cal
 		return nil, err
 	}
 	return out, nil
-}
-
-func (c *charlyClient) Exec(ctx context.Context, opts ...grpc.CallOption) (Charly_ExecClient, error) {
-	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[5], Charly_Exec_FullMethodName, opts...)
-	if err != nil {
-		return nil, err
-	}
-	x := &charlyExecClient{stream}
-	return x, nil
-}
-
-type Charly_ExecClient interface {
-	Send(*ExecInput) error
-	Recv() (*ExecOutput, error)
-	grpc.ClientStream
-}
-
-type charlyExecClient struct {
-	grpc.ClientStream
-}
-
-func (x *charlyExecClient) Send(m *ExecInput) error {
-	return x.ClientStream.SendMsg(m)
-}
-
-func (x *charlyExecClient) Recv() (*ExecOutput, error) {
-	m := new(ExecOutput)
-	if err := x.ClientStream.RecvMsg(m); err != nil {
-		return nil, err
-	}
-	return m, nil
 }
 
 func (c *charlyClient) Get(ctx context.Context, in *GetInput, opts ...grpc.CallOption) (*GetOutput, error) {
@@ -466,6 +280,196 @@ func (c *charlyClient) Audit(ctx context.Context, in *AuditInput, opts ...grpc.C
 	return out, nil
 }
 
+func (c *charlyClient) Realize(ctx context.Context, in *RealizeInput, opts ...grpc.CallOption) (Charly_RealizeClient, error) {
+	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[0], Charly_Realize_FullMethodName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &charlyRealizeClient{stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+type Charly_RealizeClient interface {
+	Recv() (*StreamFrame, error)
+	grpc.ClientStream
+}
+
+type charlyRealizeClient struct {
+	grpc.ClientStream
+}
+
+func (x *charlyRealizeClient) Recv() (*StreamFrame, error) {
+	m := new(StreamFrame)
+	if err := x.ClientStream.RecvMsg(m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+func (c *charlyClient) Log(ctx context.Context, in *LogInput, opts ...grpc.CallOption) (Charly_LogClient, error) {
+	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[1], Charly_Log_FullMethodName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &charlyLogClient{stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+type Charly_LogClient interface {
+	Recv() (*StreamFrame, error)
+	grpc.ClientStream
+}
+
+type charlyLogClient struct {
+	grpc.ClientStream
+}
+
+func (x *charlyLogClient) Recv() (*StreamFrame, error) {
+	m := new(StreamFrame)
+	if err := x.ClientStream.RecvMsg(m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+func (c *charlyClient) Capture(ctx context.Context, in *CaptureInput, opts ...grpc.CallOption) (Charly_CaptureClient, error) {
+	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[2], Charly_Capture_FullMethodName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &charlyCaptureClient{stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+type Charly_CaptureClient interface {
+	Recv() (*StreamFrame, error)
+	grpc.ClientStream
+}
+
+type charlyCaptureClient struct {
+	grpc.ClientStream
+}
+
+func (x *charlyCaptureClient) Recv() (*StreamFrame, error) {
+	m := new(StreamFrame)
+	if err := x.ClientStream.RecvMsg(m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+func (c *charlyClient) Restore(ctx context.Context, in *RestoreInput, opts ...grpc.CallOption) (Charly_RestoreClient, error) {
+	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[3], Charly_Restore_FullMethodName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &charlyRestoreClient{stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+type Charly_RestoreClient interface {
+	Recv() (*StreamFrame, error)
+	grpc.ClientStream
+}
+
+type charlyRestoreClient struct {
+	grpc.ClientStream
+}
+
+func (x *charlyRestoreClient) Recv() (*StreamFrame, error) {
+	m := new(StreamFrame)
+	if err := x.ClientStream.RecvMsg(m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+func (c *charlyClient) Run(ctx context.Context, opts ...grpc.CallOption) (Charly_RunClient, error) {
+	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[4], Charly_Run_FullMethodName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &charlyRunClient{stream}
+	return x, nil
+}
+
+type Charly_RunClient interface {
+	Send(*TerminalFrame) error
+	Recv() (*TerminalFrame, error)
+	grpc.ClientStream
+}
+
+type charlyRunClient struct {
+	grpc.ClientStream
+}
+
+func (x *charlyRunClient) Send(m *TerminalFrame) error {
+	return x.ClientStream.SendMsg(m)
+}
+
+func (x *charlyRunClient) Recv() (*TerminalFrame, error) {
+	m := new(TerminalFrame)
+	if err := x.ClientStream.RecvMsg(m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+func (c *charlyClient) Exec(ctx context.Context, opts ...grpc.CallOption) (Charly_ExecClient, error) {
+	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[5], Charly_Exec_FullMethodName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &charlyExecClient{stream}
+	return x, nil
+}
+
+type Charly_ExecClient interface {
+	Send(*TerminalFrame) error
+	Recv() (*TerminalFrame, error)
+	grpc.ClientStream
+}
+
+type charlyExecClient struct {
+	grpc.ClientStream
+}
+
+func (x *charlyExecClient) Send(m *TerminalFrame) error {
+	return x.ClientStream.SendMsg(m)
+}
+
+func (x *charlyExecClient) Recv() (*TerminalFrame, error) {
+	m := new(TerminalFrame)
+	if err := x.ClientStream.RecvMsg(m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
 func (c *charlyClient) Describe(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*Capabilities, error) {
 	out := new(Capabilities)
 	err := c.cc.Invoke(ctx, Charly_Describe_FullMethodName, in, out, opts...)
@@ -492,28 +496,28 @@ type CharlyServer interface {
 	Resolve(context.Context, *ResolveInput) (*ResolveOutput, error)
 	Migrate(context.Context, *MigrateInput) (*MigrateOutput, error)
 	Build(context.Context, *BuildInput) (*BuildOutput, error)
-	Realize(Charly_RealizeServer) error
 	Transition(context.Context, *TransitionInput) (*TransitionOutput, error)
 	Status(context.Context, *StatusInput) (*StatusOutput, error)
 	Admit(context.Context, *AdmitInput) (*AdmitOutput, error)
 	Activate(context.Context, *ActivateInput) (*ActivateOutput, error)
-	Log(Charly_LogServer) error
 	Venue(context.Context, *VenueInput) (*VenueOutput, error)
-	Capture(Charly_CaptureServer) error
-	Restore(Charly_RestoreServer) error
 	Grant(context.Context, *GrantInput) (*GrantOutput, error)
 	Check(context.Context, *CheckInput) (*CheckOutput, error)
-	Run(Charly_RunServer) error
 	Bind(context.Context, *BindInput) (*BindOutput, error)
 	Unbind(context.Context, *UnbindInput) (*UnbindOutput, error)
 	Call(context.Context, *CallInput) (*CallOutput, error)
-	Exec(Charly_ExecServer) error
 	Get(context.Context, *GetInput) (*GetOutput, error)
 	Put(context.Context, *PutInput) (*PutOutput, error)
 	Project(context.Context, *ProjectInput) (*ProjectOutput, error)
 	Report(context.Context, *ReportInput) (*ReportOutput, error)
 	Commit(context.Context, *CommitInput) (*CommitOutput, error)
 	Audit(context.Context, *AuditInput) (*AuditOutput, error)
+	Realize(*RealizeInput, Charly_RealizeServer) error
+	Log(*LogInput, Charly_LogServer) error
+	Capture(*CaptureInput, Charly_CaptureServer) error
+	Restore(*RestoreInput, Charly_RestoreServer) error
+	Run(Charly_RunServer) error
+	Exec(Charly_ExecServer) error
 	// the plugin's capabilities, read once on connect
 	Describe(context.Context, *Empty) (*Capabilities, error)
 	// stop the plugin at the end of the invocation
@@ -537,9 +541,6 @@ func (UnimplementedCharlyServer) Migrate(context.Context, *MigrateInput) (*Migra
 func (UnimplementedCharlyServer) Build(context.Context, *BuildInput) (*BuildOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Build not implemented")
 }
-func (UnimplementedCharlyServer) Realize(Charly_RealizeServer) error {
-	return status.Errorf(codes.Unimplemented, "method Realize not implemented")
-}
 func (UnimplementedCharlyServer) Transition(context.Context, *TransitionInput) (*TransitionOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Transition not implemented")
 }
@@ -552,26 +553,14 @@ func (UnimplementedCharlyServer) Admit(context.Context, *AdmitInput) (*AdmitOutp
 func (UnimplementedCharlyServer) Activate(context.Context, *ActivateInput) (*ActivateOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Activate not implemented")
 }
-func (UnimplementedCharlyServer) Log(Charly_LogServer) error {
-	return status.Errorf(codes.Unimplemented, "method Log not implemented")
-}
 func (UnimplementedCharlyServer) Venue(context.Context, *VenueInput) (*VenueOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Venue not implemented")
-}
-func (UnimplementedCharlyServer) Capture(Charly_CaptureServer) error {
-	return status.Errorf(codes.Unimplemented, "method Capture not implemented")
-}
-func (UnimplementedCharlyServer) Restore(Charly_RestoreServer) error {
-	return status.Errorf(codes.Unimplemented, "method Restore not implemented")
 }
 func (UnimplementedCharlyServer) Grant(context.Context, *GrantInput) (*GrantOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Grant not implemented")
 }
 func (UnimplementedCharlyServer) Check(context.Context, *CheckInput) (*CheckOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Check not implemented")
-}
-func (UnimplementedCharlyServer) Run(Charly_RunServer) error {
-	return status.Errorf(codes.Unimplemented, "method Run not implemented")
 }
 func (UnimplementedCharlyServer) Bind(context.Context, *BindInput) (*BindOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Bind not implemented")
@@ -581,9 +570,6 @@ func (UnimplementedCharlyServer) Unbind(context.Context, *UnbindInput) (*UnbindO
 }
 func (UnimplementedCharlyServer) Call(context.Context, *CallInput) (*CallOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Call not implemented")
-}
-func (UnimplementedCharlyServer) Exec(Charly_ExecServer) error {
-	return status.Errorf(codes.Unimplemented, "method Exec not implemented")
 }
 func (UnimplementedCharlyServer) Get(context.Context, *GetInput) (*GetOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Get not implemented")
@@ -602,6 +588,24 @@ func (UnimplementedCharlyServer) Commit(context.Context, *CommitInput) (*CommitO
 }
 func (UnimplementedCharlyServer) Audit(context.Context, *AuditInput) (*AuditOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Audit not implemented")
+}
+func (UnimplementedCharlyServer) Realize(*RealizeInput, Charly_RealizeServer) error {
+	return status.Errorf(codes.Unimplemented, "method Realize not implemented")
+}
+func (UnimplementedCharlyServer) Log(*LogInput, Charly_LogServer) error {
+	return status.Errorf(codes.Unimplemented, "method Log not implemented")
+}
+func (UnimplementedCharlyServer) Capture(*CaptureInput, Charly_CaptureServer) error {
+	return status.Errorf(codes.Unimplemented, "method Capture not implemented")
+}
+func (UnimplementedCharlyServer) Restore(*RestoreInput, Charly_RestoreServer) error {
+	return status.Errorf(codes.Unimplemented, "method Restore not implemented")
+}
+func (UnimplementedCharlyServer) Run(Charly_RunServer) error {
+	return status.Errorf(codes.Unimplemented, "method Run not implemented")
+}
+func (UnimplementedCharlyServer) Exec(Charly_ExecServer) error {
+	return status.Errorf(codes.Unimplemented, "method Exec not implemented")
 }
 func (UnimplementedCharlyServer) Describe(context.Context, *Empty) (*Capabilities, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Describe not implemented")
@@ -694,32 +698,6 @@ func _Charly_Build_Handler(srv interface{}, ctx context.Context, dec func(interf
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Charly_Realize_Handler(srv interface{}, stream grpc.ServerStream) error {
-	return srv.(CharlyServer).Realize(&charlyRealizeServer{stream})
-}
-
-type Charly_RealizeServer interface {
-	Send(*RealizeOutput) error
-	Recv() (*RealizeInput, error)
-	grpc.ServerStream
-}
-
-type charlyRealizeServer struct {
-	grpc.ServerStream
-}
-
-func (x *charlyRealizeServer) Send(m *RealizeOutput) error {
-	return x.ServerStream.SendMsg(m)
-}
-
-func (x *charlyRealizeServer) Recv() (*RealizeInput, error) {
-	m := new(RealizeInput)
-	if err := x.ServerStream.RecvMsg(m); err != nil {
-		return nil, err
-	}
-	return m, nil
-}
-
 func _Charly_Transition_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(TransitionInput)
 	if err := dec(in); err != nil {
@@ -792,32 +770,6 @@ func _Charly_Activate_Handler(srv interface{}, ctx context.Context, dec func(int
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Charly_Log_Handler(srv interface{}, stream grpc.ServerStream) error {
-	return srv.(CharlyServer).Log(&charlyLogServer{stream})
-}
-
-type Charly_LogServer interface {
-	Send(*LogOutput) error
-	Recv() (*LogInput, error)
-	grpc.ServerStream
-}
-
-type charlyLogServer struct {
-	grpc.ServerStream
-}
-
-func (x *charlyLogServer) Send(m *LogOutput) error {
-	return x.ServerStream.SendMsg(m)
-}
-
-func (x *charlyLogServer) Recv() (*LogInput, error) {
-	m := new(LogInput)
-	if err := x.ServerStream.RecvMsg(m); err != nil {
-		return nil, err
-	}
-	return m, nil
-}
-
 func _Charly_Venue_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(VenueInput)
 	if err := dec(in); err != nil {
@@ -834,58 +786,6 @@ func _Charly_Venue_Handler(srv interface{}, ctx context.Context, dec func(interf
 		return srv.(CharlyServer).Venue(ctx, req.(*VenueInput))
 	}
 	return interceptor(ctx, in, info, handler)
-}
-
-func _Charly_Capture_Handler(srv interface{}, stream grpc.ServerStream) error {
-	return srv.(CharlyServer).Capture(&charlyCaptureServer{stream})
-}
-
-type Charly_CaptureServer interface {
-	Send(*CaptureOutput) error
-	Recv() (*CaptureInput, error)
-	grpc.ServerStream
-}
-
-type charlyCaptureServer struct {
-	grpc.ServerStream
-}
-
-func (x *charlyCaptureServer) Send(m *CaptureOutput) error {
-	return x.ServerStream.SendMsg(m)
-}
-
-func (x *charlyCaptureServer) Recv() (*CaptureInput, error) {
-	m := new(CaptureInput)
-	if err := x.ServerStream.RecvMsg(m); err != nil {
-		return nil, err
-	}
-	return m, nil
-}
-
-func _Charly_Restore_Handler(srv interface{}, stream grpc.ServerStream) error {
-	return srv.(CharlyServer).Restore(&charlyRestoreServer{stream})
-}
-
-type Charly_RestoreServer interface {
-	Send(*RestoreOutput) error
-	Recv() (*RestoreInput, error)
-	grpc.ServerStream
-}
-
-type charlyRestoreServer struct {
-	grpc.ServerStream
-}
-
-func (x *charlyRestoreServer) Send(m *RestoreOutput) error {
-	return x.ServerStream.SendMsg(m)
-}
-
-func (x *charlyRestoreServer) Recv() (*RestoreInput, error) {
-	m := new(RestoreInput)
-	if err := x.ServerStream.RecvMsg(m); err != nil {
-		return nil, err
-	}
-	return m, nil
 }
 
 func _Charly_Grant_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -922,32 +822,6 @@ func _Charly_Check_Handler(srv interface{}, ctx context.Context, dec func(interf
 		return srv.(CharlyServer).Check(ctx, req.(*CheckInput))
 	}
 	return interceptor(ctx, in, info, handler)
-}
-
-func _Charly_Run_Handler(srv interface{}, stream grpc.ServerStream) error {
-	return srv.(CharlyServer).Run(&charlyRunServer{stream})
-}
-
-type Charly_RunServer interface {
-	Send(*RunOutput) error
-	Recv() (*RunInput, error)
-	grpc.ServerStream
-}
-
-type charlyRunServer struct {
-	grpc.ServerStream
-}
-
-func (x *charlyRunServer) Send(m *RunOutput) error {
-	return x.ServerStream.SendMsg(m)
-}
-
-func (x *charlyRunServer) Recv() (*RunInput, error) {
-	m := new(RunInput)
-	if err := x.ServerStream.RecvMsg(m); err != nil {
-		return nil, err
-	}
-	return m, nil
 }
 
 func _Charly_Bind_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -1002,32 +876,6 @@ func _Charly_Call_Handler(srv interface{}, ctx context.Context, dec func(interfa
 		return srv.(CharlyServer).Call(ctx, req.(*CallInput))
 	}
 	return interceptor(ctx, in, info, handler)
-}
-
-func _Charly_Exec_Handler(srv interface{}, stream grpc.ServerStream) error {
-	return srv.(CharlyServer).Exec(&charlyExecServer{stream})
-}
-
-type Charly_ExecServer interface {
-	Send(*ExecOutput) error
-	Recv() (*ExecInput, error)
-	grpc.ServerStream
-}
-
-type charlyExecServer struct {
-	grpc.ServerStream
-}
-
-func (x *charlyExecServer) Send(m *ExecOutput) error {
-	return x.ServerStream.SendMsg(m)
-}
-
-func (x *charlyExecServer) Recv() (*ExecInput, error) {
-	m := new(ExecInput)
-	if err := x.ServerStream.RecvMsg(m); err != nil {
-		return nil, err
-	}
-	return m, nil
 }
 
 func _Charly_Get_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -1136,6 +984,142 @@ func _Charly_Audit_Handler(srv interface{}, ctx context.Context, dec func(interf
 		return srv.(CharlyServer).Audit(ctx, req.(*AuditInput))
 	}
 	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Realize_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(RealizeInput)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(CharlyServer).Realize(m, &charlyRealizeServer{stream})
+}
+
+type Charly_RealizeServer interface {
+	Send(*StreamFrame) error
+	grpc.ServerStream
+}
+
+type charlyRealizeServer struct {
+	grpc.ServerStream
+}
+
+func (x *charlyRealizeServer) Send(m *StreamFrame) error {
+	return x.ServerStream.SendMsg(m)
+}
+
+func _Charly_Log_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(LogInput)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(CharlyServer).Log(m, &charlyLogServer{stream})
+}
+
+type Charly_LogServer interface {
+	Send(*StreamFrame) error
+	grpc.ServerStream
+}
+
+type charlyLogServer struct {
+	grpc.ServerStream
+}
+
+func (x *charlyLogServer) Send(m *StreamFrame) error {
+	return x.ServerStream.SendMsg(m)
+}
+
+func _Charly_Capture_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(CaptureInput)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(CharlyServer).Capture(m, &charlyCaptureServer{stream})
+}
+
+type Charly_CaptureServer interface {
+	Send(*StreamFrame) error
+	grpc.ServerStream
+}
+
+type charlyCaptureServer struct {
+	grpc.ServerStream
+}
+
+func (x *charlyCaptureServer) Send(m *StreamFrame) error {
+	return x.ServerStream.SendMsg(m)
+}
+
+func _Charly_Restore_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(RestoreInput)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(CharlyServer).Restore(m, &charlyRestoreServer{stream})
+}
+
+type Charly_RestoreServer interface {
+	Send(*StreamFrame) error
+	grpc.ServerStream
+}
+
+type charlyRestoreServer struct {
+	grpc.ServerStream
+}
+
+func (x *charlyRestoreServer) Send(m *StreamFrame) error {
+	return x.ServerStream.SendMsg(m)
+}
+
+func _Charly_Run_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(CharlyServer).Run(&charlyRunServer{stream})
+}
+
+type Charly_RunServer interface {
+	Send(*TerminalFrame) error
+	Recv() (*TerminalFrame, error)
+	grpc.ServerStream
+}
+
+type charlyRunServer struct {
+	grpc.ServerStream
+}
+
+func (x *charlyRunServer) Send(m *TerminalFrame) error {
+	return x.ServerStream.SendMsg(m)
+}
+
+func (x *charlyRunServer) Recv() (*TerminalFrame, error) {
+	m := new(TerminalFrame)
+	if err := x.ServerStream.RecvMsg(m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+func _Charly_Exec_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(CharlyServer).Exec(&charlyExecServer{stream})
+}
+
+type Charly_ExecServer interface {
+	Send(*TerminalFrame) error
+	Recv() (*TerminalFrame, error)
+	grpc.ServerStream
+}
+
+type charlyExecServer struct {
+	grpc.ServerStream
+}
+
+func (x *charlyExecServer) Send(m *TerminalFrame) error {
+	return x.ServerStream.SendMsg(m)
+}
+
+func (x *charlyExecServer) Recv() (*TerminalFrame, error) {
+	m := new(TerminalFrame)
+	if err := x.ServerStream.RecvMsg(m); err != nil {
+		return nil, err
+	}
+	return m, nil
 }
 
 func _Charly_Describe_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -1275,25 +1259,21 @@ var Charly_ServiceDesc = grpc.ServiceDesc{
 			StreamName:    "realize",
 			Handler:       _Charly_Realize_Handler,
 			ServerStreams: true,
-			ClientStreams: true,
 		},
 		{
 			StreamName:    "log",
 			Handler:       _Charly_Log_Handler,
 			ServerStreams: true,
-			ClientStreams: true,
 		},
 		{
 			StreamName:    "capture",
 			Handler:       _Charly_Capture_Handler,
 			ServerStreams: true,
-			ClientStreams: true,
 		},
 		{
 			StreamName:    "restore",
 			Handler:       _Charly_Restore_Handler,
 			ServerStreams: true,
-			ClientStreams: true,
 		},
 		{
 			StreamName:    "run",

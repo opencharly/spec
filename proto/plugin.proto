@@ -851,6 +851,15 @@ message AuditOutput {
   string call_id = 3;
 }
 
+// A terminal call's frame: the row's input (first client message), or a #Stream arm.
+message TerminalFrame {
+  // the row's input, as JSON; set on the first client message
+  bytes input_json = 1;
+  // one #Stream arm, as JSON
+  bytes stream_json = 2;
+  string call_id = 3;
+}
+
 // One #Stream arm: a chunk (stdin/stdout/stderr), a resize, or an exit.
 message StreamFrame {
   bytes stream_json = 1;
@@ -863,28 +872,28 @@ service Charly {
   rpc resolve(ResolveInput) returns (ResolveOutput);
   rpc migrate(MigrateInput) returns (MigrateOutput);
   rpc build(BuildInput) returns (BuildOutput);
-  rpc realize(stream RealizeInput) returns (stream RealizeOutput);
   rpc transition(TransitionInput) returns (TransitionOutput);
   rpc status(StatusInput) returns (StatusOutput);
   rpc admit(AdmitInput) returns (AdmitOutput);
   rpc activate(ActivateInput) returns (ActivateOutput);
-  rpc log(stream LogInput) returns (stream LogOutput);
   rpc venue(VenueInput) returns (VenueOutput);
-  rpc capture(stream CaptureInput) returns (stream CaptureOutput);
-  rpc restore(stream RestoreInput) returns (stream RestoreOutput);
   rpc grant(GrantInput) returns (GrantOutput);
   rpc check(CheckInput) returns (CheckOutput);
-  rpc run(stream RunInput) returns (stream RunOutput);
   rpc bind(BindInput) returns (BindOutput);
   rpc unbind(UnbindInput) returns (UnbindOutput);
   rpc call(CallInput) returns (CallOutput);
-  rpc exec(stream ExecInput) returns (stream ExecOutput);
   rpc get(GetInput) returns (GetOutput);
   rpc put(PutInput) returns (PutOutput);
   rpc project(ProjectInput) returns (ProjectOutput);
   rpc report(ReportInput) returns (ReportOutput);
   rpc commit(CommitInput) returns (CommitOutput);
   rpc audit(AuditInput) returns (AuditOutput);
+  rpc realize(RealizeInput) returns (stream StreamFrame);
+  rpc log(LogInput) returns (stream StreamFrame);
+  rpc capture(CaptureInput) returns (stream StreamFrame);
+  rpc restore(RestoreInput) returns (stream StreamFrame);
+  rpc run(stream TerminalFrame) returns (stream TerminalFrame);
+  rpc exec(stream TerminalFrame) returns (stream TerminalFrame);
   // the plugin's capabilities, read once on connect
   rpc describe(Empty) returns (Capabilities);
   // stop the plugin at the end of the invocation

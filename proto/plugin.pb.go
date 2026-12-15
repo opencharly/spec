@@ -5961,6 +5961,69 @@ func (x *AuditOutput) GetCallId() string {
 	return ""
 }
 
+// A terminal call's frame: the row's input (first client message), or a #Stream arm.
+type TerminalFrame struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// the row's input, as JSON; set on the first client message
+	InputJson []byte `protobuf:"bytes,1,opt,name=input_json,json=inputJson,proto3" json:"input_json,omitempty"`
+	// one #Stream arm, as JSON
+	StreamJson    []byte `protobuf:"bytes,2,opt,name=stream_json,json=streamJson,proto3" json:"stream_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TerminalFrame) Reset() {
+	*x = TerminalFrame{}
+	mi := &file_plugin_proto_msgTypes[96]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TerminalFrame) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TerminalFrame) ProtoMessage() {}
+
+func (x *TerminalFrame) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[96]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TerminalFrame.ProtoReflect.Descriptor instead.
+func (*TerminalFrame) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{96}
+}
+
+func (x *TerminalFrame) GetInputJson() []byte {
+	if x != nil {
+		return x.InputJson
+	}
+	return nil
+}
+
+func (x *TerminalFrame) GetStreamJson() []byte {
+	if x != nil {
+		return x.StreamJson
+	}
+	return nil
+}
+
+func (x *TerminalFrame) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
 // One #Stream arm: a chunk (stdin/stdout/stderr), a resize, or an exit.
 type StreamFrame struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -5972,7 +6035,7 @@ type StreamFrame struct {
 
 func (x *StreamFrame) Reset() {
 	*x = StreamFrame{}
-	mi := &file_plugin_proto_msgTypes[96]
+	mi := &file_plugin_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5984,7 +6047,7 @@ func (x *StreamFrame) String() string {
 func (*StreamFrame) ProtoMessage() {}
 
 func (x *StreamFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[96]
+	mi := &file_plugin_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5997,7 +6060,7 @@ func (x *StreamFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StreamFrame.ProtoReflect.Descriptor instead.
 func (*StreamFrame) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{96}
+	return file_plugin_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *StreamFrame) GetStreamJson() []byte {
@@ -6486,39 +6549,45 @@ const file_plugin_proto_rawDesc = "" +
 	"\x05audit\x18\x01 \x01(\fR\x05audit\x12\x1d\n" +
 	"\n" +
 	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"h\n" +
+	"\rTerminalFrame\x12\x1d\n" +
+	"\n" +
+	"input_json\x18\x01 \x01(\fR\tinputJson\x12\x1f\n" +
+	"\vstream_json\x18\x02 \x01(\fR\n" +
+	"streamJson\x12\x17\n" +
 	"\acall_id\x18\x03 \x01(\tR\x06callId\"G\n" +
 	"\vStreamFrame\x12\x1f\n" +
 	"\vstream_json\x18\x01 \x01(\fR\n" +
 	"streamJson\x12\x17\n" +
-	"\acall_id\x18\x02 \x01(\tR\x06callId2\x8f\x0e\n" +
+	"\acall_id\x18\x02 \x01(\tR\x06callId2\x93\x0e\n" +
 	"\x06Charly\x12E\n" +
 	"\bvalidate\x12\x1b.charlyplugin.ValidateInput\x1a\x1c.charlyplugin.ValidateOutput\x12B\n" +
 	"\aresolve\x12\x1a.charlyplugin.ResolveInput\x1a\x1b.charlyplugin.ResolveOutput\x12B\n" +
 	"\amigrate\x12\x1a.charlyplugin.MigrateInput\x1a\x1b.charlyplugin.MigrateOutput\x12<\n" +
-	"\x05build\x12\x18.charlyplugin.BuildInput\x1a\x19.charlyplugin.BuildOutput\x12F\n" +
-	"\arealize\x12\x1a.charlyplugin.RealizeInput\x1a\x1b.charlyplugin.RealizeOutput(\x010\x01\x12K\n" +
+	"\x05build\x12\x18.charlyplugin.BuildInput\x1a\x19.charlyplugin.BuildOutput\x12K\n" +
 	"\n" +
 	"transition\x12\x1d.charlyplugin.TransitionInput\x1a\x1e.charlyplugin.TransitionOutput\x12?\n" +
 	"\x06status\x12\x19.charlyplugin.StatusInput\x1a\x1a.charlyplugin.StatusOutput\x12<\n" +
 	"\x05admit\x12\x18.charlyplugin.AdmitInput\x1a\x19.charlyplugin.AdmitOutput\x12E\n" +
-	"\bactivate\x12\x1b.charlyplugin.ActivateInput\x1a\x1c.charlyplugin.ActivateOutput\x12:\n" +
-	"\x03log\x12\x16.charlyplugin.LogInput\x1a\x17.charlyplugin.LogOutput(\x010\x01\x12<\n" +
-	"\x05venue\x12\x18.charlyplugin.VenueInput\x1a\x19.charlyplugin.VenueOutput\x12F\n" +
-	"\acapture\x12\x1a.charlyplugin.CaptureInput\x1a\x1b.charlyplugin.CaptureOutput(\x010\x01\x12F\n" +
-	"\arestore\x12\x1a.charlyplugin.RestoreInput\x1a\x1b.charlyplugin.RestoreOutput(\x010\x01\x12<\n" +
+	"\bactivate\x12\x1b.charlyplugin.ActivateInput\x1a\x1c.charlyplugin.ActivateOutput\x12<\n" +
+	"\x05venue\x12\x18.charlyplugin.VenueInput\x1a\x19.charlyplugin.VenueOutput\x12<\n" +
 	"\x05grant\x12\x18.charlyplugin.GrantInput\x1a\x19.charlyplugin.GrantOutput\x12<\n" +
-	"\x05check\x12\x18.charlyplugin.CheckInput\x1a\x19.charlyplugin.CheckOutput\x12:\n" +
-	"\x03run\x12\x16.charlyplugin.RunInput\x1a\x17.charlyplugin.RunOutput(\x010\x01\x129\n" +
+	"\x05check\x12\x18.charlyplugin.CheckInput\x1a\x19.charlyplugin.CheckOutput\x129\n" +
 	"\x04bind\x12\x17.charlyplugin.BindInput\x1a\x18.charlyplugin.BindOutput\x12?\n" +
 	"\x06unbind\x12\x19.charlyplugin.UnbindInput\x1a\x1a.charlyplugin.UnbindOutput\x129\n" +
-	"\x04call\x12\x17.charlyplugin.CallInput\x1a\x18.charlyplugin.CallOutput\x12=\n" +
-	"\x04exec\x12\x17.charlyplugin.ExecInput\x1a\x18.charlyplugin.ExecOutput(\x010\x01\x126\n" +
+	"\x04call\x12\x17.charlyplugin.CallInput\x1a\x18.charlyplugin.CallOutput\x126\n" +
 	"\x03get\x12\x16.charlyplugin.GetInput\x1a\x17.charlyplugin.GetOutput\x126\n" +
 	"\x03put\x12\x16.charlyplugin.PutInput\x1a\x17.charlyplugin.PutOutput\x12B\n" +
 	"\aproject\x12\x1a.charlyplugin.ProjectInput\x1a\x1b.charlyplugin.ProjectOutput\x12?\n" +
 	"\x06report\x12\x19.charlyplugin.ReportInput\x1a\x1a.charlyplugin.ReportOutput\x12?\n" +
 	"\x06commit\x12\x19.charlyplugin.CommitInput\x1a\x1a.charlyplugin.CommitOutput\x12<\n" +
-	"\x05audit\x12\x18.charlyplugin.AuditInput\x1a\x19.charlyplugin.AuditOutput\x12;\n" +
+	"\x05audit\x12\x18.charlyplugin.AuditInput\x1a\x19.charlyplugin.AuditOutput\x12B\n" +
+	"\arealize\x12\x1a.charlyplugin.RealizeInput\x1a\x19.charlyplugin.StreamFrame0\x01\x12:\n" +
+	"\x03log\x12\x16.charlyplugin.LogInput\x1a\x19.charlyplugin.StreamFrame0\x01\x12B\n" +
+	"\acapture\x12\x1a.charlyplugin.CaptureInput\x1a\x19.charlyplugin.StreamFrame0\x01\x12B\n" +
+	"\arestore\x12\x1a.charlyplugin.RestoreInput\x1a\x19.charlyplugin.StreamFrame0\x01\x12C\n" +
+	"\x03run\x12\x1b.charlyplugin.TerminalFrame\x1a\x1b.charlyplugin.TerminalFrame(\x010\x01\x12D\n" +
+	"\x04exec\x12\x1b.charlyplugin.TerminalFrame\x1a\x1b.charlyplugin.TerminalFrame(\x010\x01\x12;\n" +
 	"\bdescribe\x12\x13.charlyplugin.Empty\x1a\x1a.charlyplugin.Capabilities\x124\n" +
 	"\bshutdown\x12\x13.charlyplugin.Empty\x1a\x13.charlyplugin.EmptyB\"Z github.com/opencharly/spec/protob\x06proto3"
 
@@ -6534,7 +6603,7 @@ func file_plugin_proto_rawDescGZIP() []byte {
 	return file_plugin_proto_rawDescData
 }
 
-var file_plugin_proto_msgTypes = make([]protoimpl.MessageInfo, 98)
+var file_plugin_proto_msgTypes = make([]protoimpl.MessageInfo, 99)
 var file_plugin_proto_goTypes = []any{
 	(*Empty)(nil),                          // 0: charlyplugin.Empty
 	(*Capabilities)(nil),                   // 1: charlyplugin.Capabilities
@@ -6632,8 +6701,9 @@ var file_plugin_proto_goTypes = []any{
 	(*ReportOutput)(nil),                   // 93: charlyplugin.ReportOutput
 	(*CommitOutput)(nil),                   // 94: charlyplugin.CommitOutput
 	(*AuditOutput)(nil),                    // 95: charlyplugin.AuditOutput
-	(*StreamFrame)(nil),                    // 96: charlyplugin.StreamFrame
-	nil,                                    // 97: charlyplugin.HTTPDoRequest.HeadersEntry
+	(*TerminalFrame)(nil),                  // 96: charlyplugin.TerminalFrame
+	(*StreamFrame)(nil),                    // 97: charlyplugin.StreamFrame
+	nil,                                    // 98: charlyplugin.HTTPDoRequest.HeadersEntry
 }
 var file_plugin_proto_depIdxs = []int32{
 	3,  // 0: charlyplugin.Capabilities.provided:type_name -> charlyplugin.ProvidedCapability
@@ -6642,61 +6712,61 @@ var file_plugin_proto_depIdxs = []int32{
 	5,  // 3: charlyplugin.ProvidedCapability.deploy_traits:type_name -> charlyplugin.DeployTraits
 	4,  // 4: charlyplugin.ProvidedCapability.subcommands:type_name -> charlyplugin.CLISubcommand
 	6,  // 5: charlyplugin.DescribeProviderReply.step_contract:type_name -> charlyplugin.StepContract
-	97, // 6: charlyplugin.HTTPDoRequest.headers:type_name -> charlyplugin.HTTPDoRequest.HeadersEntry
+	98, // 6: charlyplugin.HTTPDoRequest.headers:type_name -> charlyplugin.HTTPDoRequest.HeadersEntry
 	44, // 7: charlyplugin.Charly.validate:input_type -> charlyplugin.ValidateInput
 	45, // 8: charlyplugin.Charly.resolve:input_type -> charlyplugin.ResolveInput
 	46, // 9: charlyplugin.Charly.migrate:input_type -> charlyplugin.MigrateInput
 	47, // 10: charlyplugin.Charly.build:input_type -> charlyplugin.BuildInput
-	48, // 11: charlyplugin.Charly.realize:input_type -> charlyplugin.RealizeInput
-	49, // 12: charlyplugin.Charly.transition:input_type -> charlyplugin.TransitionInput
-	50, // 13: charlyplugin.Charly.status:input_type -> charlyplugin.StatusInput
-	51, // 14: charlyplugin.Charly.admit:input_type -> charlyplugin.AdmitInput
-	52, // 15: charlyplugin.Charly.activate:input_type -> charlyplugin.ActivateInput
-	53, // 16: charlyplugin.Charly.log:input_type -> charlyplugin.LogInput
-	54, // 17: charlyplugin.Charly.venue:input_type -> charlyplugin.VenueInput
-	55, // 18: charlyplugin.Charly.capture:input_type -> charlyplugin.CaptureInput
-	56, // 19: charlyplugin.Charly.restore:input_type -> charlyplugin.RestoreInput
-	57, // 20: charlyplugin.Charly.grant:input_type -> charlyplugin.GrantInput
-	58, // 21: charlyplugin.Charly.check:input_type -> charlyplugin.CheckInput
-	59, // 22: charlyplugin.Charly.run:input_type -> charlyplugin.RunInput
-	60, // 23: charlyplugin.Charly.bind:input_type -> charlyplugin.BindInput
-	61, // 24: charlyplugin.Charly.unbind:input_type -> charlyplugin.UnbindInput
-	62, // 25: charlyplugin.Charly.call:input_type -> charlyplugin.CallInput
-	63, // 26: charlyplugin.Charly.exec:input_type -> charlyplugin.ExecInput
-	64, // 27: charlyplugin.Charly.get:input_type -> charlyplugin.GetInput
-	65, // 28: charlyplugin.Charly.put:input_type -> charlyplugin.PutInput
-	66, // 29: charlyplugin.Charly.project:input_type -> charlyplugin.ProjectInput
-	67, // 30: charlyplugin.Charly.report:input_type -> charlyplugin.ReportInput
-	68, // 31: charlyplugin.Charly.commit:input_type -> charlyplugin.CommitInput
-	69, // 32: charlyplugin.Charly.audit:input_type -> charlyplugin.AuditInput
+	49, // 11: charlyplugin.Charly.transition:input_type -> charlyplugin.TransitionInput
+	50, // 12: charlyplugin.Charly.status:input_type -> charlyplugin.StatusInput
+	51, // 13: charlyplugin.Charly.admit:input_type -> charlyplugin.AdmitInput
+	52, // 14: charlyplugin.Charly.activate:input_type -> charlyplugin.ActivateInput
+	54, // 15: charlyplugin.Charly.venue:input_type -> charlyplugin.VenueInput
+	57, // 16: charlyplugin.Charly.grant:input_type -> charlyplugin.GrantInput
+	58, // 17: charlyplugin.Charly.check:input_type -> charlyplugin.CheckInput
+	60, // 18: charlyplugin.Charly.bind:input_type -> charlyplugin.BindInput
+	61, // 19: charlyplugin.Charly.unbind:input_type -> charlyplugin.UnbindInput
+	62, // 20: charlyplugin.Charly.call:input_type -> charlyplugin.CallInput
+	64, // 21: charlyplugin.Charly.get:input_type -> charlyplugin.GetInput
+	65, // 22: charlyplugin.Charly.put:input_type -> charlyplugin.PutInput
+	66, // 23: charlyplugin.Charly.project:input_type -> charlyplugin.ProjectInput
+	67, // 24: charlyplugin.Charly.report:input_type -> charlyplugin.ReportInput
+	68, // 25: charlyplugin.Charly.commit:input_type -> charlyplugin.CommitInput
+	69, // 26: charlyplugin.Charly.audit:input_type -> charlyplugin.AuditInput
+	48, // 27: charlyplugin.Charly.realize:input_type -> charlyplugin.RealizeInput
+	53, // 28: charlyplugin.Charly.log:input_type -> charlyplugin.LogInput
+	55, // 29: charlyplugin.Charly.capture:input_type -> charlyplugin.CaptureInput
+	56, // 30: charlyplugin.Charly.restore:input_type -> charlyplugin.RestoreInput
+	96, // 31: charlyplugin.Charly.run:input_type -> charlyplugin.TerminalFrame
+	96, // 32: charlyplugin.Charly.exec:input_type -> charlyplugin.TerminalFrame
 	0,  // 33: charlyplugin.Charly.describe:input_type -> charlyplugin.Empty
 	0,  // 34: charlyplugin.Charly.shutdown:input_type -> charlyplugin.Empty
 	70, // 35: charlyplugin.Charly.validate:output_type -> charlyplugin.ValidateOutput
 	71, // 36: charlyplugin.Charly.resolve:output_type -> charlyplugin.ResolveOutput
 	72, // 37: charlyplugin.Charly.migrate:output_type -> charlyplugin.MigrateOutput
 	73, // 38: charlyplugin.Charly.build:output_type -> charlyplugin.BuildOutput
-	74, // 39: charlyplugin.Charly.realize:output_type -> charlyplugin.RealizeOutput
-	75, // 40: charlyplugin.Charly.transition:output_type -> charlyplugin.TransitionOutput
-	76, // 41: charlyplugin.Charly.status:output_type -> charlyplugin.StatusOutput
-	77, // 42: charlyplugin.Charly.admit:output_type -> charlyplugin.AdmitOutput
-	78, // 43: charlyplugin.Charly.activate:output_type -> charlyplugin.ActivateOutput
-	79, // 44: charlyplugin.Charly.log:output_type -> charlyplugin.LogOutput
-	80, // 45: charlyplugin.Charly.venue:output_type -> charlyplugin.VenueOutput
-	81, // 46: charlyplugin.Charly.capture:output_type -> charlyplugin.CaptureOutput
-	82, // 47: charlyplugin.Charly.restore:output_type -> charlyplugin.RestoreOutput
-	83, // 48: charlyplugin.Charly.grant:output_type -> charlyplugin.GrantOutput
-	84, // 49: charlyplugin.Charly.check:output_type -> charlyplugin.CheckOutput
-	85, // 50: charlyplugin.Charly.run:output_type -> charlyplugin.RunOutput
-	86, // 51: charlyplugin.Charly.bind:output_type -> charlyplugin.BindOutput
-	87, // 52: charlyplugin.Charly.unbind:output_type -> charlyplugin.UnbindOutput
-	88, // 53: charlyplugin.Charly.call:output_type -> charlyplugin.CallOutput
-	89, // 54: charlyplugin.Charly.exec:output_type -> charlyplugin.ExecOutput
-	90, // 55: charlyplugin.Charly.get:output_type -> charlyplugin.GetOutput
-	91, // 56: charlyplugin.Charly.put:output_type -> charlyplugin.PutOutput
-	92, // 57: charlyplugin.Charly.project:output_type -> charlyplugin.ProjectOutput
-	93, // 58: charlyplugin.Charly.report:output_type -> charlyplugin.ReportOutput
-	94, // 59: charlyplugin.Charly.commit:output_type -> charlyplugin.CommitOutput
-	95, // 60: charlyplugin.Charly.audit:output_type -> charlyplugin.AuditOutput
+	75, // 39: charlyplugin.Charly.transition:output_type -> charlyplugin.TransitionOutput
+	76, // 40: charlyplugin.Charly.status:output_type -> charlyplugin.StatusOutput
+	77, // 41: charlyplugin.Charly.admit:output_type -> charlyplugin.AdmitOutput
+	78, // 42: charlyplugin.Charly.activate:output_type -> charlyplugin.ActivateOutput
+	80, // 43: charlyplugin.Charly.venue:output_type -> charlyplugin.VenueOutput
+	83, // 44: charlyplugin.Charly.grant:output_type -> charlyplugin.GrantOutput
+	84, // 45: charlyplugin.Charly.check:output_type -> charlyplugin.CheckOutput
+	86, // 46: charlyplugin.Charly.bind:output_type -> charlyplugin.BindOutput
+	87, // 47: charlyplugin.Charly.unbind:output_type -> charlyplugin.UnbindOutput
+	88, // 48: charlyplugin.Charly.call:output_type -> charlyplugin.CallOutput
+	90, // 49: charlyplugin.Charly.get:output_type -> charlyplugin.GetOutput
+	91, // 50: charlyplugin.Charly.put:output_type -> charlyplugin.PutOutput
+	92, // 51: charlyplugin.Charly.project:output_type -> charlyplugin.ProjectOutput
+	93, // 52: charlyplugin.Charly.report:output_type -> charlyplugin.ReportOutput
+	94, // 53: charlyplugin.Charly.commit:output_type -> charlyplugin.CommitOutput
+	95, // 54: charlyplugin.Charly.audit:output_type -> charlyplugin.AuditOutput
+	97, // 55: charlyplugin.Charly.realize:output_type -> charlyplugin.StreamFrame
+	97, // 56: charlyplugin.Charly.log:output_type -> charlyplugin.StreamFrame
+	97, // 57: charlyplugin.Charly.capture:output_type -> charlyplugin.StreamFrame
+	97, // 58: charlyplugin.Charly.restore:output_type -> charlyplugin.StreamFrame
+	96, // 59: charlyplugin.Charly.run:output_type -> charlyplugin.TerminalFrame
+	96, // 60: charlyplugin.Charly.exec:output_type -> charlyplugin.TerminalFrame
 	1,  // 61: charlyplugin.Charly.describe:output_type -> charlyplugin.Capabilities
 	0,  // 62: charlyplugin.Charly.shutdown:output_type -> charlyplugin.Empty
 	35, // [35:63] is the sub-list for method output_type
@@ -6717,7 +6787,7 @@ func file_plugin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_plugin_proto_rawDesc), len(file_plugin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   98,
+			NumMessages:   99,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
