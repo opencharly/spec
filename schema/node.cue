@@ -255,6 +255,12 @@ _resourceKindWord: [for w, _ in _resourceKind {w}]
 // or as a path — one authored surface per import.
 #ForeignRepo: =~"^[a-z0-9-]+\\.[a-z0-9.-]+/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/" @owner(core)
 #ForeignImportRef: {repo!: #ForeignRepo, #PinFields...} @owner(core)
-#ImportRef: or([#AuthoredRepositoryRef, #ForeignImportRef, {path!: #Text}]) @owner(core)
+#LocalImportRef: {path!: #Text} @owner(core)
+#ImportRefAlt: {
+	manifest: #AuthoredRepositoryRef
+	foreign:  #ForeignImportRef
+	local:    #LocalImportRef
+} @owner(core)
+#ImportRef: or([for _, a in #ImportRefAlt {a}])
 
 _defaultPortRange: #PortRange & {from: 40000, to: 49999} @owner(core) // port_range where the local document sets none (§17.1)
