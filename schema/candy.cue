@@ -155,7 +155,7 @@ package schema
 	route?: #CandyRoute @go(Route,optional=nillable)
 
 	// --- services / mounts / aliases / extract / data ---
-	service?: [...#CandyService]
+	service?: {[#Name]: #Service} // S5: one init-neutral entry per service, keyed by its name (D-CANDY-3)
 	mount?: {[#Name]: #MountPoint}
 	alias?: [...#CandyAlias]
 	extract?: [...#CandyExtract]
@@ -281,123 +281,18 @@ package schema
 	working_directory?: string & !=""
 }
 
-// ServiceEntry (spec). use_packaged XOR exec is a Go cross-field
-// rule (mixed-entry polymorphism allows the SAME name twice: one packaged form,
-// one exec form) — neither is required at the CUE layer.
-#CandyService: {
-	name:          string & !=""
-	use_packaged?: string & !="" @go(UsePackaged)
-	exec?:         string & !=""
-	// distro restricts this entry to the named distros — a bare distro name
-	// ("debian") or a versioned tag ("debian:13"). Empty = every distro (the
-	// backward-compatible default). It lets ONE candy carry per-distro-DIVERGENT packaged
-	// units / exec daemons (the modular virtqemud.socket + virtnetworkd.socket
-	// on Fedora/Arch vs the monolithic libvirtd.socket on Debian/Ubuntu, whose
-	// libvirt is built without the split daemons) WITHOUT a <name>-host sibling
-	// candy (CLAUDE.md "Init-system polymorphism"; R3). Filtered at render time
-	// against the target distro tag chain (compileServiceSteps + generate.go).
-	distro?: [...(string & !="")]
-	env?:               #StrMap
-	restart?:           or(_candyServiceRestartWord)
-	working_directory?: string & !="" @go(WorkingDirectory)
-	user?:              string & !=""
-	after?: [...(string & !="")]
-	before?: [...(string & !="")]
-	wanted_by?: [...(string & !="")] @go(WantedBy)
-	stdout?:       string & !=""         // "journal" | "none" | "file:<path>"
-	stop_timeout?: (string & !="") | int @go(StopTimeout,type=string) // "20s" or an unquoted 20 (Go-coerced; Go field is string)
-	scope?:        or(_candyServiceScopeWord)
-	enable?:       bool
-	// exec_start_pre / exec_start_post — ordered hook commands run around a CUSTOM
-	// (exec:) entry's own start, rendered by the init system's service_template
-	// (systemd: ExecStartPre= / ExecStartPost= lines, emitted in authored order).
-	// They exist for guards belonging to the SERVICE's lifecycle rather than to the
-	// install timeline: a plan step runs ONCE, at deploy, whereas a pre-start hook
-	// re-asserts a host precondition on EVERY start (a restart included), and a
-	// post-start hook is the only place a guard runs ALONGSIDE the daemon it
-	// guards — the sole vantage from which that daemon's own socket/API is
-	// reachable. Both are init-supervised, so a failure surfaces in the unit's
-	// status instead of being swallowed; prefix a command with "-" for systemd's
-	// ignore-failure semantics.
-	// Canonical consumer: candy/k3s-server (the cgroup cpuset-delegation assertion
-	// and the CRD-establishment wedge heal).
-	exec_start_pre?: [...(string & !="")] @go(ExecStartPre)
-	exec_start_post?: [...(string & !="")] @go(ExecStartPost)
-	overrides?: #CandyServiceOverrides @go(Overrides,optional=nillable)
-	kind?:         or(_candyServiceKindWord)
-	event?:        string & !="" @go(Events)
-	auto_start?:   bool          @go(AutoStart,type=*bool)
-	start_retry?:  int & >=0     @go(StartRetries,type=int)
-	start_sec?:    int & >=0     @go(StartSecs,type=int)
-	stop_signal?:  string & !="" @go(StopSignal)
-	exit_code?:    string & !="" @go(ExitCode)
-	priority?:     int           @go(,type=int)
-
-	// ---- Portable lifecycle fields -------------------------------------------
-	// Every field below is expressible by BOTH init systems, systemd and
-	// supervisord. That is the admission rule: a field only one init can honour
-	// belongs in unit_options: instead, where it is named as that init's own — a
-	// hard dependency is unit_options.systemd.Requires, a restart delay
-	// unit_options.systemd.RestartSec, a liveness deadline
-	// unit_options.systemd.WatchdogSec.
-	//
-	// type — systemd Type=; supervisord approximates oneshot with startsecs=0.
-	type?: or(_candyServiceTypeWord) @go(Type)
-
-	// unit_options — the ONE escape hatch for init-specific directives, keyed
-	// init-name -> directive -> value.
-	//
-	// It exists so #ServiceRenderContext does not grow a field per init-specific
-	// knob. That struct is a kind-AGNOSTIC envelope rendered by every init's
-	// template; putting NotifyAccess, Slice, KillMode, RuntimeDirectory and a
-	// hardening block into it would make it systemd's typed shape wearing a generic
-	// name — the leak the boundary law names. With this map, a third init needs no
-	// schema change.
-	//
-	// A value may be a scalar or a list; a list emits the directive once per element,
-	// which is what systemd expects for repeatable directives such as
-	// RuntimeDirectory= or ReadWritePaths=.
-	unit_options?: {[string]: {[string]: string | [...string]}} @go(UnitOptions)
-
-	// wait_for — block the service's start until the paths it needs exist.
-	//
-	// Nine hand-rolled versions of this loop exist in the candy corpus today
-	// (labwc, kde-selkies x2, chrome-cdp, wayvnc x3, swaync, waybar, waybar-labwc,
-	// sway), each re-deriving the same poll with its own hardcoded timeout — the
-	// sleeps and magic numbers R4 forbids. One of them is already wrong: labwc's
-	// declares TIMEOUT=30 but sleeps 0.5s per iteration while counting +1, so it
-	// actually gives up after 15 seconds. That is the failure mode a hand-rolled
-	// loop has and a declared one cannot.
-	//
-	// Each init lowers this natively — systemd ExecStartPre=, supervisord a
-	// rendered pre-exec ahead of the command — so the wait is
-	// SUPERVISED: a timeout fails the unit and surfaces in its status, instead of a
-	// wrapper exiting non-zero and looking like a crash.
-	wait_for?: #ServiceWaitFor @go(WaitFor,optional=nillable)
-}
-
-// #ServiceWaitFor is a readiness precondition on a service's start.
-//
-// PATHS only, deliberately. All nine existing loops wait on a filesystem path (a
-// Wayland socket, an IPC socket, a lock file); none polls a TCP port. A ports:
-// form would need a probe tool the base images do not all carry, so it waits for
-// a real second consumer rather than being designed against a hypothetical one.
-#ServiceWaitFor: {
-	// paths — every path must exist before the service starts. Relative paths are
-	// resolved by the init against the service's own working directory, exactly as
-	// exec: is.
-	//
-	// Required, and at least one element: a wait_for with no paths waits for
-	// nothing while reading like a guard, which is worse than no guard at all.
-	paths!: [_, ...(string & !="")]
-	// timeout — how long to wait before failing the start. "30s" or a bare 30,
-	// matching stop_timeout's shape. Absent means the init's own default.
-	timeout?: (string & !="") | int @go(Timeout,type=string)
-}
-#CandyServiceOverrides: {
-	env?: #StrMap
-	after?: [...(string & !="")]
-	exec?: string & !=""
+// #Service — one service a candy runs, as DESIGN.cue writes it: init-neutral (D-CANDY-3), so it
+// names no init system and no unit; the `os`'s init renders it.
+#Service: {
+	exec?:         #InitNeutral
+	user?:         #Name
+	restart:       *"always" | or(_restartWord)
+	after?:        #NameSet
+	env?:          {[#EnvName]: #InitNeutral} @go(Env,type=map[string]string)
+	working_dir?:  #AbsPath @go(WorkingDir)
+	skill_dir?:    #AbsPath @go(SkillDir) // the skill tree this harness reads when a step names no skill
+	scope:         *"system" | or(_scopeWord)
+	stop_timeout?: #Duration @go(StopTimeout) // how long a stop waits before the process is killed
 }
 
 // MountYAML — a mount point a candy declares (DESIGN D-VOL-1): the guest path, the lease mode
@@ -703,25 +598,9 @@ _packagingSystemdUnitRestart: {
 	"unless-stopped": {}
 } @vocab(spec)
 _packagingSystemdUnitRestartWord: [for w, _ in _packagingSystemdUnitRestart {w}]
-// #CandyService.restart
-_candyServiceRestart: {no: {}, "on-failure": {}, always: {}, "unless-stopped": {}} @vocab(spec)
-_candyServiceRestartWord: [for w, _ in _candyServiceRestart {w}]
-// #CandyService.scope
-_candyServiceScope: {system: {}, user: {}} @vocab(spec)
-_candyServiceScopeWord: [for w, _ in _candyServiceScope {w}]
-// #CandyService.kind
-_candyServiceKind: {program: {}, eventlistener: {}} @vocab(spec)
-_candyServiceKindWord: [for w, _ in _candyServiceKind {w}]
-// #CandyService.type
-_candyServiceType: {
-	simple: {}
-	exec: {}
-	forking: {}
-	oneshot: {}
-	notify: {}
-	idle: {}
-} @vocab(spec)
-_candyServiceTypeWord: [for w, _ in _candyServiceType {w}]
+// #Service.restart
+_restart: {always: {}, on_failure: {}, never: {}} @vocab(spec)
+_restartWord: [for w, _ in _restart {w}]
 
 // -----------------------------------------------------------------------------
 // #Resolved* — the RESOLVED twins of the authored candy sub-shapes.

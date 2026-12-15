@@ -124,20 +124,23 @@ func (r *Resource) HasSelector() bool {
 }
 
 // ---------------------------------------------------------------------------
-// CandyService (ServiceEntry)
+// Service
 // ---------------------------------------------------------------------------
 
-// EffectiveScope returns the service scope, defaulting to "system".
-func (e *CandyService) EffectiveScope() string {
+// EffectiveScope returns the service scope: the schema's default, "system", when it is unset.
+func (e *Service) EffectiveScope() string {
 	if e == nil || e.Scope == "" {
 		return "system"
 	}
 	return e.Scope
 }
 
-// IsPackaged reports whether the service is the packaged (use_packaged) form.
-func (e *CandyService) IsPackaged() bool {
-	return e != nil && e.UsePackaged != ""
+// EffectiveRestart returns the service's restart policy: the schema's default, "always", when it is unset.
+func (e *Service) EffectiveRestart() string {
+	if e == nil || e.Restart == "" {
+		return "always"
+	}
+	return e.Restart
 }
 
 // ---------------------------------------------------------------------------

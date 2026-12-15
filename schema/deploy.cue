@@ -719,8 +719,6 @@ package schema
 	name?:           string @go(Name)           // custom service name
 	target_scope?:   int    @go(TargetScope,type=Scope) // both
 	enable?:         bool   @go(Enable)          // both
-	overrides_text?: string @go(OverridesText)   // packaged drop-in
-	overrides_path?: string @go(OverridesPath)   // packaged drop-in
 	prior_enabled?:  bool   @go(PriorEnabled)    // packaged
 	unit_text?:      string @go(UnitText)        // custom unit body
 	unit_path?:      string @go(UnitPath)        // custom unit path
