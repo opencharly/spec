@@ -112,6 +112,7 @@ package schema
 	env_list?: [...#EnvKV] @go(EnvList)
 	restart?:         string @go(Restart)
 	working_dir?:     string @go(WorkingDir)
+	skill_dir?:       string @go(SkillDir) // the skill tree this harness reads when a step names no skill
 	user?:            string @go(User)
 	after?: [...string] @go(After)
 	stop_timeout?:    string @go(StopTimeout)

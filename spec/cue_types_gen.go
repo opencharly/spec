@@ -1276,6 +1276,10 @@ type CapabilityService struct {
 
 	Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
 
+	Enable bool `yaml:"enable,omitempty" json:"enable,omitempty"`
+
+	UsePackaged string `yaml:"use_packaged,omitempty" json:"use_packaged,omitempty"`
+
 	Exec string `yaml:"exec,omitempty" json:"exec,omitempty"`
 
 	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
@@ -1288,7 +1292,27 @@ type CapabilityService struct {
 
 	After []string `yaml:"after,omitempty" json:"after,omitempty"`
 
+	Before []string `yaml:"before,omitempty" json:"before,omitempty"`
+
+	Stdout string `yaml:"stdout,omitempty" json:"stdout,omitempty"`
+
 	StopTimeout string `yaml:"stop_timeout,omitempty" json:"stop_timeout,omitempty"`
+
+	Kind string `yaml:"kind,omitempty" json:"kind,omitempty"`
+
+	Events string `yaml:"events,omitempty" json:"events,omitempty"`
+
+	AutoStart *bool `yaml:"auto_start,omitempty" json:"auto_start,omitempty"`
+
+	StartRetries int `yaml:"start_retries,omitempty" json:"start_retries,omitempty"`
+
+	StartSec int `yaml:"start_sec,omitempty" json:"start_sec,omitempty"`
+
+	StopSignal string `yaml:"stop_signal,omitempty" json:"stop_signal,omitempty"`
+
+	ExitCode string `yaml:"exit_code,omitempty" json:"exit_code,omitempty"`
+
+	Priority int `yaml:"priority,omitempty" json:"priority,omitempty"`
 
 	Init string `yaml:"init,omitempty" json:"init,omitempty"`
 
@@ -7058,6 +7082,8 @@ type ServiceRenderContext struct {
 	Restart string `yaml:"restart,omitempty" json:"restart,omitempty"`
 
 	WorkingDir string `yaml:"working_dir,omitempty" json:"working_dir,omitempty"`
+
+	SkillDir string `yaml:"skill_dir,omitempty" json:"skill_dir,omitempty"`
 
 	User string `yaml:"user,omitempty" json:"user,omitempty"`
 

@@ -36,6 +36,7 @@ func BuildServiceRenderContext(name string, entry *Service, ctx ServiceRenderCon
 	maps.Copy(ctx.Env, entry.Env)
 	ctx.Exec = string(entry.Exec)
 	ctx.WorkingDir = string(entry.WorkingDir)
+	ctx.SkillDir = string(entry.SkillDir)
 	if ctx.Home != "" {
 		ctx.Exec = ExpandPath(ctx.Exec, ctx.Home)
 		ctx.WorkingDir = ExpandPath(ctx.WorkingDir, ctx.Home)

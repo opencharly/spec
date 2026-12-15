@@ -16,6 +16,7 @@ func TestBuildServiceRenderContextCarriesEveryServiceField(t *testing.T) {
 		After:       NameSet{"db", "cache"},
 		Env:         map[string]string{"DATA": "${HOME}/data"},
 		WorkingDir:  "/srv/svc",
+		SkillDir:    "/srv/skills",
 		Scope:       "user",
 		StopTimeout: "20s",
 	}
@@ -30,6 +31,7 @@ func TestBuildServiceRenderContextCarriesEveryServiceField(t *testing.T) {
 		Env:         map[string]string{"DATA": "/home/app/data"},
 		EnvList:     []KeyValue{{Key: "DATA", Value: "/home/app/data"}},
 		WorkingDir:  "/srv/svc",
+		SkillDir:    "/srv/skills",
 		Scope:       "user",
 		StopTimeout: "20s",
 		Home:        "/home/app",
