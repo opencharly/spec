@@ -7107,20 +7107,20 @@ type Harness struct {
 	Permission string `yaml:"permission,omitempty" json:"permission"`
 
 	// How the prompt reaches the CLI: on its argv, or through a file it reads.
-	Prompt_via string `yaml:"prompt_via,omitempty" json:"prompt_via"`
+	PromptVia string `yaml:"prompt_via,omitempty" json:"prompt_via"`
 
 	// How the CLI reports its own version.
-	Version_command []Text `yaml:"version_command,omitempty" json:"version_command,omitempty"`
+	VersionCommand []Text `yaml:"version_command,omitempty" json:"version_command,omitempty"`
 
 	Timeout Duration `yaml:"timeout,omitempty" json:"timeout,omitempty"`
 
 	Env map[string]Text `yaml:"env,omitempty" json:"env,omitempty"`
 
 	// D-STORE-13: the harness runs on the host.
-	Working_dir HostPath `yaml:"working_dir,omitempty" json:"working_dir,omitempty"`
+	WorkingDir HostPath `yaml:"working_dir,omitempty" json:"working_dir,omitempty"`
 
 	// The shape the tool's own output is parsed as (e.g. a line-delimited stream).
-	Output_format Text `yaml:"output_format,omitempty" json:"output_format,omitempty"`
+	OutputFormat Text `yaml:"output_format,omitempty" json:"output_format,omitempty"`
 
 	// How often progress is sampled, and how long with none ends the run.
 	Progress HarnessProgress `yaml:"progress,omitempty" json:"progress,omitempty"`
@@ -7129,7 +7129,7 @@ type Harness struct {
 type HarnessProgress struct {
 	Interval Duration `yaml:"interval,omitempty" json:"interval,omitempty"`
 
-	No_improvement Duration `yaml:"no_improvement,omitempty" json:"no_improvement,omitempty"`
+	NoImprovement Duration `yaml:"no_improvement,omitempty" json:"no_improvement,omitempty"`
 }
 
 // CUE schema for the `hook` KIND — a first-class HARNESS hook entity (the migration of the

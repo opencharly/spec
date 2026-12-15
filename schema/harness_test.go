@@ -1,10 +1,13 @@
 package schema_test
 
 import (
+	"encoding/json"
 	"testing"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
+
+	"github.com/opencharly/spec/spec"
 )
 
 // TestTheHarnessNodeIsDesigns pins DESIGN.cue's #Harness through the contract's behaviour: what a
@@ -29,7 +32,7 @@ func TestTheHarnessNodeIsDesigns(t *testing.T) {
 			need: env: ANTHROPIC_API_KEY: {}, progress: {interval: "5m", no_improvement: "30m"}`, true},
 		{"no argv", `description: "x"`, false},
 		{"no description", `argv: ["claude"]`, false},
-		{"the retired command field", `description: "x", command: ["claude"]`, false},
+		{"the retired command field", minimal + `, command: ["claude"]`, false},
 		{"the retired credential field", minimal + `, credential: [{src: "a", dst: "b"}]`, false},
 		{"a permission word that is not one", minimal + `, permission: "root"`, false},
 		{"a prompt_via word that is not one", minimal + `, prompt_via: "stdin"`, false},
@@ -46,5 +49,30 @@ func TestTheHarnessNodeIsDesigns(t *testing.T) {
 		if s, err := got.String(); err != nil || s != want {
 			t.Errorf("%s defaults to %q (%v), want %q", field, s, err, want)
 		}
+	}
+}
+
+// TestTheHarnessGoNodeWritesDesignsKeys builds the generated type by its Go field names and judges
+// what it encodes: a renamed or dropped `@go` annotation stops this compiling, and a wrong wire key
+// is refused by the closed definition.
+func TestTheHarnessGoNodeWritesDesignsKeys(t *testing.T) {
+	v := compileShipped(t)
+	node := spec.Harness{
+		Description:    "Reviews a change.",
+		Argv:           []spec.Text{"claude"},
+		Permission:     "standard",
+		PromptVia:      "file",
+		VersionCommand: []spec.Text{"claude", "--version"},
+		WorkingDir:     "/srv/work",
+		OutputFormat:   "stream-json",
+		Progress:       spec.HarnessProgress{Interval: "5m", NoImprovement: "30m"},
+	}
+	data, err := json.Marshal(node)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := v.LookupPath(cue.ParsePath("#Harness")).Unify(cuecontext.New().CompileBytes(data))
+	if err := got.Validate(cue.Concrete(true)); err != nil {
+		t.Fatalf("the encoded node is refused: %v\n%s", err, data)
 	}
 }
