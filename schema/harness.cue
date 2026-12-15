@@ -3,9 +3,8 @@ package schema
 // The `harness` node: an AI CLI invocation a `harness_run` or `harness_check` step names (DESIGN §15).
 // The harness runs on the host.
 
-// What a harness may do to the surface it drives (D-VERB-5, D-HW-5): a read-only one observes, a
-// bounded one acts inside what its `tool` list allows, and an unrestricted one needs an
-// acknowledgement.
+// The words of a harness's `permission`: what it may do to the surface it drives. `standard`, the
+// default, observes only.
 _permission: {standard: {}, bounded: {}, unrestricted: {}} @vocab(spec)
 _permissionWord: [for w, _ in _permission {w}]
 
