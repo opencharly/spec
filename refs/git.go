@@ -468,10 +468,23 @@ func gitCloneByCommit(repoURL string, commit string, targetDir string) error {
 	return nil
 }
 
+// RepoPath is a repository reference's `repo` as a path that names its host. DESIGN gives that
+// field two forms: `owner/name` for a repository on GitHub, `host/owner/name` for one on any other
+// host. This qualifies the first form with `github.com` and leaves the second alone, so every
+// caller that builds a URL or a cache key from the value gets a host either way. A value with one
+// segment or none is returned unchanged: it names no repository, and inventing a host for it would
+// hide the caller's error.
+func RepoPath(repo string) string {
+	if strings.Count(repo, "/") != 1 {
+		return repo
+	}
+	return "github.com/" + repo
+}
+
 // RepoGitURL converts a repo path to a git clone URL.
 // e.g. "github.com/opencharly/ml-layers" -> "https://github.com/opencharly/ml-layers.git"
 func RepoGitURL(repoPath string) string {
-	return "https://" + repoPath + ".git"
+	return "https://" + RepoPath(repoPath) + ".git"
 }
 
 // IsMutableRef reports whether a repo ref version can ADVANCE upstream (a

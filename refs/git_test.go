@@ -127,6 +127,27 @@ func TestIsHex(t *testing.T) {
 	}
 }
 
+// TestRepoPath: DESIGN gives a reference's `repo` two forms — `owner/name` for a repository on
+// GitHub and `host/owner/name` for one on any other host — and every caller that builds a URL or a
+// cache key needs a host either way. A value that names no repository is returned unchanged, so the
+// caller's own error stands rather than a host being invented for it.
+func TestRepoPath(t *testing.T) {
+	for _, c := range []struct{ in, want string }{
+		{"opencharly/plugin-candy-kind", "github.com/opencharly/plugin-candy-kind"},
+		{"github.com/opencharly/ml-layers", "github.com/opencharly/ml-layers"},
+		{"gitlab.com/owner/name", "gitlab.com/owner/name"},
+		{"", ""},
+		{"opencharly", "opencharly"},
+	} {
+		if got := RepoPath(c.in); got != c.want {
+			t.Errorf("RepoPath(%q) = %q, want %q", c.in, got, c.want)
+		}
+	}
+	if got, want := RepoGitURL("opencharly/plugin-candy-kind"), "https://github.com/opencharly/plugin-candy-kind.git"; got != want {
+		t.Errorf("RepoGitURL of a two-segment repo = %q, want %q", got, want)
+	}
+}
+
 func TestRepoGitURL(t *testing.T) {
 	got := RepoGitURL("github.com/opencharly/ml-layers")
 	want := "https://github.com/opencharly/ml-layers.git"
