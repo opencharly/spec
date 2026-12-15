@@ -11,7 +11,12 @@ package schema
 // DataYAML, RouteYAML, EnvDependency, MCPServerYAML, SecretYAML, HooksConfig,
 // CandyArtifact, CandyCapabilities, LocalPkgMap, ServiceEntry).
 
+// #Module is the Go module path of a plugin candy (DESIGN §4.1).
+#Module: =~"^[a-z0-9.-]+(/[A-Za-z0-9_.-]+)+$"
+
 #Candy: {
+	// Ordinary candies have no module; the plugin repository reader checks placement.
+	module?: #Module
 	// --- identity (required: ADE mandates name+description+plan) ---
 	name?:       #EntityRef
 	description: string & !=""

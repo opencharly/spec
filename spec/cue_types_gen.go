@@ -3720,7 +3720,13 @@ type GitCacheEntry struct {
 	Resolved string `yaml:"resolved,omitempty" json:"resolved"`
 }
 
+// #Module is the Go module path of a plugin candy (DESIGN §4.1).
+type Module string
+
 type Candy struct {
+	// Ordinary candies have no module; the plugin repository reader checks placement.
+	Module Module `yaml:"module,omitempty" json:"module,omitempty"`
+
 	// --- identity (required: ADE mandates name+description+plan) ---
 	Name EntityRef `yaml:"name,omitempty" json:"name,omitempty"`
 
