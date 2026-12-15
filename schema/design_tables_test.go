@@ -1,13 +1,12 @@
 // design_tables_test.go — every table spec ports from DESIGN.cue is compared with DESIGN.cue.
 //
-// spec's schema is a port, and a port drifts: the capability table kept a `mount` and a `nesting`
-// row that DESIGN.cue does not declare (opencharly/spec#428, opencharly/spec#670), and every other
-// test in this package listed those words beside the table, so nothing could see it. The contract
-// lives in another repository, so this test reads it from there.
+// The contract is `DESIGN.cue` in the umbrella repository, and spec's `schema/` is a port of it, so
+// this test reads the document from there and compares each ported table row by row. A row on one
+// side only is a failure, whichever side carries it.
 //
-// The rows are read from the CUE SYNTAX of both files, not from a compiled value: the tables are
-// hidden fields of a package this module does not import, and a port of the whole document would be
-// a second copy of the contract (opencharly/spec#674).
+// The rows come from the CUE SYNTAX of both files, not from a compiled value: the tables are hidden
+// fields of a package this module does not import, and a copy of the whole document here would be a
+// second statement of the contract.
 package schema_test
 
 import (
