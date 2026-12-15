@@ -1997,7 +1997,7 @@ type ResolvedDistro struct {
 
 	Format map[string]*Format `yaml:"format,omitempty" json:"format,omitempty"`
 
-	BaseUser *BaseUser `yaml:"base_user,omitempty" json:"base_user,omitempty"`
+	BaseUser *Name `yaml:"base_user,omitempty" json:"base_user,omitempty"`
 
 	Pacstrap *Pacstrap `yaml:"pacstrap,omitempty" json:"pacstrap,omitempty"`
 
@@ -2022,16 +2022,6 @@ type Bootstrap struct {
 	Package []string `yaml:"package,omitempty" json:"package,omitempty"`
 
 	CacheMount []CacheMount `yaml:"cache_mount,omitempty" json:"cache_mount,omitempty"`
-}
-
-type BaseUser struct {
-	Name string `yaml:"name,omitempty" json:"name"`
-
-	UID int `yaml:"uid,omitempty" json:"uid"`
-
-	GID int `yaml:"gid,omitempty" json:"gid"`
-
-	Home string `yaml:"home,omitempty" json:"home"`
 }
 
 type Pacstrap struct {
@@ -6247,7 +6237,7 @@ type Distro struct {
 
 	Format map[string]*Format `yaml:"format,omitempty" json:"format,omitempty"`
 
-	BaseUser *BaseUser `yaml:"base_user,omitempty" json:"base_user,omitempty"`
+	BaseUser *Name `yaml:"base_user,omitempty" json:"base_user,omitempty"`
 
 	Pacstrap *Pacstrap `yaml:"pacstrap,omitempty" json:"pacstrap,omitempty"`
 
