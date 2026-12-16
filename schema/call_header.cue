@@ -3,7 +3,7 @@ package schema
 import "strings"
 
 // D-ROLE-6 and D-PROTO-12: the registry key and the core-issued correlation identity.
-#Key:    =~"^(\(strings.Join(#RoleWords, "|"))):[a-z][a-z0-9_]*(:[a-z][a-z0-9_]*)?$"
+#Key:    =~"^(\(strings.Join(roleWords, "|"))):[a-z][a-z0-9_]*(:[a-z][a-z0-9_]*)?$"
 #CallId: =~"^[0-9a-f]{32}$"
 
 // The signed call budget uses one integral number and unit. Other schema durations

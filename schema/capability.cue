@@ -144,13 +144,12 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 #SelectedDriver: or([for _, a in #SelectedDriverAlt {a}])
 
 // ── the roles a registry key names (D-ROLE-6), the capability table's last row ──
-#RoleRow: {core: *false | bool} @go(-)
-_role: [string]: #RoleRow
+_role: [string]: {core: *false | bool}
 _role: {kind: {}, verb: {}, subcommand: {}, type: {}, api: {}, host: {core: true}} @vocab(spec)
 _roleWord: [for w, _ in _role {w}]
 
-// #RoleWords exports the same registry vocabulary to the protocol renderer.
-#RoleWords: _roleWord @go(-)
+// roleWords exports the derived registry vocabulary to the protocol renderer.
+roleWords: _roleWord
 
 // ── one table of capability types; a need and a provide are rows of it (M4) ──
 //
