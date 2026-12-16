@@ -99,10 +99,18 @@ func TestStopSendsNoKillAfterTheChildStopped(t *testing.T) {
 	}
 	t.Cleanup(func() { killGroup = orig })
 
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	_, s := boundShell(ctx, "exec sleep 30", time.Second)
-	_ = s.Run()
+	cmd, s := boundShell(ctx, "exec sleep 30", time.Second)
+	// Establish that there is a child to signal before testing cancellation.
+	if err := cmd.Start(); err != nil {
+		t.Fatalf("start child: %v", err)
+	}
+	cancel()
+	var exitErr *exec.ExitError
+	if err := s.Wait(); !errors.As(err, &exitErr) {
+		t.Fatalf("wait for terminated child: got %v, want an exit error", err)
+	}
 	// Past the grace, when a pending SIGKILL would have fired.
 	time.Sleep(1500 * time.Millisecond)
 	mu.Lock()
