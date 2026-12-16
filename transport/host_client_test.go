@@ -24,7 +24,14 @@ func (hostStub) Get(context.Context, *pb.GetInput) (*pb.GetOutput, error) {
 
 // D-PROTO-2, D-PROTO-13: a plugin reaches the host's rows through the socket core names.
 func TestHostClientDialsTheHostService(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "host.sock")
+	// A unix socket path holds about 107 bytes (sockaddr_un.sun_path); t.TempDir() includes the
+	// long test name, so the socket takes a short base instead.
+	dir, err := os.MkdirTemp("/tmp", "spec-transport-")
+	if err != nil {
+		t.Fatalf("short temp dir: %v", err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	path := filepath.Join(dir, "host.sock")
 	srv := grpc.NewServer()
 	pb.RegisterCharlyServer(srv, hostStub{})
 	lis, err := net.Listen("unix", path)
