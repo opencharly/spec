@@ -3730,7 +3730,7 @@ type Candy struct {
 
 	File map[string]File `yaml:"file,omitempty" json:"file,omitempty"`
 
-	PathAppend []AbsPath `yaml:"path_append,omitempty" json:"path_append,omitempty"`
+	PathAppend []string `yaml:"path_append,omitempty" json:"path_append,omitempty"`
 
 	Vars map[string]string `yaml:"var,omitempty" json:"var,omitempty"`
 
@@ -8225,7 +8225,7 @@ type Content struct {
 
 	File map[string]File `yaml:"file,omitempty" json:"file,omitempty"`
 
-	PathAppend []AbsPath `yaml:"path_append,omitempty" json:"path_append,omitempty"`
+	PathAppend []string `yaml:"path_append,omitempty" json:"path_append,omitempty"`
 
 	Vars map[string]string `yaml:"var,omitempty" json:"var,omitempty"`
 

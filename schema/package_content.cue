@@ -32,7 +32,7 @@ _contentManagerWord: [for w, _ in _contentManager {w}]
 	package?:      #PackageSet @go(Package,type=[]PackageEntry)
 	package_repo?: {[#Name]: #PackageRepo} @go(PackageRepo,type=map[string]PackageRepo)
 	file?:         {[#AbsPath]: #File} @go(File,type=map[string]File)
-	path_append?:  [...#AbsPath] @go(PathAppend)
+	path_append?:  [...#AbsPath] @go(PathAppend,type=[]string)
 	var?:          {[=~"^[A-Z_][A-Z0-9_]*$"]: string} @go(Vars,type=map[string]string)
 	service?:      {[#Name]: #Service} @go(Service,type=map[string]Service)
 	user?:         {[#Name]: #User} @go(User,type=map[string]User)
