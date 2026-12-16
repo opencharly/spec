@@ -245,6 +245,132 @@ type VmSnapshotPolicy struct {
 	ForceStop bool `yaml:"force_stop,omitempty" json:"force_stop,omitempty"`
 }
 
+type ActionAlt struct {
+	Package struct {
+		Package ActionPackage `yaml:"package,omitempty" json:"package"`
+
+		Scope string `yaml:"scope,omitempty" json:"scope"`
+	} `yaml:"package,omitempty" json:"package"`
+
+	Package_repo struct {
+		Package_repo ActionPackageRepo `yaml:"package_repo,omitempty" json:"package_repo"`
+
+		Scope string `yaml:"scope,omitempty" json:"scope"`
+	} `yaml:"package_repo,omitempty" json:"package_repo"`
+
+	File struct {
+		File ActionFile `yaml:"file,omitempty" json:"file"`
+
+		Scope string `yaml:"scope,omitempty" json:"scope"`
+	} `yaml:"file,omitempty" json:"file"`
+
+	Service struct {
+		Service ActionService `yaml:"service,omitempty" json:"service"`
+
+		Scope string `yaml:"scope,omitempty" json:"scope"`
+	} `yaml:"service,omitempty" json:"service"`
+
+	User struct {
+		User ActionUser `yaml:"user,omitempty" json:"user"`
+
+		Scope string `yaml:"scope,omitempty" json:"scope"`
+	} `yaml:"user,omitempty" json:"user"`
+
+	Env struct {
+		Env ActionEnv `yaml:"env,omitempty" json:"env"`
+
+		Scope string `yaml:"scope,omitempty" json:"scope"`
+	} `yaml:"env,omitempty" json:"env"`
+
+	Command struct {
+		Command ActionCommand `yaml:"command,omitempty" json:"command"`
+
+		Scope string `yaml:"scope,omitempty" json:"scope"`
+	} `yaml:"command,omitempty" json:"command"`
+}
+
+type ActionPackage struct {
+	Name Package `yaml:"name,omitempty" json:"name"`
+
+	Config *map[string]any `yaml:"config,omitempty" json:"config,omitempty"`
+}
+
+type Package string
+
+type ActionPackageRepo struct {
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Url Url `yaml:"url,omitempty" json:"url"`
+
+	Gpgkey Url `yaml:"gpgkey,omitempty" json:"gpgkey,omitempty"`
+}
+
+type Url string
+
+// Keep the full embedded file union in the Go projection. The CUE constraint is unchanged.
+type ActionFile map[string]any
+
+type ActionService struct {
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Exec InitNeutral `yaml:"exec,omitempty" json:"exec,omitempty"`
+
+	User Name `yaml:"user,omitempty" json:"user,omitempty"`
+
+	Restart string `yaml:"restart,omitempty" json:"restart"`
+
+	After NameSet `yaml:"after,omitempty" json:"after,omitempty"`
+
+	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
+
+	WorkingDir AbsPath `yaml:"working_dir,omitempty" json:"working_dir,omitempty"`
+
+	SkillDir AbsPath `yaml:"skill_dir,omitempty" json:"skill_dir,omitempty"`
+
+	Scope string `yaml:"scope,omitempty" json:"scope"`
+
+	StopTimeout Duration `yaml:"stop_timeout,omitempty" json:"stop_timeout,omitempty"`
+}
+
+type InitNeutral string
+
+type ActionUser struct {
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Uid Count `yaml:"uid,omitempty" json:"uid,omitempty"`
+
+	Group NameSet `yaml:"group,omitempty" json:"group,omitempty"`
+
+	Shell AbsPath `yaml:"shell,omitempty" json:"shell,omitempty"`
+}
+
+// #Count / #Text — DESIGN.cue:53-54's two scalar primitives, transcribed because this module had no
+// def for either and a stage's `attempt`, `concurrency` and `prompt` are exactly them. ONE definition
+// each (R2).
+type Count int64
+
+type ActionEnv struct {
+	Name EnvName `yaml:"name,omitempty" json:"name"`
+
+	Value InitNeutral `yaml:"value,omitempty" json:"value"`
+}
+
+type EnvName string
+
+type ActionCommand struct {
+	Command Text `yaml:"command,omitempty" json:"command"`
+
+	Guard Guard `yaml:"guard,omitempty" json:"guard"`
+
+	Run_as Name `yaml:"run_as,omitempty" json:"run_as,omitempty"`
+}
+
+type ActionFields struct {
+	Scope string `yaml:"scope,omitempty" json:"scope"`
+}
+
+type Action map[string]any
+
 type UUIDv7 string
 
 type TargetHop struct {
@@ -1083,11 +1209,6 @@ type Need struct {
 
 type TextSet []Text
 
-// #Count / #Text — DESIGN.cue:53-54's two scalar primitives, transcribed because this module had no
-// def for either and a stage's `attempt`, `concurrency` and `prompt` are exactly them. ONE definition
-// each (R2).
-type Count int64
-
 type Use struct {
 	Env map[string]struct {
 		Default InitNeutral `yaml:"default,omitempty" json:"default,omitempty"`
@@ -1171,8 +1292,6 @@ type Use struct {
 	Api map[string]struct {
 	} `yaml:"api,omitempty" json:"api,omitempty"`
 }
-
-type InitNeutral string
 
 // #VolumeMount — a resolved named-volume mount (charly-<deploy>-<name> → container path).
 // In-memory only (never marshaled) → tags wire-irrelevant. deploykit.VolumeMount aliases this.
@@ -4270,8 +4389,6 @@ type ResolvedCandyMount struct {
 	Pull []Pull `yaml:"pull,omitempty" json:"pull,omitempty"`
 }
 
-type EnvName string
-
 type Repo string
 
 type RepoSet []Repo
@@ -4978,8 +5095,6 @@ type PullAlt struct {
 		To RelPath `yaml:"to,omitempty" json:"to,omitempty"`
 	} `yaml:"source,omitempty" json:"source"`
 }
-
-type Url string
 
 type Sha256 string
 
@@ -8065,8 +8180,6 @@ type OsBootstrap struct {
 
 	Cache_mount []AbsPath `yaml:"cache_mount,omitempty" json:"cache_mount,omitempty"`
 }
-
-type Package string
 
 // #OsFormat — the rules a rendered unit must pass, and the local packages it needs.
 type OsFormat struct {
