@@ -155,6 +155,9 @@ func TestValidateDeployRequiresBoxMemberExemption(t *testing.T) {
 		"venue": {Target: "pod", Member: []Member{
 			{Name: "svc", Position: PositionInSubstrate, Node: &Deploy{Target: "pod", From: "img"}},
 		}},
+		"venue-with-image": {Target: "pod", Image: "img", Member: []Member{
+			{Name: "svc", Position: PositionInSubstrate, Node: &Deploy{Target: "pod", From: "img"}},
+		}},
 	}
 	if err := ValidateDeployRequiresBox(group); err != nil {
 		t.Fatalf("member-bearing venue rejected: %v", err)

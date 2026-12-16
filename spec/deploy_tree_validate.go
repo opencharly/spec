@@ -68,6 +68,11 @@ func ValidateDeployRequiresBox(deploy map[string]DeployNode) error {
 		if target != "pod" {
 			continue
 		}
+		// A deploy GROUP / venue (no own workload) carries members but no reference of its own;
+		// its member nodes each declare theirs and are judged where they stand.
+		if len(node.Member) > 0 {
+			continue
+		}
 		if node.Image != "" {
 			return fmt.Errorf(
 				"deploy entry %q declares `image:` on a pod — a pod names the box, source or deployment it runs with `from:` (DESIGN §17.1)",
@@ -75,12 +80,6 @@ func ValidateDeployRequiresBox(deploy map[string]DeployNode) error {
 			)
 		}
 		if node.From == "" {
-			// A deploy GROUP / venue (no own workload) carries members but no reference of its
-			// own; its member nodes each declare theirs. Only a LEAF pod-workload must declare
-			// `from:`.
-			if len(node.Member) > 0 {
-				continue
-			}
 			return fmt.Errorf(
 				"deploy entry %q lacks required `from:` field — a pod-target deploy must declare the box, source or deployment it runs as `from:` (DESIGN §17.1)",
 				name,
