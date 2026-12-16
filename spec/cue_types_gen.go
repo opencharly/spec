@@ -3878,6 +3878,9 @@ type Candy struct {
 
 	Export map[string]Export `yaml:"export,omitempty" json:"export,omitempty"`
 
+	// --- services / mounts / aliases / extract / data ---
+	Alias map[string]Alias `yaml:"alias,omitempty" json:"alias,omitempty"`
+
 	// Ordinary candies have no module; the plugin repository reader checks placement.
 	Module Module `yaml:"module,omitempty" json:"module,omitempty"`
 
@@ -4006,9 +4009,6 @@ type Candy struct {
 	// deployment publishes them by name (D-PUB-1). A server listening on the guest loopback says
 	// `listen: "loopback"` on its endpoint (D-CAP-9).
 	Route *CandyRoute `yaml:"route,omitempty" json:"route,omitempty"`
-
-	// --- services / mounts / aliases / extract / data ---
-	Alias []CandyAlias `yaml:"alias,omitempty" json:"alias,omitempty"`
 
 	Extract []CandyExtract `yaml:"extract,omitempty" json:"extract,omitempty"`
 
@@ -4189,14 +4189,6 @@ type CandyRoute struct {
 	Port int `yaml:"port,omitempty" json:"port"`
 }
 
-// AliasYAML — for a CANDY alias `command` is REQUIRED (validateAliases); the
-// box-level #BoxAlias keeps it optional (defaults to name).
-type CandyAlias struct {
-	Name string `yaml:"name,omitempty" json:"name"`
-
-	Command string `yaml:"command,omitempty" json:"command"`
-}
-
 // ExtractYAML — copy a path out of another OCI image into this one. source is
 // an image ref; path (in the source image) and dest (in this image) are
 // absolute (validateCandyContents).
@@ -4345,6 +4337,14 @@ type MountPoint struct {
 type GuestPath string
 
 type Pull map[string]any
+
+// AliasYAML — for a CANDY alias `command` is REQUIRED (validateAliases); the
+// box-level #BoxAlias keeps it optional (defaults to name).
+type CandyAlias struct {
+	Name string `yaml:"name,omitempty" json:"name"`
+
+	Command string `yaml:"command,omitempty" json:"command"`
+}
 
 // #MCPProvideEntry is a RESOLVED mcp_provide entry — a CandyMCPProvide (the raw baked label
 // form) plus the Source deployment it came from. Shared by charly's DEPLOY-time provides
@@ -8387,12 +8387,19 @@ type Content struct {
 	Mount map[string]MountPoint `yaml:"mount,omitempty" json:"mount,omitempty"`
 
 	Export map[string]Export `yaml:"export,omitempty" json:"export,omitempty"`
+
+	Alias map[string]Alias `yaml:"alias,omitempty" json:"alias,omitempty"`
 }
 
 type Export struct {
 	Path AbsPath `yaml:"path,omitempty" json:"path"`
 
 	Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+}
+
+// #Alias — the command a host alias runs inside the deployment; absent, the alias's own name (D-CANDY-12).
+type Alias struct {
+	Command Name `yaml:"command,omitempty" json:"command,omitempty"`
 }
 
 // #PodSidecar mirrors Go SidecarConfig: a single-key wrapper around a map of
@@ -10773,73 +10780,33 @@ type ResolvedSidecarVolume struct {
 	ContainerPath string `yaml:"container_path,omitempty" json:"container_path"`
 }
 
-// CUE schema for the `skill` KIND — a first-class harness skill entity (the migration of the
-// plugins/ skill corpus into candy configs). A `skill:` node is a sibling top-level entity in a
-// candy's charly.yml (ParseDoc iterates every top-level node, each with its own single kind
-// discriminator), so a candy file stacks its `candy:` node plus the `skill:` nodes it owns.
+// CUE schema for the `skill` KIND — the `skill:` node, a first-party kind word (DESIGN §15).
 //
-// The skill's BODY lives in a FILE (the `.agents/skills` relocation). A skill is authored at
-// <tree>/<name>/SKILL.md plus references/<stem>.md, where <tree> is the owning candy's `skills:`
-// list (default `.agents/skills`) and <name> is this node's `name:` — or the NODE NAME when
-// `name:` is omitted.
+// A skill's body is derived from the node's name and lives in a FILE — `.agents/skills/<name>/SKILL.md`
+// plus `references/<stem>.md`; an `agent` entry is a sub-agent definition whose body is
+// `.agents/agents/<name>.md` — never authored in the node (DESIGN §15, P3). The body is content of
+// the stack that composes the candy its `owner:` names: it compiles to `file:` copy actions at the
+// derived path, and the skill is carried in the stack's `skill` label (DESIGN §16.6, D-VAL-27).
 //
-// An `agent`-type node is a SUB-AGENT DEFINITION, not a skill: it does NOT live under the skills
-// tree, and `skills:` does not move it. Its body is authored at `.agents/agents/<name>.md` — the
-// Agent-Skills location for agent definitions. An `agent` node with neither an in-line `content:`
-// nor that file is a hard error in the generator, never an empty projection.
-//
-// This node therefore carries the ROUTING the consumers need — family (which corpus family the
-// skill lands in), owner (the OCI-label association), triggers (the R0 dispatcher rows), category —
-// while `description:`/`content:`/`references:` are the TRANSITIONAL in-line form: an entity still
-// carrying them is read from here; once its body has moved to the file they are OMITTED and the
-// file is the source of record. A repo mid-move may carry both, and the read order while both
-// exist is the generator's contract (`/charly-internals:marketplace`), not this schema's. The
-// in-line form is deleted outright by the relocation's final leg.
-//
-// The marketplace generator (candy/plugin-marketplace, command:marketplace) synthesizes
-// <family>/skills/<name>/SKILL.md + references/*.md — or <family>/agents/<name>.md for an
-// `agent`-type node, from the same file shapes; kind:skill's owned content (ops.OpContent,
-// opencharly/plugin-harness-kind) installs the composed candies' skills at the image user's
-// ~/.agents/skills/<name>/ and carries them in the `ai.opencharly.skill` OCI label so a built
-// image is self-describing (readable via `charly box labels` / `charly deploy from-box`, no
-// external fetch).
-//
-// owner is the candy/concept-candy entity name that owns this skill — the build-time association
-// that decides which images carry it (kind:skill's owned content filters by owner ∈ composed
-// candy chain).
-// family is the marketplace family (the corpus directory name) the generator groups by.
-//
-// type: "agent" marks a sub-agent definition (the former <family>/agents/*.md) — one
-// unified doc kind, same lifecycle; model/tools carry the agent frontmatter fields. It is the one
-// type whose body is NOT under a `skills:` tree: see `.agents/agents/<name>.md` above.
+// DESIGN.cue #Skill, @owner(doc): the shape here implements it.
 type Skill struct {
-	Name string `yaml:"name,omitempty" json:"name,omitempty"`
+	Description Text `yaml:"description,omitempty" json:"description"`
 
-	Family string `yaml:"family,omitempty" json:"family"`
+	Family Name `yaml:"family,omitempty" json:"family"`
 
-	Owner string `yaml:"owner,omitempty" json:"owner"`
+	Category string `yaml:"category,omitempty" json:"category"`
 
-	Description string `yaml:"description,omitempty" json:"description,omitempty"`
+	Trigger TextSet `yaml:"trigger,omitempty" json:"trigger,omitempty"`
 
-	Content string `yaml:"content,omitempty" json:"content,omitempty"`
+	Agent SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
 
-	Type string `yaml:"type,omitempty" json:"type,omitempty"`
-
-	Model string `yaml:"model,omitempty" json:"model,omitempty"`
-
-	Tools []string `yaml:"tools,omitempty" json:"tools,omitempty"`
-
-	References []SkillReference `yaml:"references,omitempty" json:"references,omitempty"`
-
-	Triggers []string `yaml:"triggers,omitempty" json:"triggers,omitempty"`
-
-	Category string `yaml:"category,omitempty" json:"category,omitempty"`
+	Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
 }
 
-type SkillReference struct {
-	Name string `yaml:"name,omitempty" json:"name"`
+type SkillAgent struct {
+	Model Text `yaml:"model,omitempty" json:"model"`
 
-	Content string `yaml:"content,omitempty" json:"content"`
+	Tool TextSet `yaml:"tool,omitempty" json:"tool,omitempty"`
 }
 
 // #ImageRef — an OCI image reference: registry/repo, an optional tag, an optional
@@ -11219,6 +11186,61 @@ type Redo struct {
 	Max Count `yaml:"max,omitempty" json:"max,omitempty"`
 
 	Escalate_after Count `yaml:"escalate_after,omitempty" json:"escalate_after,omitempty"`
+}
+
+// The declared mount points the artifact carries, read from labels alone (D-CANDY-4).
+type LabelMount struct {
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Path GuestPath `yaml:"path,omitempty" json:"path"`
+
+	Lease string `yaml:"lease,omitempty" json:"lease,omitempty"`
+
+	Writable bool `yaml:"writable,omitempty" json:"writable,omitempty"`
+}
+
+// A skill the stack's composed chain carries: `name` is the `skill:` node's key (the directory name of
+// its derived body, `.agents/skills/<name>/SKILL.md`), and the rest is that node's `#Skill` value.
+type LabelSkillSpec struct {
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Description Text `yaml:"description,omitempty" json:"description"`
+
+	Family Name `yaml:"family,omitempty" json:"family"`
+
+	Category string `yaml:"category,omitempty" json:"category"`
+
+	Trigger TextSet `yaml:"trigger,omitempty" json:"trigger,omitempty"`
+
+	Agent SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
+
+	Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+}
+
+// #Labels — the artifact's OCI label contract (§16.6): one label per concern, `ai.opencharly.<field>`,
+// each the JSON encoding of that concern's authoring definition.
+type Labels struct {
+	Box Ref `yaml:"box,omitempty" json:"box"`
+
+	Release Release `yaml:"release,omitempty" json:"release,omitempty"`
+
+	Os Ref `yaml:"os,omitempty" json:"os"`
+
+	Service map[string]Service `yaml:"service,omitempty" json:"service,omitempty"`
+
+	Need Need `yaml:"need,omitempty" json:"need,omitempty"`
+
+	Use Use `yaml:"use,omitempty" json:"use,omitempty"`
+
+	Provide Provide `yaml:"provide,omitempty" json:"provide,omitempty"`
+
+	Step []LabelStep `yaml:"step,omitempty" json:"step,omitempty"`
+
+	Mount []LabelMount `yaml:"mount,omitempty" json:"mount,omitempty"`
+
+	Alias map[string]Alias `yaml:"alias,omitempty" json:"alias,omitempty"`
+
+	Skill []LabelSkillSpec `yaml:"skill,omitempty" json:"skill,omitempty"`
 }
 
 // #Base64 — binary data on the JSON wire (D-GEN-6). DESIGN.cue:67, byte for byte.

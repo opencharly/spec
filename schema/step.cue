@@ -109,6 +109,27 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 
 #LabelStep: or([for _, a in #LabelStepAlt {a}]) @go(-)
 
+// The declared mount points the artifact carries, read from labels alone (D-CANDY-4).
+#LabelMount: {name!: #Name, path!: #GuestPath, lease?: or(_leaseModeWord), writable?: bool}
+// A skill the stack's composed chain carries: `name` is the `skill:` node's key (the directory name of
+// its derived body, `.agents/skills/<name>/SKILL.md`), and the rest is that node's `#Skill` value.
+#LabelSkill: {name!: #Name, #Skill...} @go(LabelSkillSpec)
+// #Labels — the artifact's OCI label contract (§16.6): one label per concern, `ai.opencharly.<field>`,
+// each the JSON encoding of that concern's authoring definition.
+#Labels: {
+	box!:     #Ref            // the box's identity (D-NEST-4)
+	release?: #Release        // the release of the project it was built from, when it has one
+	os!:      #Ref            // the `os` node its content was resolved against (§16.4)
+	service?: {[#Name]: #Service}
+	need?:    #Need
+	use?:     #Use
+	provide?: #Provide
+	step?:    [...#LabelStep]
+	mount?:   [...#LabelMount]
+	alias?:   {[#Name]: #Alias}
+	skill?:   [...#LabelSkill] @go(Skill,type=[]LabelSkillSpec)
+}
+
 // D-DEP-8: a deployment's checks observe the deployment.
 #DeploymentStepAlt: {
 	run:           #StepAlt.run

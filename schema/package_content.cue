@@ -42,6 +42,10 @@ _managerWord: [for w, _ in _manager {w}]
 	user?:         {[#Name]: #User} @go(User,type=map[string]User)
 	mount?:        {[#Name]: #MountPoint} @go(Mount,type=map[string]MountPoint)
 	export?:       {[#Name]: #Export} @go(Export,type=map[string]Export)
+	alias?:        {[#Name]: #Alias} @go(Alias,type=map[string]Alias) // D-CANDY-12: host names for commands of a deployment of the box
 } @owner(candy)
 
 #Export: {path!: #AbsPath, mode?: #FileMode} @owner(candy)
+
+// #Alias — the command a host alias runs inside the deployment; absent, the alias's own name (D-CANDY-12).
+#Alias: {command?: #Name} @owner(candy)
