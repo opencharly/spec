@@ -2937,6 +2937,25 @@ type TagPkgConfig struct {
 	// opencharly/sdk#608). There is no image-independent merge of manager sections.
 	Managers map[string]PackageSection `yaml:"managers,omitempty" json:"managers,omitempty"`
 
+	// the rest of #Content per tag (DESIGN §16.1): an `os_override:` section carries the same
+	// content fields as the candy itself — a per-OS file, service, user, mount, path append,
+	// var or export — under the section's tag key.
+	PackageRepo map[string]PackageRepo `yaml:"package_repo,omitempty" json:"package_repo,omitempty"`
+
+	File map[string]File `yaml:"file,omitempty" json:"file,omitempty"`
+
+	PathAppend []string `yaml:"path_append,omitempty" json:"path_append,omitempty"`
+
+	Vars map[string]string `yaml:"var,omitempty" json:"var,omitempty"`
+
+	Service map[string]Service `yaml:"service,omitempty" json:"service,omitempty"`
+
+	User map[string]User `yaml:"user,omitempty" json:"user,omitempty"`
+
+	Mount map[string]MountPoint `yaml:"mount,omitempty" json:"mount,omitempty"`
+
+	Export map[string]Export `yaml:"export,omitempty" json:"export,omitempty"`
+
 	Raw map[string]any `yaml:"raw,omitempty" json:"raw,omitempty"`
 }
 

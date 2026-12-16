@@ -32,6 +32,17 @@ package schema
 	// selects that tag — and a builder is required for every image that does (D-IR-7,
 	// opencharly/sdk#608). There is no image-independent merge of manager sections.
 	managers?: {[#BuildManager]: #PackageSection} @go(Managers)
+	// the rest of #Content per tag (DESIGN §16.1): an `os_override:` section carries the same
+	// content fields as the candy itself — a per-OS file, service, user, mount, path append,
+	// var or export — under the section's tag key.
+	package_repo?: {[#Name]: #PackageRepo} @go(PackageRepo,type=map[string]PackageRepo)
+	file?:         {[#AbsPath]: #File} @go(File,type=map[string]File)
+	path_append?:  [...#AbsPath] @go(PathAppend,type=[]string)
+	var?:          {[=~"^[A-Z_][A-Z0-9_]*$"]: string} @go(Vars,type=map[string]string)
+	service?:      {[#Name]: #Service} @go(Service,type=map[string]Service)
+	user?:         {[#Name]: #User} @go(User,type=map[string]User)
+	mount?:        {[#Name]: #MountPoint} @go(Mount,type=map[string]MountPoint)
+	export?:       {[#Name]: #Export} @go(Export,type=map[string]Export)
 	raw?: {...} @go(Raw,type=map[string]any)
 }
 
