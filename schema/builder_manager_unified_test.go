@@ -60,11 +60,14 @@ func TestBuildTypeCoversEveryBuilder(t *testing.T) {
 	}
 }
 
-// An aur declaration has no `replace:`: it was loaded but never applied by either mode, and no
-// repo authors it — a field the install silently ignores is deleted, not kept (R5, sdk#608).
-func TestAurDeclarationHasNoReplace(t *testing.T) {
-	if err := unify(t, "#AUR", `{package: ["kdotool"], replace: ["x"]}`); err == nil {
-		t.Fatal("#AUR still accepts replace: a declaration the install ignores")
+// The authored manager package carries its name and its manager-owned config.
+// A top-level replace has no signed meaning on the package entry.
+func TestAurPackageEntryHasNoTopLevelReplace(t *testing.T) {
+	if err := unify(t, "#ManagedPackage", `{name: "aur:kdotool", config: {option: "fixture"}}`); err != nil {
+		t.Fatalf("signed AUR package rejected: %v", err)
+	}
+	if err := unify(t, "#ManagedPackage", `{name: "aur:kdotool", replace: ["fixture"]}`); err == nil {
+		t.Fatal("#ManagedPackage accepts a top-level replace outside manager config")
 	}
 }
 

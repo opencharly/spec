@@ -10,7 +10,7 @@ charly box validate
 
 ### Add system packages
 
-Add a `distro:` section to `charly.yml` keyed by distro name (`distro.fedora`, `distro.debian`, `"debian,ubuntu"` compound, `debian-13` versioned), and/or a top-level `package:` base for cross-distro names. The resolver cascades most-specific-first (packages union, repo/options most-specific-wins). `charly candy add-rpm`/`add-deb`/`add-pac`/`add-aur` append into the right `distro:` section for you.
+Use the package keys supported by the installed release. In the signed content schema, declare `package:`, named `package_repo:`, and `os_override:` for an OS family or exact OS node. Check [package content and migration limits](fields-and-package.md#package-content-in-the-signed-schema) before converting existing authoring.
 
 ### Add Python packages
 
@@ -23,6 +23,11 @@ Create `pixi.toml` in the candy directory. **`charly.yml` must depend on `python
 Create `package.json` in the candy directory; `charly.yml` depends on `nodejs`. The build system runs `npm install -g` in a multi-stage build. Do **not** put `npm install -g` inside a `command:` — `package.json` is the declarative path.
 
 ### Add Go packages
+
+This workflow fragment illustrates the wrapped node form accepted by some
+releases. It is not an example of the signed candy schema. For that
+schema, use the candy body directly, without the `candy:` wrapper. Check
+the selected release before copying the rest of the fragment.
 
 Go has no declarative manifest for global installs, so run the install:
 
@@ -44,9 +49,14 @@ my-go-tool:
         run_as: "${USER}"
 ```
 
-For cgo dependencies, add the `-devel` packages to the `distro:` map.
+For cgo dependencies, declare the appropriate development packages in `package:` within the matching OS content.
 
 ### Add a release archive
+
+This workflow fragment illustrates the wrapped node form accepted by some
+releases. It is not an example of the signed candy schema. For that
+schema, use the candy body directly, without the `candy:` wrapper. Check
+the selected release before copying the rest of the fragment.
 
 ```yaml
 my-tool:
@@ -88,7 +98,7 @@ Declare a `service:` entry (the unified schema — see `references/service.md`).
 ## Style Guide
 
 - Lowercase-hyphenated names for candies.
-- System packages in the `distro:` map and the top-level `package:` base, not in a `command:`.
+- System packages in the signed package content for the appropriate OS, not in a `command:`.
 - Python in `pixi.toml`, npm in `package.json`, Rust in `Cargo.toml`.
 - Files in `file:`; a `command:` is for what no file entry and no package expresses.
 - Never `dnf clean all` or `pacman -Scc` in a `command:`: cache mounts handle it.

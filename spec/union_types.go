@@ -152,27 +152,6 @@ func (m *Matcher) UnmarshalYAML(value *yaml.Node) error {
 }
 
 // ---------------------------------------------------------------------------
-// PackageItem — #PackageItem. Bare scalar XOR object form; the bare-scalar
-// shorthand is canonicalized to {name} by the loader normalizer.
-// ---------------------------------------------------------------------------
-type PackageItem struct {
-	Name        string `yaml:"name" json:"name"`
-	Description string `yaml:"description,omitempty" json:"description,omitempty"`
-}
-
-// PackageNames returns just the names from a PackageItem list, in order.
-// Convenience for places that only need the install-target list.
-func PackageNames(items []PackageItem) []string {
-	out := make([]string, 0, len(items))
-	for _, p := range items {
-		if p.Name != "" {
-			out = append(out, p.Name)
-		}
-	}
-	return out
-}
-
-// ---------------------------------------------------------------------------
 // VmSource / VmSsh — #VmSource / #VmSsh. VmSource is the flat
 // discriminated-union source; VmSsh references the generated VmKeyInjection.
 // ---------------------------------------------------------------------------

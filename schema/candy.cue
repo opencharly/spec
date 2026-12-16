@@ -5,8 +5,7 @@ package schema
 // key is a typo) — this replaces the Go UnmarshalYAML known-field typo guard
 // (sdk/loaderkit candyKnownFields, relocated from charly/layers.go in K-wave 2 cone R1 A2).
 // Every key in candyKnownFields is modeled.
-// Shared defs (#Step/#Security/#Shell/#EntityRef/#CandyRef/#PackageItem/
-// #DistroPackages) come from 00_common.cue. Source of truth: charly/layers.go
+// Shared step, security, shell and reference definitions live in 00_common.cue.
 // CandyYAML + its sub-types (MountYAML, AliasYAML, ExtractYAML,
 // DataYAML, RouteYAML, EnvDependency, MCPServerYAML, SecretYAML, HooksConfig,
 // CandyArtifact, CandyCapabilities, LocalPkgMap, ServiceEntry).
@@ -130,20 +129,9 @@ package schema
 	// field is map[string]string (the YAML decoder coerces the scalar), so pin the shape
 	// (gengotypes degrades the #StrVal value to `any`).
 	env?: {PATH?: _|_, [string]: #StrVal} @go(Env,type=map[string]string)
-	// var: Go field is `Vars map[string]string`; gengotypes degrades the
-	// pattern-keyed map to an empty struct, so pin name + shape.
-	var?: #VarMap @go(Vars,type=map[string]string)
-	path_append?: [...(string & !="")] @go(PathAppend)
+	#Content...
+	os_override?: {[#Name]: #Content} @go(OSOverride,type=map[string]Content)
 
-	// file — the files the candy places, by destination path (D-IR-4).
-	file?: {[#AbsPath]: #File} @go(File,type=map[string]File)
-
-	// user declares named guest accounts as candy content (DESIGN.cue #Content).
-	user?: {[#Name]: #User} @go(User,type=map[string]User)
-
-	// --- package surface (Calamares-aligned) ---
-	package?: [...#PackageItem]
-	distro?: {[string]: #DistroPackages} @go(Distro,type=map[string]*DistroPackages)
 	// packaging — the native-package metadata for this candy: the SINGLE source
 	// of truth the `charly release-package` plugin (sdk/packagekit) reads to
 	// build distro packages (deb/rpm/archlinux/msix). Any candy may
@@ -159,8 +147,6 @@ package schema
 	route?: #CandyRoute @go(Route,optional=nillable)
 
 	// --- services / mounts / aliases / extract / data ---
-	service?: {[#Name]: #Service} // S5: one init-neutral entry per service, keyed by its name (D-CANDY-3)
-	mount?: {[#Name]: #MountPoint}
 	alias?: [...#CandyAlias]
 	extract?: [...#CandyExtract]
 	data?: [...#CandyData]

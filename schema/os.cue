@@ -32,12 +32,9 @@ package schema
 _packageManager: {dnf: {}, apt: {}, pacman: {}, zypper: {}} @vocab(spec)
 _packageManagerWord: [for w, _ in _packageManager {w}]
 
-// #OsPackage is a plain package name; #ManagerLocator names the manager explicitly for
-// a package the os's own manager does not carry. Two arms, because the second form is
-// the escape hatch and must be visibly different from the first.
-#OsPackage: =~"^[^: ]+$"
-#ManagerLocator: =~"^(dnf|apt|pacman|zypper):[^ ]+$"
-#Package: #OsPackage | #ManagerLocator
+// #OsPackage is a bare package name. The canonical shared #Package and
+// manager vocabulary are declared in package_content.cue.
+#OsPackage: =~"^[^: ]+$" @owner(os)
 
 // ── the download model #Source's remote origins share (D-SRC-1) ──────────────
 

@@ -37,9 +37,11 @@ description: Candy authoring, charly.yml, steps, files, pixi.toml, package.json,
 
 ## The procedure
 
-1. Create `candy/<name>/charly.yml` with the `candy:` block: a `description:`, then `file:` and `step:` as it needs them.
-2. Declare packages in `package:`/`distro:` and files in `file:` — see
-   `references/plan-verbs.md` and its worked examples.
+1. Create `candy/<name>/charly.yml` using the node form supported by the
+   selected release. In the signed schema a candy node's body starts with
+   its `description:`; there is no extra `candy:` wrapper.
+2. Declare packages following `references/fields-and-package.md`. For
+   files and ordered steps, see `references/plan-verbs.md`.
 3. Declare the runtime surface: `service:`, volumes, security and secrets — see
    `references/service.md`, `references/storage-and-network.md`,
    `references/security-and-secrets.md`.
@@ -78,7 +80,7 @@ authoring acceptance, not installation: prove the IR consumer separately.
 | you are choosing a `file:` effect or a step intent, or using the external multi-stage builder | `references/plan-verbs.md` |
 | you need worked examples, or the `copy:` vs `content:` distinction | `references/plan-verb-examples.md` |
 | you are writing `var:`/`${VAR}` substitution, choosing explicit steps, reasoning about execution order or user resolution | `references/substitution-and-order.md` |
-| you are editing `charly.yml` fields or the `distro:` package surface | `references/fields-and-package.md` |
+| you are editing `charly.yml` fields or the signed package and per-OS content surface | `references/fields-and-package.md` |
 | you are declaring a `service:` | `references/service.md` |
 | you are declaring volumes, `data`, endpoints or cache mounts | `references/storage-and-network.md` |
 | you are touching security, `secrets`, `env_*`, `secret_*` or `mcp_*` | `references/security-and-secrets.md` |
