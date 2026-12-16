@@ -59,7 +59,7 @@ func TestResolveOutputIsDeclaredAndGenerated(t *testing.T) {
 // #CheckInput is the shape the method table names as the verb check row's input (DESIGN.cue:1470
 // gives it config, venue and the optional run_as), and its Go type is the one a fetched verb
 // plugin decodes. The table states the name as a string, so nothing unifies it: without this
-// guard the row can name a shape no module declares (opencharly/spec#715).
+// guard the row can name a shape no module declares.
 func TestCheckInputIsDeclaredAndGenerated(t *testing.T) {
 	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
 	if err != nil {
