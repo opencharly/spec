@@ -11514,7 +11514,57 @@ type ValidateWordSetsReply struct {
 	ContentKinds []string `yaml:"content_kinds,omitempty" json:"content_kinds,omitempty"`
 }
 
+type Address string
+
+type SecretFields struct {
+	Secret Name `yaml:"secret,omitempty" json:"secret,omitempty"`
+}
+
+type VenueContainer struct {
+	Driver string `yaml:"driver,omitempty" json:"driver"`
+
+	Name Text `yaml:"name,omitempty" json:"name"`
+
+	Namespace Label `yaml:"namespace,omitempty" json:"namespace"`
+
+	Isolation string `yaml:"isolation,omitempty" json:"isolation,omitempty"`
+}
+
 type Label string
+
+type VenueSsh struct {
+	Host Hostname `yaml:"host,omitempty" json:"host"`
+
+	Port Port `yaml:"port,omitempty" json:"port"`
+
+	User Name `yaml:"user,omitempty" json:"user,omitempty"`
+
+	Option map[string]Text `yaml:"option,omitempty" json:"option,omitempty"`
+
+	Secret Name `yaml:"secret,omitempty" json:"secret,omitempty"`
+}
+
+type VenueKvm struct {
+	Address Address `yaml:"address,omitempty" json:"address"`
+
+	Secret Name `yaml:"secret,omitempty" json:"secret,omitempty"`
+}
+
+type VenueKube struct {
+	Context Text `yaml:"context,omitempty" json:"context"`
+
+	Namespace Label `yaml:"namespace,omitempty" json:"namespace"`
+}
+
+type SshOption string
+
+type VenueFields struct {
+	Via VenueOutput `yaml:"via,omitempty" json:"via,omitempty"`
+
+	Access []string `yaml:"access,omitempty" json:"access"`
+}
+
+type VenueOutput map[string]any
 
 type HeaderName string
 
