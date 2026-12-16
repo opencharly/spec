@@ -1,0 +1,54 @@
+package schema_test
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/opencharly/spec/spec"
+)
+
+func TestRunInputIsSignedShape(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		accept     bool
+	}{
+		{"empty config", `{"config":{}}`, true},
+		{"word-owned config", `{"config":{"selection":{"target":"demo"},"ordered":["a","b"]}}`, true},
+		{"missing config", `{}`, false},
+		{"legacy bare args", `{"args":["x"]}`, false},
+		{"bad config array", `{"config":["x"]}`, false},
+		{"caller in body", `{"config":{},"caller":"someone"}`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := unifyConcrete(t, "#RunInput", tc.body)
+			if (err == nil) != tc.accept {
+				t.Fatalf("expected accepted=%v: %v", tc.accept, err)
+			}
+		})
+	}
+}
+
+func TestSubcommandReplacesCommandInRegistryVocabulary(t *testing.T) {
+	if !slices.Contains(spec.ProviderClasses, "subcommand") || slices.Contains(spec.ProviderClasses, "command") {
+		t.Fatalf("provider classes must include subcommand and not command: %v", spec.ProviderClasses)
+	}
+	if spec.PipelineClassRoutes["subcommand"] == "" || spec.PipelineClassRoutes["command"] != "" {
+		t.Fatalf("workflow routes must include only the signed CLI class: %v", spec.PipelineClassRoutes)
+	}
+}
+
+func TestDoneIsSignedEmptyReply(t *testing.T) {
+	for _, tc := range []struct {
+		body   string
+		accept bool
+	}{
+		{`{}`, true},
+		{`{"result":"unexpected"}`, false},
+		{`{"exit_status":0}`, false},
+		{`null`, false},
+	} {
+		if err := unifyConcrete(t, "#Done", tc.body); (err == nil) != tc.accept {
+			t.Errorf("%s: expected accepted=%v: %v", tc.body, tc.accept, err)
+		}
+	}
+}

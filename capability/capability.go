@@ -81,7 +81,7 @@ type ProvidedCapability struct {
 	// (off node.Descent) — never by switching on the kind word. nil for every other
 	// capability (the zero-value → external-in-place semantics).
 	DeployTraits *spec.DeployTraits
-	// Subcommands is set ONLY for Class=="command" (F-CLI-NEST): the plugin's DECLARED
+	// Subcommands is set ONLY for Class=="subcommand" (F-CLI-NEST): the plugin's DECLARED
 	// one-level-deep CLI subcommand catalog (name+help). The host uses it to build a REAL
 	// nested Kong grammar — a named `cmd:""` child per entry, restoring `--help` fidelity
 	// and CLI-model (MCP) leaf discoverability — in place of the opaque `[<args>...]`
@@ -90,10 +90,10 @@ type ProvidedCapability struct {
 	// KongSubcommands to derive the catalog from an existing Kong-tagged struct instead of
 	// hand-duplicating it.
 	Subcommands []CLISubcommand
-	// CommandModel is set ONLY for Class=="command". Its generated #CLIModel
+	// CommandModel is set ONLY for Class=="subcommand". Its generated #CLIModel
 	// describes the plugin-owned leaf grammar for host and MCP reflection.
 	CommandModel *spec.CLIModel
-	// Interactive is set ONLY for Class=="command": the command needs a real
+	// Interactive is set ONLY for Class=="subcommand": the command needs a real
 	// terminal (stdin/stdout/stderr/TTY) — `shell`, `logs -f`, `mcp serve --stdio`.
 	// A command DECLARING this keeps the process-replacing exec lane (the child
 	// becomes the process and inherits the terminal); every non-interactive
@@ -101,15 +101,15 @@ type ProvidedCapability struct {
 	// identically compiled-in and runtime-loaded. Data-driven, never a class-wide
 	// exemption.
 	Interactive bool
-	// CommandParent is set ONLY for Class=="command": the PARENT command word this
+	// CommandParent is set ONLY for Class=="subcommand": the PARENT command word this
 	// command NESTS under (e.g. "box" for `charly box generate`), or "" for a
 	// top-level command. It is part of the capability's IDENTITY — the host keys the
 	// provider registry at `<class>:<word>:<parent>` for a nested command and
 	// `<class>:<word>` for a top-level one — so a plugin DECLARES it here over
 	// Describe (authored in the candy manifest as `command:<word>:<parent>`) rather
 	// than the host inferring it from plugin code. This is what lets two plugins
-	// serve the same command word under different parents (command:feature:box vs
-	// top-level command:feature) and lets an out-of-process plugin nest exactly like
+	// serve the same command word under different parents (subcommand:feature:box vs
+	// top-level subcommand:feature) and lets an out-of-process plugin nest exactly like
 	// a compiled-in one.
 	CommandParent string
 }
