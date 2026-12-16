@@ -881,15 +881,6 @@ type Readiness struct {
 	StopGrace Duration `yaml:"stop_grace,omitempty" json:"stop_grace,omitempty"`
 }
 
-// base and from are mutually exclusive; neither is also valid (scratch box).
-// The entity-level base⊻from mutual-exclusion is enforced in GO
-// (BoxConfig.HasBaseFromConflict, surfaced by validateBoxBaseFrom in validate.go
-// and resolveBase in config.go) — NOT by a trailing `& ({from?: _|_} |
-// {base?: _|_})` disjunction. `cue exp gengotypes` collapses an entity-level
-// top-level disjunction to an EMPTY `struct{}`, which would make spec.Box useless
-// as a drop-in for BoxConfig; the plain closed struct below generates the full
-// field set, and the Go rule restores the XOR. The struct stays CLOSED (no `...`)
-// so an unknown key is still a typo.
 type Box struct {
 	Name EntityRef `yaml:"name,omitempty" json:"name,omitempty"`
 
@@ -901,7 +892,7 @@ type Box struct {
 	From Ref `yaml:"from,omitempty" json:"from,omitempty"`
 
 	// DESIGN D-IR-7: the builder node for each build-time manager; only a build-time manager
-	// (`#BuildType`) keys the map.
+	// (`#BuildManager`) keys the map.
 	Build_with map[string]Ref `yaml:"build_with,omitempty" json:"build_with,omitempty"`
 
 	Platforms []string `yaml:"platform,omitempty" json:"platform,omitempty"`

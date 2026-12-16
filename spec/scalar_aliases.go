@@ -45,5 +45,4 @@ type RawBody = json.RawMessage
 // --- build vocabulary enums (string) ---
 type (
 	BuildFormat = string
-	BuildType   = string
 )
