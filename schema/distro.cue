@@ -13,7 +13,7 @@ package schema
 	bootstrap?:        #Bootstrap
 	workaround?: [...string] @go(Workarounds)
 	format?: {[string]: #Format} @go(Format,type=map[string]*Format)
-	base_user?:        #BaseUser @go(BaseUser,optional=nillable)
+	base_user?:        #Name @go(BaseUser,optional=nillable)
 	pacstrap?:         #Pacstrap @go(Pacstrap,optional=nillable)
 	debootstrap?:      #Debootstrap @go(Debootstrap,optional=nillable)
 	bootloader?:       #Bootloader @go(Bootloader,optional=nillable)
@@ -129,12 +129,6 @@ package schema
 	// `subvol=<name>` is always prepended by the emitter and must not be repeated here.
 	mount_options?: string @go(MountOptions)
 }
-#BaseUser: {
-	name: string & !=""
-	uid:  int & >=0 @go(UID,type=int)
-	gid:  int & >=0 @go(GID,type=int)
-	home: string & =~"^/"
-}
 #Dnf: {
 	max_parallel_downloads?: int & >=1 @go(MaxParallelDownloads)
 	fastestmirror?:          bool
@@ -159,7 +153,7 @@ package schema
 	bootstrap?:        #Bootstrap @go(Bootstrap)
 	workaround?: [...string] @go(Workarounds)
 	format?: {[string]: #Format} @go(Format,type=map[string]*Format)
-	base_user?:        #BaseUser        @go(BaseUser,optional=nillable)
+	base_user?:        #Name            @go(BaseUser,optional=nillable)
 	pacstrap?:         #Pacstrap        @go(Pacstrap,optional=nillable)
 	debootstrap?:      #Debootstrap     @go(Debootstrap,optional=nillable)
 	bootloader?:       #Bootloader      @go(Bootloader,optional=nillable)
