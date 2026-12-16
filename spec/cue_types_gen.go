@@ -3878,9 +3878,6 @@ type Candy struct {
 
 	Export map[string]Export `yaml:"export,omitempty" json:"export,omitempty"`
 
-	// --- services / mounts / aliases / extract / data ---
-	Alias map[string]Alias `yaml:"alias,omitempty" json:"alias,omitempty"`
-
 	// Ordinary candies have no module; the plugin repository reader checks placement.
 	Module Module `yaml:"module,omitempty" json:"module,omitempty"`
 
@@ -4009,6 +4006,9 @@ type Candy struct {
 	// deployment publishes them by name (D-PUB-1). A server listening on the guest loopback says
 	// `listen: "loopback"` on its endpoint (D-CAP-9).
 	Route *CandyRoute `yaml:"route,omitempty" json:"route,omitempty"`
+
+	// --- services / mounts / aliases / extract / data ---
+	Alias []CandyAlias `yaml:"alias,omitempty" json:"alias,omitempty"`
 
 	Extract []CandyExtract `yaml:"extract,omitempty" json:"extract,omitempty"`
 
@@ -4189,6 +4189,14 @@ type CandyRoute struct {
 	Port int `yaml:"port,omitempty" json:"port"`
 }
 
+// AliasYAML — for a CANDY alias `command` is REQUIRED (validateAliases); the
+// box-level #BoxAlias keeps it optional (defaults to name).
+type CandyAlias struct {
+	Name string `yaml:"name,omitempty" json:"name"`
+
+	Command string `yaml:"command,omitempty" json:"command"`
+}
+
 // ExtractYAML — copy a path out of another OCI image into this one. source is
 // an image ref; path (in the source image) and dest (in this image) are
 // absolute (validateCandyContents).
@@ -4337,14 +4345,6 @@ type MountPoint struct {
 type GuestPath string
 
 type Pull map[string]any
-
-// AliasYAML — for a CANDY alias `command` is REQUIRED (validateAliases); the
-// box-level #BoxAlias keeps it optional (defaults to name).
-type CandyAlias struct {
-	Name string `yaml:"name,omitempty" json:"name"`
-
-	Command string `yaml:"command,omitempty" json:"command"`
-}
 
 // #MCPProvideEntry is a RESOLVED mcp_provide entry — a CandyMCPProvide (the raw baked label
 // form) plus the Source deployment it came from. Shared by charly's DEPLOY-time provides
@@ -8387,8 +8387,6 @@ type Content struct {
 	Mount map[string]MountPoint `yaml:"mount,omitempty" json:"mount,omitempty"`
 
 	Export map[string]Export `yaml:"export,omitempty" json:"export,omitempty"`
-
-	Alias map[string]Alias `yaml:"alias,omitempty" json:"alias,omitempty"`
 }
 
 type Export struct {
