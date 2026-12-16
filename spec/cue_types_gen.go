@@ -3724,6 +3724,24 @@ type GitCacheEntry struct {
 type Module string
 
 type Candy struct {
+	Package []PackageEntry `yaml:"package,omitempty" json:"package,omitempty"`
+
+	PackageRepo map[string]PackageRepo `yaml:"package_repo,omitempty" json:"package_repo,omitempty"`
+
+	File map[string]File `yaml:"file,omitempty" json:"file,omitempty"`
+
+	PathAppend []AbsPath `yaml:"path_append,omitempty" json:"path_append,omitempty"`
+
+	Vars map[string]string `yaml:"var,omitempty" json:"var,omitempty"`
+
+	Service map[string]Service `yaml:"service,omitempty" json:"service,omitempty"`
+
+	User map[string]User `yaml:"user,omitempty" json:"user,omitempty"`
+
+	Mount map[string]MountPoint `yaml:"mount,omitempty" json:"mount,omitempty"`
+
+	Export map[string]Export `yaml:"export,omitempty" json:"export,omitempty"`
+
 	// Ordinary candies have no module; the plugin repository reader checks placement.
 	Module Module `yaml:"module,omitempty" json:"module,omitempty"`
 
@@ -3837,21 +3855,9 @@ type Candy struct {
 	// (gengotypes degrades the #StrVal value to `any`).
 	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
 
-	// var: Go field is `Vars map[string]string`; gengotypes degrades the
-	// pattern-keyed map to an empty struct, so pin name + shape.
-	Vars map[string]string `yaml:"var,omitempty" json:"var,omitempty"`
+	OSOverride map[string]Content `yaml:"os_override,omitempty" json:"os_override,omitempty"`
 
-	PathAppend []string `yaml:"path_append,omitempty" json:"path_append,omitempty"`
-
-	// file — the files the candy places, by destination path (D-IR-4).
-	File map[string]File `yaml:"file,omitempty" json:"file,omitempty"`
-
-	// user declares named guest accounts as candy content (DESIGN.cue #Content).
-	User map[string]User `yaml:"user,omitempty" json:"user,omitempty"`
-
-	// --- package surface (Calamares-aligned) ---
-	Package []PackageItem `yaml:"package,omitempty" json:"package,omitempty"`
-
+	// Legacy distro inputs remain pending the migration/consumer cutover.
 	Distro map[string]*DistroPackages `yaml:"distro,omitempty" json:"distro,omitempty"`
 
 	// packaging — the native-package metadata for this candy: the SINGLE source
@@ -3869,10 +3875,6 @@ type Candy struct {
 	Route *CandyRoute `yaml:"route,omitempty" json:"route,omitempty"`
 
 	// --- services / mounts / aliases / extract / data ---
-	Service map[string]Service `yaml:"service,omitempty" json:"service,omitempty"`
-
-	Mount map[string]MountPoint `yaml:"mount,omitempty" json:"mount,omitempty"`
-
 	Alias []CandyAlias `yaml:"alias,omitempty" json:"alias,omitempty"`
 
 	Extract []CandyExtract `yaml:"extract,omitempty" json:"extract,omitempty"`
@@ -4054,48 +4056,6 @@ type CandyRoute struct {
 	Port int `yaml:"port,omitempty" json:"port"`
 }
 
-// #Service — one service a candy runs, as DESIGN.cue writes it: init-neutral (D-CANDY-3), so it
-// names no init system and no unit; the `os`'s init renders it.
-type Service struct {
-	Exec InitNeutral `yaml:"exec,omitempty" json:"exec,omitempty"`
-
-	User Name `yaml:"user,omitempty" json:"user,omitempty"`
-
-	Restart string `yaml:"restart,omitempty" json:"restart"`
-
-	After NameSet `yaml:"after,omitempty" json:"after,omitempty"`
-
-	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
-
-	WorkingDir AbsPath `yaml:"working_dir,omitempty" json:"working_dir,omitempty"`
-
-	SkillDir AbsPath `yaml:"skill_dir,omitempty" json:"skill_dir,omitempty"`
-
-	Scope string `yaml:"scope,omitempty" json:"scope"`
-
-	StopTimeout Duration `yaml:"stop_timeout,omitempty" json:"stop_timeout,omitempty"`
-}
-
-// MountYAML — a mount point a candy declares (DESIGN D-VOL-1): the guest path, the lease mode
-// a writer takes (D-VOL-6), whether this box writes it, and how a volume mounted here is filled
-// (D-PULL-1). Which volume it mounts, and where that volume is stored, is the deployment's
-// (D-VOL-2).
-type MountPoint struct {
-	Path GuestPath `yaml:"path,omitempty" json:"path"`
-
-	Lease string `yaml:"lease,omitempty" json:"lease"`
-
-	Writable bool `yaml:"writable,omitempty" json:"writable,omitempty"`
-
-	Pull []Pull `yaml:"pull,omitempty" json:"pull,omitempty"`
-}
-
-// #GuestPath — where a mount lands in the box (DESIGN D-SCH-7): a literal absolute path, or one
-// relative to the home of the box's user (`~/`), which its os decides (`base_user`).
-type GuestPath string
-
-type Pull map[string]any
-
 // AliasYAML — for a CANDY alias `command` is REQUIRED (validateAliases); the
 // box-level #BoxAlias keeps it optional (defaults to name).
 type CandyAlias struct {
@@ -4210,6 +4170,48 @@ type PackagingSystemdUnit struct {
 
 	Working_directory string `yaml:"working_directory,omitempty" json:"working_directory,omitempty"`
 }
+
+// #Service — one service a candy runs, as DESIGN.cue writes it: init-neutral (D-CANDY-3), so it
+// names no init system and no unit; the `os`'s init renders it.
+type Service struct {
+	Exec InitNeutral `yaml:"exec,omitempty" json:"exec,omitempty"`
+
+	User Name `yaml:"user,omitempty" json:"user,omitempty"`
+
+	Restart string `yaml:"restart,omitempty" json:"restart"`
+
+	After NameSet `yaml:"after,omitempty" json:"after,omitempty"`
+
+	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
+
+	WorkingDir AbsPath `yaml:"working_dir,omitempty" json:"working_dir,omitempty"`
+
+	SkillDir AbsPath `yaml:"skill_dir,omitempty" json:"skill_dir,omitempty"`
+
+	Scope string `yaml:"scope,omitempty" json:"scope"`
+
+	StopTimeout Duration `yaml:"stop_timeout,omitempty" json:"stop_timeout,omitempty"`
+}
+
+// MountYAML — a mount point a candy declares (DESIGN D-VOL-1): the guest path, the lease mode
+// a writer takes (D-VOL-6), whether this box writes it, and how a volume mounted here is filled
+// (D-PULL-1). Which volume it mounts, and where that volume is stored, is the deployment's
+// (D-VOL-2).
+type MountPoint struct {
+	Path GuestPath `yaml:"path,omitempty" json:"path"`
+
+	Lease string `yaml:"lease,omitempty" json:"lease"`
+
+	Writable bool `yaml:"writable,omitempty" json:"writable,omitempty"`
+
+	Pull []Pull `yaml:"pull,omitempty" json:"pull,omitempty"`
+}
+
+// #GuestPath — where a mount lands in the box (DESIGN D-SCH-7): a literal absolute path, or one
+// relative to the home of the box's user (`~/`), which its os decides (`base_user`).
+type GuestPath string
+
+type Pull map[string]any
 
 // #MCPProvideEntry is a RESOLVED mcp_provide entry — a CandyMCPProvide (the raw baked label
 // form) plus the Source deployment it came from. Shared by charly's DEPLOY-time provides
@@ -8197,6 +8199,49 @@ type OwnedContentReply struct {
 	// diagnostics — what is wrong with the kind's nodes in this scope (an owner that is an image, a
 	// body that does not exist where it is derived). Non-empty fails a build and `charly box validate`.
 	Diagnostics []string `yaml:"diagnostics,omitempty" json:"diagnostics,omitempty"`
+}
+
+type ManagedPackage struct {
+	Name string `yaml:"name,omitempty" json:"name"`
+
+	Config *map[string]any `yaml:"config,omitempty" json:"config,omitempty"`
+}
+
+type ManagerPackage struct {
+	Config *map[string]any `yaml:"config,omitempty" json:"config,omitempty"`
+}
+
+type PackageRepo struct {
+	Url Url `yaml:"url,omitempty" json:"url"`
+
+	Gpgkey Url `yaml:"gpgkey,omitempty" json:"gpgkey,omitempty"`
+}
+
+// #Content is shared by the candy itself and each named OS override (DESIGN §16.1).
+type Content struct {
+	Package []PackageEntry `yaml:"package,omitempty" json:"package,omitempty"`
+
+	PackageRepo map[string]PackageRepo `yaml:"package_repo,omitempty" json:"package_repo,omitempty"`
+
+	File map[string]File `yaml:"file,omitempty" json:"file,omitempty"`
+
+	PathAppend []AbsPath `yaml:"path_append,omitempty" json:"path_append,omitempty"`
+
+	Vars map[string]string `yaml:"var,omitempty" json:"var,omitempty"`
+
+	Service map[string]Service `yaml:"service,omitempty" json:"service,omitempty"`
+
+	User map[string]User `yaml:"user,omitempty" json:"user,omitempty"`
+
+	Mount map[string]MountPoint `yaml:"mount,omitempty" json:"mount,omitempty"`
+
+	Export map[string]Export `yaml:"export,omitempty" json:"export,omitempty"`
+}
+
+type Export struct {
+	Path AbsPath `yaml:"path,omitempty" json:"path"`
+
+	Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
 }
 
 // #PodSidecar mirrors Go SidecarConfig: a single-key wrapper around a map of
