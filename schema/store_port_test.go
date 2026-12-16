@@ -129,7 +129,7 @@ func TestStoreWireCoversEveryStore(t *testing.T) {
 	}
 	sort.Strings(rows)
 	sort.Strings(putRows)
-	if want := []string{"config", "content", "secret", "state"}; !reflect.DeepEqual(rows, want) {
+	if want := []string{"config", "content", "record", "secret", "state"}; !reflect.DeepEqual(rows, want) {
 		t.Fatalf("_store rows = %v, want DESIGN.cue's %v", rows, want)
 	}
 	for _, c := range []struct {

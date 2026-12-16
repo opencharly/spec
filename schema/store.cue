@@ -31,6 +31,7 @@ _store: {
 	content: {key: #Digest, value: #Base64, addressed: true} // the content-addressed store (§4.6)
 	state:   {key: #StateKey, value: #Opaque}                // S10: the record the calling kind's module defines (D-DEP-5)
 	secret:  {key: #Name, value: #Base64}
+	record:  {key: #Name, value: #Opaque}                    // S10: the calling plugin's own records (D-PROTO-14)
 	config:  {key: {}, value: #Opaque, put: false}           // S10: the caller's own section, under its own schema (D-STORE-2)
 } @go(-) @vocab(spec)
 _storeWord: [for w, _ in _store {w}]
