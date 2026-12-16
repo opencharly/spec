@@ -83,7 +83,7 @@ _storageWord: [for w, _ in _storage {w}]
 // `_capability.driver_api` keys off `_driverWord`, so the table it derives from is part of this
 // port even though the brief names only the word list: a word list is DESIGN's to derive, and a
 // literal copy of it would be exactly the re-spelling this file exists to avoid.
-_form: {image: {}, disk: {}} @vocab(spec)
+_form: {image: {}, disk: {}, volume: {}} @vocab(spec)
 _formWord: [for w, _ in _form {w}]
 _capture: {filesystem: {}, process: {}} @vocab(spec)
 _captureWord: [for w, _ in _capture {w}]
