@@ -9,8 +9,9 @@ package schema
 // compose (`from:`, `require:`), and how a machine builds is its local document's
 // `section: {build: …}` (#BuildSection, D-STORE-15).
 
-// Package formats (BoxConfig.Build / BuildFormats). Named #BuildFormat to avoid
-// colliding with distro.cue's #Format (the package-format definition struct).
+// OS package formats: the format a builder's output serves (`#BuilderPackage.format`).
+// Named #BuildFormat to avoid colliding with distro.cue's #Format (the package-format
+// definition struct).
 #BuildFormat: or(_buildFormatWord) @go(-)
 
 
