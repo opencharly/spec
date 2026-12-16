@@ -180,3 +180,23 @@ func TestExpandHostHomeCharlyRootTokens(t *testing.T) {
 		}
 	}
 }
+
+// TestResolvePathsFollowDataRootOverride: the defaults of the encrypted store and the volumes
+// path sit under the data root, so CHARLY_DATA_HOME moves them with every other data-root path
+// (D-STORE-1).
+func TestResolvePathsFollowDataRootOverride(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_DATA_HOME", "")
+	for _, env := range []string{"CHARLY_DATA_HOME", "CHARLY_VOLUMES_PATH", "CHARLY_ENCRYPTED_STORAGE_PATH"} {
+		t.Setenv(env, "")
+	}
+	t.Setenv("CHARLY_DATA_HOME", "/srv/charly-data")
+
+	if got, want := ResolveVolumesPath("", ""), "/srv/charly-data/volumes"; got != want {
+		t.Errorf("ResolveVolumesPath with CHARLY_DATA_HOME = %q, want %q", got, want)
+	}
+	if got, want := ResolveEncryptedStoragePath("", ""), "/srv/charly-data/encrypted"; got != want {
+		t.Errorf("ResolveEncryptedStoragePath with CHARLY_DATA_HOME = %q, want %q", got, want)
+	}
+}
