@@ -14,7 +14,15 @@ import (
 // charly-tunnel-* directory (so another charly's stale-temp sweep cannot remove a live forward),
 // and that the cleanup removes the directory and drops the hold.
 func TestForwardUnixSocketLivesInAHeldTempDir(t *testing.T) {
-	t.Setenv("TMPDIR", t.TempDir())
+	// The socket path is derived from TMPDIR, and sockaddr_un.sun_path holds about 107 bytes, so
+	// the test chooses a short base instead of inherited TMPDIR/t.TempDir (whose path includes the
+	// long test name).
+	short, err := os.MkdirTemp("/tmp", "spec-sshx-")
+	if err != nil {
+		t.Fatalf("short TMPDIR: %v", err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(short) })
+	t.Setenv("TMPDIR", short)
 	tun := &SSHTunnel{}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
