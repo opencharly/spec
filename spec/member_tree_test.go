@@ -149,11 +149,11 @@ func TestValidateDeploymentMembers(t *testing.T) {
 
 // TestValidateDeployRequiresBoxMemberExemption pins the group exemption over the
 // uniform list: a pod node carrying members (a venue, no own workload) needs no
-// box; a pod LEAF without one is rejected.
+// from:; a pod LEAF without one is rejected, and a pod leaf declaring image: is rejected.
 func TestValidateDeployRequiresBoxMemberExemption(t *testing.T) {
 	group := map[string]DeployNode{
 		"venue": {Target: "pod", Member: []Member{
-			{Name: "svc", Position: PositionInSubstrate, Node: &Deploy{Target: "pod", Image: "img"}},
+			{Name: "svc", Position: PositionInSubstrate, Node: &Deploy{Target: "pod", From: "img"}},
 		}},
 	}
 	if err := ValidateDeployRequiresBox(group); err != nil {
@@ -163,7 +163,13 @@ func TestValidateDeployRequiresBoxMemberExemption(t *testing.T) {
 		"lonely": {Target: "pod"},
 	}
 	if err := ValidateDeployRequiresBox(leaf); err == nil {
-		t.Fatal("pod leaf without image must be rejected")
+		t.Fatal("pod leaf without from: must be rejected")
+	}
+	imageLeaf := map[string]DeployNode{
+		"img-pod": {Target: "pod", Image: "img"},
+	}
+	if err := ValidateDeployRequiresBox(imageLeaf); err == nil {
+		t.Fatal("pod leaf declaring image: must be rejected (DESIGN writes from:)")
 	}
 }
 
@@ -193,7 +199,7 @@ func TestHasMembersUniform(t *testing.T) {
 func TestValidateDeploymentTreeUniform(t *testing.T) {
 	tree := map[string]DeployNode{
 		"bed": {Target: "pod", Member: []Member{
-			{Name: "alpha", Position: PositionInSubstrate, Node: &Deploy{Target: "pod", Image: "img"}},
+			{Name: "alpha", Position: PositionInSubstrate, Node: &Deploy{Target: "pod", From: "img"}},
 		}},
 	}
 	if err := ValidateDeploymentTree(tree); err != nil {

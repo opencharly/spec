@@ -42,7 +42,7 @@ func TestValidateDeploymentName_Identity(t *testing.T) {
 func TestValidateDeploymentMembers_Segment(t *testing.T) {
 	ok := map[string]DeployNode{
 		"bed": {Target: "pod", Member: []Member{
-			{Name: "alpha", Position: PositionDeployLevel, Node: &Deploy{Target: "pod", Image: "img"}},
+			{Name: "alpha", Position: PositionDeployLevel, Node: &Deploy{Target: "pod", From: "img"}},
 		}},
 	}
 	if err := ValidateDeploymentTree(ok); err != nil {
