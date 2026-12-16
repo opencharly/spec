@@ -622,6 +622,7 @@ func (a ActionConcurrency) MarshalYAML() (any, error) {
 
 // StoreKeyWire is the Go shape of #StoreKey: the `get` input, naming one store by its key.
 type StoreKeyWire struct {
+	Record  Name      `yaml:"record,omitempty" json:"record,omitempty"`
 	Content Digest    `yaml:"content,omitempty" json:"content,omitempty"`
 	State   *StateKey `yaml:"state,omitempty" json:"state,omitempty"`
 	Secret  Name      `yaml:"secret,omitempty" json:"secret,omitempty"`
@@ -632,7 +633,8 @@ type StoreKeyWire struct {
 
 // StoreValueWire is the Go shape of #StoreValue: the `get` output, the entry keyed by its store.
 type StoreValueWire struct {
-	Content Base64 `yaml:"content,omitempty" json:"content,omitempty"`
+	Record  *Opaque `yaml:"record,omitempty" json:"record,omitempty"`
+	Content Base64  `yaml:"content,omitempty" json:"content,omitempty"`
 	// State and Config are POINTERS so an empty record (`{}`) is still a present arm: a plain map
 	// with omitempty drops an empty value on encode, and the decoder then sees no arm at all.
 	State  *Opaque `yaml:"state,omitempty" json:"state,omitempty"`
@@ -644,7 +646,8 @@ type StoreValueWire struct {
 // carries the key unless the store is content-addressed. `config` has no arm: a plugin never writes
 // it (`put: false`, D-STORE-2).
 type PutInputWire struct {
-	Content Base64 `yaml:"content,omitempty" json:"content,omitempty"`
+	Record  *Opaque `yaml:"record,omitempty" json:"record,omitempty"`
+	Content Base64  `yaml:"content,omitempty" json:"content,omitempty"`
 	// State is a POINTER so an empty record (`{}`) is still a present arm (see StoreValueWire).
 	State  *Opaque `yaml:"state,omitempty" json:"state,omitempty"`
 	Secret Base64  `yaml:"secret,omitempty" json:"secret,omitempty"`
