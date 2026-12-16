@@ -1778,6 +1778,29 @@ type BakedLabelSet struct {
 	DataImage bool `yaml:"data_image,omitempty" json:"data_image,omitempty"`
 }
 
+// The stored artifact is identified by its signed form and content digest.
+// The generated Go name keeps it distinct from the in-process install step's
+// legacy path-bearing ArtifactRef. The CUE contract name remains unchanged.
+type WireArtifactRef struct {
+	Form string `yaml:"form,omitempty" json:"form"`
+
+	Digest Digest `yaml:"digest,omitempty" json:"digest"`
+}
+
+type BuildInput struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Start WireArtifactRef `yaml:"start,omitempty" json:"start"`
+
+	Ir []Action `yaml:"ir,omitempty" json:"ir"`
+
+	Form string `yaml:"form,omitempty" json:"form"`
+}
+
+type BuildOutput struct {
+	Artifact WireArtifactRef `yaml:"artifact,omitempty" json:"artifact"`
+}
+
 // #InstallContext — data a distro format's install/prepare/cleanup template
 // renders against: packages + repo/copr/module/exclude/key modifiers, resolved
 // cache mounts, and the builder-stage identity/uid/gid/home.
