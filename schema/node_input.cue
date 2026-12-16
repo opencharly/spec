@@ -18,3 +18,7 @@ package schema
 	body!:      #Opaque // S10: the node's body under its kind's schema
 	reference!: {[#Ref]: #Resolved} // the linked references of the node (§11.1 stage 4)
 }
+
+// #ResolveOutput — what a kind method returns: the node's resolved value and its digest. S10: the
+// value is the node's own schema, which the contract does not know.
+#ResolveOutput: {value!: #Opaque, digest!: #Digest} // S10: the node's own resolved value
