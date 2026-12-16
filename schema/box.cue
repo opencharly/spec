@@ -61,19 +61,14 @@ package schema
 	description?: string & !=""
 	enabled?:     bool @go(,type=*bool)
 
-	base?:                    string & !=""
-	from?:                    string & =~"^builder:[a-z0-9]+(-[a-z0-9]+)*$"
-	bootstrap_builder_image?: string & !="" @go(BootstrapBuilderImage)
+	// DESIGN §14.1: a box starts from a source, a box, a pod or a vm.
+	from?: #Ref @ref(source, box, pod, vm)
+	// DESIGN D-IR-7: the builder node for each build-time manager.
+	build_with?: {[string]: #Ref} @ref(builder)
 
 	platform?: [...(string & =~"^[a-z][a-z0-9]*/[a-z0-9]+")] @go(Platforms)
 	tag?: string & !=""
 
-	distro?: [...(string & !="")]
-	// BuildFormats: a scalar OR a list on the wire (#BuildFormats UnmarshalYAML
-	// normalizes "rpm" → ["rpm"]); the Go field is []string. gengotypes degrades
-	// the disjunction to `any`, so pin the Go shape explicitly (the typed enum is
-	// a future enhancement — collapse for now).
-	build?: (#BuildFormat | [...#BuildFormat]) @go(Build,type=[]string)
 
 	// A box is a candy with `from:` (§14.1), so it composes with `require:` like any
 	// candy; DESIGN names no `candy:` list on either.
@@ -88,8 +83,6 @@ package schema
 	gid?:         int & >=0 @go(GID,type=*int)
 	user_policy?: *"auto" | or(_userPolicyWord) @go(UserPolicy)
 
-	builder?: {[string]: string & !=""}
-	produce?: [...#BuildType]
 
 	env?: {PATH?: _|_, [string]: #StrVal} @go(Env,type=map[string]string)
 	env_file?:   string & !="" @go(EnvFile)

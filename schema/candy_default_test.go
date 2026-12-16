@@ -14,7 +14,7 @@ func TestCandyAndBoxNodeDefault(t *testing.T) {
 	ctx := cuecontext.New()
 	for def, base := range map[string]string{
 		"#Candy": `description: "d"`,
-		"#Box":   `from: "builder:pac"`,
+		"#Box":   `from: "arch-image"`,
 	} {
 		check := func(def, body string) error {
 			u := v.LookupPath(cue.ParsePath(def)).Unify(ctx.CompileString(body))

@@ -33,14 +33,12 @@ func unifyWith(t *testing.T, def, doc string, concrete bool) error {
 	return u.Validate(cue.Concrete(concrete))
 }
 
-// `aur` is a manager, so a box's build: list no longer accepts it: a declared aur package needs a
-// builder on every image, not an opt-in format that silently skipped it when absent.
-func TestBoxBuildRejectsTheAurManagerAsAFormat(t *testing.T) {
-	if err := unify(t, "#Box", `{build: ["pac", "aur"]}`); err == nil {
-		t.Fatal("#Box.build accepts `aur`: a build-time manager would still be an opt-in box format that silently drops its packages when absent")
-	}
-	if err := unify(t, "#Box", `{build: ["pac"]}`); err != nil {
-		t.Fatalf("#Box.build rejects a plain OS format: %v", err)
+// A box declares no build formats: the os at the end of its `from:` chain owns the conversion
+// (DESIGN §14.2), and a build-time manager's packages are built by the builder node its
+// `build_with:` names (D-IR-7). A `build:` on a box is refused.
+func TestBoxRefusesOwnBuildFormats(t *testing.T) {
+	if err := unify(t, "#Box", `{build: ["pac"]}`); err == nil {
+		t.Fatal("#Box accepts `build:`: the os owns the build formats")
 	}
 }
 

@@ -13,13 +13,13 @@ func TestConfig_BoxAccessors(t *testing.T) {
 	if cfg.HasBox("app") {
 		t.Error("HasBox(app) should be false on an empty Config")
 	}
-	cfg.SetBox("app", BoxConfig{Base: "quay.io/fedora/fedora:43"})
+	cfg.SetBox("app", BoxConfig{From: "quay.io/fedora/fedora:43"})
 	if !cfg.HasBox("app") {
 		t.Error("HasBox(app) should be true after SetBox")
 	}
 	got, ok := cfg.BoxConfig("app")
-	if !ok || got.Base != "quay.io/fedora/fedora:43" {
-		t.Errorf("BoxConfig(app) = %+v, %v; want Base=quay.io/fedora/fedora:43, true", got, ok)
+	if !ok || string(got.From) != "quay.io/fedora/fedora:43" {
+		t.Errorf("BoxConfig(app) = %+v, %v; want From=quay.io/fedora/fedora:43, true", got, ok)
 	}
 	if _, ok := cfg.BoxConfig("missing"); ok {
 		t.Error("BoxConfig(missing) should be false")
@@ -66,7 +66,7 @@ func TestConfig_BoxNames_FiltersDisabled(t *testing.T) {
 
 func TestConfig_ResolveBoxRef_NamespaceDescent(t *testing.T) {
 	sub := &Config{}
-	sub.SetBox("widget", BoxConfig{Base: "quay.io/fedora/fedora:43"})
+	sub.SetBox("widget", BoxConfig{From: "quay.io/fedora/fedora:43"})
 	root := &Config{Namespaces: map[string]*Config{"sub": sub}}
 	root.SetBox("app", BoxConfig{})
 
@@ -77,8 +77,8 @@ func TestConfig_ResolveBoxRef_NamespaceDescent(t *testing.T) {
 	if !ok {
 		t.Fatal("ResolveBoxRef(sub.widget) should resolve via namespace descent")
 	}
-	if img.Base != "quay.io/fedora/fedora:43" {
-		t.Errorf("resolved base = %q", img.Base)
+	if string(img.From) != "quay.io/fedora/fedora:43" {
+		t.Errorf("resolved from = %q", img.From)
 	}
 	if cfg != sub {
 		t.Error("ResolveBoxRef should return the SUB-namespace Config, not root")
@@ -135,8 +135,8 @@ func TestConfig_WalkBaseChain_StopsAtNamespaceBoundary(t *testing.T) {
 	sub.SetBox("widget", BoxConfig{})
 	root := &Config{Namespaces: map[string]*Config{"sub": sub}}
 	root.SetBox("parent", BoxConfig{})
-	root.SetBox("child", BoxConfig{Base: "parent"})
-	root.SetBox("nschild", BoxConfig{Base: "sub.widget"})
+	root.SetBox("child", BoxConfig{From: "parent"})
+	root.SetBox("nschild", BoxConfig{From: "sub.widget"})
 
 	chain := root.WalkBaseChain("child")
 	if len(chain) != 2 || chain[0].Name != "child" || chain[1].Name != "parent" {
@@ -150,31 +150,17 @@ func TestConfig_WalkBaseChain_StopsAtNamespaceBoundary(t *testing.T) {
 	}
 }
 
-func TestConfig_WalkBaseChainDistroAndBuild_InheritThroughChain(t *testing.T) {
-	root := &Config{}
-	root.SetBox("fedora", BoxConfig{Base: "quay.io/fedora/fedora:43", Distro: []string{"fedora:43", "fedora"}, Build: []string{"rpm"}})
-	root.SetBox("child", BoxConfig{Base: "fedora"})
-	root.SetBox("grandchild", BoxConfig{Base: "child"})
-
-	if got := root.WalkBaseChainDistro("grandchild"); len(got) != 2 || got[0] != "fedora:43" {
-		t.Errorf("WalkBaseChainDistro(grandchild) = %v, want [fedora:43 fedora] (inherited through chain)", got)
-	}
-	if got := root.WalkBaseChainBuild("grandchild"); len(got) != 1 || got[0] != "rpm" {
-		t.Errorf("WalkBaseChainBuild(grandchild) = %v, want [rpm] (inherited through chain)", got)
-	}
-}
-
 func TestBoxMapHelpers(t *testing.T) {
 	m := BoxMap{}
-	m["b"] = EncodeBox(BoxConfig{Base: "x"})
-	m["a"] = EncodeBox(BoxConfig{Base: "y"})
+	m["b"] = EncodeBox(BoxConfig{From: "x"})
+	m["a"] = EncodeBox(BoxConfig{From: "y"})
 	names := BoxNamesOf(m)
 	if len(names) != 2 || names[0] != "a" || names[1] != "b" {
 		t.Errorf("BoxNamesOf() = %v, want sorted [a, b]", names)
 	}
 	got, ok := BoxConfigFrom(m, "a")
-	if !ok || got.Base != "y" {
-		t.Errorf("BoxConfigFrom(a) = %+v, %v; want Base=y, true", got, ok)
+	if !ok || string(got.From) != "y" {
+		t.Errorf("BoxConfigFrom(a) = %+v, %v; want From=y, true", got, ok)
 	}
 	if _, ok := DecodeBox(nil); ok {
 		t.Error("DecodeBox(nil) should be false")

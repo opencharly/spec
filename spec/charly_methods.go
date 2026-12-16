@@ -31,11 +31,6 @@ func (ic *Box) IsEnabled() bool {
 	return *ic.Enabled
 }
 
-// HasBaseFromConflict reports whether the box authored BOTH base: and from:.
-func (ic *Box) HasBaseFromConflict() bool {
-	return ic.From != "" && ic.Base != ""
-}
-
 // ---------------------------------------------------------------------------
 // Builder (BuilderDef)
 // ---------------------------------------------------------------------------
