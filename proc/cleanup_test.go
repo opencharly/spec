@@ -108,13 +108,31 @@ func TestSweep_RecentNotHeld_Kept(t *testing.T) {
 
 func TestSweep_HeldByCurrentProcess_Kept(t *testing.T) {
 	resetCleanupState(t)
-	p := makeStaleTemp(t, "charly-merge-", "held-9913-test.tar", 10*time.Minute)
-	// Open the file and KEEP the handle so /proc/self/fd reports it.
+	// Create the temp, take the descriptor, and only THEN make it look stale. The order is
+	// the property under test: a sweep — this one or another process's — that judges the
+	// file old must also see the holder, because the descriptor exists before the mtime
+	// does. Backdating first leaves a window in which a concurrent sweep sees a stale file
+	// with no holder yet and removes it, which no sweep can avoid and no test may demand.
+	// The fixture lives in a temp root only THIS process's sweep scans: another
+	// process — a concurrent test binary, a `charly` invocation — sweeps its own
+	// os.TempDir() and /tmp, and must not decide the outcome of this test. The sweep
+	// under test runs here, over the same private root.
+	root := t.TempDir()
+	t.Setenv("TMPDIR", root)
+	p := filepath.Join(root, "charly-merge-held-9913-test.tar")
+	if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
+		t.Fatalf("create %s: %v", p, err)
+	}
+	t.Cleanup(func() { _ = os.Remove(p) })
 	f, err := os.Open(p)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer f.Close() //nolint:errcheck
+	old := time.Now().Add(-10 * time.Minute)
+	if err := os.Chtimes(p, old, old); err != nil {
+		t.Fatalf("chtimes %s: %v", p, err)
+	}
 	SweepStaleTemps()
 	if _, err := os.Stat(p); err != nil {
 		t.Errorf("expected kept (held open by current process), stat = %v", err)
@@ -149,7 +167,12 @@ func TestSweep_AnyCharlyNameSwept(t *testing.T) {
 // charly temp out of the sweep — not a name exception.
 func TestSweep_HeldTunnelDirKept(t *testing.T) {
 	resetCleanupState(t)
-	dir, release, err := MkdirTempHeld("/tmp", "charly-tunnel-")
+	// A private temp root, as in TestSweep_HeldByCurrentProcess_Kept: another process's
+	// sweep must not decide this test's outcome, and a hold can only be observed by the
+	// sweep that scans the root the held entry lives in.
+	root := t.TempDir()
+	t.Setenv("TMPDIR", root)
+	dir, release, err := MkdirTempHeld(root, "charly-tunnel-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -262,4 +285,35 @@ func heldUnder(root string) []string {
 		}
 	}
 	return out
+}
+
+// TestSweepCandidate_OpenAfterTheSnapshotIsKept pins the per-candidate re-probe: the entry
+// snapshot is one answer at one instant, and a descriptor that exists when the candidate is
+// judged keeps the temp even though the snapshot, taken before it was opened, has no entry
+// for it. The test fails if the re-probe is removed: an empty snapshot alone would sweep.
+func TestSweepCandidate_OpenAfterTheSnapshotIsKept(t *testing.T) {
+	root := t.TempDir()
+	p := filepath.Join(root, "charly-merge-probe-9915-test.tar")
+	if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
+		t.Fatalf("create %s: %v", p, err)
+	}
+	t.Cleanup(func() { _ = os.Remove(p) })
+	f, err := os.Open(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-10 * time.Minute)
+	if err := os.Chtimes(p, old, old); err != nil {
+		t.Fatalf("chtimes %s: %v", p, err)
+	}
+
+	if sweepCandidate(p, map[string]bool{}, os.Getuid()) {
+		t.Fatal("removed a temp a process holds open: the entry snapshot is not the liveness answer")
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if !sweepCandidate(p, map[string]bool{}, os.Getuid()) {
+		t.Fatal("kept a stale, unheld temp: the re-probe must not block the sweep")
+	}
 }
