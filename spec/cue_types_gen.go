@@ -2598,7 +2598,7 @@ type PluginRequirement struct {
 	Optional bool `yaml:"optional,omitempty" json:"optional,omitempty"`
 }
 
-// #PluginCapability — a capability identity: "<class>:<word>", or the command-only
+// #PluginCapability — a capability identity: "<class>:<word>", or the subcommand-only
 // three-segment form "<class>:<word>:<parent>". The class must be WELL-FORMED here and
 // DECLARED in #ProviderClassNames per the Go rule (charly's providerClasses /
 // plugin-box's validPluginClasses), which is the side that NAMES an undeclared class;
@@ -6387,6 +6387,10 @@ type CredentialHealth struct {
 	IndexMissing []string `yaml:"index_missing,omitempty" json:"index_missing,omitempty"`
 }
 
+// The signed result of a method that performs an effect and returns no body.
+type Done struct {
+}
+
 // #EncVolumePlan is one encrypted volume, fully resolved HOST-SIDE: its charly
 // name (for messages), the on-disk cipher/plain dirs, the systemd scope-unit
 // name, and the host-probed initialized/mounted state. The plugin acts on
@@ -8485,6 +8489,12 @@ type ResourceResolveInput struct {
 
 type ResourceResolveReply struct {
 	Resolved *ResolvedResource `yaml:"resolved,omitempty" json:"resolved,omitempty"`
+}
+
+// #RunInput — the configuration of a subcommand's existing run method (§4.2).
+// The owning plugin defines the configuration fields (S10).
+type RunInput struct {
+	Config Opaque `yaml:"config,omitempty" json:"config"`
 }
 
 // #PodDisposableRequest asks the host whether a per-host POD deploy overlay entry is disposable

@@ -44,7 +44,7 @@ func TestCandyViewCarriesPluginRequires(t *testing.T) {
 		t.Fatalf("plugin_requires rejected on #CandyView: %v", err)
 	}
 	// A full entry: capability identity + the peer's source + optional.
-	if err := candyView(t, `plugin_requires: [{capability: "command:generate:box", source: "github.com/opencharly/plugin-build/candy/plugin-build", optional: true}]`); err != nil {
+	if err := candyView(t, `plugin_requires: [{capability: "subcommand:generate:box", source: "github.com/opencharly/plugin-build/candy/plugin-build", optional: true}]`); err != nil {
 		t.Fatalf("full plugin_requires entry rejected: %v", err)
 	}
 }

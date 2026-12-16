@@ -37,7 +37,7 @@ package schema
 	"step":          "step: — the run:/check:/harness_check:/harness_run: intents, with each intent's fields"
 	"build":         "entities: candy/box + charly: [box, build|generate, <name>]"
 	"builder":       "inside those candy plans — a plan build:/<verb>: step reaches the builder legs host-side"
-	"command":       "charly: [argv…] — any command-class plugin, incl. nested command:<word>:<parent>"
+	"subcommand":    "charly: [argv…] — any subcommand-class plugin, incl. nested subcommand:<word>:<parent>"
 	"engine":        "the entity's engine: field (pod/box), exactly as today"
 	"workflow":      "the engine plugin: from INSIDE a workflow, a `workflow:` sub-workflow step reaches another engine; the front-end reaches this class host-side via InvokeProvider(\"workflow\", <engine>, …)"
 	"loader":        "implicit — the generated charly.yml is loaded by the plugin loader on every charly step"
