@@ -124,7 +124,12 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 	if err != nil {
 		return -1, err
 	}
-	if err := stream.Send(&pb.TerminalFrame{InputJson: input}); err != nil {
+	first := &pb.TerminalFrame{InputJson: input}
+	if h, ok := CallHeaderFromContext(ctx); ok {
+		first.HeaderJson = h.json()
+		first.CallId = h.CallID
+	}
+	if err := stream.Send(first); err != nil {
 		return -1, err
 	}
 	if stdin != nil {
