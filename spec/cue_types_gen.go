@@ -881,15 +881,6 @@ type Readiness struct {
 	StopGrace Duration `yaml:"stop_grace,omitempty" json:"stop_grace,omitempty"`
 }
 
-// base and from are mutually exclusive; neither is also valid (scratch box).
-// The entity-level base⊻from mutual-exclusion is enforced in GO
-// (BoxConfig.HasBaseFromConflict, surfaced by validateBoxBaseFrom in validate.go
-// and resolveBase in config.go) — NOT by a trailing `& ({from?: _|_} |
-// {base?: _|_})` disjunction. `cue exp gengotypes` collapses an entity-level
-// top-level disjunction to an EMPTY `struct{}`, which would make spec.Box useless
-// as a drop-in for BoxConfig; the plain closed struct below generates the full
-// field set, and the Go rule restores the XOR. The struct stays CLOSED (no `...`)
-// so an unknown key is still a typo.
 type Box struct {
 	Name EntityRef `yaml:"name,omitempty" json:"name,omitempty"`
 
@@ -897,23 +888,16 @@ type Box struct {
 
 	Enabled *bool `yaml:"enabled,omitempty" json:"enabled,omitempty"`
 
-	Base string `yaml:"base,omitempty" json:"base,omitempty"`
+	// DESIGN §14.1: a box starts from a source, a box, a pod or a vm.
+	From Ref `yaml:"from,omitempty" json:"from,omitempty"`
 
-	From string `yaml:"from,omitempty" json:"from,omitempty"`
-
-	BootstrapBuilderImage string `yaml:"bootstrap_builder_image,omitempty" json:"bootstrap_builder_image,omitempty"`
+	// DESIGN D-IR-7: the builder node for each build-time manager; only a build-time manager
+	// (`#BuildManager`) keys the map.
+	Build_with map[string]Ref `yaml:"build_with,omitempty" json:"build_with,omitempty"`
 
 	Platforms []string `yaml:"platform,omitempty" json:"platform,omitempty"`
 
 	Tag string `yaml:"tag,omitempty" json:"tag,omitempty"`
-
-	Distro []string `yaml:"distro,omitempty" json:"distro,omitempty"`
-
-	// BuildFormats: a scalar OR a list on the wire (#BuildFormats UnmarshalYAML
-	// normalizes "rpm" → ["rpm"]); the Go field is []string. gengotypes degrades
-	// the disjunction to `any`, so pin the Go shape explicitly (the typed enum is
-	// a future enhancement — collapse for now).
-	Build []string `yaml:"build,omitempty" json:"build,omitempty"`
 
 	// A box is a candy with `from:` (§14.1), so it composes with `require:` like any
 	// candy; DESIGN names no `candy:` list on either.
@@ -926,10 +910,6 @@ type Box struct {
 	GID *int `yaml:"gid,omitempty" json:"gid,omitempty"`
 
 	UserPolicy string `yaml:"user_policy,omitempty" json:"user_policy,omitempty"`
-
-	Builder map[string]string `yaml:"builder,omitempty" json:"builder,omitempty"`
-
-	Produce []BuildType `yaml:"produce,omitempty" json:"produce,omitempty"`
 
 	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
 
@@ -8285,22 +8265,6 @@ type RefsDownloadReply struct {
 
 // #BuilderMap — a map of build type (pixi/npm/cargo/aur) → builder image name.
 type BuilderMap map[string]string
-
-// #DistroBuilderCandidate is one named entity's Distro tags + Builder map — the generic shape
-// PickDistroBuilder consumes (R3: the shared abstraction behind the "distro-keyed builder default"
-// lookup). Pure data (string/[]string/#BuilderMap) with zero buildkit-specific typing, so it is
-// CUE-sourced here alongside #BuilderMap per the same rule — moved out of buildkit (the
-// builder-map value-primitive cluster: EffectiveBuilderForBox/ResolveEffectiveBuilder/
-// distroBuilderMap/PickDistroBuilder + this candidate type relocated to spec/spec as pure-value
-// CONTRACT computation, plan Rule 2 + step 3). The lookup FUNCTIONS themselves are BEHAVIOR
-// (hand-written Go, not CUE-generated) and live in spec/spec/builder_resolve.go.
-type DistroBuilderCandidate struct {
-	Name string `yaml:"name,omitempty" json:"name"`
-
-	Distro []string `yaml:"distro,omitempty" json:"distro"`
-
-	Builder BuilderMap `yaml:"builder,omitempty" json:"builder"`
-}
 
 // #AggregatedCandyCaps — the output of walking all candies in resolution order. Populated
 // onto #ResolvedBox and consumed wherever code reads BoxConfig.Bootc/BoxConfig.DataImage/the

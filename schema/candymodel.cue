@@ -31,7 +31,7 @@ package schema
 	// written under, exactly like the tag's OS packages, so an image honours it only when the image
 	// selects that tag — and a builder is required for every image that does (D-IR-7,
 	// opencharly/sdk#608). There is no image-independent merge of manager sections.
-	managers?: {[#BuildType]: #PackageSection} @go(Managers)
+	managers?: {[#BuildManager]: #PackageSection} @go(Managers)
 	raw?: {...} @go(Raw,type=map[string]any)
 }
 

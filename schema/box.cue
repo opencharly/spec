@@ -1,21 +1,19 @@
 package schema
 
-// CUE schema for IMAGES. #Box validates ONE image entity — a `candy:` node carrying
-// `base:`/`from:` (the former `box:` kind, merged INTO `candy:` by EDGE-INHERIT cutover
-// D; the image arm of #CandyValue) in a discovered box/<distro>/box/<name>/charly.yml.
-// Per-entity model.
+// CUE schema for IMAGES. #Box validates ONE image entity — a keyless candy node carrying
+// `from:` (a source, box, pod or vm; DESIGN §14.1) and `build_with:` (DESIGN D-IR-7) in a
+// discovered box/<distro>/box/<name>/charly.yml. Per-entity model.
 // CLOSED (an unknown key is a typo). Shared defs (#Step/#Security/#Shell/
 // #EntityRef) come from 00_common.cue. A box's own fields are never defaulted
 // (DESIGN D-DEF-2): a repository shares them through a base box or candy its boxes
 // compose (`from:`, `require:`), and how a machine builds is its local document's
 // `section: {build: …}` (#BuildSection, D-STORE-15).
 
-// Package formats (BoxConfig.Build / BuildFormats). Named #BuildFormat to avoid
-// colliding with distro.cue's #Format (the package-format definition struct).
+// OS package formats: the format a builder's output serves (`#BuilderPackage.format`).
+// Named #BuildFormat to avoid colliding with distro.cue's #Format (the package-format
+// definition struct).
 #BuildFormat: or(_buildFormatWord) @go(-)
 
-// Builder build-type slots (BoxConfig.Produce + BoxConfig.Builder keys).
-#BuildType: or(_buildTypeWord) @go(-)
 
 // MergeConfig (config.go). CLOSED.
 #BoxMerge: {
@@ -47,33 +45,20 @@ package schema
 	stop_grace?:           #Duration @go(StopGrace)
 }
 
-// base and from are mutually exclusive; neither is also valid (scratch box).
-// The entity-level base⊻from mutual-exclusion is enforced in GO
-// (BoxConfig.HasBaseFromConflict, surfaced by validateBoxBaseFrom in validate.go
-// and resolveBase in config.go) — NOT by a trailing `& ({from?: _|_} |
-// {base?: _|_})` disjunction. `cue exp gengotypes` collapses an entity-level
-// top-level disjunction to an EMPTY `struct{}`, which would make spec.Box useless
-// as a drop-in for BoxConfig; the plain closed struct below generates the full
-// field set, and the Go rule restores the XOR. The struct stays CLOSED (no `...`)
-// so an unknown key is still a typo.
 #Box: {
 	name?:        #EntityRef
 	description?: string & !=""
 	enabled?:     bool @go(,type=*bool)
 
-	base?:                    string & !=""
-	from?:                    string & =~"^builder:[a-z0-9]+(-[a-z0-9]+)*$"
-	bootstrap_builder_image?: string & !="" @go(BootstrapBuilderImage)
+	// DESIGN §14.1: a box starts from a source, a box, a pod or a vm.
+	from?: #Ref @ref(source, box, pod, vm)
+	// DESIGN D-IR-7: the builder node for each build-time manager; only a build-time manager
+	// (`#BuildManager`) keys the map.
+	build_with?: {[#BuildManager]: #Ref} @ref(builder)
 
 	platform?: [...(string & =~"^[a-z][a-z0-9]*/[a-z0-9]+")] @go(Platforms)
 	tag?: string & !=""
 
-	distro?: [...(string & !="")]
-	// BuildFormats: a scalar OR a list on the wire (#BuildFormats UnmarshalYAML
-	// normalizes "rpm" → ["rpm"]); the Go field is []string. gengotypes degrades
-	// the disjunction to `any`, so pin the Go shape explicitly (the typed enum is
-	// a future enhancement — collapse for now).
-	build?: (#BuildFormat | [...#BuildFormat]) @go(Build,type=[]string)
 
 	// A box is a candy with `from:` (§14.1), so it composes with `require:` like any
 	// candy; DESIGN names no `candy:` list on either.
@@ -88,8 +73,6 @@ package schema
 	gid?:         int & >=0 @go(GID,type=*int)
 	user_policy?: *"auto" | or(_userPolicyWord) @go(UserPolicy)
 
-	builder?: {[string]: string & !=""}
-	produce?: [...#BuildType]
 
 	env?: {PATH?: _|_, [string]: #StrVal} @go(Env,type=map[string]string)
 	env_file?:   string & !="" @go(EnvFile)
@@ -144,9 +127,9 @@ package schema
 // #BuildFormat
 _buildFormat: {rpm: {}, deb: {}, pac: {}} @vocab(spec)
 _buildFormatWord: [for w, _ in _buildFormat {w}]
-// #BuildType
-_buildType: {pixi: {}, npm: {}, cargo: {}, aur: {}, mise: {}} @vocab(spec)
-_buildTypeWord: [for w, _ in _buildType {w}]
+// #BuildManager — the build-time managers: the `_manager` rows whose time is build.
+_buildManagerWord: [for w, r in _manager if r.time == "build" {w}]
+#BuildManager: or(_buildManagerWord) @go(-)
 // #Box.user_policy
 _userPolicy: {auto: {}, adopt: {}, create: {}} @vocab(spec)
 _userPolicyWord: [for w, _ in _userPolicy {w}]

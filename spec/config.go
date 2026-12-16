@@ -19,11 +19,10 @@ import (
 // spec; the reverse is a cycle). Those methods are FREE FUNCTIONS in sdk/buildkit (ResolveBox,
 // ResolveAllBox, resolveNamespacedBases, pullNamespacedBox, …) and sdk/deploykit (BoxCandyChain /
 // BoxDirectCandies — their real dependency, ResolveCandyOrder, lives in deploykit, not buildkit)
-// taking *Config as their first parameter instead of a receiver. The builder-map VALUE-PRIMITIVE
-// cluster (ResolveEffectiveBuilder/EffectiveBuilderForBox/distroBuilderMap/PickDistroBuilder +
-// the DistroBuilderCandidate type) is pure value over spec types, so it lives HERE as spec free
-// functions (builder_resolve.go) — buildkit's ResolveBox/ResolveAllBox call spec.ResolveEffectiveBuilder
-// for the builder-map leg.
+// taking *Config as their first parameter instead of a receiver. Builder resolution
+// (ResolveEffectiveBuilder/EffectiveBuilderForBox) is pure value over spec types, so it lives HERE
+// as spec free functions (builder_resolve.go) — buildkit's ResolveBox/ResolveAllBox call
+// spec.ResolveEffectiveBuilder for the builder leg.
 
 // BoxMap is the generic image map type — name → opaque marshaled BoxConfig. A plain alias of
 // map[string]json.RawMessage, so it round-trips byte-identically with charly's own (still
@@ -140,8 +139,7 @@ func (c *Config) SetBox(name string, b BoxConfig) {
 // AllBoxNames returns every image name (enabled or not), sorted — the raw-map view BoxNames
 // filters. Used by the map-killing accessors where the enabled filter is applied separately.
 // Exported: called cross-package from several charly consumers (host_build_feature.go,
-// resolved_project_host.go, refs.go) and in-package by spec's own distroBuilderMap
-// (builder_resolve.go).
+// resolved_project_host.go, refs.go).
 func (c *Config) AllBoxNames() []string { return BoxNamesOf(c.Box) }
 
 // EachBox iterates every image as (name, decoded BoxConfig) in sorted name order — the
@@ -241,20 +239,14 @@ type BaseChainNode struct {
 	Img  BoxConfig
 }
 
-// WalkBaseChain walks boxName's ROOT-INTERNAL base-image chain and returns the images in walk
-// order (self first, then each internal base). It is the ONE shared base-chain traversal used by
-// every chain-walking collector (CollectHooks / CollectShell / CollectDescription /
-// CollectBoxVolume) — each previously re-implemented the identical
-// `for { img := cfg.Box[current]; ...; current = img.Base }` loop (R3: one implementation, no
-// divergent copies), now cycle-safe for all of them.
+// WalkBaseChain walks boxName's ROOT-INTERNAL origin chain and returns the boxes in walk order
+// (self first, then each box its `from:` names). It is the ONE shared chain traversal used by every
+// chain-walking collector (CollectHooks / CollectShell / CollectDescription / CollectBoxVolume).
 //
-// It deliberately does NOT descend import namespaces. A namespace-qualified base (e.g.
-// `selkies.selkies-labwc`) is a SEPARATELY-BUILT image that owns its own baked check / hooks /
-// shell / volume labels; re-collecting its candies into the consumer would DOUBLE-COUNT every
-// candy the consumer also lists directly. Namespace-AWARENESS belongs to NAME resolution
-// (ResolveBoxRef / FindBoxByLeaf), not to this per-image candy-collection walk; the distro/build
-// VALUE walkers (WalkBaseChainDistro / WalkBaseChainBuild) cross namespaces precisely because
-// those are inherited values, whereas candy contributions are not.
+// A box's origin is `from:` (DESIGN §14.1): a box, a source, a pod or a vm. Only a name that is a
+// box of this config continues the chain; a source or another kind ends it. It deliberately does
+// NOT descend import namespaces: a namespace-qualified origin is a SEPARATELY-BUILT image that
+// owns its own baked labels.
 //
 // Exported: called cross-package from sdk/deploykit's BoxCandyChain.
 func (c *Config) WalkBaseChain(boxName string) []BaseChainNode {
@@ -268,70 +260,12 @@ func (c *Config) WalkBaseChain(boxName string) []BaseChainNode {
 			break
 		}
 		out = append(out, BaseChainNode{Name: current, Img: img})
-		baseImg, isInternal := c.BoxConfig(img.Base)
+		next := string(img.From)
+		baseImg, isInternal := c.BoxConfig(next)
 		if !isInternal || !baseImg.IsEnabled() {
 			break
 		}
-		current = img.Base
+		current = next
 	}
 	return out
-}
-
-// WalkBaseChainDistro walks the base chain through box: entries to find the first ancestor with a
-// distro: field set. Returns nil if no ancestor defines distro tags or the chain reaches an
-// external base image. Exported: called cross-package from sdk/buildkit's resolveDistro /
-// effectiveBuilderForBox.
-func (c *Config) WalkBaseChainDistro(baseName string) []string {
-	seen := make(map[string]bool)
-	cur := c
-	current := baseName
-	for {
-		if seen[current] {
-			return nil // cycle detected
-		}
-		seen[current] = true
-		// ResolveBoxRef crosses import namespaces (`cachyos.cachyos`); distro
-		// is a VALUE so inheriting it across a namespace boundary is correct.
-		baseImg, sub, ok := cur.ResolveBoxRef(current)
-		if !ok || !baseImg.IsEnabled() {
-			return nil // external base or disabled
-		}
-		if len(baseImg.Distro) > 0 {
-			return baseImg.Distro
-		}
-		if baseImg.Base == "" {
-			return nil
-		}
-		cur = sub
-		current = baseImg.Base
-	}
-}
-
-// WalkBaseChainBuild walks the base chain through box: entries to find the first ancestor with a
-// build: field set. Returns nil if no ancestor defines build formats or the chain reaches an
-// external base image. Exported: called cross-package from sdk/buildkit's resolveBuild.
-func (c *Config) WalkBaseChainBuild(baseName string) []string {
-	seen := make(map[string]bool)
-	cur := c
-	current := baseName
-	for {
-		if seen[current] {
-			return nil // cycle detected
-		}
-		seen[current] = true
-		// Crosses import namespaces; build: is a VALUE (format list), inherited
-		// across a namespace boundary like distro:.
-		baseImg, sub, ok := cur.ResolveBoxRef(current)
-		if !ok || !baseImg.IsEnabled() {
-			return nil // external base or disabled
-		}
-		if len(baseImg.Build) > 0 {
-			return baseImg.Build
-		}
-		if baseImg.Base == "" {
-			return nil
-		}
-		cur = sub
-		current = baseImg.Base
-	}
 }

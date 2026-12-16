@@ -73,7 +73,7 @@ package schema
 // KEPT as the HOST-SIDE value gate: runPluginKind → foldCandyKind validates a candy node's value
 // against #CandyValue (validateKindValueCUE) — the SAME closedness the #CandyArm gave — then runs
 // candyIsImage + buildCandy (core, unchanged) and folds plugin-candy's echo into uf.Box/uf.Candy.
-#Image:      #Box & ({base: string & !=""} | {from: string & !=""})
+#Image:      #Box & {from: string & !=""}
 #CandyValue: (*#Candy | #Image) @go(-)
 
 // #KindValueDefs — the value-gated kinds: each kind word whose authored VALUE the host

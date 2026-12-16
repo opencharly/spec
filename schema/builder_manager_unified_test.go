@@ -10,7 +10,7 @@ import (
 // builder_manager_unified_test.go — the schema half of the unified builder mechanism
 // (opencharly/sdk#608). A build-time manager is a BUILDER, never a box build format or a
 // distro format, and every builder word the build vocabulary defines is a member of
-// #BuildType. Each case below fails on the pre-change schema.
+// #BuildManager. Each case below fails on the pre-change schema.
 
 func unify(t *testing.T, def, doc string) error { return unifyWith(t, def, doc, false) }
 
@@ -33,14 +33,12 @@ func unifyWith(t *testing.T, def, doc string, concrete bool) error {
 	return u.Validate(cue.Concrete(concrete))
 }
 
-// `aur` is a manager, so a box's build: list no longer accepts it: a declared aur package needs a
-// builder on every image, not an opt-in format that silently skipped it when absent.
-func TestBoxBuildRejectsTheAurManagerAsAFormat(t *testing.T) {
-	if err := unify(t, "#Box", `{build: ["pac", "aur"]}`); err == nil {
-		t.Fatal("#Box.build accepts `aur`: a build-time manager would still be an opt-in box format that silently drops its packages when absent")
-	}
-	if err := unify(t, "#Box", `{build: ["pac"]}`); err != nil {
-		t.Fatalf("#Box.build rejects a plain OS format: %v", err)
+// A box declares no build formats: the os at the end of its `from:` chain owns the conversion
+// (DESIGN §14.2), and a build-time manager's packages are built by the builder node its
+// `build_with:` names (D-IR-7). A `build:` on a box is refused.
+func TestBoxRefusesOwnBuildFormats(t *testing.T) {
+	if err := unify(t, "#Box", `{build: ["pac"]}`); err == nil {
+		t.Fatal("#Box accepts `build:`: the os owns the build formats")
 	}
 }
 
@@ -51,12 +49,16 @@ func TestDistroFormatHasNoSecondaryFlag(t *testing.T) {
 	}
 }
 
-// Every builder the vocabulary defines is a #BuildType, mise included (it was missing).
-func TestBuildTypeCoversEveryBuilder(t *testing.T) {
-	for _, w := range []string{"pixi", "npm", "cargo", "aur", "mise"} {
-		if err := unify(t, "#BuildType", `"`+w+`"`); err != nil {
-			t.Errorf("#BuildType rejects builder %q: %v", w, err)
+// #BuildManager is exactly DESIGN's build-time managers (`_manager` rows with time "build"): every
+// one is admitted and an apply-time manager is refused.
+func TestBuildManagerIsTheBuildTimeManagers(t *testing.T) {
+	for _, w := range []string{"npm", "cargo", "pip", "aur", "flatpak", "pixi", "mise"} {
+		if err := unify(t, "#BuildManager", `"`+w+`"`); err != nil {
+			t.Errorf("#BuildManager rejects build-time manager %q: %v", w, err)
 		}
+	}
+	if err := unify(t, "#BuildManager", `"helm"`); err == nil {
+		t.Error("#BuildManager accepts helm, an apply-time manager")
 	}
 }
 
