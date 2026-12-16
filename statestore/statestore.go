@@ -1,8 +1,6 @@
-// Package statestore is the ONE store for a deployment's realized state (DESIGN.md D-DEP-5): "resolved
-// ports and images, bindings, leases, reverse records, the kind's own records — lives in the state root
-// (§20), written through `put` with a `state` key". It is what the host's `get`/`put`/`state_commit`
-// (§4.6, opencharly/spec#483) serve for the `state` row of the store table, and what core writes a
-// `bind` handle into (D-CAP-4).
+// Package statestore serves deployment state (D-DEP-5) and caller-owned plugin
+// records (D-PROTO-14) under the state root. The host supplies the owner for each
+// call and the store keeps the two namespaces separate.
 //
 // It lives in `spec` for the same reason `needsolver` and `storeroot` do: it is one implementation of a
 // concern the HOST must perform (D-LAW-3: core "reads, links, validates, routes, solves and stores"),
@@ -71,9 +69,10 @@ var (
 	ErrInvalidKey = errors.New("state: invalid key")
 )
 
-// Store holds the realized state of every deployment under one directory.
+// Store serves deployment state and caller-owned records in separate directories.
 type Store struct {
-	dir string
+	dir       string
+	recordDir string
 }
 
 // Open returns a Store over dir, creating it when absent. Pass an injected directory in a test
@@ -88,13 +87,18 @@ func Open(dir string) (*Store, error) {
 	return &Store{dir: dir}, nil
 }
 
-// OpenDefault returns the Store over the deployments directory of the STATE root (D-DEP-5).
+// OpenDefault opens deployment state and configures the plugin record directory under the same state root.
 func OpenDefault() (*Store, error) {
 	root, err := storeroot.Dir(storeroot.RootState)
 	if err != nil {
 		return nil, fmt.Errorf("state: resolve the state root: %w", err)
 	}
-	return Open(filepath.Join(root, "deployments"))
+	store, err := Open(filepath.Join(root, "deployments"))
+	if err != nil {
+		return nil, err
+	}
+	store.recordDir = filepath.Join(root, "plugin-records")
+	return store, nil
 }
 
 // Dir is the directory this Store holds.
@@ -102,32 +106,40 @@ func (s *Store) Dir() string { return s.dir }
 
 // Get returns the record key names, or ErrNotFound.
 func (s *Store) Get(key spec.StateKey) (spec.Opaque, error) {
-	if err := checkKey(key.Identity, key.Name); err != nil {
+	return s.getValue(key.Identity, key.Name)
+}
+
+func (s *Store) getValue(identity spec.Ref, name spec.Name) (spec.Opaque, error) {
+	if err := checkKey(identity, name); err != nil {
 		return nil, err
 	}
-	release, err := s.lock(key.Identity)
+	release, err := s.lock(identity)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = release() }()
-	return s.read(key.Identity, key.Name)
+	return s.read(identity, name)
 }
 
 // Put writes one record and returns the digest of its value (#PutOutput).
 func (s *Store) Put(key spec.StateKey, value spec.Opaque) (spec.Digest, error) {
-	if err := checkKey(key.Identity, key.Name); err != nil {
+	return s.putValue(key.Identity, key.Name, value)
+}
+
+func (s *Store) putValue(identity spec.Ref, name spec.Name, value spec.Opaque) (spec.Digest, error) {
+	if err := checkKey(identity, name); err != nil {
 		return "", err
 	}
-	release, err := s.lock(key.Identity)
+	release, err := s.lock(identity)
 	if err != nil {
 		return "", err
 	}
 	defer func() { _ = release() }()
-	dir := s.identityDir(key.Identity)
+	dir := s.identityDir(identity)
 	if err := os.MkdirAll(dir, recordDirMode); err != nil {
 		return "", fmt.Errorf("state: create %s: %w", dir, err)
 	}
-	if err := writeRecord(dir, key.Name, value); err != nil {
+	if err := writeRecord(dir, name, value); err != nil {
 		return "", err
 	}
 	return Digest(value)

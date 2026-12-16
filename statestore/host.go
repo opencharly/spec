@@ -7,12 +7,13 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/opencharly/spec/climodel"
 	pb "github.com/opencharly/spec/proto"
 	"github.com/opencharly/spec/spec"
 )
 
-// host.go — the host's `get`, `put` and `commit` rows (DESIGN §4.6) for the `state` and `config`
-// rows of the store table, as they arrive on the one method-table service (D-PROTO-1). charly's
+// host.go serves the host's `get`, `put` and `commit` methods for `state`, `config` and `record`
+// on the one method-table service (D-PROTO-1). Charly's
 // server delegates those three rows here, so the serving logic lives once, beside the store.
 //
 // PERMISSION (D-PROTO-12, the §4.6 "Permitted when" column): a `state` get, put or commit is allowed
@@ -40,6 +41,8 @@ type Scope struct {
 	// Config is the calling plugin's own section of the local document, which the host resolves
 	// from the plugin the request's socket belongs to (D-PROTO-12, D-STORE-2); nil when it has none.
 	Config spec.Opaque
+	// RecordPlugin is the stable logical plugin selected by the host, never from a wire field.
+	RecordPlugin string
 }
 
 // section is the caller's own section the `config` row answers: the empty record when it has none.
@@ -59,6 +62,12 @@ func (s *Store) ServeGet(scope *Scope, in *pb.GetInput) (*pb.GetOutput, error) {
 	var key spec.StoreKeyWire
 	if err := json.Unmarshal(in.GetGet(), &key); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "decode #StoreKey: %v", err)
+	}
+	if key.Record != "" {
+		if err := climodel.DecodeGeneratedJSON("#StoreKey", in.GetGet(), &key); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "decode #StoreKey: %v", err)
+		}
+		return s.getPluginRecord(scope, key.Record)
 	}
 	if key.Config != nil {
 		section := scope.section()
@@ -90,6 +99,16 @@ func (s *Store) ServePut(scope *Scope, in *pb.PutInput) (*pb.PutOutput, error) {
 	var put spec.PutInputWire
 	if err := json.Unmarshal(in.GetPut(), &put); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "decode #PutInput: %v", err)
+	}
+	if put.Record != nil {
+		if err := climodel.DecodeGeneratedJSON("#PutInput", in.GetPut(), &put); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "decode #PutInput: %v", err)
+		}
+		name, ok := put.Key.(string)
+		if !ok {
+			return nil, status.Error(codes.InvalidArgument, "record key must be a name")
+		}
+		return s.putPluginRecord(scope, spec.Name(name), *put.Record)
 	}
 	if put.State == nil {
 		return nil, unserved(put.Content != "", put.Secret != "")
