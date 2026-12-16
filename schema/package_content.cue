@@ -28,7 +28,7 @@ _managerWord: [for w, _ in _manager {w}]
 #PackageEntryAlt: {name: #Package, managed: #ManagedPackage} @owner(candy) @go(-)
 #PackageSet: [...or([for _, a in #PackageEntryAlt {a}])] & packageList.UniqueItems() @go(-)
 #ManagedPackage: {name!: #ManagerLocator @go(Name,type=string), #ManagerPackage...} @owner(candy)
-#ManagerPackage: {config?: #Opaque @go(Config,type=*map[string]any)} @owner(candy)
+#ManagerPackage: {config?: #Opaque @go(Config,type=*map[string]any)} @owner(candy) // S10
 #PackageRepo: {url!: #Url, gpgkey?: #Url} @owner(candy)
 
 // #Content is shared by the candy itself and each named OS override (DESIGN §16.1).
