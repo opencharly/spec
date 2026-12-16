@@ -39,6 +39,7 @@ import "list"
 	doc:  "A terminal call's frame: the row's input (first client message), or a #Stream arm."
 	fields: [
 		{name: "input_json", type: "bytes", number: 1, doc: "the row's input, as JSON; set on the first client message"},
+		{name: "header_json", type: "bytes", number: 4, doc: "the #CallHeader as JSON, on the first client message (D-PROTO-12)"},
 		{name: "stream_json", type: "bytes", number: 2, doc: "one #Stream arm, as JSON"},
 		{name: "call_id", type: "string", number: 3},
 	]

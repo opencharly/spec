@@ -481,6 +481,8 @@ message AuditOutput {
 message TerminalFrame {
   // the row's input, as JSON; set on the first client message
   bytes input_json = 1;
+  // the #CallHeader as JSON, on the first client message (D-PROTO-12)
+  bytes header_json = 4;
   // one #Stream arm, as JSON
   bytes stream_json = 2;
   string call_id = 3;
