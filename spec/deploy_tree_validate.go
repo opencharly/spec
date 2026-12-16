@@ -21,7 +21,7 @@ import (
 //     non-empty segments, optionally suffixed with `/<instance>`
 //     (ValidateDeploymentName). Dots ARE legal — they separate the
 //     namespace/member path (that is what a qualified key means).
-//   - Every explicit pod deploy must declare `box:` (ValidateDeployRequiresBox).
+//   - Every explicit pod deploy must declare `from:` and no `image:` (ValidateDeployRequiresBox).
 //
 // Errors include the offending path so the user sees exactly which entry needs
 // to be fixed.
@@ -43,57 +43,45 @@ func ValidateDeploymentTree(deploy map[string]DeployNode) error {
 	return nil
 }
 
-// ValidateDeployRequiresBox enforces the 2026-05-12 schema rule:
-// every `target: pod` deploy entry MUST declare its `box:` field.
-// Pre-cutover the check runner silently fell back to inspecting the
-// running container's image ref via `containerImageRef`, which read
-// stale OCI labels off volume-pinned containers and dropped any
-// probes added after the seed image. The hard-required field forces
-// operator intent to be explicit; the check runner now resolves the
-// ref ONLY from this field.
-//
-// Scope: target: pod (or empty — pod is the default). target: vm
-// uses `vm:`, target: local is candy-driven, target: kubernetes
-// CLUSTER definitions live in the `kubernetes:` section (not deploy:).
-//
-// Remediation: `charly migrate` (idempotent) walks every
-// affected deploy and injects the field, inferring the value from
-// the deploy key (`<base>` for `<base>/<instance>` keys; the key
-// itself otherwise).
+// ValidateDeployRequiresBox enforces DESIGN §17.1 on pod deployment entries: every `target: pod`
+// leaf declares `from:` — the box, source, or deployment it is an instance of — and declares no
+// `image:` (that is the kubernetes deployment's box reference; one form, D-LAW-1). A pod venue
+// that carries members has no workload of its own and is exempt: its member nodes declare their
+// own references and are judged where they stand.
 func ValidateDeployRequiresBox(deploy map[string]DeployNode) error {
 	for name, node := range deploy {
-		// An iterate: benchmark (the former kind:score) composes its scored
-		// subject via the iterate.sandbox, NOT a single
-		// `box:`. It is exempt from the pod-target box requirement; its own
-		// invariants are checked by validateCheckBeds (iterate block validation).
+		// An iterate: benchmark composes its scored subject via the iterate.sandbox,
+		// not a single reference. It is exempt from the pod-target `from:` requirement; its
+		// own invariants are checked by validateCheckBeds (iterate block validation).
 		if node.Iterate != nil {
 			continue
 		}
-		// An agent-provisioned member carries NO box: by design — the AI builds
-		// its image at run time (the iterate-benchmark contract). Exempt it from
-		// the pod-target box requirement.
+		// An agent-provisioned member carries NO reference by design — the AI builds its
+		// image at run time (the iterate-benchmark contract). Exempt it from the pod-target
+		// `from:` requirement.
 		if node.AgentProvisioned {
 			continue
 		}
 		target := node.Target
-		// Only an explicit pod-target (a `pod` node, or a `deploy` that inferred pod
-		// from a box) is box-required. An EMPTY target is a group / per-host overlay
-		// entry (no workload), never a pod-leaf — in node-form a real pod always
-		// carries its box (the target is inferred FROM the box), so an empty target
-		// can only be a group, which needs no box.
+		// Only an explicit pod-target is judged: an EMPTY target is a group / per-host overlay
+		// entry (no workload), never a pod leaf.
 		if target != "pod" {
 			continue
 		}
-		if node.Image == "" {
-			// A deploy GROUP / venue (no own workload) carries members but no
-			// box of its own — its member nodes each declare their box and are
-			// validated as folded top-level entries. Only a LEAF pod-workload
-			// (no members) must declare box.
-			if len(node.Member) > 0 {
-				continue
-			}
+		// A deploy GROUP / venue (no own workload) carries members but no reference of its own;
+		// its member nodes each declare theirs and are judged where they stand.
+		if len(node.Member) > 0 {
+			continue
+		}
+		if node.Image != "" {
 			return fmt.Errorf(
-				"deploy entry %q lacks required `box:` field — a pod-target deploy must declare `box:` explicitly (the check runner reads the operator's declared intent, not the running container's stale label)",
+				"deploy entry %q declares `image:` on a pod — a pod names the box, source or deployment it runs with `from:` (DESIGN §17.1)",
+				name,
+			)
+		}
+		if node.From == "" {
+			return fmt.Errorf(
+				"deploy entry %q lacks required `from:` field — a pod-target deploy must declare the box, source or deployment it runs as `from:` (DESIGN §17.1)",
 				name,
 			)
 		}

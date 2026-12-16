@@ -5184,17 +5184,18 @@ type Deploy struct {
 	// kubernetes:/local: — the former targetless group: kind is REMOVED, the member-tree
 	// cutover), so the deploy carries only NON-kind cross-refs:
 	//
-	//	from  — inherit a SAME-kind template by name (vm/kubernetes/local deploys).
-	//	       A VM deploy may carry the unified NAME:TAG spelling `from: vm-name:snapshot`
-	//	       (tag = snapshot name): the loader splits the last `:` into from + from_snapshot,
-	//	       so `from: base:golden` == `from: base` + `from_snapshot: golden`. A VM entity
-	//	       name may not contain `:` — the split is unambiguous. Pod/kubernetes/image
-	//	       refs (ImageBacked) are NOT split (image tags legitimately contain `:`).
-	//	image — the box/OCI artifact a pod/kubernetes RUNS (the former `box:`).
+	//	from  — what a pod or vm deployment runs (DESIGN §17.1): its box, a source node, or
+	//	       another deployment it is an instance of (D-DEP-9). A VM deploy may still carry the
+	//	       unified NAME:TAG spelling `from: vm-name:snapshot` (tag = snapshot name): the
+	//	       loader splits the last `:` into from + from_snapshot, so `from: base:golden` ==
+	//	       `from: base` + `from_snapshot: golden`. Pod/kubernetes/image refs (ImageBacked)
+	//	       are NOT split (image tags legitimately contain `:`).
+	//	image — the box/OCI artifact a kubernetes deployment RUNS. A pod names its box with
+	//	       `from:` and refuses `image:` (ValidateDeployRequiresBox, DESIGN §17.1).
 	//
-	// Per-substrate validity (image⊻from, source⊻from) is enforced in Go
-	// (classifyTarget / validateDeploy), not CUE, so a `vm:` node is a VmSpec template
-	// (source:) OR a deploy (from:) under ONE arm — the disjunction #Vm|#Deploy.
+	// Per-substrate validity (a pod requires from: and declares no image:) is enforced in Go
+	// (ValidateDeployRequiresBox), not CUE, so a `vm:` node is a VmSpec template (source:) OR a
+	// deploy (from:) under ONE arm — the disjunction #Vm|#Deploy.
 	From string `yaml:"from,omitempty" json:"from,omitempty"`
 
 	Image string `yaml:"image,omitempty" json:"image,omitempty"`
