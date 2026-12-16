@@ -8055,14 +8055,9 @@ type PluginArtifactMetadata struct {
 	Layers map[string]string `yaml:"layers,omitempty" json:"layers"`
 }
 
-// #OsPackage is a plain package name; #ManagerLocator names the manager explicitly for
-// a package the os's own manager does not carry. Two arms, because the second form is
-// the escape hatch and must be visibly different from the first.
+// #OsPackage is a bare package name. The canonical shared #Package and
+// manager vocabulary are declared in package_content.cue.
 type OsPackage string
-
-type ManagerLocator string
-
-type Package string
 
 // #OsInit names the init node per role, closed over _initRole so a typo in a role key
 // is a schema error rather than a silently-ignored service.
@@ -8085,6 +8080,8 @@ type OsBootstrap struct {
 
 	Cache_mount []AbsPath `yaml:"cache_mount,omitempty" json:"cache_mount,omitempty"`
 }
+
+type Package string
 
 // #OsFormat — the rules a rendered unit must pass, and the local packages it needs.
 type OsFormat struct {
@@ -8200,6 +8197,8 @@ type OwnedContentReply struct {
 	// body that does not exist where it is derived). Non-empty fails a build and `charly box validate`.
 	Diagnostics []string `yaml:"diagnostics,omitempty" json:"diagnostics,omitempty"`
 }
+
+type ManagerLocator string
 
 type ManagedPackage struct {
 	Name string `yaml:"name,omitempty" json:"name"`

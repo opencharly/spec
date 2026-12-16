@@ -5,27 +5,31 @@ import (
  packageStrings "strings"
 )
 
-// The package content manager vocabulary mirrors DESIGN's manager rows, not
-// the OS's package_manager or the display manager vocabulary.
-_contentManager: {
- npm: {}
- cargo: {}
- pip: {}
- aur: {}
- flatpak: {}
- pixi: {}
- mise: {}
- helm: {}
+// Shared package vocabulary: the registry table classifies each manager's phase.
+// DESIGN.cue owns the registry rows; @vocab(spec) declares the compiled projection here.
+_managerTime: {build: {}, apply: {}} @vocab(spec)
+_managerTimeWord: [for w, _ in _managerTime {w}]
+#ManagerRow: {time!: or(_managerTimeWord)} @owner(core) @go(-)
+_manager: [#Word]: #ManagerRow
+_manager: {
+ npm:     {time: "build"}
+ cargo:   {time: "build"}
+ pip:     {time: "build"}
+ aur:     {time: "build"}
+ flatpak: {time: "build"}
+ pixi:    {time: "build"}
+ mise:    {time: "build"}
+ helm:    {time: "apply"}
 } @vocab(spec)
-_contentManagerWord: [for w, _ in _contentManager {w}]
-#ContentManagerLocator: =~"^(\(packageStrings.Join(_contentManagerWord, "|"))):[^ ]+$" @go(-)
-#ContentPackage: #OsPackage | #ContentManagerLocator @go(-)
-#PackageEntryAlt: {name: #ContentPackage, managed: #ManagedPackage} @go(-)
+_managerWord: [for w, _ in _manager {w}]
+#ManagerLocator: =~"^(\(packageStrings.Join(_managerWord, "|"))):[^ ]+$" @owner(candy)
+#PackageAlt: {os: #OsPackage, locator: #ManagerLocator} @owner(candy) @go(-)
+#Package: or([for _, a in #PackageAlt {a}])
+#PackageEntryAlt: {name: #Package, managed: #ManagedPackage} @owner(candy) @go(-)
 #PackageSet: [...or([for _, a in #PackageEntryAlt {a}])] & packageList.UniqueItems() @go(-)
-#ManagedPackage: {name!: #ContentManagerLocator @go(Name,type=string), #ManagerPackage...}
-#ManagerPackage: {config?: #Opaque @go(Config,type=*map[string]any)}
-#PackageRepo: {url!: #Url, gpgkey?: #Url}
-
+#ManagedPackage: {name!: #ManagerLocator @go(Name,type=string), #ManagerPackage...} @owner(candy)
+#ManagerPackage: {config?: #Opaque @go(Config,type=*map[string]any)} @owner(candy)
+#PackageRepo: {url!: #Url, gpgkey?: #Url} @owner(candy)
 
 // #Content is shared by the candy itself and each named OS override (DESIGN §16.1).
 #Content: {
@@ -38,6 +42,6 @@ _contentManagerWord: [for w, _ in _contentManager {w}]
 	user?:         {[#Name]: #User} @go(User,type=map[string]User)
 	mount?:        {[#Name]: #MountPoint} @go(Mount,type=map[string]MountPoint)
 	export?:       {[#Name]: #Export} @go(Export,type=map[string]Export)
-}
+} @owner(candy)
 
-#Export: {path!: #AbsPath, mode?: #FileMode}
+#Export: {path!: #AbsPath, mode?: #FileMode} @owner(candy)

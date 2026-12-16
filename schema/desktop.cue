@@ -186,7 +186,7 @@ package schema
 // nothing installed produces a black screen and an empty journal, which is the single worst
 // failure this surface has.
 #DisplayManager: {
-	manager: *"sddm" | or(_managerWord)
+	manager: *"sddm" | or(_desktopManagerWord)
 
 	// session is the #SessionDesktop.id to start. Cross-checked at load.
 	session!: string & =~"^[a-z0-9]+(-[a-z0-9]+)*$"
@@ -285,8 +285,8 @@ package schema
 _syntax: {lua: {}, ini: {}, sway: {}, xml: {}, yaml: {}} @vocab(spec)
 _syntaxWord: [for w, _ in _syntax {w}]
 // #DisplayManager.manager
-_manager: {sddm: {}, greetd: {}, gdm: {}, ly: {}} @vocab(spec)
-_managerWord: [for w, _ in _manager {w}]
+_desktopManager: {sddm: {}, greetd: {}, gdm: {}, ly: {}} @vocab(spec)
+_desktopManagerWord: [for w, _ in _desktopManager {w}]
 // #DisplayManager.numlock
 _numlock: {none: {}, on: {}, off: {}} @vocab(spec)
 _numlockWord: [for w, _ in _numlock {w}]
