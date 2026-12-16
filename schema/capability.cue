@@ -144,7 +144,7 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 #SelectedDriver: or([for _, a in #SelectedDriverAlt {a}])
 
 // ── the roles a registry key names (D-ROLE-6), the capability table's last row ──
-_role: [string]: {core: *false | bool}
+_role: [#Word]: {core: *false | bool}
 _role: {kind: {}, verb: {}, subcommand: {}, type: {}, api: {}, host: {core: true}} @vocab(spec)
 _roleWord: [for w, _ in _role {w}]
 

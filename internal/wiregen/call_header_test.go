@@ -22,7 +22,7 @@ func callHeaderSchema(t *testing.T) (*cue.Context, cue.Value) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	schemaValue := ctx.CompileString(src)
+	schemaValue := ctx.CompileString(src + "\n#RolePatternProbe: close(_role)\n")
 	if err := schemaValue.Err(); err != nil {
 		t.Fatal(err)
 	}
@@ -60,6 +60,7 @@ func TestCallHeaderIsDeclaredAndGenerated(t *testing.T) {
 		{name: "host", field: "key", value: "host:core", accept: true},
 		{name: "grace", field: "grace", value: "8s", accept: true},
 		{name: "legacy role", field: "key", value: "command:hop"},
+		{name: "undeclared role", field: "key", value: "hostt:core"},
 		{name: "short ID", field: "call_id", value: "a"},
 		{name: "missing project", field: "project", omit: true},
 		{name: "bad digest", field: "project", value: "sha256:abc"},
@@ -114,5 +115,17 @@ func TestCoreRoleIsNotAnAuthoredCapability(t *testing.T) {
 		if err := def.Unify(ctx.CompileString("{host: {core: {}}}")).Validate(cue.Concrete(true)); err == nil {
 			t.Errorf("%s accepted the core-only role", name)
 		}
+	}
+}
+
+func TestRoleKeyPatternRefusesInvalidWord(t *testing.T) {
+	ctx, schemaValue := callHeaderSchema(t)
+	// Close the table in the instrument so an unmatched pattern cannot be ignored.
+	def := schemaValue.LookupPath(cue.ParsePath("#RolePatternProbe"))
+	if err := def.Unify(ctx.CompileString("{kind: {core: false}}")).Validate(cue.Concrete(true)); err != nil {
+		t.Fatalf("valid role: %v", err)
+	}
+	if err := def.Unify(ctx.CompileString(`{"invalid-role!": {core: false}}`)).Validate(cue.Concrete(true)); err == nil {
+		t.Fatal("role vocabulary constraint admitted a label outside #Word")
 	}
 }
