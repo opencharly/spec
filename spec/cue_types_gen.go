@@ -7788,6 +7788,14 @@ type NodeInput struct {
 	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
 }
 
+// #ResolveOutput — what a kind method returns: the node's resolved value and its digest. S10: the
+// value is the node's own schema, which the contract does not know.
+type ResolveOutput struct {
+	Value Opaque `yaml:"value,omitempty" json:"value"`
+
+	Digest Digest `yaml:"digest,omitempty" json:"digest"`
+}
+
 // #MergeRequest — the host resolves the box (image ref + merge limits + engine) and
 // hands the OCI plugin everything it needs to run the go-containerregistry layer
 // merge, so the plugin never imports charly core config-loading.
