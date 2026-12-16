@@ -304,6 +304,9 @@ func TestGitOpBoundsPermanentDescendantHold(t *testing.T) {
 	if elapsed := time.Since(start); elapsed > gitOpWindow() {
 		t.Fatalf("permanent descendant hold took %v — not bounded by deadline + WaitDelay", elapsed)
 	}
+	if n := backend.Count(); n != gitOpRetries+1 {
+		t.Fatalf("backend held %d requests, want %d (every attempt held until its client deadline)", n, gitOpRetries+1)
+	}
 }
 
 // TestGitOpFailsFastOnCredentialChallenge: an auth-challenged repo (a private
@@ -386,31 +389,6 @@ func TestGitOpRetriesAfterKilledConnection(t *testing.T) {
 	}
 	if n := backend.Count(); n != 2 {
 		t.Fatalf("backend served %d requests, want 2 (one kill + one retry)", n)
-	}
-}
-
-// TestGitOpBoundsPermanentHang: a server that hangs EVERY connection must not
-// hang the caller — the deadline fires on each attempt, the error reports the
-// timeout, and the wall time stays bounded by (retries+1) * deadline.
-func TestGitOpBoundsPermanentHang(t *testing.T) {
-	useFastGitOp(t)
-	backend := &gitBackend{root: newBareGitRepo(t), hangOn: map[int]bool{1: true, 2: true}}
-	ts := httptest.NewServer(backend)
-	defer ts.Close()
-
-	start := time.Now()
-	_, err := GitLatestTag(ts.URL + "/repo.git")
-	if err == nil {
-		t.Fatal("GitLatestTag against a permanently-hanging server must error")
-	}
-	if !strings.Contains(err.Error(), "timed out after") {
-		t.Fatalf("error = %q, want it to report the deadline", err)
-	}
-	if elapsed := time.Since(start); elapsed > gitOpWindow() {
-		t.Fatalf("permanent hang took %v — not bounded by the deadline", elapsed)
-	}
-	if n := backend.Count(); n != 2 {
-		t.Fatalf("backend served %d requests, want 2 (both attempts hung)", n)
 	}
 }
 
