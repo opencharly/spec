@@ -41,7 +41,7 @@ func TestResolveInherits_CarriesEveryField(t *testing.T) {
 		Bootstrap:       Bootstrap{InstallCmd: "pacman -S"},
 		Workarounds:     []string{"no-check-certificate"},
 		Format:          map[string]*Format{"pac": {}},
-		BaseUser:        &BaseUser{Name: "user", UID: 1000, GID: 1000, Home: "/home/user"},
+		BaseUser:        ptrName("user"),
 		Pacstrap:        &Pacstrap{BasePackages: []string{"base"}},
 		Debootstrap:     &Debootstrap{Suite: "trixie"},
 		Bootloader:      &Bootloader{InstallTemplate: "echo install"},
@@ -93,7 +93,7 @@ func TestResolveInherits_CarriesEveryField_InheritedBootstrapBranch(t *testing.T
 		Version:         "child-version",
 		// No Bootstrap — this is what selects the second branch.
 		Format:      map[string]*Format{"pac": {}},
-		BaseUser:    &BaseUser{Name: "user", UID: 1000, GID: 1000, Home: "/home/user"},
+		BaseUser:    ptrName("user"),
 		Pacstrap:    &Pacstrap{BasePackages: []string{"base"}},
 		Debootstrap: &Debootstrap{Suite: "trixie"},
 		Bootloader:  &Bootloader{InstallTemplate: "echo install"},
@@ -185,3 +185,6 @@ func TestResolveInherits_ChildOverridesParent(t *testing.T) {
 		t.Errorf("the child's installer must win\n got: %q\nwant: cidata", got.Installer.VolumeID)
 	}
 }
+
+// ptrName is a base_user value for an expectation.
+func ptrName(s string) *Name { n := Name(s); return &n }
