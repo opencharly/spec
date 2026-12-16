@@ -24,6 +24,7 @@ func TestCandySharedContent(t *testing.T) {
 		{"repository metadata not silently accepted", `{description: "tooling", package_repo: {example: {url: "https://example.com/", repo_gpgcheck: true}}}`, true},
 		{"OS manager prefixes cannot be candy locators", `{description: "tooling", package: ["apt:rg"]}`, true},
 		{"OS package cannot carry manager config", `{description: "tooling", package: [{name: "ripgrep", config: {option: "fast"}}]}`, true},
+		{"legacy distro and COPR rejected", `{description: "tooling", distro: {fedora: {copr: ["fixture/old"]}}}`, true},
 		{"legacy description rejected by target shape", `{description: "tooling", package: [{name: "ripgrep", description: "legacy"}]}`, true},
 		{"duplicate scalar package rejected", `{description: "tooling", package: ["ripgrep", "ripgrep"]}`, true},
 	} {

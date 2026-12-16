@@ -5,8 +5,7 @@ package schema
 // key is a typo) — this replaces the Go UnmarshalYAML known-field typo guard
 // (sdk/loaderkit candyKnownFields, relocated from charly/layers.go in K-wave 2 cone R1 A2).
 // Every key in candyKnownFields is modeled.
-// Shared defs (#Step/#Security/#Shell/#EntityRef/#CandyRef/#PackageItem/
-// #DistroPackages) come from 00_common.cue. Source of truth: charly/layers.go
+// Shared step, security, shell and reference definitions live in 00_common.cue.
 // CandyYAML + its sub-types (MountYAML, AliasYAML, ExtractYAML,
 // DataYAML, RouteYAML, EnvDependency, MCPServerYAML, SecretYAML, HooksConfig,
 // CandyArtifact, CandyCapabilities, LocalPkgMap, ServiceEntry).
@@ -133,8 +132,6 @@ package schema
 	#Content...
 	os_override?: {[#Name]: #Content} @go(OSOverride,type=map[string]Content)
 
-	// Legacy distro inputs remain pending the migration/consumer cutover.
-	distro?: {[string]: #DistroPackages} @go(Distro,type=map[string]*DistroPackages)
 	// packaging — the native-package metadata for this candy: the SINGLE source
 	// of truth the `charly release-package` plugin (sdk/packagekit) reads to
 	// build distro packages (deb/rpm/archlinux/msix). Any candy may

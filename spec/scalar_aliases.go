@@ -32,9 +32,6 @@ type (
 	Duration  = string
 )
 
-// --- open passthrough map (alias so []RepoBlock IS []map[string]any) ---
-type RepoBlock = map[string]any
-
 // RawBody is an opaque JSON body the kernel stores and transports WITHOUT
 // typing — a same-package alias for json.RawMessage so a CUE
 // `@go(type=map[string]RawBody)` / `@go(type=RawBody)` override renders an

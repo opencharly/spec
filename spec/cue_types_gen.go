@@ -202,35 +202,6 @@ type ShellSpec struct {
 	Path string `yaml:"path,omitempty" json:"path,omitempty"`
 }
 
-type DistroPackages struct {
-	Package []PackageItem `yaml:"package,omitempty" json:"package,omitempty"`
-
-	Copr []string `yaml:"copr,omitempty" json:"copr,omitempty"`
-
-	Repo []RepoBlock `yaml:"repo,omitempty" json:"repo,omitempty"`
-
-	Exclude []string `yaml:"exclude,omitempty" json:"exclude,omitempty"`
-
-	Options []string `yaml:"option,omitempty" json:"option,omitempty"`
-
-	Module []string `yaml:"module,omitempty" json:"module,omitempty"`
-
-	AUR *AUR `yaml:"aur,omitempty" json:"aur,omitempty"`
-}
-
-// ── the primitives these shapes name ──
-//
-// #Word, #Ref and #Text are already declared in this package (audit.cue, stage.cue) and are reused
-// rather than re-spelled: a port that redefines a primitive is not a port. #Opaque is DESIGN.cue:93's
-// `{...}` — a shape that is deliberately undecided here because its authority is the type's owner.
-type Opaque map[string]any
-
-type AUR struct {
-	Package []PackageItem `yaml:"package,omitempty" json:"package,omitempty"`
-
-	Options []string `yaml:"option,omitempty" json:"option,omitempty"`
-}
-
 // install_opts gates (deploy.go InstallOptsConfig) — shared by local + deploy.
 type InstallOpts struct {
 	WithServices bool `yaml:"with_service,omitempty" json:"with_service,omitempty"`
@@ -832,6 +803,13 @@ type BindNeed struct {
 
 	Config Opaque `yaml:"config,omitempty" json:"config"`
 }
+
+// ── the primitives these shapes name ──
+//
+// #Word, #Ref and #Text are already declared in this package (audit.cue, stage.cue) and are reused
+// rather than re-spelled: a port that redefines a primitive is not a port. #Opaque is DESIGN.cue:93's
+// `{...}` — a shape that is deliberately undecided here because its authority is the type's owner.
+type Opaque map[string]any
 
 // #BindInput — the `bind` method's input. DESIGN.cue:1288.
 //
@@ -3856,9 +3834,6 @@ type Candy struct {
 	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
 
 	OSOverride map[string]Content `yaml:"os_override,omitempty" json:"os_override,omitempty"`
-
-	// Legacy distro inputs remain pending the migration/consumer cutover.
-	Distro map[string]*DistroPackages `yaml:"distro,omitempty" json:"distro,omitempty"`
 
 	// packaging — the native-package metadata for this candy: the SINGLE source
 	// of truth the `charly release-package` plugin (sdk/packagekit) reads to

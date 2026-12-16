@@ -241,33 +241,6 @@ _publicationModeWord: [for w, _ in _publicationMode {w}]
 	path?: string
 }
 
-// ---------------------------------------------------------------------------
-// Calamares package surface (PackageItem/DistroPackages/AURPackages) — the candy
-// package surface. `repo` is the genuine typed-open passthrough (#RepoBlock).
-// ---------------------------------------------------------------------------
-// bare scalar shorthand XOR object form.
-#PackageItem: ((string & !="") | {
-		name:         string & !=""
-		description?: string & !=""
-}) @go(-) // gengotypes: hand PackageItem (spec/union_types.go)
-#DistroPackages: {
-	package?: [...#PackageItem]
-	copr?: [...(string & !="")]
-	repo?: [...#RepoBlock]
-	exclude?: [...(string & !="")]
-	option?: [...(string & !="")] @go(Options)
-	module?: [...(string & !="")]
-	aur?: #AUR @go(AUR,optional=nillable)
-}
-#AUR: {
-	package?: [...#PackageItem]
-	option?: [...(string & !="")] @go(Options)
-}
-
-// Free-form per-distro upstream-repo block: `name` is load-bearing (the only
-// key any code requires), the rest pass through verbatim to install templates.
-#RepoBlock: #Opaque & {name: string & !=""} @go(-) // S10 — foreign-owned: the rest pass through verbatim to install templates. The Go side is a hand-written ALIAS (`type RepoBlock = map[string]any` in spec/scalar_aliases.go), so `[]RepoBlock` IS `[]map[string]any` for toMapSlice / template rendering.
-
 // install_opts gates (deploy.go InstallOptsConfig) — shared by local + deploy.
 #InstallOpts: {
 	with_service?:       bool @go(WithServices)
