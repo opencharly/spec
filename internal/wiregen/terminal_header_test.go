@@ -7,10 +7,10 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// TestTerminalFrameCarriesTheCallHeader pins the wire contract of opencharly/spec#711's
-// header share: TerminalFrame has header_json as field 4 (bytes), beside input_json=1,
-// stream_json=2 and call_id=3, and a frame built with it survives a marshal/unmarshal round
-// trip. It fails if the field is dropped or renumbered.
+// TestTerminalFrameCarriesTheCallHeader pins the wire contract: TerminalFrame has
+// header_json as field 4 (bytes), beside input_json=1, stream_json=2 and call_id=3, and a
+// frame built with it survives a marshal/unmarshal round trip. It fails if the field is
+// dropped or renumbered.
 func TestTerminalFrameCarriesTheCallHeader(t *testing.T) {
 	fields := (&pb.TerminalFrame{}).ProtoReflect().Descriptor().Fields()
 	fd := fields.ByName("header_json")
