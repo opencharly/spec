@@ -2526,9 +2526,8 @@ type CandyView struct {
 	IsPlugin bool `yaml:"is_plugin,omitempty" json:"is_plugin,omitempty"`
 
 	// distro — the distro tags this candy's `distro:` sections declare, in the SAME form a box view
-	// carries (`#ResolvedBoxView.distro`). A consumer compiling for a venue that names this candy as
-	// its image (a `pod:`'s `image:`) reads them instead of the operator host's distro
-	// (opencharly/plugin-build#106).
+	// carries (`#ResolvedBoxView.distro`), so a consumer compiling for a venue that names this candy
+	// as its image (a `pod:`'s `image:`) reads the venue's distros.
 	Distro []string `yaml:"distro,omitempty" json:"distro,omitempty"`
 
 	// the candy's OWN declared plugin block (validatePluginCandy SUBJECT, task #60): the

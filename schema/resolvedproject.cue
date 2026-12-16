@@ -175,9 +175,8 @@ package schema
 	sub_path_prefix?: string @go(SubPathPrefix)
 	is_plugin?:       bool   @go(IsPlugin)
 	// distro — the distro tags this candy's `distro:` sections declare, in the SAME form a box view
-	// carries (`#ResolvedBoxView.distro`). A consumer compiling for a venue that names this candy as
-	// its image (a `pod:`'s `image:`) reads them instead of the operator host's distro
-	// (opencharly/plugin-build#106).
+	// carries (`#ResolvedBoxView.distro`), so a consumer compiling for a venue that names this candy
+	// as its image (a `pod:`'s `image:`) reads the venue's distros.
 	distro?: [...string]
 	// the candy's OWN declared plugin block (validatePluginCandy SUBJECT, task #60): the
 	// `plugin.providers:` capability strings + `plugin.source:` so the validate plugin can check each
