@@ -63,8 +63,9 @@ package schema
 
 	// DESIGN §14.1: a box starts from a source, a box, a pod or a vm.
 	from?: #Ref @ref(source, box, pod, vm)
-	// DESIGN D-IR-7: the builder node for each build-time manager.
-	build_with?: {[string]: #Ref} @ref(builder)
+	// DESIGN D-IR-7: the builder node for each build-time manager; only a build-time manager
+	// (`#BuildType`) keys the map.
+	build_with?: {[#BuildType]: #Ref} @ref(builder)
 
 	platform?: [...(string & =~"^[a-z][a-z0-9]*/[a-z0-9]+")] @go(Platforms)
 	tag?: string & !=""

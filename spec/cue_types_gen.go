@@ -900,7 +900,8 @@ type Box struct {
 	// DESIGN §14.1: a box starts from a source, a box, a pod or a vm.
 	From Ref `yaml:"from,omitempty" json:"from,omitempty"`
 
-	// DESIGN D-IR-7: the builder node for each build-time manager.
+	// DESIGN D-IR-7: the builder node for each build-time manager; only a build-time manager
+	// (`#BuildType`) keys the map.
 	Build_with map[string]Ref `yaml:"build_with,omitempty" json:"build_with,omitempty"`
 
 	Platforms []string `yaml:"platform,omitempty" json:"platform,omitempty"`
