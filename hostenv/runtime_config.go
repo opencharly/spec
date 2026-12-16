@@ -377,11 +377,7 @@ func ResolveEncryptedStoragePath(envVal, cfgVal string) string {
 	if cfgVal != "" {
 		return ExpandHostHome(cfgVal)
 	}
-	bases, _ := storeroot.XDG()
-	if !filepath.IsAbs(bases.Data) {
-		return filepath.Join(".local", "share", "charly", "encrypted")
-	}
-	return filepath.Join(bases.Data, "charly", "encrypted")
+	return dataSubdir("encrypted")
 }
 
 func ResolveVolumesPath(envVal, cfgVal string) string {
@@ -391,11 +387,19 @@ func ResolveVolumesPath(envVal, cfgVal string) string {
 	if cfgVal != "" {
 		return ExpandHostHome(cfgVal)
 	}
-	bases, _ := storeroot.XDG()
-	if !filepath.IsAbs(bases.Data) {
-		return filepath.Join(".local", "share", "charly", "volumes")
+	return dataSubdir("volumes")
+}
+
+// dataSubdir is the default of a store under the data root (D-STORE-1): a subdirectory of
+// storeroot.Dir(storeroot.RootData), so CHARLY_DATA_HOME moves it with charly's own tree. When
+// the data root does not resolve to an absolute path it keeps the relative default under the
+// home directory.
+func dataSubdir(name string) string {
+	root, err := storeroot.Dir(storeroot.RootData)
+	if err != nil || !filepath.IsAbs(root) {
+		return filepath.Join(".local", "share", "charly", name)
 	}
-	return filepath.Join(bases.Data, "charly", "volumes")
+	return filepath.Join(root, name)
 }
 
 // ExpandHostHome expands a host path a document writes (DESIGN D-STORE-13): `~`, `$HOME`/`${HOME}`,

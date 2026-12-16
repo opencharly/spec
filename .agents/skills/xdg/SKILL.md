@@ -11,6 +11,8 @@ Call `github.com/opencharly/spec/storeroot.Dir` with the matching root and propa
 
 For configuration or data lookup, use `Search(root, rel)` with a relative name containing no parent component. Handle the returned found flag. Use `Dirs(root)` when the operation needs all candidate directories in precedence order. Both start at the user's Charly directory. A valid `CHARLY_CONFIG_DIRS` or `CHARLY_DATA_DIRS` supplies complete application directories for the remaining entries. Otherwise the resolver uses the XDG search list.
 
+A default path a package derives itself — the encrypted store and the volumes path of `hostenv` — is `Dir(RootData)` joined with its child name, never the XDG bases joined by hand: the XDG base does not know `CHARLY_DATA_HOME`.
+
 A valid Charly root override names the complete directory. For example, if `CHARLY_DATA_HOME=/srv/charly-data`, `DataDir()` returns `/srv/charly-data`. If only `XDG_DATA_HOME=/srv/data` is set, it returns `/srv/data/charly`. For cache, `CHARLY_CACHE_HOME` precedes the compatibility override `CHARLY_CACHE_DIR`. The separate `CHARLY_REPO_CACHE` override moves only the remote repository directory.
 
 A host path a document writes (D-STORE-13) is absolute, `~/`-relative, or relative to a root token. The tokens `$CHARLY_CONFIG_HOME`, `$CHARLY_DATA_HOME`, `$CHARLY_STATE_HOME`, `$CHARLY_CACHE_HOME` and `$CHARLY_RUNTIME_DIR` stand for the complete charly root `Dir` returns, so `$CHARLY_DATA_HOME/volume/models` follows the same overrides as charly's own trees. `$XDG_*` names another application's base directory. `hostenv.ExpandHostHome` is the one function that expands them, matching a token only as a whole name (`${NAME}`, or `$NAME` before `/` or the end).
