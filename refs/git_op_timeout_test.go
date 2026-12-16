@@ -79,14 +79,13 @@ func slowestHealthyGitOp(t *testing.T, n int) time.Duration {
 
 // gitBackend serves a REAL git smart-HTTP backend (git http-backend — the same
 // CGI the @github ref resolution speaks to) for bare repos under root, with
-// per-request fault injection: hangOn connections are hijacked and left
-// silent (git's libcurl blocks forever — only a deadline can end it), dropOn
-// connections are killed mid-request (the curl-error-92 reset class).
+// per-request fault injection: holdOn and holdAll keep hijacked connections
+// silent until cleanup, so only the client deadline ends a stalled attempt.
+// dropOn closes connections mid-request (the curl-error-92 reset class).
 type gitBackend struct {
 	delay    time.Duration // sleep before serving a healthy request: a slow but healthy host
 	mu       sync.Mutex
 	requests int
-	hangOn   map[int]bool
 	dropOn   map[int]bool
 	authOn   map[int]bool // respond 401 + WWW-Authenticate (the credential-challenge class)
 	holdOn   map[int]bool // hijack the connection and hold it open FOREVER (the descendant-pipe class)
@@ -107,12 +106,12 @@ func (g *gitBackend) releaseConns() {
 }
 
 // record assigns the request ordinal and returns whether it must hang/drop/auth/hold.
-func (g *gitBackend) recordAll() (n int, hang, drop, auth, hold bool) {
+func (g *gitBackend) recordAll() (n int, drop, auth, hold bool) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.requests++
 	n = g.requests
-	return n, g.hangOn[n], g.dropOn[n], g.authOn[n], g.holdOn[n] || g.holdAll
+	return n, g.dropOn[n], g.authOn[n], g.holdOn[n] || g.holdAll
 }
 
 // Count returns the number of served requests.
@@ -123,8 +122,8 @@ func (g *gitBackend) Count() int {
 }
 
 func (g *gitBackend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	_, hang, drop, auth, hold := g.recordAll()
-	if g.delay > 0 && !hang && !drop && !auth && !hold {
+	_, drop, auth, hold := g.recordAll()
+	if g.delay > 0 && !drop && !auth && !hold {
 		time.Sleep(g.delay)
 	}
 	if auth {
@@ -146,33 +145,22 @@ func (g *gitBackend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.conns = append(g.conns, conn)
 		g.mu.Unlock()
 		// Hold FOREVER: accept the request, never read to completion, never
-		// respond, never close. Unlike hangOn (bounded server-side so the
-		// deadline suffices), this is the production stall shape — libcurl has
+		// respond, never close until test cleanup. This is the production stall
+		// shape: libcurl has
 		// no default response timeout, so ONLY the runner's deadline ends the
 		// git process, and the surviving git-remote-http descendant keeps the
 		// inherited pipes open. Bounded only if the runner is.
 		return
 	}
-	if hang || drop {
+	if drop {
 		hj, ok := w.(http.Hijacker)
 		if !ok {
 			http.Error(w, "hijack unsupported", http.StatusInternalServerError)
 			return
 		}
-		conn, _, err := hj.Hijack()
-		if err != nil {
-			return
+		if conn, _, err := hj.Hijack(); err == nil {
+			_ = conn.Close() // kill the connection mid-request: the reset class
 		}
-		defer func() { _ = conn.Close() }()
-		if drop {
-			return // kill the connection mid-request: the reset class
-		}
-		// Hang: hold the socket open without writing a single byte. git's
-		// libcurl blocks on the response forever; only the runner's deadline
-		// ends it, and the hang lasts until the killed client closes the connection. The read
-		// deadline bounds it, so an injected hang cannot outlive the test.
-		_ = conn.SetReadDeadline(time.Now().Add(10 * time.Second))
-		_, _ = io.Copy(io.Discard, conn)
 		return
 	}
 	runCGI(w, r, g.root)
@@ -355,10 +343,12 @@ func mustGit(t *testing.T, dir string, args ...string) {
 // re-resolves against the live server, and GitLatestTag succeeds.
 func TestGitOpRetriesAfterHang(t *testing.T) {
 	useFastGitOp(t)
-	backend := &gitBackend{root: newBareGitRepo(t), hangOn: map[int]bool{1: true}}
+	backend := &gitBackend{root: newBareGitRepo(t), holdOn: map[int]bool{1: true}}
 	ts := httptest.NewServer(backend)
 	defer ts.Close()
+	t.Cleanup(backend.releaseConns)
 
+	start := time.Now()
 	tag, err := GitLatestTag(ts.URL + "/repo.git")
 	if err != nil {
 		t.Fatalf("GitLatestTag after hang-then-ok: %v", err)
@@ -368,6 +358,9 @@ func TestGitOpRetriesAfterHang(t *testing.T) {
 	}
 	if n := backend.Count(); n != 2 {
 		t.Fatalf("backend served %d requests, want 2 (one hang + one retry)", n)
+	}
+	if elapsed := time.Since(start); elapsed < gitOpMetadataTimeout {
+		t.Fatalf("the held attempt returned before its deadline: elapsed %v, deadline %v", elapsed, gitOpMetadataTimeout)
 	}
 }
 
