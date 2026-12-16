@@ -202,7 +202,15 @@ func SweepStaleTemps() {
 				continue // too recent — concurrent charly may still need it
 			}
 			if heldPaths[p] {
-				continue // a process has it open
+				continue // a process had it open when the sweep started
+			}
+			if len(pidsHoldingPath(p, true)) > 0 {
+				// The snapshot above answers for the moment the sweep STARTED; a process
+				// that opened this temp since then — a build begun while the sweep walks a
+				// large root — is not in it. Ask the kernel again per candidate, at the
+				// moment of removal, so a descriptor opened after the snapshot still keeps
+				// the temp.
+				continue
 			}
 			if TempIsHeld(p) {
 				// A live operation holds this temp (temphold.go). Both guards above

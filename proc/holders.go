@@ -32,7 +32,12 @@ import (
 //
 // Processes owned by other users are skipped silently: their /proc/<pid>/fd is not
 // readable, and a caller that cannot signal them has no use for their PIDs anyway.
-func PIDsHoldingPath(path string) []int {
+func PIDsHoldingPath(path string) []int { return pidsHoldingPath(path, false) }
+
+// pidsHoldingPath is PIDsHoldingPath with the calling process optionally counted: the temp
+// sweep asks "is anyone holding this?", where the caller's own descriptor is a holder like any
+// other, while a signal caller asks whom it may signal and must not signal itself.
+func pidsHoldingPath(path string, includeSelf bool) []int {
 	target, err := os.Stat(path)
 	if err != nil {
 		return nil
@@ -40,7 +45,7 @@ func PIDsHoldingPath(path string) []int {
 	self := os.Getpid()
 	var pids []int
 	walkProcFDs(func(pid int, fdPath string) bool {
-		if pid == self {
+		if pid == self && !includeSelf {
 			return false
 		}
 		fi, err := os.Stat(fdPath)
