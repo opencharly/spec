@@ -38,9 +38,7 @@ func (h CallHeader) json() []byte {
 	if h.CallID == "" {
 		return nil
 	}
-	b, err := json.Marshal(h)
-	if err != nil {
-		return nil
-	}
+	// CallHeader holds five strings, so json.Marshal cannot fail here.
+	b, _ := json.Marshal(h)
 	return b
 }
