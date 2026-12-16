@@ -293,7 +293,6 @@ func heldUnder(root string) []string {
 // for it. The test fails if the re-probe is removed: an empty snapshot alone would sweep.
 func TestSweepCandidate_OpenAfterTheSnapshotIsKept(t *testing.T) {
 	root := t.TempDir()
-	t.Setenv("TMPDIR", root)
 	p := filepath.Join(root, "charly-merge-probe-9915-test.tar")
 	if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
 		t.Fatalf("create %s: %v", p, err)
