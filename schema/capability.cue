@@ -144,8 +144,12 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 #SelectedDriver: or([for _, a in #SelectedDriverAlt {a}])
 
 // ── the roles a registry key names (D-ROLE-6), the capability table's last row ──
-_role: {kind: {}, verb: {}, subcommand: {}, type: {}, api: {}} @vocab(spec)
+_role: [#Word]: {core: *false | bool}
+_role: {kind: {}, verb: {}, subcommand: {}, type: {}, api: {}, host: {core: true}} @vocab(spec)
 _roleWord: [for w, _ in _role {w}]
+
+// roleWords exports the derived registry vocabulary to the protocol renderer.
+roleWords: _roleWord
 
 // ── one table of capability types; a need and a provide are rows of it (M4) ──
 //
@@ -161,8 +165,8 @@ _roleWord: [for w, _ in _role {w}]
 	lease:    *false | bool
 	ref?:     [...string]
 }
-// ONE declaration: the pattern and the rows live in one literal (see `_device`), and the five
-// role rows are DERIVED from `_role` — a role added there appears here, so the two cannot drift.
+// ONE declaration: the pattern and the rows live in one literal (see `_device`). The plugin
+// role rows derive from the same table as the registry, excluding the core-only host role.
 _capability: {
 	[#Word]: #CapabilityRow
 	env:        {key: #EnvName, need: {}, use: #EnvUse, provide: #EnvProvide}
@@ -179,7 +183,7 @@ _capability: {
 	isolation:  {key: or(_isolationWord), need: {}, use: {}} // D-HW-7: a boundary is a need, never a runtime setting
 	privilege:  {key: or(_privilegeWord), need: {}, use: {}}
 	driver_api: {key: or(_driverWord), need: {}, use: {}}
-	for r, _ in _role {(r): {key: #Word, need: {}, use: {}, provide: {}}}
+	for r, role in _role if !role.core {(r): {key: #Word, need: {}, use: {}, provide: {}}}
 } @vocab(spec)
 _capabilityWord: [for w, _ in _capability {w}]
 _leasableWord: [for w, r in _capability if r.lease {w}]

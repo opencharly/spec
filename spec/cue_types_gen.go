@@ -3673,6 +3673,28 @@ type GitCacheEntry struct {
 	Resolved string `yaml:"resolved,omitempty" json:"resolved"`
 }
 
+// D-ROLE-6 and D-PROTO-12: the registry key and the core-issued correlation identity.
+type Key string
+
+type CallId string
+
+// The signed call budget uses one integral number and unit. Other schema durations
+// have their own legacy grammar; only the call header uses this definition.
+type CallDuration string
+
+// D-PROTO-8 and D-PROTO-12: the JSON payload in header_json, not a second RPC.
+type CallHeader struct {
+	CallID CallId `yaml:"call_id,omitempty" json:"call_id"`
+
+	Key Key `yaml:"key,omitempty" json:"key"`
+
+	Project Digest `yaml:"project,omitempty" json:"project"`
+
+	Deadline CallDuration `yaml:"deadline,omitempty" json:"deadline"`
+
+	Grace CallDuration `yaml:"grace,omitempty" json:"grace"`
+}
+
 // #Module is the Go module path of a plugin candy (DESIGN §4.1).
 type Module string
 

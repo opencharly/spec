@@ -1,5 +1,7 @@
 package protocol
 
+import roles "github.com/opencharly/spec/schema"
+
 #Field: {
 	name:          string & !=""
 	type:          string & !=""
@@ -79,7 +81,6 @@ protocol: #Protocol
 	audit: {role: "host", input: "#AuditInput", output: "#Done", stream: *false | bool, msg: "Audit"}
 }
 #MethodTableWord: [for w, _ in #MethodTable {w}]
-_roleMethod: {for k, _ in _role {(k): [for w, r in #MethodTable if r.role == k {w}]}}
+_roleMethod: {for k in roles.roleWords {(k): [for w, r in #MethodTable if r.role == k {w}]}}
 #StreamMethodWord: [for w, r in #MethodTable if r.stream || false {w}]
 _controlMethod: ["describe", "shutdown"]
-_role: {kind: {}, verb: {}, subcommand: {}, type: {}, api: {}, host: {}}
