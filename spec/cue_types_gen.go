@@ -4875,6 +4875,18 @@ type CheckOutput struct {
 	Observed Opaque `yaml:"observed,omitempty" json:"observed,omitempty"`
 }
 
+// D-PROTO-1, D-PROTO-3: the check row's input — the verb's input (`config`, the verb's own shape
+// from the owning module), the venue the check runs in, and the user it runs as.
+type CheckInput struct {
+	Config Opaque `yaml:"config,omitempty" json:"config"`
+
+	Venue VenueOutput `yaml:"venue,omitempty" json:"venue"`
+
+	Run_as Name `yaml:"run_as,omitempty" json:"run_as,omitempty"`
+}
+
+type VenueOutput map[string]any
+
 // #CleanSection is the per-host `clean:` block — the LOCAL, machine-scoped knobs of
 // the retention surface, beside `cache:`, `ledger:` and `system:` in
 // $XDG_CONFIG_HOME/charly/charly.yml. CLOSED, and recognized as a document directive
@@ -11563,8 +11575,6 @@ type VenueFields struct {
 
 	Access []string `yaml:"access,omitempty" json:"access"`
 }
-
-type VenueOutput map[string]any
 
 type HeaderName string
 
