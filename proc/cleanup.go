@@ -191,40 +191,45 @@ func SweepStaleTemps() {
 	for _, root := range sweepRoots() {
 		matches, _ := filepath.Glob(filepath.Join(root, sweptNamespace+"*"))
 		for _, p := range matches {
-			info, err := os.Lstat(p)
-			if err != nil {
-				continue
-			}
-			if statUid(info) != uid {
-				continue // not our temp
-			}
-			if time.Since(info.ModTime()) < sweepSafetyFloor {
-				continue // too recent — concurrent charly may still need it
-			}
-			if heldPaths[p] {
-				continue // a process had it open when the sweep started
-			}
-			if len(pidsHoldingPath(p, true)) > 0 {
-				// The snapshot above answers for the moment the sweep STARTED; a process
-				// that opened this temp since then — a build begun while the sweep walks a
-				// large root — is not in it. Ask the kernel again per candidate, at the
-				// moment of removal, so a descriptor opened after the snapshot still keeps
-				// the temp.
-				continue
-			}
-			if TempIsHeld(p) {
-				// A live operation holds this temp (temphold.go). Both guards above
-				// answer "stale" for a running build — a stage tree's root mtime is
-				// frozen at creation because the writes land in its subdirectories, and
-				// a build process holds the tree as its CWD, which /proc/<pid>/fd cannot
-				// see. This probe asks about liveness directly, and the kernel drops the
-				// lock when the holder dies, so a killed build's leftovers are still
-				// swept on the next invocation.
+			if !sweepCandidate(p, heldPaths, uid) {
 				continue
 			}
 			_ = os.RemoveAll(p)
 		}
 	}
+}
+
+// sweepCandidate reports whether the sweep may remove p. heldPaths is the entry snapshot of
+// the open descriptors; it is one answer at one instant, so the liveness question is asked
+// again here, at the moment of removal, and a descriptor opened after the snapshot keeps the
+// temp.
+func sweepCandidate(p string, heldPaths map[string]bool, uid int) bool {
+	info, err := os.Lstat(p)
+	if err != nil {
+		return false
+	}
+	if statUid(info) != uid {
+		return false // not our temp
+	}
+	if time.Since(info.ModTime()) < sweepSafetyFloor {
+		return false // too recent — concurrent charly may still need it
+	}
+	if heldPaths[p] {
+		return false // a process had it open when the sweep started
+	}
+	if len(pidsHoldingPath(p, true)) > 0 {
+		return false // a process — the caller included — has it open now
+	}
+	if TempIsHeld(p) {
+		// A live operation holds this temp (temphold.go). The open-descriptor guards
+		// answer "stale" for a running build — a stage tree's root mtime is frozen at
+		// creation because the writes land in its subdirectories, and a build process
+		// holds the tree as its CWD, which /proc/<pid>/fd cannot see. This probe asks
+		// about liveness directly, and the kernel drops the lock when the holder dies, so
+		// a killed build's leftovers are still swept on the next invocation.
+		return false
+	}
+	return true
 }
 
 // openedFilesByAnyProcess returns the set of temp-root paths currently

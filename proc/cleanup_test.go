@@ -286,3 +286,35 @@ func heldUnder(root string) []string {
 	}
 	return out
 }
+
+// TestSweepCandidate_OpenAfterTheSnapshotIsKept pins the per-candidate re-probe: the entry
+// snapshot is one answer at one instant, and a descriptor that exists when the candidate is
+// judged keeps the temp even though the snapshot, taken before it was opened, has no entry
+// for it. The test fails if the re-probe is removed: an empty snapshot alone would sweep.
+func TestSweepCandidate_OpenAfterTheSnapshotIsKept(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("TMPDIR", root)
+	p := filepath.Join(root, "charly-merge-probe-9915-test.tar")
+	if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
+		t.Fatalf("create %s: %v", p, err)
+	}
+	t.Cleanup(func() { _ = os.Remove(p) })
+	f, err := os.Open(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-10 * time.Minute)
+	if err := os.Chtimes(p, old, old); err != nil {
+		t.Fatalf("chtimes %s: %v", p, err)
+	}
+
+	if sweepCandidate(p, map[string]bool{}, os.Getuid()) {
+		t.Fatal("removed a temp a process holds open: the entry snapshot is not the liveness answer")
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if !sweepCandidate(p, map[string]bool{}, os.Getuid()) {
+		t.Fatal("kept a stale, unheld temp: the re-probe must not block the sweep")
+	}
+}
