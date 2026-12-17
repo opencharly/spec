@@ -177,6 +177,15 @@ package schema
 // D-ROLE-5: what one check call observed. Core applies the step's modifiers and step-level matchers.
 #CheckOutput: {exit_status?: int @go(ExitStatus,type=int), stdout?: string, stderr?: string, observed?: #Opaque} // S10
 
-// D-PROTO-1, D-PROTO-3: the check row's input — the verb's input (`config`, the verb's own shape
-// from the owning module), the venue the check runs in, and the user it runs as.
-#CheckInput: {config!: #Opaque, venue!: #VenueOutput, run_as?: #Name} // S10
+// D-VERB-9: a check's verb receives the phase it observes (D-VERB-7), the observed os words most
+// specific first (the `package_map` key domain), a host-side TCP dial ceiling with its declared
+// default, and the stack's provided endpoints resolved where the check runs (D-VERB-8).
+#CheckInput: {
+	config!:      #Opaque // S10
+	venue!:       #VenueOutput
+	run_as?:      #Name
+	phase!:       or(_phaseWord)
+	os?:          [...#Name]
+	dial_timeout?: *"3s" | #Duration
+	endpoint?:    {[#Name]: #ResolvedEndpoint}
+}

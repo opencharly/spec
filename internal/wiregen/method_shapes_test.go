@@ -56,10 +56,11 @@ func TestResolveOutputIsDeclaredAndGenerated(t *testing.T) {
 	}
 }
 
-// #CheckInput is the shape the method table names as the verb check row's input (DESIGN.cue:1470
-// gives it config, venue and the optional run_as), and its Go type is the one a fetched verb
-// plugin decodes. The table states the name as a string, so nothing unifies it: without this
-// guard the row can name a shape no module declares.
+// #CheckInput is the shape the method table names as the verb check row's input (D-VERB-9: config,
+// venue, the optional run_as, and the resolved check context phase, os, dial_timeout and
+// endpoint), and its Go type is the one a fetched verb plugin decodes. The table states the name
+// as a string, so nothing unifies it: without this guard the row can name a shape no module
+// declares.
 func TestCheckInputIsDeclaredAndGenerated(t *testing.T) {
 	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
 	if err != nil {
@@ -79,7 +80,7 @@ func TestCheckInputIsDeclaredAndGenerated(t *testing.T) {
 	for it.Next() {
 		fields = append(fields, it.Selector().Unquoted())
 	}
-	for _, want := range []string{"config", "venue", "run_as"} {
+	for _, want := range []string{"config", "venue", "run_as", "phase", "os", "dial_timeout", "endpoint"} {
 		found := false
 		for _, f := range fields {
 			if f == want {
@@ -87,13 +88,16 @@ func TestCheckInputIsDeclaredAndGenerated(t *testing.T) {
 			}
 		}
 		if !found {
-			t.Errorf("#CheckInput has no %q field (DESIGN.cue:1470 gives it config, venue and run_as); it lists %v", want, fields)
+			t.Errorf("#CheckInput has no %q field (D-VERB-9 gives it config, venue, run_as, phase, os, dial_timeout and endpoint); it lists %v", want, fields)
 		}
 	}
-	// The generated projection is the type a fetched verb plugin decodes; config is required.
-	in := spec.CheckInput{Config: spec.Opaque{}, Venue: spec.VenueOutput{}}
+	// The generated projection is the type a fetched verb plugin decodes; config, venue and phase are required.
+	in := spec.CheckInput{Config: spec.Opaque{}, Venue: spec.VenueOutput{}, Phase: "deployment"}
 	if in.Config == nil {
 		t.Fatal("spec.CheckInput is not constructible — the generated type is missing")
+	}
+	if err := v.LookupPath(cue.ParsePath("#CheckInput")).Unify(cuecontext.New().CompileString(`{config: {}, venue: {shell: {}, access: ["exec"]}}`)).Validate(cue.Concrete(true)); err == nil {
+		t.Fatal("#CheckInput accepted a value without its required phase")
 	}
 	if err := v.LookupPath(cue.ParsePath("#CheckInput")).Unify(cuecontext.New().CompileString(`{config: {}}`)).Validate(cue.Concrete(true)); err == nil {
 		t.Fatal("#CheckInput accepted a value without its required venue")
