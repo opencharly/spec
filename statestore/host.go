@@ -13,7 +13,7 @@ import (
 )
 
 // host.go serves the host's `get`, `put` and `commit` methods for `state`, `config` and `record`
-// on the one method-table service (D-PROTO-1). Charly's
+// and host-supplied content on the one method-table service (D-PROTO-1). Charly's
 // server delegates those three rows here, so the serving logic lives once, beside the store.
 //
 // PERMISSION (D-PROTO-12, the §4.6 "Permitted when" column): a `state` get, put or commit is allowed
@@ -27,11 +27,7 @@ import (
 // the plugin the request's socket belongs to and hands it here in the Scope; a caller with no section
 // gets the empty record `{}`, a present arm.
 //
-// THE OTHER ROWS. `content` and `secret` are rows of the same table with no server-side store; they
-// answer Unimplemented naming opencharly/charly#1362, which tracks them — an explicit, named refusal,
-// never a nil-embedded panic and never a silent empty value.
-
-// unservedRows is the issue the unserved store rows name.
+// The host supplies the content backend; a host without one refuses the content row.
 const unservedRows = "opencharly/charly#1362"
 
 // Scope is what the host knows about the call a host request serves (D-PROTO-12).
@@ -59,6 +55,9 @@ func (sc *Scope) permits(identity spec.Ref) bool {
 
 // ServeGet answers a host `get`.
 func (s *Store) ServeGet(scope *Scope, in *pb.GetInput) (*pb.GetOutput, error) {
+	if arms := contentEnvelope(in.GetGet()); arms != nil {
+		return s.getContent(arms)
+	}
 	var key spec.StoreKeyWire
 	if err := json.Unmarshal(in.GetGet(), &key); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "decode #StoreKey: %v", err)
@@ -78,7 +77,7 @@ func (s *Store) ServeGet(scope *Scope, in *pb.GetInput) (*pb.GetOutput, error) {
 		return &pb.GetOutput{Get: out}, nil
 	}
 	if key.State == nil {
-		return nil, unserved(key.Content != "", key.Secret != "")
+		return nil, unserved(key.Secret != "")
 	}
 	if !scope.permits(key.State.Identity) {
 		return nil, denied(key.State.Identity)
@@ -96,6 +95,9 @@ func (s *Store) ServeGet(scope *Scope, in *pb.GetInput) (*pb.GetOutput, error) {
 
 // ServePut answers a host `put`.
 func (s *Store) ServePut(scope *Scope, in *pb.PutInput) (*pb.PutOutput, error) {
+	if arms := contentEnvelope(in.GetPut()); arms != nil {
+		return s.putContent(arms)
+	}
 	var put spec.PutInputWire
 	if err := json.Unmarshal(in.GetPut(), &put); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "decode #PutInput: %v", err)
@@ -111,7 +113,7 @@ func (s *Store) ServePut(scope *Scope, in *pb.PutInput) (*pb.PutOutput, error) {
 		return s.putPluginRecord(scope, spec.Name(name), *put.Record)
 	}
 	if put.State == nil {
-		return nil, unserved(put.Content != "", put.Secret != "")
+		return nil, unserved(put.Secret != "")
 	}
 	raw, err := json.Marshal(put.Key)
 	if err != nil {
@@ -154,12 +156,9 @@ func denied(identity spec.Ref) error {
 	return status.Errorf(codes.PermissionDenied, "denied: the calling plugin does not own the kind of deployment %q (D-PROTO-12)", identity)
 }
 
-func unserved(content, secret bool) error {
+func unserved(secret bool) error {
 	row := "an empty"
-	switch {
-	case content:
-		row = "the content"
-	case secret:
+	if secret {
 		row = "the secret"
 	}
 	return status.Errorf(codes.Unimplemented, "%s store row is not served by this host (%s); it serves the state and config rows", row, unservedRows)

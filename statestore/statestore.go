@@ -73,6 +73,7 @@ var (
 type Store struct {
 	dir       string
 	recordDir string
+	content   ContentBackend
 }
 
 // Open returns a Store over dir, creating it when absent. Pass an injected directory in a test

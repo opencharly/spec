@@ -97,7 +97,7 @@ func TestTheUnservedRowsAnswerUnimplementedNamingTheirIssue(t *testing.T) {
 	s := open(t)
 	sc := ownsComfyui()
 	for name, key := range map[string]spec.StoreKeyWire{
-		"content": {Content: spec.Digest("sha256:" + "aa")},
+		"content": {Content: spec.Digest("sha256:" + strings.Repeat("a", 64))},
 		"secret":  {Secret: "comfy-api-token"},
 	} {
 		_, err := s.ServeGet(sc, &pb.GetInput{Get: mustJSON(t, key)})

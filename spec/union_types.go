@@ -634,7 +634,7 @@ type StoreKeyWire struct {
 // StoreValueWire is the Go shape of #StoreValue: the `get` output, the entry keyed by its store.
 type StoreValueWire struct {
 	Record  *Opaque `yaml:"record,omitempty" json:"record,omitempty"`
-	Content Base64  `yaml:"content,omitempty" json:"content,omitempty"`
+	Content *Base64 `yaml:"content,omitempty" json:"content,omitempty"`
 	// State and Config are POINTERS so an empty record (`{}`) is still a present arm: a plain map
 	// with omitempty drops an empty value on encode, and the decoder then sees no arm at all.
 	State  *Opaque `yaml:"state,omitempty" json:"state,omitempty"`
@@ -647,7 +647,7 @@ type StoreValueWire struct {
 // it (`put: false`, D-STORE-2).
 type PutInputWire struct {
 	Record  *Opaque `yaml:"record,omitempty" json:"record,omitempty"`
-	Content Base64  `yaml:"content,omitempty" json:"content,omitempty"`
+	Content *Base64 `yaml:"content,omitempty" json:"content,omitempty"`
 	// State is a POINTER so an empty record (`{}`) is still a present arm (see StoreValueWire).
 	State  *Opaque `yaml:"state,omitempty" json:"state,omitempty"`
 	Secret Base64  `yaml:"secret,omitempty" json:"secret,omitempty"`
