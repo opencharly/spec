@@ -7107,29 +7107,27 @@ type HarnessProgress struct {
 	NoImprovement Duration `yaml:"no_improvement,omitempty" json:"no_improvement,omitempty"`
 }
 
-// CUE schema for the `hook` KIND — a first-class HARNESS hook entity (the migration of the
-// superproject's .claude/hooks/* gate scripts into candy config). A `hook:` node is a sibling
-// top-level entity in candy/charly-hooks/charly.yml, carrying the script CONTENT inline.
+// CUE schema for the `hook` KIND — the `hook:` node, a first-party kind word (DESIGN §15).
 //
-// This is the HARNESS hook (the Claude Code PreToolUse/PrePush git-discipline gates), DISTINCT
-// from the candy lifecycle `hook:` field (#CandyHook {post_enable, pre_remove}): the kind word
-// `hook` lives on the kind-word spine while the lifecycle field lives inside a `candy:` body —
-// different namespaces, no parse conflict (the U0 spike exercises a file carrying both).
+// A hook's body is derived from the node's name and lives in a FILE —
+// `.agents/hooks/<name>.<language>` — never authored in the node (DESIGN §15, P3). `wire: false`
+// emits the script without wiring it into the harness's settings: an auxiliary script.
 //
-// trigger/matcher absent ⇒ an AUX file (e.g. gitcmd.py, gate_test.py) emitted to .claude/hooks/
-// but not wired into settings.json. The generator enforces: matcher required iff trigger present.
+// DESIGN.cue #Hook, @owner(doc): the shape here implements it.
 type Hook struct {
-	Name string `yaml:"name,omitempty" json:"name"`
+	Description Text `yaml:"description,omitempty" json:"description"`
 
-	Content string `yaml:"content,omitempty" json:"content"`
+	Event string `yaml:"event,omitempty" json:"event"`
 
-	Trigger string `yaml:"trigger,omitempty" json:"trigger,omitempty"`
+	Matcher Text `yaml:"matcher,omitempty" json:"matcher,omitempty"`
 
-	Matcher string `yaml:"matcher,omitempty" json:"matcher,omitempty"`
+	When Matcher `yaml:"when,omitempty" json:"when,omitempty"`
 
-	When string `yaml:"when,omitempty" json:"when,omitempty"`
+	Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
 
-	Mode string `yaml:"mode,omitempty" json:"mode,omitempty"`
+	Language string `yaml:"language,omitempty" json:"language"`
+
+	Wire bool `yaml:"wire,omitempty" json:"wire"`
 }
 
 type Init struct {
@@ -7878,70 +7876,57 @@ type LoadedProject struct {
 	EmbeddedDefaultsDigest string `yaml:"embedded_defaults_digest,omitempty" json:"embedded_defaults_digest,omitempty"`
 }
 
-// CUE schema for the `marketplace` KIND — the single harness/marketplace config entity per repo
-// (the migration of plugins/.claude-plugin/marketplace.json + profiles.json + the harness wiring
-// into candy config). A `marketplace:` node is a top-level entity in a candy-dir file (e.g.
-// candy/charly-marketplace/charly.yml), discovered by the recursive `candy/` walk.
+// CUE schema for the `marketplace` KIND — the `marketplace:` node, a first-party kind word
+// (DESIGN §15): a family's metadata and the MCP servers it ships to a harness.
 //
-// families: one entry per plugin family (the plugins/ directory name). The generator emits
-// plugins/<family>/.claude-plugin/plugin.json + .codex-plugin/plugin.json, plugins/<family>/.mcp.json
-// (when at least one declared mcp_servers entry is PUBLIC — an http server whose URL host is not
-// local; a localhost server is one a charly pod serves while it runs, and it is never wired into the
-// static harness config, opencharly/plugin-marketplace#61), and the aggregated
-// plugins/.claude-plugin/marketplace.json and plugins/profiles.json.
+// DESIGN.cue #Marketplace, @owner(doc): the shape here implements it.
 type Marketplace struct {
-	Name string `yaml:"name,omitempty" json:"name"`
+	Description Text `yaml:"description,omitempty" json:"description"`
 
-	// version is DELIBERATELY not required: the marketplace versions by commit SHA
-	// (marketplace/README.md: "No `version` fields anywhere"), and the org-wide
-	// cutover dropped the stamp from every entity. Optional here — matching
-	// #MarketplaceFamily.version? — only so a legacy config carrying one still
-	// loads; the emitted manifests omit it via `omitempty`.
-	Version string `yaml:"version,omitempty" json:"version,omitempty"`
-
-	Description string `yaml:"description,omitempty" json:"description,omitempty"`
-
-	Families map[string]MarketplaceFamily `yaml:"families,omitempty" json:"families"`
+	Family map[string]MarketplaceFamily `yaml:"family,omitempty" json:"family"`
 
 	Settings MarketplaceSettings `yaml:"settings,omitempty" json:"settings,omitempty"`
 }
 
-type MarketplaceSettings struct {
-	// enabled_plugins — the .claude/settings.json enabledPlugins charly-* entries (each
-	// "charly-<family>@<name>"); empty ⇒ enable every declared family.
-	EnabledPlugins []string `yaml:"enabled_plugins,omitempty" json:"enabled_plugins,omitempty"`
-
-	// source_path — extraKnownMarketplaces.<name>.source.path (default ./plugins).
-	SourcePath string `yaml:"source_path,omitempty" json:"source_path,omitempty"`
-
-	// hooks — the hook entity names to wire into settings.json hooks.<trigger>.
-	Hooks []string `yaml:"hooks,omitempty" json:"hooks,omitempty"`
-}
-
 type MarketplaceFamily struct {
-	Category string `yaml:"category,omitempty" json:"category,omitempty"`
+	Category string `yaml:"category,omitempty" json:"category"`
 
-	Description string `yaml:"description,omitempty" json:"description,omitempty"`
+	Mcp_server map[string]McpServerRow `yaml:"mcp_server,omitempty" json:"mcp_server,omitempty"`
 
-	Keywords []string `yaml:"keywords,omitempty" json:"keywords,omitempty"`
+	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
 
-	Version string `yaml:"version,omitempty" json:"version,omitempty"`
+	Keyword TextSet `yaml:"keyword,omitempty" json:"keyword,omitempty"`
 
-	Profiles []string `yaml:"profiles,omitempty" json:"profiles,omitempty"`
+	Profile []string `yaml:"profile,omitempty" json:"profile,omitempty"`
 
-	McpServers []MarketplaceMCPServer `yaml:"mcp_servers,omitempty" json:"mcp_servers,omitempty"`
+	Server map[string]Server `yaml:"server,omitempty" json:"server,omitempty"`
 }
 
-type MarketplaceMCPServer struct {
-	Name string `yaml:"name,omitempty" json:"name"`
+// One entry of a family's `.mcp.json`: the server's own launch spec.
+type McpServerRow struct {
+	Command Text `yaml:"command,omitempty" json:"command,omitempty"`
 
-	Type string `yaml:"type,omitempty" json:"type,omitempty"`
+	Arg TextSet `yaml:"arg,omitempty" json:"arg,omitempty"`
 
-	Url string `yaml:"url,omitempty" json:"url,omitempty"`
+	Env map[string]Text `yaml:"env,omitempty" json:"env,omitempty"`
 
-	Command string `yaml:"command,omitempty" json:"command,omitempty"`
+	Url Url `yaml:"url,omitempty" json:"url,omitempty"`
+}
 
-	Args []string `yaml:"args,omitempty" json:"args,omitempty"`
+type Server map[string]any
+
+type MarketplaceSettings struct {
+	Enabled_plugin NameSet `yaml:"enabled_plugin,omitempty" json:"enabled_plugin,omitempty"`
+}
+
+type ServerAlt struct {
+	Url struct {
+		Url Url `yaml:"url,omitempty" json:"url"`
+	} `yaml:"url,omitempty" json:"url"`
+
+	Argv struct {
+		Argv []Text `yaml:"argv,omitempty" json:"argv"`
+	} `yaml:"argv,omitempty" json:"argv"`
 }
 
 // #Resolved — one linked reference, as the linker resolved it: the kind of the node it names, the
