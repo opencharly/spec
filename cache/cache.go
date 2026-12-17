@@ -149,7 +149,7 @@ type ArtifactStore interface {
 	Clear() error
 	// GC reclaims blobs no live entry references and enforces the entry cap.
 	GC() error
-	// Dir reports the store root ("" for an inert store).
+	// Dir reports the store root.
 	Dir() string
 }
 
@@ -160,13 +160,23 @@ type Layout struct {
 }
 
 // OpenLayout returns a Layout rooted at dir (created lazily on first write),
-// pruning to DefaultMaxEntries. An empty dir yields an inert store whose every
-// operation is a miss/no-op.
-func OpenLayout(dir string) *Layout { return &Layout{dir: dir, maxEntries: DefaultMaxEntries} }
+// pruning to DefaultMaxEntries. An empty dir is an error (D-LAW-5): there is no
+// inert store.
+func OpenLayout(dir string) (*Layout, error) {
+	return newLayout(dir, DefaultMaxEntries)
+}
 
 // OpenLayoutLimited is OpenLayout with an explicit entry cap (0 disables pruning).
-func OpenLayoutLimited(dir string, maxEntries int) *Layout {
-	return &Layout{dir: dir, maxEntries: maxEntries}
+func OpenLayoutLimited(dir string, maxEntries int) (*Layout, error) {
+	return newLayout(dir, maxEntries)
+}
+
+// newLayout builds a Layout over a non-empty directory; an empty dir is an error.
+func newLayout(dir string, maxEntries int) (*Layout, error) {
+	if dir == "" {
+		return nil, fmt.Errorf("open cache layout: directory is empty")
+	}
+	return &Layout{dir: dir, maxEntries: maxEntries}, nil
 }
 
 // OpenNamedLayout opens the named layout under the charly cache root
@@ -177,7 +187,7 @@ func OpenNamedLayout(name string) (*Layout, error) {
 	if err != nil {
 		return nil, fmt.Errorf("opening cache store %q: %w", name, err)
 	}
-	return OpenLayout(dir), nil
+	return OpenLayout(dir)
 }
 
 // StoreDir returns the cache DIRECTORY for a named store under the cache root
@@ -236,11 +246,8 @@ func NamedStores() ([]string, error) {
 	return names, nil
 }
 
-// Dir reports the store root ("" for an inert store).
+// Dir reports the store root.
 func (l *Layout) Dir() string { return l.dir }
-
-// usable reports whether the store is backed by a directory.
-func (l *Layout) usable() bool { return l != nil && l.dir != "" }
 
 // --- OCI layout paths ------------------------------------------------------
 
@@ -370,9 +377,6 @@ func (l *Layout) PutEntry(key string, e Entry) error { return l.put(key, e) }
 // put is Put with the caller's Resolved preserved (the backdating seam for TTL
 // tests, and the revalidating caller that refreshes an unchanged entry).
 func (l *Layout) put(key string, e Entry) error {
-	if !l.usable() {
-		return nil
-	}
 	release, err := lock.AcquireFileLock(l.lockFile(), true)
 	if err != nil {
 		return err
@@ -440,9 +444,6 @@ func (l *Layout) upsertIndex(tag string, desc ociv1.Descriptor) error {
 
 // Get returns the entry for key and whether it was present (and well-formed).
 func (l *Layout) Get(key string) (Entry, bool) {
-	if !l.usable() {
-		return Entry{}, false
-	}
 	idx, err := l.readIndex()
 	if err != nil {
 		return Entry{}, false
@@ -488,9 +489,6 @@ func (l *Layout) Get(key string) (Entry, bool) {
 
 // Delete removes key's entry (a no-op when absent).
 func (l *Layout) Delete(key string) error {
-	if !l.usable() {
-		return nil
-	}
 	release, err := lock.AcquireFileLock(l.lockFile(), true)
 	if err != nil {
 		return err
@@ -513,9 +511,6 @@ func (l *Layout) Delete(key string) error {
 
 // Keys returns every stored key (read from the manifest annotations).
 func (l *Layout) Keys() []string {
-	if !l.usable() {
-		return nil
-	}
 	idx, err := l.readIndex()
 	if err != nil {
 		return nil
@@ -531,9 +526,6 @@ func (l *Layout) Keys() []string {
 
 // Len reports the entry count.
 func (l *Layout) Len() int {
-	if !l.usable() {
-		return 0
-	}
 	idx, err := l.readIndex()
 	if err != nil {
 		return 0
@@ -543,9 +535,6 @@ func (l *Layout) Len() int {
 
 // Clear drops the whole layout (`--invalidate` / `charly cache clear`).
 func (l *Layout) Clear() error {
-	if !l.usable() {
-		return nil
-	}
 	return os.RemoveAll(l.dir)
 }
 
@@ -559,12 +548,9 @@ func (l *Layout) Clear() error {
 // Fill STAMPS Resolved to now, exactly like Put: the compute-once path is a
 // fresh computation, so its write time is now — a fill callback need not (and
 // must not have to) set Resolved itself. A callback returning a zero Resolved
-// (e.g. an empty degrade entry) would otherwise be instantly TTL-stale and sort
-// as the OLDEST entry for reclamation.
+// would otherwise be instantly TTL-stale and sort as the OLDEST entry for
+// reclamation.
 func (l *Layout) Fill(key string, fill func() (Entry, error)) (Entry, error) {
-	if !l.usable() {
-		return fill()
-	}
 	if e, ok := l.Get(key); ok {
 		return e, nil
 	}
@@ -621,9 +607,6 @@ func (l *Layout) GC() error {
 // exactly what a real run removes — including the blobs a cap-evicted entry alone
 // referenced. (Computing `live` from the un-pruned index would under-report.)
 func (l *Layout) GCStats(dryRun bool) (GCReclaim, error) {
-	if !l.usable() {
-		return GCReclaim{}, nil
-	}
 	release, err := lock.AcquireFileLock(l.lockFile(), true)
 	if err != nil {
 		return GCReclaim{}, err

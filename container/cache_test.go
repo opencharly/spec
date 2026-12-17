@@ -13,7 +13,10 @@ import (
 
 func TestImageCacheRoundTrip(t *testing.T) {
 	dir := t.TempDir()
-	store := cache.OpenLayout(dir)
+	store, err := cache.OpenLayout(dir)
+	if err != nil {
+		t.Fatalf("OpenLayout: %v", err)
+	}
 	images := []LocalImageInfo{
 		{ID: "sha256:abc", Names: []string{"ghcr.io/opencharly/test:1.0"}, Labels: map[string]string{"ai.opencharly.box": "test"}},
 	}
@@ -35,7 +38,10 @@ func TestImageCacheRoundTrip(t *testing.T) {
 
 func TestImageCacheTTLExpiry(t *testing.T) {
 	dir := t.TempDir()
-	store := cache.OpenLayout(dir)
+	store, err := cache.OpenLayout(dir)
+	if err != nil {
+		t.Fatalf("OpenLayout: %v", err)
+	}
 	images := []LocalImageInfo{{ID: "sha256:abc"}}
 	if err := writeImageCache(store, "podman", images); err != nil {
 		t.Fatal(err)
@@ -73,7 +79,10 @@ func TestInvalidateImageCache(t *testing.T) {
 
 func TestImageLabelsCacheRoundTrip(t *testing.T) {
 	dir := t.TempDir()
-	store := cache.OpenLayout(dir)
+	store, err := cache.OpenLayout(dir)
+	if err != nil {
+		t.Fatalf("OpenLayout: %v", err)
+	}
 	labels := map[string]string{"ai.opencharly.box": "test"}
 	key := "podman|ghcr.io/opencharly/test:1.0"
 	if err := writeImageLabelsCache(store, key, labels); err != nil {
