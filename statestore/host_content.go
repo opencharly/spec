@@ -11,6 +11,7 @@ import (
 	"github.com/opencharly/spec/spec"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 // ContentBackend is the host's immutable content-addressed byte store. ReadBlob
@@ -18,6 +19,27 @@ import (
 type ContentBackend interface {
 	PutBlob([]byte) (string, error)
 	ReadBlob(string) ([]byte, error)
+}
+
+// ErrContentUnavailable classifies a content backend that could not open its store.
+var ErrContentUnavailable = errors.New("image content store unavailable")
+
+func contentBackendError(err error, operation string) error {
+	if !errors.Is(err, ErrContentUnavailable) {
+		return status.Error(codes.Internal, operation)
+	}
+	st := status.New(codes.Unavailable, ErrContentUnavailable.Error())
+	// A non-OK gRPC status does not carry a unary response body. Carry the
+	// same #Error object in its status details; only safe fixed text is used.
+	detail := &structpb.Struct{Fields: map[string]*structpb.Value{
+		"code":    structpb.NewStringValue("unavailable"),
+		"message": structpb.NewStringValue(st.Message()),
+	}}
+	withDetail, detailErr := st.WithDetails(detail)
+	if detailErr != nil {
+		return status.Error(codes.Internal, "encode content store error")
+	}
+	return withDetail.Err()
 }
 
 // WithContent returns a store with the host's existing content store attached.
@@ -49,11 +71,11 @@ func (s *Store) getContent(arms map[string]any) (*pb.GetOutput, error) {
 		return nil, status.Errorf(codes.Unimplemented, "the content store row is not served by this host (%s)", unservedRows)
 	}
 	data, err := s.content.ReadBlob(key)
-	if errors.Is(err, fs.ErrNotExist) {
+	if errors.Is(err, fs.ErrNotExist) && !errors.Is(err, ErrContentUnavailable) {
 		return nil, status.Error(codes.NotFound, "content digest not found")
 	}
 	if err != nil {
-		return nil, status.Error(codes.Internal, "read immutable content")
+		return nil, contentBackendError(err, "read immutable content")
 	}
 	value := spec.Base64(base64.StdEncoding.EncodeToString(data))
 	out, err := json.Marshal(spec.StoreValueWire{Content: &value})
@@ -77,7 +99,7 @@ func (s *Store) putContent(arms map[string]any) (*pb.PutOutput, error) {
 	}
 	digest, err := s.content.PutBlob(data)
 	if err != nil {
-		return nil, status.Error(codes.Internal, "write immutable content")
+		return nil, contentBackendError(err, "write immutable content")
 	}
 	out, err := json.Marshal(spec.PutOutput{Digest: spec.Digest(digest)})
 	if err != nil {
