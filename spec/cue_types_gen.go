@@ -4573,6 +4573,20 @@ type Endpoint struct {
 	Host Hostname `yaml:"host,omitempty" json:"host,omitempty"`
 }
 
+// An endpoint resolved where a check runs (D-VERB-8): its address with the `host` and `port`
+// that reach it there.
+type ResolvedEndpoint struct {
+	Port Port `yaml:"port,omitempty" json:"port"`
+
+	Transport string `yaml:"transport,omitempty" json:"transport"`
+
+	Protocol string `yaml:"protocol,omitempty" json:"protocol,omitempty"`
+
+	Path AbsPath `yaml:"path,omitempty" json:"path,omitempty"`
+
+	Host Hostname `yaml:"host,omitempty" json:"host"`
+}
+
 // CUE schema for the check-engine's per-step VERDICT envelope (FLOOR-SLIM Unit 4). NOT an
 // authoring kind (never in #Node/#Step) — a pure generated wire/render struct, single-sourced
 // here so `charly task cue-gen` produces the Go struct charly core's registry-coupled floor files
@@ -4875,14 +4889,23 @@ type CheckOutput struct {
 	Observed Opaque `yaml:"observed,omitempty" json:"observed,omitempty"`
 }
 
-// D-PROTO-1, D-PROTO-3: the check row's input — the verb's input (`config`, the verb's own shape
-// from the owning module), the venue the check runs in, and the user it runs as.
+// D-VERB-9: a check's verb receives the phase it observes (D-VERB-7), the observed os words most
+// specific first (the `package_map` key domain), a host-side TCP dial ceiling with its declared
+// default, and the stack's provided endpoints resolved where the check runs (D-VERB-8).
 type CheckInput struct {
 	Config Opaque `yaml:"config,omitempty" json:"config"`
 
 	Venue VenueOutput `yaml:"venue,omitempty" json:"venue"`
 
 	Run_as Name `yaml:"run_as,omitempty" json:"run_as,omitempty"`
+
+	Phase string `yaml:"phase,omitempty" json:"phase"`
+
+	Os []Name `yaml:"os,omitempty" json:"os,omitempty"`
+
+	Dial_timeout Duration `yaml:"dial_timeout,omitempty" json:"dial_timeout,omitempty"`
+
+	Endpoint map[string]ResolvedEndpoint `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
 }
 
 type VenueOutput map[string]any
@@ -11575,10 +11598,31 @@ type VenueKube struct {
 
 type SshOption string
 
+// D-VENUE-5: a venue serving `display` carries its resolved display endpoint: the listener's
+// `address` or `socket`, and the name of the secret holding its ticket (`secret`), never the
+// value (D-SEC-1).
+type VenueDisplayAlt struct {
+	Address struct {
+		Address Address `yaml:"address,omitempty" json:"address"`
+
+		Secret Name `yaml:"secret,omitempty" json:"secret,omitempty"`
+	} `yaml:"address,omitempty" json:"address"`
+
+	Socket struct {
+		Socket AbsPath `yaml:"socket,omitempty" json:"socket"`
+
+		Secret Name `yaml:"secret,omitempty" json:"secret,omitempty"`
+	} `yaml:"socket,omitempty" json:"socket"`
+}
+
+type VenueDisplay map[string]any
+
 type VenueFields struct {
 	Via VenueOutput `yaml:"via,omitempty" json:"via,omitempty"`
 
 	Access []string `yaml:"access,omitempty" json:"access"`
+
+	Display VenueDisplay `yaml:"display,omitempty" json:"display,omitempty"`
 }
 
 type HeaderName string

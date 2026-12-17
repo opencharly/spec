@@ -228,3 +228,6 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 	path?:     #AbsPath
 	host?:     #Hostname
 }
+// An endpoint resolved where a check runs (D-VERB-8): its address with the `host` and `port`
+// that reach it there.
+#ResolvedEndpoint: {#Endpoint..., host!: #Hostname}
