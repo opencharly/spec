@@ -2,6 +2,7 @@ package exec_test
 
 import (
 	"context"
+	"encoding/json"
 	"reflect"
 	"testing"
 
@@ -18,11 +19,24 @@ import (
 // hostStore is an in-proc CharlyClient whose `get` and `put` are the host's own serving logic.
 type hostStore struct {
 	pb.CharlyClient
-	st    *statestore.Store
-	scope *statestore.Scope
+	st        *statestore.Store
+	scope     *statestore.Scope
+	getHdr    []byte
+	putHdr    []byte
+	commitHdr []byte
 }
 
-func (h hostStore) Get(_ context.Context, in *pb.GetInput, _ ...grpc.CallOption) (*pb.GetOutput, error) {
+func (h *hostStore) Commit(_ context.Context, in *pb.CommitInput, _ ...grpc.CallOption) (*pb.CommitOutput, error) {
+	h.commitHdr = append([]byte(nil), in.GetHeaderJson()...)
+	rep, err := h.st.ServeCommit(h.scope, in)
+	if err != nil {
+		return nil, err
+	}
+	return rep, nil
+}
+
+func (h *hostStore) Get(_ context.Context, in *pb.GetInput, _ ...grpc.CallOption) (*pb.GetOutput, error) {
+	h.getHdr = append([]byte(nil), in.GetHeaderJson()...)
 	rep, err := h.st.ServeGet(h.scope, in)
 	if err != nil {
 		return nil, err
@@ -30,7 +44,8 @@ func (h hostStore) Get(_ context.Context, in *pb.GetInput, _ ...grpc.CallOption)
 	return rep, nil
 }
 
-func (h hostStore) Put(_ context.Context, in *pb.PutInput, _ ...grpc.CallOption) (*pb.PutOutput, error) {
+func (h *hostStore) Put(_ context.Context, in *pb.PutInput, _ ...grpc.CallOption) (*pb.PutOutput, error) {
+	h.putHdr = append([]byte(nil), in.GetHeaderJson()...)
 	rep, err := h.st.ServePut(h.scope, in)
 	if err != nil {
 		return nil, err
@@ -40,11 +55,55 @@ func (h hostStore) Put(_ context.Context, in *pb.PutInput, _ ...grpc.CallOption)
 
 func newHostStore(t *testing.T, scope *statestore.Scope) *exec.Executor {
 	t.Helper()
+	e, _ := newHostStoreWithCapture(t, scope)
+	return e
+}
+
+func newHostStoreWithCapture(t *testing.T, scope *statestore.Scope) (*exec.Executor, *hostStore) {
+	t.Helper()
 	st, err := statestore.Open(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
-	return exec.NewInProcExecutor(hostStore{st: st, scope: scope}, "web")
+	h := &hostStore{st: st, scope: scope}
+	return exec.NewInProcExecutor(h, "web"), h
+}
+
+// TestGetAndPutCarryTheServedCallHeader proves D-PROTO-12 on the store rows: a plugin serving
+// call c1 threads its header on ctx so Get and Put send it in header_json for core to derive the
+// caller's permissions from the core call record.
+func TestGetAndPutCarryTheServedCallHeader(t *testing.T) {
+	e, h := newHostStoreWithCapture(t, &statestore.Scope{OwnsKind: func(identity spec.Ref) bool { return identity == "web" }})
+	ctx := exec.ContextWithCallHeader(context.Background(), exec.CallHeader{
+		CallID: "c1", Key: "kind:pod", Project: "sha256:" + "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+	})
+	record := spec.Opaque{"phase": "ready"}
+	key := spec.StateKey{Identity: "web", Name: "binding"}
+	if _, err := e.Put(ctx, spec.PutInputWire{State: &record, Key: key}); err != nil {
+		t.Fatalf("Put under call header: %v", err)
+	}
+	if _, err := e.Get(ctx, spec.StoreKeyWire{State: &key}); err != nil {
+		t.Fatalf("Get under call header: %v", err)
+	}
+	rev, err := h.st.Revision("web")
+	if err != nil {
+		t.Fatalf("revision: %v", err)
+	}
+	if err := e.Commit(ctx, spec.StateCommitInput{Identity: "web", Revision: rev, Record: []spec.StateRecord{}}); err != nil {
+		t.Fatalf("Commit under call header: %v", err)
+	}
+	for name, raw := range map[string][]byte{"get": h.getHdr, "put": h.putHdr, "commit": h.commitHdr} {
+		if len(raw) == 0 {
+			t.Fatalf("%s sent no header_json (D-PROTO-12)", name)
+		}
+		var got exec.CallHeader
+		if err := json.Unmarshal(raw, &got); err != nil {
+			t.Fatalf("%s header_json decode: %v", name, err)
+		}
+		if got.CallID != "c1" || got.Key != "kind:pod" || got.Project == "" {
+			t.Fatalf("%s header_json = %+v, want call c1 key kind:pod and project", name, got)
+		}
+	}
 }
 
 // TestGetReturnsTheCallersOwnConfigSection: a plugin's `get {config: {}}` comes back keyed by the
