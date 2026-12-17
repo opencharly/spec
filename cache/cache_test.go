@@ -25,7 +25,7 @@ func putRaw(t *testing.T, l *Layout, key string, e Entry) {
 }
 
 func TestTTLValidity(t *testing.T) {
-	l := OpenLayout(t.TempDir())
+	l := mustOpenLayout(t, t.TempDir())
 	if err := l.Put("k", Entry{Payload: []byte(`"v"`)}); err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ func TestTTLValidity(t *testing.T) {
 }
 
 func TestComponentsValidity(t *testing.T) {
-	l := OpenLayout(t.TempDir())
+	l := mustOpenLayout(t, t.TempDir())
 	if err := l.Put("k", Entry{Payload: []byte(`"v"`), Components: map[string]string{"sha": "abc", "repo": "o/r"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func TestComponentsValidity(t *testing.T) {
 }
 
 func TestValidatorRoundTrip(t *testing.T) {
-	l := OpenLayout(t.TempDir())
+	l := mustOpenLayout(t, t.TempDir())
 	if err := l.Put("k", Entry{Payload: []byte(`"v"`), Validator: `W/"etag-1"`}); err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestValidatorRoundTrip(t *testing.T) {
 // blobs). This is what makes registry push/pull possible at all.
 func TestOnDiskIsOCILayout(t *testing.T) {
 	dir := t.TempDir()
-	l := OpenLayout(dir)
+	l := mustOpenLayout(t, dir)
 	if err := l.Put("k", Entry{Payload: []byte(`{"hello":"world"}`)}); err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +132,7 @@ func TestOnDiskIsOCILayout(t *testing.T) {
 
 func TestPutIsContentAddressedAndIdempotent(t *testing.T) {
 	dir := t.TempDir()
-	l := OpenLayout(dir)
+	l := mustOpenLayout(t, dir)
 	// Two keys with identical payloads share the payload blob (CAS dedup).
 	if err := l.Put("a", Entry{Payload: []byte("same")}); err != nil {
 		t.Fatal(err)
@@ -158,7 +158,7 @@ func TestPutIsContentAddressedAndIdempotent(t *testing.T) {
 }
 
 func TestFillComputesOnceUnderConcurrency(t *testing.T) {
-	l := OpenLayout(t.TempDir())
+	l := mustOpenLayout(t, t.TempDir())
 	var calls atomic.Int32
 	const workers = 16
 	var wg sync.WaitGroup
@@ -184,7 +184,7 @@ func TestFillComputesOnceUnderConcurrency(t *testing.T) {
 }
 
 func TestFillReturnsExistingWithoutCallingFill(t *testing.T) {
-	l := OpenLayout(t.TempDir())
+	l := mustOpenLayout(t, t.TempDir())
 	if err := l.Put("k", Entry{Payload: []byte(`"existing"`)}); err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +203,7 @@ func TestFillReturnsExistingWithoutCallingFill(t *testing.T) {
 }
 
 func TestPruneReclaimsOldest(t *testing.T) {
-	l := OpenLayoutLimited(t.TempDir(), 3)
+	l := mustOpenLayoutLimited(t, t.TempDir(), 3)
 	base := time.Now().Add(-time.Hour)
 	for i, k := range []string{"a", "b", "c", "d", "e"} {
 		putRaw(t, l, k, Entry{Payload: []byte(`1`), Resolved: base.Add(time.Duration(i) * time.Minute)})
@@ -219,31 +219,17 @@ func TestPruneReclaimsOldest(t *testing.T) {
 	}
 }
 
-func TestInertStoreNeverErr(t *testing.T) {
-	l := OpenLayout("")
-	if _, ok := l.Get("k"); ok {
-		t.Fatal("inert store must miss")
+func TestOpenLayoutRejectsEmptyDir(t *testing.T) {
+	if l, err := OpenLayout(""); err == nil || l != nil {
+		t.Fatalf("OpenLayout(\"\") = (%v, %v), want an error and no layout", l, err)
 	}
-	if err := l.Put("k", Entry{Payload: []byte(`"v"`)}); err != nil {
-		t.Fatalf("inert Put must not error: %v", err)
-	}
-	if l.Len() != 0 {
-		t.Fatal("inert store must stay empty")
-	}
-	e, err := l.Fill("k", func() (Entry, error) {
-		return Entry{Payload: []byte(`"inline"`)}, nil
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var got string
-	if !e.Decode(&got) || got != "inline" {
-		t.Fatalf("inert Fill must return the computed value, got %q", got)
+	if l, err := OpenLayoutLimited("", 3); err == nil || l != nil {
+		t.Fatalf("OpenLayoutLimited(\"\", 3) = (%v, %v), want an error and no layout", l, err)
 	}
 }
 
 func TestDeleteRemovesEntry(t *testing.T) {
-	l := OpenLayout(t.TempDir())
+	l := mustOpenLayout(t, t.TempDir())
 	if err := l.Put("k", Entry{Payload: []byte(`"v"`)}); err != nil {
 		t.Fatal(err)
 	}
@@ -265,7 +251,7 @@ func TestDeleteRemovesEntry(t *testing.T) {
 // superseded entry) while keeping the live one.
 func TestGCReclaimsUnreferencedBlobs(t *testing.T) {
 	dir := t.TempDir()
-	l := OpenLayout(dir)
+	l := mustOpenLayout(t, dir)
 	if err := l.Put("k", Entry{Payload: []byte("old")}); err != nil {
 		t.Fatal(err)
 	}
@@ -308,7 +294,7 @@ func TestGCReclaimsUnreferencedBlobs(t *testing.T) {
 // reclaimed; without dryRun, a probe would have to mutate.
 func TestGCStatsReportsReclaimAndDryRun(t *testing.T) {
 	dir := t.TempDir()
-	l := OpenLayout(dir)
+	l := mustOpenLayout(t, dir)
 	if err := l.Put("k", Entry{Payload: []byte("old-payload")}); err != nil {
 		t.Fatal(err)
 	}
@@ -350,7 +336,7 @@ func TestGCStatsReportsReclaimAndDryRun(t *testing.T) {
 func TestGCStatsDryRunPredictsCapEviction(t *testing.T) {
 	dir := t.TempDir()
 	// Populate under a cap of 3 (so all three land) …
-	writer := OpenLayoutLimited(dir, 3)
+	writer := mustOpenLayoutLimited(t, dir, 3)
 	base := time.Now().Add(-time.Hour)
 	for i, key := range []string{"oldest", "middle", "newest"} {
 		if err := writer.PutEntry(key, Entry{Payload: []byte("payload-" + key), Resolved: base.Add(time.Duration(i) * time.Minute)}); err != nil {
@@ -360,7 +346,7 @@ func TestGCStatsDryRunPredictsCapEviction(t *testing.T) {
 	// … then open with a cap of 2 — the shape a pulled store (written by the
 	// registry transport without the cap) or a lowered cap presents to GC: the
 	// index now EXCEEDS the cap, so a real GC evicts the oldest entry AND its blobs.
-	l := OpenLayoutLimited(dir, 2)
+	l := mustOpenLayoutLimited(t, dir, 2)
 
 	dry, err := l.GCStats(true)
 	if err != nil {
@@ -475,7 +461,7 @@ func TestKeyDigestStableAndOrdered(t *testing.T) {
 // freshly-computed entry reads as a miss (defeating compute-once) and sorts as
 // the OLDEST entry for reclamation.
 func TestFillStampsResolved(t *testing.T) {
-	l := OpenLayout(t.TempDir())
+	l := mustOpenLayout(t, t.TempDir())
 	if _, err := l.Fill("k", func() (Entry, error) {
 		// A zero-Resolved entry — the shape a degrade/empty callback returns.
 		return Entry{Payload: []byte(`"v"`)}, nil
@@ -509,4 +495,24 @@ func TestOpenNamedLayoutUnresolvableRoot(t *testing.T) {
 	if l, err := OpenNamedLayout("things"); err == nil {
 		t.Fatalf("OpenNamedLayout = %q, want an error", l.Dir())
 	}
+}
+
+// mustOpenLayout opens a Layout for a test, failing on an empty or unresolvable root.
+func mustOpenLayout(t *testing.T, dir string) *Layout {
+	t.Helper()
+	l, err := OpenLayout(dir)
+	if err != nil {
+		t.Fatalf("OpenLayout(%q): %v", dir, err)
+	}
+	return l
+}
+
+// mustOpenLayoutLimited opens a capped Layout for a test, failing on an error.
+func mustOpenLayoutLimited(t *testing.T, dir string, maxEntries int) *Layout {
+	t.Helper()
+	l, err := OpenLayoutLimited(dir, maxEntries)
+	if err != nil {
+		t.Fatalf("OpenLayoutLimited(%q, %d): %v", dir, maxEntries, err)
+	}
+	return l
 }
