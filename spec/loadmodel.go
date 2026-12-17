@@ -429,7 +429,7 @@ func (uf *UnifiedFile) projectConfigCached(cache map[*UnifiedFile]*Config) *Conf
 	return c
 }
 
-// ProjectTemplates decodes the uf.Local/Kubernetes/Pod/VM raw template maps (map[string]json.RawMessage)
+// ProjectTemplates projects the raw kind template maps (map[string]json.RawMessage)
 // into the resolved kind-template maps validate and status read. Returns nil when no template
 // kind is present. Recurses into uf.Namespaces with the accumulated prefix, so a
 // namespace-qualified template ref (`local: <ns>.<tmpl>`, `kind:kubernetes` entity `<ns>.<name>`, …) is visible in
@@ -441,7 +441,7 @@ func (uf *UnifiedFile) projectConfigCached(cache map[*UnifiedFile]*Config) *Conf
 func (uf *UnifiedFile) ProjectTemplates() *ProjectTemplates {
 	t := &ProjectTemplates{}
 	fillNamespacedTemplates(uf, "", t, map[*UnifiedFile]bool{})
-	if t.Local == nil && t.Kubernetes == nil && t.Kindcluster == nil && t.Pod == nil && t.VM == nil {
+	if t.Harness == nil && t.Local == nil && t.Kubernetes == nil && t.Kindcluster == nil && t.Pod == nil && t.VM == nil {
 		return nil
 	}
 	return t
@@ -457,6 +457,8 @@ func (t *ProjectTemplates) ByKind(kind string) map[string]RawBody {
 		return nil
 	}
 	switch kind {
+	case "harness":
+		return t.Harness
 	case "local":
 		return t.Local
 	case "kubernetes":
@@ -504,6 +506,7 @@ func fillNamespacedTemplates(uf *UnifiedFile, prefix string, t *ProjectTemplates
 			(*dst)[qualified] = raw
 		}
 	}
+	cp(uf.PluginKinds["harness"], &t.Harness)
 	cp(uf.Local(), &t.Local)
 	cp(uf.Kubernetes(), &t.Kubernetes)
 	cp(uf.Kindcluster(), &t.Kindcluster)
