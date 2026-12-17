@@ -1,22 +1,9 @@
 package schema_test
 
-// skill_source_test.go — the `.agents/skills` FILE-source contract (the skills relocation): once a
-// skill's body lives in a file, its `skill:` node carries only ROUTING metadata (family/owner/
-// triggers/category), and the owning candy declares the tree those files are read from with
-// `skills:`. This file is the SCHEMA half; the generator half is candy/plugin-marketplace.
-//
-// Three assertions here FAIL on the pre-change schema and are the ones the leg's gate rests on:
-// the compile-time assertion below (#Candy had no Skills field at all), TestSkill_AcceptsRouting-
-// MetadataOnly (name, description and content were all required, so a routing-only node was a hard
-// rejection) and TestCandy_AcceptsSkillsTrees (#Candy is closed, so the new key was a
-// `field not allowed`). The rest are guards: the in-line form the live entities still carry must
-// keep working, and "optional" must not become "unconstrained".
-//
-// The routing-only case is the ONE case here that needs COMPLETE unification rather than FINAL: a
-// field missing at the TOP LEVEL of the unified struct is an "incomplete value" which Final()
-// accepts, while a field missing inside a NESTED literal is a "field is required but not present"
-// which it does report. The three modes and their measured difference are documented once, on
-// unifyDefMode in box_init_test.go.
+// skill_source_test.go — the `skill:` kind's schema (DESIGN §15): the node carries its routing and
+// agent metadata, and its body is derived from the node's name in a FILE (`.agents/skills/<name>/
+// SKILL.md`, `.agents/agents/<name>.md`), never authored in the node. The owning candy declares the
+// tree its skills are read from with `skills:`.
 
 import (
 	"testing"
@@ -32,40 +19,50 @@ import (
 // given field exists).
 var _ = spec.Candy{Skills: []string{".agents/skills"}}
 
-// TestSkill_AcceptsRoutingMetadataOnly — the post-move shape: family + owner + triggers, with the
-// markdown body AND its frontmatter description living at .agents/skills/<name>/SKILL.md.
+// TestSkill_AcceptsRoutingMetadataOnly — the node's shape: description, family, owner, trigger and
+// category; the markdown body lives at .agents/skills/<name>/SKILL.md.
 func TestSkill_AcceptsRoutingMetadataOnly(t *testing.T) {
 	const routingOnly = `{
-	family:   "internals"
-	owner:    "charly-internals"
-	triggers: ["editing a skill entity", "the marketplace corpus"]
+	description: "branch-per-change, PR-only landing."
+	family:      "internals"
+	owner:       "charly-internals"
+	trigger:     ["editing a skill entity", "the marketplace corpus"]
 }`
 	if err := unifyDefMode(t, "#Skill", routingOnly, cue.Concrete(true)); err != nil {
-		t.Errorf("#Skill rejects a routing-only node whose body lives in .agents/skills:\n%v", err)
+		t.Errorf("#Skill rejects a routing-only node:\n%v", err)
 	}
 }
 
-// TestSkill_StillAcceptsTheInlineBody — the TRANSITIONAL form, and the one the live tree depends
-// on: every skill entity in the org still carries its body in-line today, so the relaxation has to
-// be strictly permissive. A regression here would break the corpus generator for all of them.
-func TestSkill_StillAcceptsTheInlineBody(t *testing.T) {
-	const inline = `{
-	name:        "git-workflow"
+// TestSkill_AcceptsAnAgentDefinition — `agent:` carries the sub-agent frontmatter (DESIGN #SkillAgent).
+func TestSkill_AcceptsAnAgentDefinition(t *testing.T) {
+	const agent = `{
+	description: "The review harness, a coding agent's command line."
 	family:      "internals"
 	owner:       "charly-internals"
-	description: "branch-per-change, PR-only landing."
-	content:     "# git-workflow\n\n…"
-	triggers:    ["commit / push / open a PR"]
-	references: [{name: "validator-and-calver", content: "…"}]
+	agent: {model: "inherit", tool: ["git", "gh"]}
 }`
-	if err := unifyDefMode(t, "#Skill", inline, cue.Concrete(true)); err != nil {
-		t.Errorf("#Skill rejects the in-line body form every live entity still uses:\n%v", err)
+	if err := unifyDefMode(t, "#Skill", agent, cue.Concrete(true)); err != nil {
+		t.Errorf("#Skill rejects an agent definition:\n%v", err)
+	}
+}
+
+// TestSkill_RefusesTheRetiredInlineBody — the body is a file, never authored in the node: the
+// retired in-line fields (content, references, name, triggers, type, model, tools) are refused.
+func TestSkill_RefusesTheRetiredInlineBody(t *testing.T) {
+	const inline = `{
+	description: "branch-per-change, PR-only landing."
+	family:      "internals"
+	owner:       "charly-internals"
+	content:     "# git-workflow\n\n…"
+}`
+	if err := unifyDefMode(t, "#Skill", inline, cue.Concrete(true)); err == nil {
+		t.Error("#Skill accepted an in-line content body — the body is derived from the node's name in a file")
 	}
 }
 
 // TestSkill_DescriptionStaysNonEmpty — "optional" must not mean "unconstrained": an authored empty
 // description is still a typo (the frontmatter description is the public subtitle on
-// opencharly.ai), so the !="" refinement has to survive the relaxation.
+// opencharly.ai), so the !="" refinement survives.
 func TestSkill_DescriptionStaysNonEmpty(t *testing.T) {
 	const empty = `{
 	family:      "internals"

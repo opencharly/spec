@@ -45,3 +45,6 @@ _managerWord: [for w, _ in _manager {w}]
 } @owner(candy)
 
 #Export: {path!: #AbsPath, mode?: #FileMode} @owner(candy)
+
+// #Alias — the command a host alias runs inside the deployment; absent, the alias's own name (D-CANDY-12).
+#Alias: {command?: #Name} @owner(candy)
