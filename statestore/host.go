@@ -14,7 +14,7 @@ import (
 
 // host.go serves the host's `get`, `put` and `commit` methods for `state`, `config` and `record`
 // and host-supplied content on the one method-table service (D-PROTO-1). Charly's
-// server delegates those three rows here, so the serving logic lives once, beside the store.
+// server delegates these rows here, so the serving logic lives once, beside the store.
 //
 // PERMISSION (D-PROTO-12, the §4.6 "Permitted when" column): a `state` get, put or commit is allowed
 // only when "the caller's plugin owns that deployment's kind". The host derives that from the call it
