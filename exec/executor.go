@@ -297,13 +297,22 @@ func (e *Executor) execCollect(ctx context.Context, script, runAs string) (stdou
 	return out.String(), errOut.String(), exit, err
 }
 
+// callHeaderJSON returns the served call's header encoded for header_json (D-PROTO-12), or nil
+// when the call was not threaded on ctx.
+func callHeaderJSON(ctx context.Context) []byte {
+	if h, ok := CallHeaderFromContext(ctx); ok {
+		return h.json()
+	}
+	return nil
+}
+
 // Get is the host `get` (DESIGN §4.6): one entry by its store key.
 func (e *Executor) Get(ctx context.Context, key spec.StoreKeyWire) (spec.StoreValueWire, error) {
 	in, err := json.Marshal(key)
 	if err != nil {
 		return spec.StoreValueWire{}, fmt.Errorf("encode #StoreKey: %w", err)
 	}
-	r, err := e.client.Get(ctx, &pb.GetInput{Get: in})
+	r, err := e.client.Get(ctx, &pb.GetInput{Get: in, HeaderJson: callHeaderJSON(ctx)})
 	if err != nil {
 		return spec.StoreValueWire{}, err
 	}
@@ -323,7 +332,7 @@ func (e *Executor) Put(ctx context.Context, input spec.PutInputWire) (spec.PutOu
 	if err != nil {
 		return spec.PutOutput{}, fmt.Errorf("encode #PutInput: %w", err)
 	}
-	r, err := e.client.Put(ctx, &pb.PutInput{Put: in})
+	r, err := e.client.Put(ctx, &pb.PutInput{Put: in, HeaderJson: callHeaderJSON(ctx)})
 	if err != nil {
 		return spec.PutOutput{}, err
 	}
@@ -335,6 +344,22 @@ func (e *Executor) Put(ctx context.Context, input spec.PutInputWire) (spec.PutOu
 		return spec.PutOutput{}, fmt.Errorf("decode #PutOutput: %w", err)
 	}
 	return out, nil
+}
+
+// Commit is the host `commit` row (DESIGN §4.6): the atomic state transaction a put cannot express.
+func (e *Executor) Commit(ctx context.Context, input spec.StateCommitInput) error {
+	in, err := json.Marshal(input)
+	if err != nil {
+		return fmt.Errorf("encode #StateCommitInput: %w", err)
+	}
+	r, err := e.client.Commit(ctx, &pb.CommitInput{Commit: in, HeaderJson: callHeaderJSON(ctx)})
+	if err != nil {
+		return err
+	}
+	if msg := errorOf(r.GetErrorJson()); msg != "" {
+		return errors.New(msg)
+	}
+	return nil
 }
 
 // errorOf decodes the #Error a reply carries, returning its message (empty when absent).
