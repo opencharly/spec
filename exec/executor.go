@@ -57,7 +57,7 @@ func ExecutorFromHost(identity string) (*Executor, error) {
 }
 
 // NewInProcExecutor wraps an in-proc pb.CharlyClient (no socket) as an *Executor — the
-// in-process twin of the broker path, so a compiled-in plugin reaches the SAME rows.
+// in-process twin of the host-socket path, so a compiled-in plugin reaches the SAME rows.
 func NewInProcExecutor(client pb.CharlyClient, identity string) *Executor {
 	return &Executor{client: client, identity: identity}
 }

@@ -56,7 +56,7 @@ func TestExecutorForInvoke_NoHostSocketErrors(t *testing.T) {
 }
 
 func TestNewInProcExecutor_WrapsClient(t *testing.T) {
-	// NewInProcExecutor is the IN-PROCESS twin of the broker path; it wraps any client the
+	// NewInProcExecutor is the IN-PROCESS twin of ExecutorFromHost; it wraps any client the
 	// host's in-proc adapter delegates to. We assert it constructs a non-nil *Executor whose
 	// ctx-threading round-trips (the client itself is exercised via the gRPC integration
 	// tests in spec/transport).
