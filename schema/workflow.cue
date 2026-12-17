@@ -5,9 +5,9 @@ package schema
 // and an engine's own replies are built from.
 //
 // The authored form is #Pipeline (schema/pipeline.cue), and #Pipeline.engine selects the
-// engine, which is dispatched over the normal InvokeProvider path as
-// `InvokeProvider("workflow", <engine>, <op>)` — the `workflow` PROVIDER CLASS declared in
-// #ProviderClassNames, so an engine is addressable exactly the way every other plugin is.
+// engine. The engine wire below is legacy: DESIGN's role table (`_role`, §4.2) has no
+// `workflow` provider class, so these op envelopes carry no class of their own until
+// plugin-lobster's typed port retires or replaces them.
 // Normalizing a pipeline into the form an engine runs (lobster's
 // `.opencharly/pipelines/<name>/workflow.lobster`, a future engine's
 // `.github/workflows/<name>.yml`) belongs to THAT engine, not to this contract, which
@@ -124,7 +124,7 @@ package schema
 // spec.KindValueDefs from their names. A #WorkflowValue would therefore register
 // `workflow` as a KIND — and nothing serves `kind: workflow`: the kinds are
 // plugin-served (#Node is an open struct and the arm-derived KindWords is empty), and
-// plugin-lobster serves the `workflow` PROVIDER CLASS, not a kind. A registered kind
+// DESIGN's role table has no `workflow` class or kind. A registered kind
 // no plugin serves would let the host gate a `kind: workflow` node against a def for
 // a kind that does not exist. The engine wire below is not a kind: it is what an engine
 // is dispatched with and answers over, never authored in a charly.yml.

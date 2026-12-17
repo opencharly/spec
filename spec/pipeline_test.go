@@ -107,8 +107,8 @@ func TestPipelineClassCoverage(t *testing.T) {
 //
 // This is not hypothetical — it is the exact bug this change shipped once and then
 // removed: a `#WorkflowValue` def (added by analogy with `#PipelineValue`, without noticing
-// that `pipeline` is a plugin-SERVED KIND while `workflow` is a provider CLASS) silently
-// registered `workflow` in KindValueDefs. The generated map cannot show that on its own,
+// that `pipeline` is a plugin-SERVED KIND while a word named like a dispatch class is not
+// a kind) silently registered `workflow` in KindValueDefs. The generated map cannot show that on its own,
 // which is why the gate is here rather than in a comment: a decode-only or generation-only
 // check passes either way.
 func TestKindAndClassVocabulariesAreDisjoint(t *testing.T) {

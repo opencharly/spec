@@ -528,7 +528,9 @@ package schema
 // Every non-subcommand class is two-segment.
 //
 // #ProviderClassNames — the CLOSED provider-class vocabulary (the classes a
-// `plugin.providers:` capability may name). THE single source: schemagen emits
+// `plugin.providers:` capability may name). DERIVED from the role table `_role`
+// (schema/capability.cue): every role row that is not core's own (`host`) — kind,
+// verb, subcommand, type and api (DESIGN §4.2 `_role`, D-ROLE-6). schemagen emits
 // spec.ProviderClasses from it (the Go closed set both charly's providerClasses and
 // plugin-box's validPluginClasses derive from — parser consolidation F4.2).
 //
@@ -538,7 +540,7 @@ package schema
 // set could never be reached for any undeclared class. The pattern owns SYNTAX; the
 // Go rule owns the VOCABULARY. This list stays the ONE source for the Go side, and it
 // is kept in step with that rule by the tests that cover it - not by a regex.
-#ProviderClassNames: ["kind", "deploy", "verb", "step", "build", "builder", "subcommand", "engine", "workflow", "loader", "refs", "agent-runtime", "terminal", "type"] @go(-)
+#ProviderClassNames: [for w, r in _role if !r.core {w}] @go(-)
 
 // #ProviderClassPattern — the class segment is STRUCTURAL: any well-formed
 // lowercase-hyphenated class. It deliberately accepts a class #ProviderClassNames

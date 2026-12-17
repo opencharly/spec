@@ -21,38 +21,20 @@ var ResourceKinds = []string{
 
 // PipelineClassRoutes is the class→route table (#PipelineClassRoutes) — how EVERY provider class is reached from inside a workflow. spec's own TestPipelineClassCoverage (spec/pipeline_test.go) iterates ProviderClasses and fails when a class has no row here — and when a row names a class that is not in the vocabulary — so adding a provider class forces the workflow route to be decided (R2). DERIVED from the CUE def, never a hand-maintained copy.
 var PipelineClassRoutes = map[string]string{
-	"agent-runtime": "step: — the harness_check:/harness_run: intents",
-	"build":         "entities: candy/box + charly: [box, build|generate, <name>]",
-	"builder":       "inside those candy plans — a plan build:/<verb>: step reaches the builder legs host-side",
-	"deploy":        "entities: + charly: [deploy, add|del|show|status, <name>] / charly: [start|stop|remove, <box>] / charly: [check, run, <bed>]",
-	"engine":        "the entity's engine: field (pod/box), exactly as today",
-	"kind":          "entities: — an inline node, or a project entity referenced by include:/task:/workflow:/charly:",
-	"loader":        "implicit — the generated charly.yml is loaded by the plugin loader on every charly step",
-	"refs":          "implicit — import:/@github… refs in the generated charly.yml resolve through it",
-	"step":          "step: — the run:/check:/harness_check:/harness_run: intents, with each intent's fields",
-	"subcommand":    "charly: [argv…] — any subcommand-class plugin, incl. nested subcommand:<word>:<parent>",
-	"terminal":      "charly: [shell|tui, …] reaches the terminal providers",
-	"type":          "implicit — core binds a capability type at realize (DESIGN §8.3) for the needs, uses and provides of the entities: a workflow deploys; no step invokes bind directly",
-	"verb":          "step: — a `<word>: <input>` step (single-step sugar is step: with one step)",
-	"workflow":      "the engine plugin: from INSIDE a workflow, a `workflow:` sub-workflow step reaches another engine; the front-end reaches this class host-side via InvokeProvider(\"workflow\", <engine>, …)",
+	"api":        "implicit — a plugin a step or stage invokes reaches another plugin's api through core's `call` row (DESIGN §5, D-API-1); no step names an api",
+	"kind":       "entities: — an inline node, or a project entity referenced by include:/task:/workflow:/charly:",
+	"subcommand": "charly: [argv…] — any subcommand-class plugin, incl. nested subcommand:<word>:<parent>",
+	"type":       "implicit — core binds a capability type at realize (DESIGN §8.3) for the needs, uses and provides of the entities: a workflow deploys; no step invokes bind directly",
+	"verb":       "step: — a `<word>: <input>` step (single-step sugar is step: with one step)",
 }
 
 // ProviderClasses is the CLOSED provider-class vocabulary (#ProviderClassNames) — the classes a `plugin.providers:` capability may name. charly/provider.go's providerClasses and plugin-box's validPluginClasses derive from it; the #PluginCapability regex derives from the same list (never a hand-maintained copy anywhere).
 var ProviderClasses = []string{
 	"kind",
-	"deploy",
 	"verb",
-	"step",
-	"build",
-	"builder",
 	"subcommand",
-	"engine",
-	"workflow",
-	"loader",
-	"refs",
-	"agent-runtime",
-	"terminal",
 	"type",
+	"api",
 }
 
 // CapabilityTypes is the CLOSED capability-type vocabulary (_capabilityWord) — the types a need, a use or a provide may name; derived from the schema's one capability table.

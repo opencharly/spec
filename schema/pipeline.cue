@@ -31,18 +31,9 @@ package schema
 // word: it only emits plan steps, argv and entity nodes, so a plugin released tomorrow
 // is usable in a workflow with no change here.
 #PipelineClassRoutes: {
-	"kind":          "entities: — an inline node, or a project entity referenced by include:/task:/workflow:/charly:"
-	"deploy":        "entities: + charly: [deploy, add|del|show|status, <name>] / charly: [start|stop|remove, <box>] / charly: [check, run, <bed>]"
-	"verb":          "step: — a `<word>: <input>` step (single-step sugar is step: with one step)"
-	"step":          "step: — the run:/check:/harness_check:/harness_run: intents, with each intent's fields"
-	"build":         "entities: candy/box + charly: [box, build|generate, <name>]"
-	"builder":       "inside those candy plans — a plan build:/<verb>: step reaches the builder legs host-side"
-	"subcommand":    "charly: [argv…] — any subcommand-class plugin, incl. nested subcommand:<word>:<parent>"
-	"engine":        "the entity's engine: field (pod/box), exactly as today"
-	"workflow":      "the engine plugin: from INSIDE a workflow, a `workflow:` sub-workflow step reaches another engine; the front-end reaches this class host-side via InvokeProvider(\"workflow\", <engine>, …)"
-	"loader":        "implicit — the generated charly.yml is loaded by the plugin loader on every charly step"
-	"refs":          "implicit — import:/@github… refs in the generated charly.yml resolve through it"
-	"agent-runtime": "step: — the harness_check:/harness_run: intents"
-	"terminal":      "charly: [shell|tui, …] reaches the terminal providers"
-	"type":          "implicit — core binds a capability type at realize (DESIGN §8.3) for the needs, uses and provides of the entities: a workflow deploys; no step invokes bind directly"
+	"kind":       "entities: — an inline node, or a project entity referenced by include:/task:/workflow:/charly:"
+	"verb":       "step: — a `<word>: <input>` step (single-step sugar is step: with one step)"
+	"subcommand": "charly: [argv…] — any subcommand-class plugin, incl. nested subcommand:<word>:<parent>"
+	"type":       "implicit — core binds a capability type at realize (DESIGN §8.3) for the needs, uses and provides of the entities: a workflow deploys; no step invokes bind directly"
+	"api":        "implicit — a plugin a step or stage invokes reaches another plugin's api through core's `call` row (DESIGN §5, D-API-1); no step names an api"
 } @go(-)
