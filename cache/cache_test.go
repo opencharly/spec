@@ -463,7 +463,7 @@ func TestKeyDigestStableAndOrdered(t *testing.T) {
 func TestFillStampsResolved(t *testing.T) {
 	l := mustOpenLayout(t, t.TempDir())
 	if _, err := l.Fill("k", func() (Entry, error) {
-		// A zero-Resolved entry — the shape a degrade/empty callback returns.
+		// A zero-Resolved entry — the shape an empty callback returns.
 		return Entry{Payload: []byte(`"v"`)}, nil
 	}); err != nil {
 		t.Fatal(err)

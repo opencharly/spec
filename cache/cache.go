@@ -548,8 +548,8 @@ func (l *Layout) Clear() error {
 // Fill STAMPS Resolved to now, exactly like Put: the compute-once path is a
 // fresh computation, so its write time is now — a fill callback need not (and
 // must not have to) set Resolved itself. A callback returning a zero Resolved
-// (e.g. an empty degrade entry) would otherwise be instantly TTL-stale and sort
-// as the OLDEST entry for reclamation.
+// would otherwise be instantly TTL-stale and sort as the OLDEST entry for
+// reclamation.
 func (l *Layout) Fill(key string, fill func() (Entry, error)) (Entry, error) {
 	if e, ok := l.Get(key); ok {
 		return e, nil
