@@ -45,20 +45,15 @@ func (e *Executor) terminal() (io.Reader, io.Writer, io.Writer) {
 	return in, out, errw
 }
 
-// ExecutorFromInvoke dials the host's Charly service using the broker id the host passed with
-// the call. Errors if this plugin was not served over go-plugin (no broker) or the id is 0.
-func ExecutorFromInvoke(brokerID uint32, identity string) (*Executor, error) {
-	if transport.ServedBroker == nil {
-		return nil, errors.New("exec: no go-plugin broker (plugin not served over go-plugin)")
-	}
-	if brokerID == 0 {
-		return nil, errors.New("exec: no host service attached (executor_broker_id=0)")
-	}
-	conn, err := transport.ServedBroker.Dial(brokerID)
+// ExecutorFromHost dials the host's Charly service at CHARLY_HOST_SOCKET (D-PROTO-2) and returns
+// the plugin-side executor for identity. The caller owns the connection for the life of the
+// plugin process.
+func ExecutorFromHost(identity string) (*Executor, error) {
+	client, _, err := transport.HostClient()
 	if err != nil {
 		return nil, err
 	}
-	return &Executor{client: pb.NewCharlyClient(conn), identity: identity}, nil
+	return &Executor{client: client, identity: identity}, nil
 }
 
 // NewInProcExecutor wraps an in-proc pb.CharlyClient (no socket) as an *Executor — the
@@ -82,13 +77,13 @@ func ExecutorFromContext(ctx context.Context) (*Executor, bool) {
 }
 
 // ExecutorForInvoke resolves the host executor for a plugin's call, transport-invisibly: an
-// in-proc compiled-in plugin gets it from the context; an out-of-process plugin dials the broker
-// id the host passed.
-func ExecutorForInvoke(ctx context.Context, brokerID uint32, identity string) (*Executor, error) {
+// in-proc compiled-in plugin gets it from the context; an out-of-process plugin dials
+// CHARLY_HOST_SOCKET.
+func ExecutorForInvoke(ctx context.Context, identity string) (*Executor, error) {
 	if e, ok := ExecutorFromContext(ctx); ok {
 		return e, nil
 	}
-	return ExecutorFromInvoke(brokerID, identity)
+	return ExecutorFromHost(identity)
 }
 
 // Venue names the deployment this executor operates on.

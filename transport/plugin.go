@@ -1,75 +1,54 @@
-// Package transport (github.com/opencharly/spec/transport, #55 step1) provides
-// transport-neutral gRPC connections to Charly targets. This file holds the
-// go-plugin serve/dispense surface relocated from the github.com/opencharly/sdk
-// root package: the handshake, the Serve/PluginMap/Conn trio, and the channel
-// streaming types an out-of-process plugin + the charly host share over the
-// broker. It is a fabric slice of the spec contract module — a host primitive a
-// plugin cannot hold as a shared library (the gRPC dial/serve over the go-plugin
-// stdio carrier) — so by #55 Rule 1 it lives in a contained spec slice whose
-// only heavy dep is google.golang.org/grpc + hashicorp/go-plugin + spec/proto
-// (Rule 2). charly core imports this slice INSTEAD of the sdk root; the sdk
-// root keeps a thin re-export during cutover then is deleted.
+// Package transport holds the Unix-socket transport between core and an out-of-process plugin
+// (DESIGN D-PROTO-1, D-PROTO-2): the plugin serves the one Charly method-table service on
+// CHARLY_PLUGIN_SOCKET and reaches core's host service on CHARLY_HOST_SOCKET.
 package transport
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"net"
 	"os"
 	"time"
 
-	plugin "github.com/hashicorp/go-plugin"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 
 	pb "github.com/opencharly/spec/proto"
 )
 
-// DispenseKey is the single go-plugin plugin name; charly serves/dispenses ONE
-// gRPC plugin exposing the one method-table service (D-PROTO-1).
-const DispenseKey = "charly"
+const (
+	// PluginSocketEnv names the Unix socket where a plugin serves its Charly service (D-PROTO-2).
+	PluginSocketEnv = "CHARLY_PLUGIN_SOCKET"
+	// HostSocketEnv names the Unix socket where core serves the host rows for this plugin.
+	HostSocketEnv = "CHARLY_HOST_SOCKET"
+)
 
-// Handshake is the magic-cookie handshake charly and every plugin MUST share. A
-// plugin server refuses to serve unless launched with CHARLY_PLUGIN set, so a
-// plugin binary run by hand prints the "not meant to be executed directly" notice
-// instead of hanging.
-//
-// ProtocolVersion is hashicorp/go-plugin's OWN transport-family negotiation: its
-// checkProtoVersion runs at Connect, before Describe. The value is FROZEN at 2 and
-// MUST NOT be changed without rebuilding every plugin binary — go-plugin refuses a
-// plugin whose advertised version differs, and that would break plugins whose
-// WIREFRAME is perfectly compatible. It is NOT the wireframe gate: the wireframe
-// contract is the CUE schema a plugin serves over Describe and the host splices onto
-// its base (registerPluginUnitSchema), where a real capability gap is a hard schema
-// error.
-var Handshake = plugin.HandshakeConfig{
-	ProtocolVersion:  2,
-	MagicCookieKey:   "CHARLY_PLUGIN",
-	MagicCookieValue: "charly-plugin-v1",
+// Conn is core's connected handle to a plugin's Charly method-table service.
+type Conn struct {
+	Charly pb.CharlyClient
+	conn   *grpc.ClientConn
 }
 
-// ServedBroker is the go-plugin GRPCBroker captured when this plugin's gRPC
-// server starts (grpcPlugin.GRPCServer). A deploy/step/builder plugin dials the
-// host's E3b reverse-channel ExecutorService through it. One broker per plugin
-// process (go-plugin's model), so a package var is the natural home. Exported so
-// the sdk package's executor/checkverb helpers can read it after relocation.
-var ServedBroker *plugin.GRPCBroker
+// Close closes the plugin connection.
+func (c *Conn) Close() error {
+	if c == nil || c.conn == nil {
+		return nil
+	}
+	return c.conn.Close()
+}
 
-// IsServeMode reports whether this process was launched by charly as a go-plugin gRPC
-// SERVER (the handshake magic-cookie env is present) rather than invoked directly as a
-// CLI. charly sets the cookie ONLY when it execs a plugin to connect over gRPC
-// (LocalTransport, for a verb/kind/deploy/step/builder capability); a COMMAND plugin
-// fork/exec'd as a CLI passthrough (charly's syscall.Exec command dispatch strips the
-// cookie) sees it absent and runs in CLI mode. The single switch a dual-mode plugin's
-// main() pivots on.
+// IsServeMode reports whether this process was started as a plugin server by core: D-PROTO-2
+// names CHARLY_PLUGIN_SOCKET in its environment. Without it the binary was run directly (or as a
+// CLI passthrough) and owns its terminal.
 func IsServeMode() bool {
-	return os.Getenv(Handshake.MagicCookieKey) == Handshake.MagicCookieValue
+	return os.Getenv(PluginSocketEnv) != ""
 }
 
-// Main is the dual-mode entry point a plugin's main() delegates to. In SERVE mode
-// (charly launched it over go-plugin gRPC) it serves the plugin's rows of the one
-// method-table service (D-PROTO-1). Otherwise the plugin was fork/exec'd by charly's
-// COMMAND dispatch (or run by hand) and owns real terminal stdio/TTY: cli runs the
-// command's work with os.Args[1:], its int return becoming the process exit code.
-//
-//	func main() { transport.Main(&plugin{}, cliMain) }
+// Main is the dual-mode entry point a plugin's main() delegates to. In serve mode (core started
+// it as `<binary> serve` with CHARLY_PLUGIN_SOCKET) it serves the plugin's rows of the one
+// Charly service on that socket (D-PROTO-1, D-PROTO-2). Otherwise it runs cli with os.Args[1:]
+// and exits with its status.
 func Main(srv pb.CharlyServer, cli func(args []string) int) {
 	if IsServeMode() {
 		Serve(srv)
@@ -78,65 +57,114 @@ func Main(srv pb.CharlyServer, cli func(args []string) int) {
 	os.Exit(cli(os.Args[1:]))
 }
 
-// Serve exposes a plugin's Provider + PluginMeta services over go-plugin gRPC and
-// blocks serving. The host reaps it on exit by killing the client connection
-// (providerRegistry.Close → client.Kill, sending the gRPC Shutdown that stops
-// this server); go-plugin's server has no parent-death detection of its own, so
-// watchParentDeath is the backstop that self-terminates this process if the host
-// dies without reaping (crash / SIGKILL / os.Exit) — preventing orphaned
-// `__plugin serve` processes. The serve half of Main (a verb/kind/deploy/step/
-// builder plugin with no CLI mode may call it directly):
+// Serve exposes a plugin's Charly service on CHARLY_PLUGIN_SOCKET (mode 0600) and blocks until
+// core sends shutdown or the socket fails. A plugin may call it directly when it has no CLI mode:
 //
-//	func main() { transport.Serve(&myProvider{}, &myMeta{}) }
+//	func main() { transport.Serve(NewServer()) }
 func Serve(srv pb.CharlyServer) {
+	path := os.Getenv(PluginSocketEnv)
+	if path == "" {
+		fmt.Fprintln(os.Stderr, "transport: no plugin socket: CHARLY_PLUGIN_SOCKET is not set")
+		os.Exit(1)
+	}
+	lis, err := net.Listen("unix", path)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "transport: listen %s: %v\n", path, err)
+		os.Exit(1)
+	}
+	if err := os.Chmod(path, 0o600); err != nil {
+		_ = lis.Close()
+		_ = os.Remove(path)
+		fmt.Fprintf(os.Stderr, "transport: chmod %s: %v\n", path, err)
+		os.Exit(1)
+	}
 	watchParentDeath()
-	plugin.Serve(&plugin.ServeConfig{
-		HandshakeConfig: Handshake,
-		Plugins:         PluginMap(srv),
-		GRPCServer:      plugin.DefaultGRPCServer,
-	})
+	wrapped := &shutdownServer{CharlyServer: srv, shutdown: make(chan struct{}, 1)}
+	server := grpc.NewServer()
+	pb.RegisterCharlyServer(server, wrapped)
+	done := make(chan error, 1)
+	go func() { done <- server.Serve(lis) }()
+	select {
+	case <-wrapped.shutdown:
+		server.GracefulStop()
+	case err := <-done:
+		if err != nil && !errors.Is(err, net.ErrClosed) {
+			fmt.Fprintf(os.Stderr, "transport: serve %s: %v\n", path, err)
+		}
+	}
+	_ = lis.Close()
+	_ = os.Remove(path)
 }
 
-// PluginMap builds the go-plugin PluginSet for the dispense key. The server side passes
-// the one service implementation; the client side (charly connecting) passes nil and
-// receives a *Conn from the dispense.
-func PluginMap(srv pb.CharlyServer) plugin.PluginSet {
-	return plugin.PluginSet{DispenseKey: &grpcPlugin{srv: srv}}
+// shutdownServer answers the shutdown RPC itself: the plugin stops serving after the reply
+// returns (D-PROTO-4).
+type shutdownServer struct {
+	pb.CharlyServer
+	shutdown chan struct{}
 }
 
-type grpcPlugin struct {
-	plugin.NetRPCUnsupportedPlugin
-	srv pb.CharlyServer
+func (s *shutdownServer) Shutdown(context.Context, *pb.Empty) (*pb.Empty, error) {
+	select {
+	case s.shutdown <- struct{}{}:
+	default:
+	}
+	return &pb.Empty{}, nil
 }
 
-func (p *grpcPlugin) GRPCServer(broker *plugin.GRPCBroker, s *grpc.Server) error { //nolint:unparam // go-plugin GRPCPlugin mandates the error return
-	ServedBroker = broker // E3b: a deploy/step/builder call dials the host's Charly service through this
-	pb.RegisterCharlyServer(s, p.srv)
-	return nil
+// Connect dials a plugin's Charly service at path (default CHARLY_PLUGIN_SOCKET), waiting for
+// the socket to accept connections until ctx ends. The caller owns Close.
+func Connect(ctx context.Context, path string) (*Conn, error) {
+	if path == "" {
+		path = os.Getenv(PluginSocketEnv)
+	}
+	if path == "" {
+		return nil, errors.New("transport: no plugin socket: CHARLY_PLUGIN_SOCKET is not set")
+	}
+	if err := waitForSocket(ctx, path); err != nil {
+		return nil, err
+	}
+	conn, err := grpc.NewClient("passthrough:///plugin",
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) {
+			return (&net.Dialer{}).DialContext(ctx, "unix", path)
+		}),
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &Conn{Charly: pb.NewCharlyClient(conn), conn: conn}, nil
 }
 
-func (p *grpcPlugin) GRPCClient(_ context.Context, broker *plugin.GRPCBroker, c *grpc.ClientConn) (interface{}, error) { //nolint:unparam // go-plugin GRPCPlugin mandates the (any,error) return
-	return &Conn{Charly: pb.NewCharlyClient(c), Broker: broker}, nil
-}
-
-// Conn is the dispensed client handle — charly's side of a connected plugin.
-type Conn struct {
-	Charly pb.CharlyClient
-	// Broker is this connection's go-plugin GRPCBroker — the host's handle to stand up
-	// the E3b reverse-channel ExecutorService a deploy/step/builder plugin dials back
-	// to. Nil for an in-proc transport (no reverse channel needed).
-	Broker *plugin.GRPCBroker
+// waitForSocket waits until the Unix socket at path accepts a connection or ctx ends: the
+// declared readiness wait of a plugin start (D-LAW-5).
+func waitForSocket(ctx context.Context, path string) error {
+	var lastErr error
+	timer := time.NewTimer(0)
+	defer timer.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			if lastErr != nil {
+				return fmt.Errorf("transport: wait for plugin socket %s: %w (last dial: %w)", path, ctx.Err(), lastErr)
+			}
+			return fmt.Errorf("transport: wait for plugin socket %s: %w", path, ctx.Err())
+		case <-timer.C:
+			c, err := (&net.Dialer{}).DialContext(ctx, "unix", path)
+			if err == nil {
+				_ = c.Close()
+				return nil
+			}
+			lastErr = err
+			timer.Reset(10 * time.Millisecond)
+		}
+	}
 }
 
 // parentWatchInterval is how often the orphan backstop polls the parent PID.
-// Named (not a magic literal) per CLAUDE.md R4; it bounds the worst-case delay
-// between the host dying and an orphaned plugin self-terminating.
 const parentWatchInterval = 2 * time.Second
 
-// watchParentDeath starts the orphan backstop: a goroutine that self-exits this
-// plugin process when its parent — the charly host that spawned it — dies.
-// See the long comment in sdk/parentwatch.go (now relocated here) for the leak
-// it prevents and why it does not break the unbounded credential await-unlock RPC.
+// watchParentDeath starts the orphan backstop: a goroutine that self-exits this plugin process
+// when its parent — the charly host that spawned it — dies.
 func watchParentDeath() {
 	ppid := os.Getppid()
 	if ppid <= 1 {
@@ -145,10 +173,9 @@ func watchParentDeath() {
 	go runParentWatch(ppid, parentWatchInterval, os.Getppid, func() { os.Exit(0) })
 }
 
-// runParentWatch polls getppid every interval and calls onOrphaned exactly once,
-// the moment the parent PID differs from startPPID (the parent died → this
-// process was reparented). Extracted from watchParentDeath so tests drive it
-// with injected fakes — no real fork required.
+// runParentWatch polls getppid every interval and calls onOrphaned exactly once, the moment the
+// parent PID differs from startPPID (the parent died → this process was reparented). Extracted
+// from watchParentDeath so tests drive it with injected fakes — no real fork required.
 func runParentWatch(startPPID int, interval time.Duration, getppid func() int, onOrphaned func()) {
 	t := time.NewTicker(interval)
 	defer t.Stop()

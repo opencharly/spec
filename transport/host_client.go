@@ -12,14 +12,12 @@ import (
 	pb "github.com/opencharly/spec/proto"
 )
 
-// hostSocketEnv is where core tells a plugin its host service listens (D-PROTO-2).
-const hostSocketEnv = "CHARLY_HOST_SOCKET"
-
 // HostClient dials the service core serves for this plugin at CHARLY_HOST_SOCKET and returns the
-// client for the host rows — `exec`, `get`, `put` and the relay (D-PROTO-13). The caller owns the
-// connection and closes it when the plugin stops.
+// client for the host rows — `exec`, `get`, `put`, `project`, `report`, `commit`, `audit` and the
+// relay (D-PROTO-2, D-PROTO-13). The caller owns the connection and closes it when the plugin
+// stops.
 func HostClient() (pb.CharlyClient, *grpc.ClientConn, error) {
-	path := os.Getenv(hostSocketEnv)
+	path := os.Getenv(HostSocketEnv)
 	if path == "" {
 		return nil, nil, errors.New("transport: no host service: CHARLY_HOST_SOCKET is not set (the plugin is not served by core)")
 	}
