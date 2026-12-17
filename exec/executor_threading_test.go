@@ -28,13 +28,12 @@ func TestContextWithExecutor_RoundTrip(t *testing.T) {
 }
 
 func TestExecutorForInvoke_InProcCtxWins(t *testing.T) {
-	// The in-proc path: a ctx-threaded executor is returned WITHOUT calling the broker
-	// (brokerID is ignored on this path — no broker is dialed).
+	// The in-proc path: a ctx-threaded executor is returned without dialing CHARLY_HOST_SOCKET.
 	e := &Executor{}
 	ctx := ContextWithExecutor(context.Background(), e)
 	got, err := ExecutorForInvoke(ctx, "d")
 	if err != nil {
-		t.Fatalf("ExecutorForInvoke(ctx-threaded, 0) err = %v, want nil", err)
+		t.Fatalf("ExecutorForInvoke(ctx-threaded, identity) err = %v, want nil", err)
 	}
 	if got != e {
 		t.Fatal("ExecutorForInvoke did not return the ctx-threaded executor")

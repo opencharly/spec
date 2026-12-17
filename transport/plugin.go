@@ -18,6 +18,8 @@ import (
 )
 
 const (
+	socketDialRetry = 10 * time.Millisecond
+
 	// PluginSocketEnv names the Unix socket where a plugin serves its Charly service (D-PROTO-2).
 	PluginSocketEnv = "CHARLY_PLUGIN_SOCKET"
 	// HostSocketEnv names the Unix socket where core serves the host rows for this plugin.
@@ -155,7 +157,7 @@ func waitForSocket(ctx context.Context, path string) error {
 				return nil
 			}
 			lastErr = err
-			timer.Reset(10 * time.Millisecond)
+			timer.Reset(socketDialRetry)
 		}
 	}
 }
