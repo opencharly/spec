@@ -3,15 +3,13 @@ package exec
 import (
 	"context"
 	"errors"
+	"os"
 	"testing"
 )
 
 // executor_threading_test.go covers the in-proc ctx-threading path (ContextWithExecutor /
-// ExecutorFromContext / ExecutorForInvoke) and the HostStepDeps threading — the pure-Go
-// additions relocated from the sdk root. The gRPC/broker path (ExecutorFromInvoke with a
-// real broker) is exercised by spec/transport's channel tests; here we prove the ctx path
-// returns the threaded executor WITHOUT touching the broker (the compiled-in placement's
-// contract: no broker needed).
+// ExecutorFromContext / ExecutorForInvoke): a compiled-in plugin returns the threaded executor
+// without touching CHARLY_HOST_SOCKET; the out-of-process fallback dials that socket.
 func TestContextWithExecutor_RoundTrip(t *testing.T) {
 	e := &Executor{}
 	ctx := context.Background()
@@ -30,45 +28,35 @@ func TestContextWithExecutor_RoundTrip(t *testing.T) {
 }
 
 func TestExecutorForInvoke_InProcCtxWins(t *testing.T) {
-	// The in-proc path: a ctx-threaded executor is returned WITHOUT calling the broker
-	// (brokerID is ignored on this path — no broker is dialed).
+	// The in-proc path: a ctx-threaded executor is returned without dialing CHARLY_HOST_SOCKET.
 	e := &Executor{}
 	ctx := ContextWithExecutor(context.Background(), e)
-	got, err := ExecutorForInvoke(ctx, 0, "d")
+	got, err := ExecutorForInvoke(ctx, "d")
 	if err != nil {
-		t.Fatalf("ExecutorForInvoke(ctx-threaded, 0) err = %v, want nil", err)
+		t.Fatalf("ExecutorForInvoke(ctx-threaded, identity) err = %v, want nil", err)
 	}
 	if got != e {
 		t.Fatal("ExecutorForInvoke did not return the ctx-threaded executor")
 	}
 }
 
-func TestExecutorForInvoke_NoCtxNoBrokerID_Errors(t *testing.T) {
-	// The out-of-process fallback: no ctx executor AND no broker — a clear error, not a
-	// silent nil. (transport.ServedBroker is nil in a fresh test process that never served.)
-	got, err := ExecutorForInvoke(context.Background(), 0, "d")
+func TestExecutorForInvoke_NoHostSocketErrors(t *testing.T) {
+	// The out-of-process fallback without CHARLY_HOST_SOCKET is a clear error, not a silent nil.
+	_ = os.Unsetenv("CHARLY_HOST_SOCKET")
+	got, err := ExecutorForInvoke(context.Background(), "d")
 	if err == nil {
-		t.Fatal("ExecutorForInvoke with no ctx executor and brokerID=0 returned nil error")
+		t.Fatal("ExecutorForInvoke with no ctx executor and no host socket returned nil error")
 	}
 	if got != nil {
 		t.Fatalf("ExecutorForInvoke returned non-nil executor %v alongside an error", got)
 	}
-	// The error must name the missing broker (not, e.g., a panic).
-	if !errors.Is(err, err) { // sanity: err is a real error value
+	if !errors.Is(err, err) {
 		t.Fatal("err is not a real error value")
 	}
 }
 
-func TestExecutorForInvoke_NonZeroBrokerID_NoBroker_Errors(t *testing.T) {
-	// A non-zero brokerID with no broker dialed (transport.ServedBroker is nil in tests)
-	// surfaces the "no go-plugin broker" error rather than panicking.
-	if _, err := ExecutorForInvoke(context.Background(), 42, "d"); err == nil {
-		t.Fatal("ExecutorForInvoke with a non-zero brokerID but no broker returned nil error")
-	}
-}
-
 func TestNewInProcExecutor_WrapsClient(t *testing.T) {
-	// NewInProcExecutor is the IN-PROCESS twin of the broker path; it wraps any client the
+	// NewInProcExecutor is the IN-PROCESS twin of ExecutorFromHost; it wraps any client the
 	// host's in-proc adapter delegates to. We assert it constructs a non-nil *Executor whose
 	// ctx-threading round-trips (the client itself is exercised via the gRPC integration
 	// tests in spec/transport).

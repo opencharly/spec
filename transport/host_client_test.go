@@ -40,7 +40,7 @@ func TestHostClientDialsTheHostService(t *testing.T) {
 	}
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)
-	t.Setenv(hostSocketEnv, path)
+	t.Setenv(HostSocketEnv, path)
 
 	client, conn, err := HostClient()
 	if err != nil {
@@ -57,7 +57,7 @@ func TestHostClientDialsTheHostService(t *testing.T) {
 }
 
 func TestHostClientWithoutTheSocketNamesTheCause(t *testing.T) {
-	_ = os.Unsetenv(hostSocketEnv)
+	_ = os.Unsetenv(HostSocketEnv)
 	if _, _, err := HostClient(); err == nil {
 		t.Fatal("HostClient without CHARLY_HOST_SOCKET returned no error")
 	}
