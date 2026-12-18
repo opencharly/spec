@@ -1,14 +1,12 @@
 package schema
 
-// closure.cue — the host `closure` method's shapes (§4.6, D-PLUG-6), PORTED from DESIGN.cue.
+// closure.cue — the shapes the host `closure` method carries (§4.6, D-PLUG-6).
 //
-// DESIGN.cue declares the plugin closure report at :1642-1644. This file is that declaration
-// moved into the contract module so the Go types can be generated from it: the method table's
-// `closure` row (protocol/schema/schema.cue) carries these shapes as JSON, and core, which answers
-// the row, and the sdk executor, which asks it, share ONE typed value. The NAMES, the FIELD SETS
-// and the `run` words are DESIGN.cue's.
+// The method table's `closure` row (protocol/schema/schema.cue) carries these shapes as JSON, so
+// core, which answers the row, and the sdk executor, which asks it, share ONE typed value. The
+// field set and the `run` words are the ones DESIGN.cue declares.
 
-// _pluginRun — how a plugin runs: inside charly's own process, or as its own binary (DESIGN.cue:1227).
+// _pluginRun — how a plugin runs: inside charly's own process, or as its own binary.
 _pluginRun: {in_process: {}, binary: {}} @go(-) @vocab(spec)
 _pluginRunWord: [for w, _ in _pluginRun {w}]
 
