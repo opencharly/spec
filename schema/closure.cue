@@ -7,7 +7,7 @@ package schema
 // field set and the `run` words are the ones DESIGN.cue declares.
 
 // _pluginRun — how a plugin runs: inside charly's own process, or as its own binary.
-_pluginRun: {in_process: {}, binary: {}} @go(-) @vocab(spec)
+_pluginRun: {in_process: {}, binary: {}} @vocab(spec)
 _pluginRunWord: [for w, _ in _pluginRun {w}]
 
 // #ClosureInput — the request carries no selector: core derives the project from the dispatch it
