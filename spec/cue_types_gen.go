@@ -6117,6 +6117,157 @@ type DeployConfig struct {
 	PortRange *PortRange `yaml:"port_range,omitempty" json:"port_range,omitempty"`
 }
 
+type RealizeInput struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
+
+	Artifact ArtifactRef `yaml:"artifact,omitempty" json:"artifact,omitempty"`
+
+	Ir []Action `yaml:"ir,omitempty" json:"ir,omitempty"`
+
+	Parent VenueOutput `yaml:"parent,omitempty" json:"parent,omitempty"`
+
+	Driver SelectedDriver `yaml:"driver,omitempty" json:"driver,omitempty"`
+}
+
+// #Resolved — one linked reference, as the linker resolved it: the kind of the node it names, the
+// digest of that node's resolved value, and the value. S10: the value is the referenced kind's own
+// schema, which the contract does not know.
+type Resolved struct {
+	Kind Word `yaml:"kind,omitempty" json:"kind"`
+
+	Digest Digest `yaml:"digest,omitempty" json:"digest"`
+
+	Value Opaque `yaml:"value,omitempty" json:"value"`
+}
+
+type RealizeOutput struct {
+	Venue VenueOutput `yaml:"venue,omitempty" json:"venue"`
+}
+
+// M5: one method moves a deployment to a target state — running, stopped, or absent (destroyed).
+type TransitionInput struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
+
+	To string `yaml:"to,omitempty" json:"to"`
+}
+
+// What a kind observes. A revision is a digest (P3): admitted (validated, no effect), then active.
+type StatusOutput struct {
+	State string `yaml:"state,omitempty" json:"state"`
+
+	Revision Digest `yaml:"revision,omitempty" json:"revision,omitempty"`
+
+	Admitted Digest `yaml:"admitted,omitempty" json:"admitted,omitempty"`
+
+	Message Text `yaml:"message,omitempty" json:"message,omitempty"`
+}
+
+// validate without effect, then make the admitted revision active
+type AdmitInput struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
+
+	Ir []Action `yaml:"ir,omitempty" json:"ir,omitempty"`
+
+	Driver SelectedDriver `yaml:"driver,omitempty" json:"driver,omitempty"`
+}
+
+type AdmitOutput struct {
+	Revision Digest `yaml:"revision,omitempty" json:"revision"`
+
+	Diagnostic []Diagnostic `yaml:"diagnostic,omitempty" json:"diagnostic"`
+}
+
+type ActivateInput struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Revision Digest `yaml:"revision,omitempty" json:"revision"`
+}
+
+type LogInput struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
+
+	Follow bool `yaml:"follow,omitempty" json:"follow"`
+}
+
+// M5: a capture takes the deployment's filesystem, or also its processes; restore returns a
+// deployment to a capture it took.
+type CaptureInput struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
+
+	Capture string `yaml:"capture,omitempty" json:"capture"`
+}
+
+type CaptureOutput struct {
+	Artifact ArtifactRef `yaml:"artifact,omitempty" json:"artifact"`
+
+	Process Digest `yaml:"process,omitempty" json:"process,omitempty"`
+}
+
+type RestoreInput struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
+
+	Artifact ArtifactRef `yaml:"artifact,omitempty" json:"artifact"`
+
+	Process Digest `yaml:"process,omitempty" json:"process,omitempty"`
+}
+
+type GrantInput struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
+
+	Need Need `yaml:"need,omitempty" json:"need,omitempty"`
+
+	Use Use `yaml:"use,omitempty" json:"use,omitempty"`
+}
+
+type GrantOutput struct {
+	Item []GrantItem `yaml:"item,omitempty" json:"item"`
+}
+
+// One granted item. A grant that holds a host resource names it and the lease mode its mechanism
+// imposes (its driver row's `grant`); core leases it at the stricter of that mode and the need's
+// request (D-HW-8).
+type GrantItem struct {
+	Need Text `yaml:"need,omitempty" json:"need"`
+
+	Grant Opaque `yaml:"grant,omitempty" json:"grant"`
+
+	Lease Lease `yaml:"lease,omitempty" json:"lease,omitempty"`
+}
+
+type Lease struct {
+	Resource Name `yaml:"resource,omitempty" json:"resource"`
+
+	Mode string `yaml:"mode,omitempty" json:"mode"`
+}
+
 // #Theme is a colour scheme plus the per-application files it renders into.
 //
 // The token vocabulary is CLOSED. A template referencing {{.Token.accnt}} is a typo that
@@ -7950,17 +8101,6 @@ type ServerAlt struct {
 	Argv struct {
 		Argv []Text `yaml:"argv,omitempty" json:"argv"`
 	} `yaml:"argv,omitempty" json:"argv"`
-}
-
-// #Resolved — one linked reference, as the linker resolved it: the kind of the node it names, the
-// digest of that node's resolved value, and the value. S10: the value is the referenced kind's own
-// schema, which the contract does not know.
-type Resolved struct {
-	Kind Word `yaml:"kind,omitempty" json:"kind"`
-
-	Digest Digest `yaml:"digest,omitempty" json:"digest"`
-
-	Value Opaque `yaml:"value,omitempty" json:"value"`
 }
 
 // #NodeInput — the input of every kind method.
