@@ -130,7 +130,7 @@ func unifiesWith(def cue.Value, expr string) error {
 }
 
 // TestTheNeedUseProvideAreDerivedFromTheTable proves the three shapes are the TABLE's rows and not a
-// second hand-written list: every one of the 21 rows appears as a type key in #Need and #Use, and the
+// second hand-written list: every row appears as a type key in #Need and #Use, and the
 // nine rows that declare `provide:` appear in #Provide while the rest do not.
 //
 // The keys are read from the GENERATED types rather than from the CUE value: #Need's fields are
@@ -138,7 +138,7 @@ func unifiesWith(def cue.Value, expr string) error {
 // the generated Go struct carries exactly the type keys.
 func TestTheNeedUseProvideAreDerivedFromTheTable(t *testing.T) {
 	all := []string{"env", "parameter", "secret", "endpoint", "network", "harness", "gpu", "device",
-		"cpu", "memory", "storage", "isolation", "privilege", "driver_api",
+		"cpu", "memory", "storage", "isolation", "privilege", "outbound", "driver_api",
 		"kind", "verb", "subcommand", "type", "api"}
 	provided := []string{"env", "parameter", "network", "endpoint", "kind", "verb", "subcommand", "type", "api"}
 

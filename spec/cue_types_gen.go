@@ -1188,6 +1188,9 @@ type Need struct {
 	Privilege map[string]struct {
 	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
 
+	Outbound map[string]struct {
+	} `yaml:"outbound,omitempty" json:"outbound,omitempty"`
+
 	Driver_api map[string]struct {
 	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
 
@@ -1273,6 +1276,9 @@ type Use struct {
 
 	Privilege map[string]struct {
 	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
+
+	Outbound map[string]struct {
+	} `yaml:"outbound,omitempty" json:"outbound,omitempty"`
 
 	Driver_api map[string]struct {
 	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
@@ -3052,6 +3058,9 @@ type CandyNeed struct {
 	Privilege map[string]struct {
 	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
 
+	Outbound map[string]struct {
+	} `yaml:"outbound,omitempty" json:"outbound,omitempty"`
+
 	Driver_api map[string]struct {
 	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
 
@@ -3136,6 +3145,9 @@ type CandyUse struct {
 
 	Privilege map[string]struct {
 	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
+
+	Outbound map[string]struct {
+	} `yaml:"outbound,omitempty" json:"outbound,omitempty"`
 
 	Driver_api map[string]struct {
 	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`

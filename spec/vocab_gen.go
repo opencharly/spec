@@ -70,6 +70,7 @@ var CapabilityTypes = []string{
 	"storage",
 	"isolation",
 	"privilege",
+	"outbound",
 	"driver_api",
 	"kind",
 	"verb",
