@@ -11249,6 +11249,31 @@ type Labels struct {
 	Skill []LabelSkillSpec `yaml:"skill,omitempty" json:"skill,omitempty"`
 }
 
+// #StepInput — a node of the call's project and the authored steps to run against it. The request
+// names no venue, phase or operating system: core resolves them (D-PROTO-15).
+type StepInput struct {
+	Node Ref `yaml:"node,omitempty" json:"node"`
+
+	Step []Step `yaml:"step,omitempty" json:"step"`
+}
+
+// #StepOutput — one verdict per requested step, in request order.
+type StepOutput struct {
+	Result []StepVerdict `yaml:"result,omitempty" json:"result"`
+}
+
+// #StepVerdict — one step's outcome: its position in the request, counted from 1, how it ended, a
+// message when it did not pass, and what its verb observed.
+type StepVerdict struct {
+	Step Count `yaml:"step,omitempty" json:"step"`
+
+	Outcome string `yaml:"outcome,omitempty" json:"outcome"`
+
+	Message Text `yaml:"message,omitempty" json:"message,omitempty"`
+
+	Observed CheckOutput `yaml:"observed,omitempty" json:"observed,omitempty"`
+}
+
 // #Base64 — binary data on the JSON wire (D-GEN-6). DESIGN.cue:67, byte for byte.
 type Base64 string
 

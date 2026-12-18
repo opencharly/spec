@@ -79,6 +79,7 @@ protocol: #Protocol
 	report: {role: "host", input: "#Event", output: "#Done", stream: *false | bool, msg: "Report"}
 	commit: {role: "host", input: "#CommitInput", output: "#Done", stream: *false | bool, msg: "Commit"}
 	audit: {role: "host", input: "#AuditInput", output: "#Done", stream: *false | bool, msg: "Audit"}
+	step: {role: "host", input: "#StepInput", output: "#StepOutput", stream: *false | bool, msg: "Step"}
 	closure: {role: "host", input: "#ClosureInput", output: "#ClosureOutput", stream: *false | bool, msg: "Closure"}
 }
 #MethodTableWord: [for w, _ in #MethodTable {w}]

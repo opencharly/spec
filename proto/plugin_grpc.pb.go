@@ -46,6 +46,7 @@ const (
 	Charly_Report_FullMethodName     = "/charlyplugin.Charly/report"
 	Charly_Commit_FullMethodName     = "/charlyplugin.Charly/commit"
 	Charly_Audit_FullMethodName      = "/charlyplugin.Charly/audit"
+	Charly_Step_FullMethodName       = "/charlyplugin.Charly/step"
 	Charly_Closure_FullMethodName    = "/charlyplugin.Charly/closure"
 	Charly_Realize_FullMethodName    = "/charlyplugin.Charly/realize"
 	Charly_Log_FullMethodName        = "/charlyplugin.Charly/log"
@@ -81,6 +82,7 @@ type CharlyClient interface {
 	Report(ctx context.Context, in *ReportInput, opts ...grpc.CallOption) (*ReportOutput, error)
 	Commit(ctx context.Context, in *CommitInput, opts ...grpc.CallOption) (*CommitOutput, error)
 	Audit(ctx context.Context, in *AuditInput, opts ...grpc.CallOption) (*AuditOutput, error)
+	Step(ctx context.Context, in *StepInput, opts ...grpc.CallOption) (*StepOutput, error)
 	Closure(ctx context.Context, in *ClosureInput, opts ...grpc.CallOption) (*ClosureOutput, error)
 	Realize(ctx context.Context, in *RealizeInput, opts ...grpc.CallOption) (Charly_RealizeClient, error)
 	Log(ctx context.Context, in *LogInput, opts ...grpc.CallOption) (Charly_LogClient, error)
@@ -276,6 +278,15 @@ func (c *charlyClient) Commit(ctx context.Context, in *CommitInput, opts ...grpc
 func (c *charlyClient) Audit(ctx context.Context, in *AuditInput, opts ...grpc.CallOption) (*AuditOutput, error) {
 	out := new(AuditOutput)
 	err := c.cc.Invoke(ctx, Charly_Audit_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Step(ctx context.Context, in *StepInput, opts ...grpc.CallOption) (*StepOutput, error) {
+	out := new(StepOutput)
+	err := c.cc.Invoke(ctx, Charly_Step_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -523,6 +534,7 @@ type CharlyServer interface {
 	Report(context.Context, *ReportInput) (*ReportOutput, error)
 	Commit(context.Context, *CommitInput) (*CommitOutput, error)
 	Audit(context.Context, *AuditInput) (*AuditOutput, error)
+	Step(context.Context, *StepInput) (*StepOutput, error)
 	Closure(context.Context, *ClosureInput) (*ClosureOutput, error)
 	Realize(*RealizeInput, Charly_RealizeServer) error
 	Log(*LogInput, Charly_LogServer) error
@@ -600,6 +612,9 @@ func (UnimplementedCharlyServer) Commit(context.Context, *CommitInput) (*CommitO
 }
 func (UnimplementedCharlyServer) Audit(context.Context, *AuditInput) (*AuditOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Audit not implemented")
+}
+func (UnimplementedCharlyServer) Step(context.Context, *StepInput) (*StepOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Step not implemented")
 }
 func (UnimplementedCharlyServer) Closure(context.Context, *ClosureInput) (*ClosureOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Closure not implemented")
@@ -1001,6 +1016,24 @@ func _Charly_Audit_Handler(srv interface{}, ctx context.Context, dec func(interf
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Charly_Step_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StepInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Step(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Step_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Step(ctx, req.(*StepInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Charly_Closure_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ClosureInput)
 	if err := dec(in); err != nil {
@@ -1277,6 +1310,10 @@ var Charly_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "audit",
 			Handler:    _Charly_Audit_Handler,
+		},
+		{
+			MethodName: "step",
+			Handler:    _Charly_Step_Handler,
 		},
 		{
 			MethodName: "closure",
