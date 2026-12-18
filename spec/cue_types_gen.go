@@ -5095,6 +5095,37 @@ type CLIModel struct {
 	Leaves []CLILeaf `yaml:"leaves,omitempty" json:"leaves"`
 }
 
+// #ClosureInput — the request carries no selector: core derives the project from the dispatch it
+// serves (D-PROTO-12).
+type ClosureInput struct {
+}
+
+// #ClosureOutput — the plugin closure as a flat list; `via` names every declaring path (D-PLUG-8).
+type ClosureOutput struct {
+	Plugin []ClosurePlugin `yaml:"plugin,omitempty" json:"plugin"`
+}
+
+// #ClosurePlugin — one plugin of the closure: its word, repository and release (absent under a
+// D-REF-9 override, which names the working-tree path in `override`), the declaring paths that
+// brought it in, the registry keys it provides, whether the project uses it, and how it runs.
+type ClosurePlugin struct {
+	Word Name `yaml:"word,omitempty" json:"word"`
+
+	Repo Repo `yaml:"repo,omitempty" json:"repo"`
+
+	Release Release `yaml:"release,omitempty" json:"release,omitempty"`
+
+	Override Text `yaml:"override,omitempty" json:"override,omitempty"`
+
+	Via [][]Name `yaml:"via,omitempty" json:"via"`
+
+	Provide []Key `yaml:"provide,omitempty" json:"provide"`
+
+	Used bool `yaml:"used,omitempty" json:"used"`
+
+	Run string `yaml:"run,omitempty" json:"run"`
+}
+
 // A literal host path, or one relative to `~/` or to a root token (D-STORE-13).
 type HostPath string
 
