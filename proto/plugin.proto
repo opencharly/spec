@@ -317,6 +317,13 @@ message AuditInput {
   bytes header_json = 2;
 }
 
+// `step`: the #StepInput as JSON, with the call header.
+message StepInput {
+  bytes step = 1;
+  // #CallHeader as JSON
+  bytes header_json = 2;
+}
+
 // `closure`: the #ClosureInput as JSON, with the call header.
 message ClosureInput {
   bytes closure = 1;
@@ -484,6 +491,14 @@ message AuditOutput {
   string call_id = 3;
 }
 
+// `step`: the #StepOutput as JSON, or the one error.
+message StepOutput {
+  bytes step = 1;
+  // #Error as JSON
+  bytes error_json = 2;
+  string call_id = 3;
+}
+
 // `closure`: the #ClosureOutput as JSON, or the one error.
 message ClosureOutput {
   bytes closure = 1;
@@ -531,6 +546,7 @@ service Charly {
   rpc report(ReportInput) returns (ReportOutput);
   rpc commit(CommitInput) returns (CommitOutput);
   rpc audit(AuditInput) returns (AuditOutput);
+  rpc step(StepInput) returns (StepOutput);
   rpc closure(ClosureInput) returns (ClosureOutput);
   rpc realize(RealizeInput) returns (stream StreamFrame);
   rpc log(LogInput) returns (stream StreamFrame);
