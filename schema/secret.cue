@@ -43,3 +43,16 @@ package schema
 	dst?:      #AbsPath
 	optional?: bool
 }
+
+// The secret subsystem's `driver` methods (§4.2, D-DRV-1): the method table's `read` and `write`
+// rows (protocol/schema/schema.cue) carry these shapes between core and the plugin that serves the
+// selected secret driver. The field sets are the ones DESIGN.cue declares.
+
+// #SecretKey — what `read` names: one secret, by its name.
+#SecretKey: {name!: #Name}
+
+// #SecretValue — what `read` returns: a secret's value, never stored or written out.
+#SecretValue: {value!: #Base64}
+
+// #SecretWrite — what `write` stores: one secret's name and its value.
+#SecretWrite: {name!: #Name, value!: #Base64}

@@ -57,16 +57,18 @@ protocol: #Protocol
 	resolve: {role: "kind", input: "#NodeInput", output: "#ResolveOutput", stream: *false | bool, msg: "Resolve"}
 	migrate: {role: "kind", input: "#MigrateInput", output: "#MigrateOutput", stream: *false | bool, msg: "Migrate"}
 	build: {role: "kind", input: "#BuildInput", output: "#BuildOutput", stream: *false | bool, msg: "Build"}
-	realize: {role: "kind", input: "#RealizeInput", output: "#RealizeOutput", stream: true, msg: "Realize"}
-	transition: {role: "kind", input: "#TransitionInput", output: "#Done", stream: *false | bool, msg: "Transition"}
-	status: {role: "kind", input: "#NodeInput", output: "#StatusOutput", stream: *false | bool, msg: "Status"}
-	admit: {role: "kind", input: "#AdmitInput", output: "#AdmitOutput", stream: *false | bool, msg: "Admit"}
-	activate: {role: "kind", input: "#ActivateInput", output: "#Done", stream: *false | bool, msg: "Activate"}
-	log: {role: "kind", input: "#LogInput", output: "#Done", stream: true, msg: "Log"}
-	venue: {role: "kind", input: "#NodeInput", output: "#VenueOutput", stream: *false | bool, msg: "Venue"}
-	capture: {role: "kind", input: "#CaptureInput", output: "#CaptureOutput", stream: true, msg: "Capture"}
-	restore: {role: "kind", input: "#RestoreInput", output: "#Done", stream: true, msg: "Restore"}
-	grant: {role: "kind", input: "#GrantInput", output: "#GrantOutput", stream: *false | bool, msg: "Grant"}
+	realize: {role: "driver", input: "#RealizeInput", output: "#RealizeOutput", stream: true, msg: "Realize"}
+	transition: {role: "driver", input: "#TransitionInput", output: "#Done", stream: *false | bool, msg: "Transition"}
+	status: {role: "driver", input: "#NodeInput", output: "#StatusOutput", stream: *false | bool, msg: "Status"}
+	admit: {role: "driver", input: "#AdmitInput", output: "#AdmitOutput", stream: *false | bool, msg: "Admit"}
+	activate: {role: "driver", input: "#ActivateInput", output: "#Done", stream: *false | bool, msg: "Activate"}
+	log: {role: "driver", input: "#LogInput", output: "#Done", stream: true, msg: "Log"}
+	venue: {role: "driver", input: "#NodeInput", output: "#VenueOutput", stream: *false | bool, msg: "Venue"}
+	capture: {role: "driver", input: "#CaptureInput", output: "#CaptureOutput", stream: true, msg: "Capture"}
+	restore: {role: "driver", input: "#RestoreInput", output: "#Done", stream: true, msg: "Restore"}
+	grant: {role: "driver", input: "#GrantInput", output: "#GrantOutput", stream: *false | bool, msg: "Grant"}
+	read: {role: "driver", input: "#SecretKey", output: "#SecretValue", stream: *false | bool, msg: "Read"}
+	write: {role: "driver", input: "#SecretWrite", output: "#Done", stream: *false | bool, msg: "Write"}
 	check: {role: "verb", input: "#CheckInput", output: "#CheckOutput", stream: *false | bool, msg: "Check"}
 	run: {role: "subcommand", input: "#RunInput", output: "#Done", stream: true, msg: "Run"}
 	bind: {role: "type", input: "#BindInput", output: "#BindOutput", stream: *false | bool, msg: "Bind"}

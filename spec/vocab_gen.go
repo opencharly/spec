@@ -73,6 +73,7 @@ var CapabilityTypes = []string{
 	"outbound",
 	"driver_api",
 	"kind",
+	"driver",
 	"verb",
 	"subcommand",
 	"type",
