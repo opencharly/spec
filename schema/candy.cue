@@ -101,25 +101,6 @@ package schema
 	// files, NOT this field. See generate.go emitExternalBuilderStages.
 	external_builder?: string & !="" @go(ExternalBuilder)
 
-	// --- harness skill trees (authored content) ---
-	// skills — the repo-relative SKILL TREES this candy DECLARES, each holding one entry per name:
-	// <tree>/<name>/SKILL.md plus references/<stem>.md. DEFAULT [".agents/skills"] — the
-	// Agent-Skills standard location, so a repo whose skills live there declares nothing. It is the
-	// ONE place the marketplace generator (candy/plugin-marketplace) and the docs projection
-	// (candy/plugin-docs) look for a skill's body, and it is what makes a sibling `skill:` node's
-	// description:/content:/references: omittable: the node keeps the ROUTING metadata
-	// (family/owner/triggers/category), the file keeps the prose. See schema/skill.cue.
-	//
-	// An `agent`-type node is a SUB-AGENT DEFINITION, not a skill, and this list does NOT govern it:
-	// its body is always authored at `.agents/agents/<name>.md`. So a mixed repo — skills under a
-	// declared tree, agents under `.agents/agents` — is the legal shape, not a half-move.
-	//
-	// The version of record is NOT in this file: it is the github ref that fetched this repo — the
-	// marketplace refs list's pin, or a consumer's `candy:` list. Nothing is fetched at authoring
-	// time; the generator reads the tree from the checkout it already has. See
-	// /charly-internals:marketplace.
-	skills?: [...(string & !="")] @go(Skills)
-
 	// --- runtime env / local vars / PATH ---
 	// env forbids PATH (validate.go: use path_append instead). Values are
 	// Go-coerced scalars (#StrVal) — an unquoted `PORT: 8080` is a string. The Go
@@ -277,7 +258,8 @@ package schema
 	after?:        #NameSet
 	env?:          {[#EnvName]: #InitNeutral} @go(Env,type=map[string]string)
 	working_dir?:  #AbsPath @go(WorkingDir)
-	skill_dir?:    #AbsPath @go(SkillDir) // the skill tree this harness reads when a step names no skill
+	skill_dir?:    #AbsPath @go(SkillDir) // the skill tree this harness reads when a step names no skill; a skill installs there (DESIGN §15)
+	agent_dir?:    #AbsPath @go(AgentDir) // the agent-definition tree this harness reads; an agent definition installs there (DESIGN §15)
 	scope:         *"system" | or(_scopeWord)
 	stop_timeout?: #Duration @go(StopTimeout) // how long a stop waits before the process is killed
 }

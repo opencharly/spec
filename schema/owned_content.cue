@@ -11,7 +11,7 @@ package schema
 // OCI labels merged into the image's baked labels. The kit is kind-agnostic; the kind owns the rule.
 
 // #OwnedContentRequest — what ONE box offers a kind: the image user, the composed candies (in chain
-// order, each with the root of the repository that authors it, where a node's derived body lives),
+// order, each with the root of the repository that authors it, under which a node's `location` lies),
 // and the kind's authored nodes in the box's OWNING scope (an imported namespace's own document for a
 // namespaced box). Ownership is the kind's to decide from `nodes` against `candies`.
 #OwnedContentRequest: {
@@ -31,7 +31,8 @@ package schema
 	}
 	candies?: [...#OwnedContentCandy] @go(Candies)
 	// images — the names that are IMAGES (a `candy:` node with `base:`/`from:`) in this scope. An
-	// image has no source directory, so a node it owns has no derivable body: the kind diagnoses it.
+	// image has no source directory, so a node it owns has no repository its `location` lies under: the
+	// kind diagnoses it.
 	images?: [...string] @go(Images)
 	nodes?: {[string]: _} @go(Nodes,type=map[string]RawBody)
 }

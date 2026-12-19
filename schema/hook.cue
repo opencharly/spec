@@ -2,18 +2,18 @@ package schema
 
 // CUE schema for the `hook` KIND — the `hook:` node, a first-party kind word (DESIGN §15).
 //
-// A hook's body is derived from the node's name and lives in a FILE —
-// `.agents/hooks/<name>.<language>` — never authored in the node (DESIGN §15, P3). `wire: false`
-// emits the script without wiring it into the harness's settings: an auxiliary script.
+// A hook's script is at the `location` the node authors, and is emitted as it stands, with its `mode`:
+// the node never names the script's language, which is the file's own (DESIGN §15, D-KIND-6).
+// `wire: false` emits the script without wiring it into the harness's settings: an auxiliary script.
 //
 // DESIGN.cue #Hook, @owner(doc): the shape here implements it.
 #Hook: {
 	description!: #Text
+	location!:    #RelPath // D-KIND-6: the repository-relative path of the hook's script (DESIGN §15)
 	event!:       or(_hookEventWord)
 	matcher?:     #Text
 	when?:        #Matcher // the extra settings.json condition the emitted hook carries
 	mode?:        #FileMode // the mode of the file the hook is emitted as
-	language:     *"sh" | or(_hookLanguageWord)
 	wire:         *true | bool // false emits the script WITHOUT wiring it into the harness's settings: an auxiliary script
 }
 
@@ -26,9 +26,6 @@ package schema
 // Each table is named after its word when that name is unique in the schema, and
 // `<definition><Field>` when it is not; the comment above it names its site.
 
-// #Hook.language
-_hookLanguage: {sh: {}, py: {}} @vocab(spec)
-_hookLanguageWord: [for w, _ in _hookLanguage {w}]
 // #Hook.event — the harness's own event name is the row's native (D-NAME-3)
 _hookEvent: [#Word]: #NativeRow
 _hookEvent: {
