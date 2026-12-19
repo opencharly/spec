@@ -345,6 +345,13 @@ message ClosureInput {
   bytes header_json = 2;
 }
 
+// `lease`: the #LeaseInput as JSON, with the call header.
+message LeaseInput {
+  bytes lease = 1;
+  // #CallHeader as JSON
+  bytes header_json = 2;
+}
+
 // `validate`: the #ValidateOutput as JSON, or the one error.
 message ValidateOutput {
   bytes validate = 1;
@@ -537,6 +544,14 @@ message ClosureOutput {
   string call_id = 3;
 }
 
+// `lease`: the #LeaseOutput as JSON, or the one error.
+message LeaseOutput {
+  bytes lease = 1;
+  // #Error as JSON
+  bytes error_json = 2;
+  string call_id = 3;
+}
+
 // A terminal call's frame: the row's input (first client message), or a #Stream arm.
 message TerminalFrame {
   // the row's input, as JSON; set on the first client message
@@ -580,6 +595,7 @@ service Charly {
   rpc audit(AuditInput) returns (AuditOutput);
   rpc step(StepInput) returns (StepOutput);
   rpc closure(ClosureInput) returns (ClosureOutput);
+  rpc lease(LeaseInput) returns (LeaseOutput);
   rpc realize(RealizeInput) returns (stream StreamFrame);
   rpc log(LogInput) returns (stream StreamFrame);
   rpc capture(CaptureInput) returns (stream StreamFrame);

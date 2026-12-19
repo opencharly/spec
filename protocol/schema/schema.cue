@@ -83,6 +83,7 @@ protocol: #Protocol
 	audit: {role: "host", input: "#AuditInput", output: "#Done", stream: *false | bool, msg: "Audit"}
 	step: {role: "host", input: "#StepInput", output: "#StepOutput", stream: *false | bool, msg: "Step"}
 	closure: {role: "host", input: "#ClosureInput", output: "#ClosureOutput", stream: *false | bool, msg: "Closure"}
+	lease: {role: "host", input: "#LeaseInput", output: "#LeaseOutput", stream: *false | bool, msg: "Lease"}
 }
 #MethodTableWord: [for w, _ in #MethodTable {w}]
 _roleMethod: {for k in roles.roleWords {(k): [for w, r in #MethodTable if r.role == k {w}]}}

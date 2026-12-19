@@ -50,6 +50,7 @@ const (
 	Charly_Audit_FullMethodName      = "/charlyplugin.Charly/audit"
 	Charly_Step_FullMethodName       = "/charlyplugin.Charly/step"
 	Charly_Closure_FullMethodName    = "/charlyplugin.Charly/closure"
+	Charly_Lease_FullMethodName      = "/charlyplugin.Charly/lease"
 	Charly_Realize_FullMethodName    = "/charlyplugin.Charly/realize"
 	Charly_Log_FullMethodName        = "/charlyplugin.Charly/log"
 	Charly_Capture_FullMethodName    = "/charlyplugin.Charly/capture"
@@ -88,6 +89,7 @@ type CharlyClient interface {
 	Audit(ctx context.Context, in *AuditInput, opts ...grpc.CallOption) (*AuditOutput, error)
 	Step(ctx context.Context, in *StepInput, opts ...grpc.CallOption) (*StepOutput, error)
 	Closure(ctx context.Context, in *ClosureInput, opts ...grpc.CallOption) (*ClosureOutput, error)
+	Lease(ctx context.Context, in *LeaseInput, opts ...grpc.CallOption) (*LeaseOutput, error)
 	Realize(ctx context.Context, in *RealizeInput, opts ...grpc.CallOption) (Charly_RealizeClient, error)
 	Log(ctx context.Context, in *LogInput, opts ...grpc.CallOption) (Charly_LogClient, error)
 	Capture(ctx context.Context, in *CaptureInput, opts ...grpc.CallOption) (Charly_CaptureClient, error)
@@ -318,6 +320,15 @@ func (c *charlyClient) Step(ctx context.Context, in *StepInput, opts ...grpc.Cal
 func (c *charlyClient) Closure(ctx context.Context, in *ClosureInput, opts ...grpc.CallOption) (*ClosureOutput, error) {
 	out := new(ClosureOutput)
 	err := c.cc.Invoke(ctx, Charly_Closure_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Lease(ctx context.Context, in *LeaseInput, opts ...grpc.CallOption) (*LeaseOutput, error) {
+	out := new(LeaseOutput)
+	err := c.cc.Invoke(ctx, Charly_Lease_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -560,6 +571,7 @@ type CharlyServer interface {
 	Audit(context.Context, *AuditInput) (*AuditOutput, error)
 	Step(context.Context, *StepInput) (*StepOutput, error)
 	Closure(context.Context, *ClosureInput) (*ClosureOutput, error)
+	Lease(context.Context, *LeaseInput) (*LeaseOutput, error)
 	Realize(*RealizeInput, Charly_RealizeServer) error
 	Log(*LogInput, Charly_LogServer) error
 	Capture(*CaptureInput, Charly_CaptureServer) error
@@ -648,6 +660,9 @@ func (UnimplementedCharlyServer) Step(context.Context, *StepInput) (*StepOutput,
 }
 func (UnimplementedCharlyServer) Closure(context.Context, *ClosureInput) (*ClosureOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Closure not implemented")
+}
+func (UnimplementedCharlyServer) Lease(context.Context, *LeaseInput) (*LeaseOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Lease not implemented")
 }
 func (UnimplementedCharlyServer) Realize(*RealizeInput, Charly_RealizeServer) error {
 	return status.Errorf(codes.Unimplemented, "method Realize not implemented")
@@ -1118,6 +1133,24 @@ func _Charly_Closure_Handler(srv interface{}, ctx context.Context, dec func(inte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Charly_Lease_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LeaseInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Lease(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Lease_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Lease(ctx, req.(*LeaseInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Charly_Realize_Handler(srv interface{}, stream grpc.ServerStream) error {
 	m := new(RealizeInput)
 	if err := stream.RecvMsg(m); err != nil {
@@ -1392,6 +1425,10 @@ var Charly_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "closure",
 			Handler:    _Charly_Closure_Handler,
+		},
+		{
+			MethodName: "lease",
+			Handler:    _Charly_Lease_Handler,
 		},
 		{
 			MethodName: "describe",
