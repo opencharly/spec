@@ -553,6 +553,12 @@ type ProjectLoader interface {
 	// its document and line. The walk stays in its one copy (loaderkit.WalkWords); this method is
 	// its transit to core, which is import-purity-bound to the spec module.
 	UsedPlugins(docs map[string][]WordUse, closure []ClosurePlugin) ([]ClosurePlugin, error)
+	// SystemPlugins returns the validated plugin declarations from the system
+	// configuration independently of any project or import (D-PLUG-4/5).
+	// A missing file supplies an empty set; read and validation errors are
+	// returned before registration. Core supplies the system provenance and
+	// resolves these declarations through the ordinary plugin closure.
+	SystemPlugins() (map[string]PluginRef, error)
 }
 
 // RefsCollectSeams is the set of host-supplied callbacks EnsureRepoDownloaded/
