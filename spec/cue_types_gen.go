@@ -1188,11 +1188,17 @@ type Need struct {
 	Privilege map[string]struct {
 	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
 
+	Outbound map[string]struct {
+	} `yaml:"outbound,omitempty" json:"outbound,omitempty"`
+
 	Driver_api map[string]struct {
 	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
 
 	Kind map[string]struct {
 	} `yaml:"kind,omitempty" json:"kind,omitempty"`
+
+	Driver map[string]struct {
+	} `yaml:"driver,omitempty" json:"driver,omitempty"`
 
 	Verb map[string]struct {
 	} `yaml:"verb,omitempty" json:"verb,omitempty"`
@@ -1274,11 +1280,17 @@ type Use struct {
 	Privilege map[string]struct {
 	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
 
+	Outbound map[string]struct {
+	} `yaml:"outbound,omitempty" json:"outbound,omitempty"`
+
 	Driver_api map[string]struct {
 	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
 
 	Kind map[string]struct {
 	} `yaml:"kind,omitempty" json:"kind,omitempty"`
+
+	Driver map[string]struct {
+	} `yaml:"driver,omitempty" json:"driver,omitempty"`
 
 	Verb map[string]struct {
 	} `yaml:"verb,omitempty" json:"verb,omitempty"`
@@ -3052,11 +3064,17 @@ type CandyNeed struct {
 	Privilege map[string]struct {
 	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
 
+	Outbound map[string]struct {
+	} `yaml:"outbound,omitempty" json:"outbound,omitempty"`
+
 	Driver_api map[string]struct {
 	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
 
 	Kind map[string]struct {
 	} `yaml:"kind,omitempty" json:"kind,omitempty"`
+
+	Driver map[string]struct {
+	} `yaml:"driver,omitempty" json:"driver,omitempty"`
 
 	Verb map[string]struct {
 	} `yaml:"verb,omitempty" json:"verb,omitempty"`
@@ -3137,11 +3155,17 @@ type CandyUse struct {
 	Privilege map[string]struct {
 	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
 
+	Outbound map[string]struct {
+	} `yaml:"outbound,omitempty" json:"outbound,omitempty"`
+
 	Driver_api map[string]struct {
 	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
 
 	Kind map[string]struct {
 	} `yaml:"kind,omitempty" json:"kind,omitempty"`
+
+	Driver map[string]struct {
+	} `yaml:"driver,omitempty" json:"driver,omitempty"`
 
 	Verb map[string]struct {
 	} `yaml:"verb,omitempty" json:"verb,omitempty"`
@@ -4110,6 +4134,9 @@ type Provide struct {
 
 	Kind map[string]struct {
 	} `yaml:"kind,omitempty" json:"kind,omitempty"`
+
+	Driver map[string]struct {
+	} `yaml:"driver,omitempty" json:"driver,omitempty"`
 
 	Verb map[string]struct {
 	} `yaml:"verb,omitempty" json:"verb,omitempty"`
@@ -5093,6 +5120,37 @@ type CLIModel struct {
 	Version string `yaml:"version,omitempty" json:"version"`
 
 	Leaves []CLILeaf `yaml:"leaves,omitempty" json:"leaves"`
+}
+
+// #ClosureInput — the request carries no selector: core derives the project from the dispatch it
+// serves (D-PROTO-12).
+type ClosureInput struct {
+}
+
+// #ClosureOutput — the plugin closure as a flat list; `via` names every declaring path (D-PLUG-8).
+type ClosureOutput struct {
+	Plugin []ClosurePlugin `yaml:"plugin,omitempty" json:"plugin"`
+}
+
+// #ClosurePlugin — one plugin of the closure: its word, repository and release (absent under a
+// D-REF-9 override, which names the working-tree path in `override`), the declaring paths that
+// brought it in, the registry keys it provides, whether the project uses it, and how it runs.
+type ClosurePlugin struct {
+	Word Name `yaml:"word,omitempty" json:"word"`
+
+	Repo Repo `yaml:"repo,omitempty" json:"repo"`
+
+	Release Release `yaml:"release,omitempty" json:"release,omitempty"`
+
+	Override Text `yaml:"override,omitempty" json:"override,omitempty"`
+
+	Via [][]Name `yaml:"via,omitempty" json:"via"`
+
+	Provide []Key `yaml:"provide,omitempty" json:"provide"`
+
+	Used bool `yaml:"used,omitempty" json:"used"`
+
+	Run string `yaml:"run,omitempty" json:"run"`
 }
 
 // A literal host path, or one relative to `~/` or to a root token (D-STORE-13).
@@ -7621,6 +7679,87 @@ type KubeVirtResolveResult struct {
 	Endpoint KubeVirtConsoleEndpoint `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
 
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
+}
+
+// #LeaseProcess — the process that last advanced a record: its id, its start time and the boot it
+// started in, the three facts D-HW-14's test of a dead process reads.
+type LeaseProcess struct {
+	Id int64 `yaml:"id,omitempty" json:"id"`
+
+	Started Text `yaml:"started,omitempty" json:"started"`
+
+	Boot Text `yaml:"boot,omitempty" json:"boot"`
+}
+
+// #LeaseState — the durable record, one per leased resource of a claim: who claims the resource
+// at which mode, which process owns the claim, how far it has progressed, and each running holder
+// it means to stop, listed before any is stopped.
+type LeaseState struct {
+	Claimant Name `yaml:"claimant,omitempty" json:"claimant"`
+
+	Resource Name `yaml:"resource,omitempty" json:"resource"`
+
+	Mode string `yaml:"mode,omitempty" json:"mode"`
+
+	Process LeaseProcess `yaml:"process,omitempty" json:"process"`
+
+	Progress string `yaml:"progress,omitempty" json:"progress"`
+
+	Outcome string `yaml:"outcome,omitempty" json:"outcome,omitempty"`
+
+	Holder []Ref `yaml:"holder,omitempty" json:"holder"`
+}
+
+// #LeaseRecover — recovery (D-HW-13): the request carries nothing, core derives every record.
+type LeaseRecover struct {
+	Recover struct {
+	} `yaml:"recover,omitempty" json:"recover"`
+}
+
+// #LeaseEndInput — the named end of one claimant (D-HW-14).
+type LeaseEndInput struct {
+	Claimant Name `yaml:"claimant,omitempty" json:"claimant"`
+}
+
+// #LeaseEnd — the named end, the only key that holds a claimant.
+type LeaseEnd struct {
+	End LeaseEndInput `yaml:"end,omitempty" json:"end"`
+}
+
+// #LeaseInputAlt — one alternative per request key (S4); #LeaseInput is their union.
+type LeaseInputAlt struct {
+	Recover LeaseRecover `yaml:"recover,omitempty" json:"recover"`
+
+	End LeaseEnd `yaml:"end,omitempty" json:"end"`
+}
+
+type LeaseInput map[string]any
+
+// #LeaseOutput — the records that remain, the holders the call resumed, and every holder it
+// reported without touching, left or held back, each with its reason.
+type LeaseOutput struct {
+	Lease []LeaseReport `yaml:"lease,omitempty" json:"lease"`
+
+	Resumed []Ref `yaml:"resumed,omitempty" json:"resumed"`
+
+	Left []LeaseLeft `yaml:"left,omitempty" json:"left"`
+}
+
+// #LeaseReport — one record and, when it is stranded, the reason core derived when reporting.
+type LeaseReport struct {
+	State LeaseState `yaml:"state,omitempty" json:"state"`
+
+	Stranded Text `yaml:"stranded,omitempty" json:"stranded,omitempty"`
+}
+
+// #LeaseLeft — one holder the call reported without touching, with the claimant whose record
+// listed it and the reason.
+type LeaseLeft struct {
+	Claimant Name `yaml:"claimant,omitempty" json:"claimant"`
+
+	Holder Ref `yaml:"holder,omitempty" json:"holder"`
+
+	Reason Text `yaml:"reason,omitempty" json:"reason"`
 }
 
 // #LedgerConfig is the top-level `ledger:` block. `deploys` maps deploy-id →
@@ -10695,6 +10834,26 @@ type SecretUse struct {
 	Optional bool `yaml:"optional,omitempty" json:"optional,omitempty"`
 }
 
+// #SecretKey — what `read` names: one secret, by its name.
+type SecretKey struct {
+	Name Name `yaml:"name,omitempty" json:"name"`
+}
+
+// #SecretValue — what `read` returns: a secret's value, never stored or written out.
+type SecretValue struct {
+	Value Base64 `yaml:"value,omitempty" json:"value"`
+}
+
+// #Base64 — binary data on the JSON wire (D-GEN-6). DESIGN.cue:67, byte for byte.
+type Base64 string
+
+// #SecretWrite — what `write` stores: one secret's name and its value.
+type SecretWrite struct {
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Value Base64 `yaml:"value,omitempty" json:"value"`
+}
+
 // D-STORE-15: the build plugin's section — how this machine builds. Every field is optional, and the
 // build plugin's own default applies where it is absent.
 type BuildSection struct {
@@ -11249,8 +11408,30 @@ type Labels struct {
 	Skill []LabelSkillSpec `yaml:"skill,omitempty" json:"skill,omitempty"`
 }
 
-// #Base64 — binary data on the JSON wire (D-GEN-6). DESIGN.cue:67, byte for byte.
-type Base64 string
+// #StepInput — a node of the call's project and the authored steps to run against it. The request
+// names no venue, phase or operating system: core resolves them (D-PROTO-15).
+type StepInput struct {
+	Node Ref `yaml:"node,omitempty" json:"node"`
+
+	Step []Step `yaml:"step,omitempty" json:"step"`
+}
+
+// #StepOutput — one verdict per requested step, in request order.
+type StepOutput struct {
+	Result []StepVerdict `yaml:"result,omitempty" json:"result"`
+}
+
+// #StepVerdict — one step's outcome: its position in the request, counted from 1, how it ended, a
+// message when it did not pass, and what its verb observed.
+type StepVerdict struct {
+	Step Count `yaml:"step,omitempty" json:"step"`
+
+	Outcome string `yaml:"outcome,omitempty" json:"outcome"`
+
+	Message Text `yaml:"message,omitempty" json:"message,omitempty"`
+
+	Observed CheckOutput `yaml:"observed,omitempty" json:"observed,omitempty"`
+}
 
 type StoreKey StoreKeyWire
 

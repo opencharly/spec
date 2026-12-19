@@ -71,6 +71,9 @@ _isolation: {microvm: {}, userns: {}} @vocab(spec)
 _isolationWord: [for w, _ in _isolation {w}]
 _privilege: {rootful: {}} @vocab(spec)
 _privilegeWord: [for w, _ in _privilege {w}]
+// D-HW-15: what a deployment reaches beyond loopback and the networks bound to it.
+_outbound: {internet: {}} @vocab(spec)
+_outboundWord: [for w, _ in _outbound {w}]
 _memory: {ram: {}, shm: {}} @vocab(spec)
 _memoryWord: [for w, _ in _memory {w}]
 _cpu: {core: {}} @vocab(spec)
@@ -145,7 +148,7 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 
 // ── the roles a registry key names (D-ROLE-6), the capability table's last row ──
 _role: [#Word]: {core: *false | bool}
-_role: {kind: {}, verb: {}, subcommand: {}, type: {}, api: {}, host: {core: true}} @vocab(spec)
+_role: {kind: {}, driver: {}, verb: {}, subcommand: {}, type: {}, api: {}, host: {core: true}} @vocab(spec)
 _roleWord: [for w, _ in _role {w}]
 
 // roleWords exports the derived registry vocabulary to the protocol renderer.
@@ -182,6 +185,7 @@ _capability: {
 	storage:    {key: or(_storageWord), need: #SizeNeed, use: #SizeNeed, lease: true}
 	isolation:  {key: or(_isolationWord), need: {}, use: {}} // D-HW-7: a boundary is a need, never a runtime setting
 	privilege:  {key: or(_privilegeWord), need: {}, use: {}}
+	outbound:   {key: or(_outboundWord), need: {}, use: {}} // D-HW-15: reach beyond the bound networks is a need or a use
 	driver_api: {key: or(_driverWord), need: {}, use: {}}
 	for r, role in _role if !role.core {(r): {key: #Word, need: {}, use: {}, provide: {}}}
 } @vocab(spec)
