@@ -2,20 +2,22 @@ package schema
 
 // CUE schema for the `skill` KIND — the `skill:` node, a first-party kind word (DESIGN §15).
 //
-// A skill's body is derived from the node's name and lives in a FILE — `.agents/skills/<name>/SKILL.md`
-// plus `references/<stem>.md`; an `agent` entry is a sub-agent definition whose body is
-// `.agents/agents/<name>.md` — never authored in the node (DESIGN §15, P3). The body is content of
-// the stack that composes the candy its `owner:` names: it compiles to `file:` copy actions at the
-// derived path, and the skill is carried in the stack's `skill` label (DESIGN §16.6, D-VAL-27).
+// A skill's file is at the `location` the node authors — a `SKILL.md` with its `references/<stem>.md`
+// files beside it, or an agent definition's file when `agent:` is set — and its text is never
+// authored in the node (DESIGN §15, D-KIND-6). Its moniker is its file's frontmatter `name`. The file
+// is content of the stack that composes the candy its `owner:` names: it compiles to `file:` copy
+// actions into each harness service's skill tree, and the skill is carried in the stack's `skill`
+// label (DESIGN §16.6, D-VAL-27).
 //
 // DESIGN.cue #Skill, @owner(doc): the shape here implements it.
 #Skill: {
 	description!: #Text
+	location!:    #RelPath // D-KIND-6: the repository-relative path of its file: a `SKILL.md`, or an agent definition's file when `agent:` is set (DESIGN §15)
 	family!:      #Name
 	category:     *"development" | or(_skillCategoryWord)
 	trigger?:     #TextSet
 	agent?:       #SkillAgent
-	owner?:       #Name // the candy whose composed chain carries the skill's body and its `skill` label (DESIGN §16.6)
+	owner?:       #Name // the candy whose composed chain carries the skill's file and its `skill` label (DESIGN §16.6)
 }
 #SkillAgent: {model: *"inherit" | #Text, tool?: #TextSet}
 

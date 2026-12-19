@@ -327,6 +327,8 @@ type ActionService struct {
 
 	SkillDir AbsPath `yaml:"skill_dir,omitempty" json:"skill_dir,omitempty"`
 
+	AgentDir AbsPath `yaml:"agent_dir,omitempty" json:"agent_dir,omitempty"`
+
 	Scope string `yaml:"scope,omitempty" json:"scope"`
 
 	StopTimeout Duration `yaml:"stop_timeout,omitempty" json:"stop_timeout,omitempty"`
@@ -3984,25 +3986,6 @@ type Candy struct {
 	// files, NOT this field. See generate.go emitExternalBuilderStages.
 	ExternalBuilder string `yaml:"external_builder,omitempty" json:"external_builder,omitempty"`
 
-	// --- harness skill trees (authored content) ---
-	// skills — the repo-relative SKILL TREES this candy DECLARES, each holding one entry per name:
-	// <tree>/<name>/SKILL.md plus references/<stem>.md. DEFAULT [".agents/skills"] — the
-	// Agent-Skills standard location, so a repo whose skills live there declares nothing. It is the
-	// ONE place the marketplace generator (candy/plugin-marketplace) and the docs projection
-	// (candy/plugin-docs) look for a skill's body, and it is what makes a sibling `skill:` node's
-	// description:/content:/references: omittable: the node keeps the ROUTING metadata
-	// (family/owner/triggers/category), the file keeps the prose. See schema/skill.cue.
-	//
-	// An `agent`-type node is a SUB-AGENT DEFINITION, not a skill, and this list does NOT govern it:
-	// its body is always authored at `.agents/agents/<name>.md`. So a mixed repo — skills under a
-	// declared tree, agents under `.agents/agents` — is the legal shape, not a half-move.
-	//
-	// The version of record is NOT in this file: it is the github ref that fetched this repo — the
-	// marketplace refs list's pin, or a consumer's `candy:` list. Nothing is fetched at authoring
-	// time; the generator reads the tree from the checkout it already has. See
-	// /charly-internals:marketplace.
-	Skills []string `yaml:"skills,omitempty" json:"skills,omitempty"`
-
 	// --- runtime env / local vars / PATH ---
 	// env forbids PATH (validate.go: use path_append instead). Values are
 	// Go-coerced scalars (#StrVal) — an unquoted `PORT: 8080` is a string. The Go
@@ -4342,6 +4325,8 @@ type Service struct {
 	WorkingDir AbsPath `yaml:"working_dir,omitempty" json:"working_dir,omitempty"`
 
 	SkillDir AbsPath `yaml:"skill_dir,omitempty" json:"skill_dir,omitempty"`
+
+	AgentDir AbsPath `yaml:"agent_dir,omitempty" json:"agent_dir,omitempty"`
 
 	Scope string `yaml:"scope,omitempty" json:"scope"`
 
@@ -7185,13 +7170,15 @@ type HarnessProgress struct {
 
 // CUE schema for the `hook` KIND — the `hook:` node, a first-party kind word (DESIGN §15).
 //
-// A hook's body is derived from the node's name and lives in a FILE —
-// `.agents/hooks/<name>.<language>` — never authored in the node (DESIGN §15, P3). `wire: false`
-// emits the script without wiring it into the harness's settings: an auxiliary script.
+// A hook's script is at the `location` the node authors, and is emitted as it stands, with its `mode`:
+// the node never names the script's language, which is the file's own (DESIGN §15, D-KIND-6).
+// `wire: false` emits the script without wiring it into the harness's settings: an auxiliary script.
 //
 // DESIGN.cue #Hook, @owner(doc): the shape here implements it.
 type Hook struct {
 	Description Text `yaml:"description,omitempty" json:"description"`
+
+	Location RelPath `yaml:"location,omitempty" json:"location"`
 
 	Event string `yaml:"event,omitempty" json:"event"`
 
@@ -7200,8 +7187,6 @@ type Hook struct {
 	When Matcher `yaml:"when,omitempty" json:"when,omitempty"`
 
 	Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
-
-	Language string `yaml:"language,omitempty" json:"language"`
 
 	Wire bool `yaml:"wire,omitempty" json:"wire"`
 }
@@ -8040,12 +8025,28 @@ type LoadedProject struct {
 type Marketplace struct {
 	Description Text `yaml:"description,omitempty" json:"description"`
 
+	Caption Text `yaml:"caption,omitempty" json:"caption"`
+
+	Imprint Name `yaml:"imprint,omitempty" json:"imprint"`
+
+	Keeper Text `yaml:"keeper,omitempty" json:"keeper"`
+
+	Codebase Repo `yaml:"codebase,omitempty" json:"codebase"`
+
+	Homepage Url `yaml:"homepage,omitempty" json:"homepage,omitempty"`
+
+	License Text `yaml:"license,omitempty" json:"license"`
+
 	Family map[string]MarketplaceFamily `yaml:"family,omitempty" json:"family"`
 
 	Settings MarketplaceSettings `yaml:"settings,omitempty" json:"settings,omitempty"`
 }
 
 type MarketplaceFamily struct {
+	Bundle Name `yaml:"bundle,omitempty" json:"bundle"`
+
+	Caption Text `yaml:"caption,omitempty" json:"caption,omitempty"`
+
 	Category string `yaml:"category,omitempty" json:"category"`
 
 	Mcp_server map[string]McpServerRow `yaml:"mcp_server,omitempty" json:"mcp_server,omitempty"`
@@ -8073,7 +8074,7 @@ type McpServerRow struct {
 type Server map[string]any
 
 type MarketplaceSettings struct {
-	Enabled_plugin NameSet `yaml:"enabled_plugin,omitempty" json:"enabled_plugin,omitempty"`
+	Enabled_family NameSet `yaml:"enabled_family,omitempty" json:"enabled_family,omitempty"`
 }
 
 type ServerAlt struct {
@@ -10942,15 +10943,18 @@ type ResolvedSidecarVolume struct {
 
 // CUE schema for the `skill` KIND — the `skill:` node, a first-party kind word (DESIGN §15).
 //
-// A skill's body is derived from the node's name and lives in a FILE — `.agents/skills/<name>/SKILL.md`
-// plus `references/<stem>.md`; an `agent` entry is a sub-agent definition whose body is
-// `.agents/agents/<name>.md` — never authored in the node (DESIGN §15, P3). The body is content of
-// the stack that composes the candy its `owner:` names: it compiles to `file:` copy actions at the
-// derived path, and the skill is carried in the stack's `skill` label (DESIGN §16.6, D-VAL-27).
+// A skill's file is at the `location` the node authors — a `SKILL.md` with its `references/<stem>.md`
+// files beside it, or an agent definition's file when `agent:` is set — and its text is never
+// authored in the node (DESIGN §15, D-KIND-6). Its moniker is its file's frontmatter `name`. The file
+// is content of the stack that composes the candy its `owner:` names: it compiles to `file:` copy
+// actions into each harness service's skill tree, and the skill is carried in the stack's `skill`
+// label (DESIGN §16.6, D-VAL-27).
 //
 // DESIGN.cue #Skill, @owner(doc): the shape here implements it.
 type Skill struct {
 	Description Text `yaml:"description,omitempty" json:"description"`
+
+	Location RelPath `yaml:"location,omitempty" json:"location"`
 
 	Family Name `yaml:"family,omitempty" json:"family"`
 
@@ -11365,6 +11369,8 @@ type LabelSkillSpec struct {
 	Name Name `yaml:"name,omitempty" json:"name"`
 
 	Description Text `yaml:"description,omitempty" json:"description"`
+
+	Location RelPath `yaml:"location,omitempty" json:"location"`
 
 	Family Name `yaml:"family,omitempty" json:"family"`
 

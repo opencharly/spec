@@ -22,6 +22,7 @@ func TestLabels_AcceptTheContract(t *testing.T) {
 	skill: [{
 		name:        "deploy-skill"
 		description: "How to bring a box to life with charly deploy add."
+		location:    ".agents/skills/deploy/SKILL.md"
 		family:      "core"
 		trigger:     ["charly deploy add"]
 		owner:       "charly"
@@ -35,7 +36,7 @@ func TestLabels_AcceptTheContract(t *testing.T) {
 // TestLabelSkill_NeedsTheSkillBody — a skill label entry carries its name and the node's #Skill
 // value: a missing description is refused.
 func TestLabelSkill_NeedsTheSkillBody(t *testing.T) {
-	const noDescription = `{name: "deploy-skill", family: "core"}`
+	const noDescription = `{name: "deploy-skill", location: ".agents/skills/deploy/SKILL.md", family: "core"}`
 	if err := unifyDefMode(t, "#LabelSkill", noDescription, cue.Concrete(true)); err == nil {
 		t.Error("#LabelSkill accepted an entry without its description — the #Skill body is required")
 	}

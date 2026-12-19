@@ -1,8 +1,9 @@
 package schema_test
 
 // hook_test.go — the #Hook value contract (schema/hook.cue): the DESIGN §15 hook: kind's typed
-// shape, its event and language vocabularies and its defaults. The legacy inline-script shape
-// (name, content, trigger) is refused by the closed definition.
+// shape, the `location` of its script (D-KIND-6), its event vocabulary and its defaults. The node
+// never names the script's language, and the legacy inline-script shape (name, content, trigger) is
+// refused by the closed definition.
 
 import (
 	"testing"
@@ -16,6 +17,7 @@ func TestHook_ValidatesDesignShape(t *testing.T) {
 	for name, body := range map[string]string{
 		"wired gate": `{
 	description: "Refuses a force-push before it reaches the remote."
+	location: ".agents/hooks/guard-push.sh"
 	event: "pre_tool_use"
 	matcher: "Bash"
 	when: {contains: "git push"}
@@ -23,13 +25,14 @@ func TestHook_ValidatesDesignShape(t *testing.T) {
 }`,
 		"auxiliary script": `{
 	description: "A helper script the harness never calls; a command runs it by path."
+	location: ".agents/hooks/helper.py"
 	event: "pre_tool_use"
 	matcher: "Bash"
 	mode: "0755"
 	wire: false
 }`,
-		"minimal node with defaults": `{description: "d", event: "stop"}`,
-		"python hook":                `{description: "d", event: "session_start", language: "py"}`,
+		"minimal node with defaults": `{description: "d", location: "hooks/stop.sh", event: "stop"}`,
+		"python script":              `{description: "d", location: "hooks/start.py", event: "session_start"}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			if err := unifyDefMode(t, "#Hook", body, cue.Concrete(true)); err != nil {
@@ -39,11 +42,11 @@ func TestHook_ValidatesDesignShape(t *testing.T) {
 	}
 }
 
-// TestHook_DefaultsFill — language defaults to sh and wire to true.
-func TestHook_DefaultsFill(t *testing.T) {
+// TestHook_WireDefaultsTrue — wire defaults to true, and an explicit value is accepted.
+func TestHook_WireDefaultsTrue(t *testing.T) {
 	for _, tc := range []struct{ name, body string }{
-		{"language", `{description: "d", event: "user_prompt_submit", language: "sh"}`},
-		{"sh and py both accepted", `{description: "d", event: "user_prompt_submit", language: "py", wire: true}`},
+		{"default", `{description: "d", location: "hooks/p.sh", event: "user_prompt_submit"}`},
+		{"explicit", `{description: "d", location: "hooks/p.sh", event: "user_prompt_submit", wire: true}`},
 	} {
 		if err := unifyDefMode(t, "#Hook", tc.body, cue.Concrete(true)); err != nil {
 			t.Errorf("#Hook rejected %s:\n%v", tc.name, err)
@@ -52,14 +55,16 @@ func TestHook_DefaultsFill(t *testing.T) {
 }
 
 // TestHook_RejectsLegacyShape — the inline-script shape (name, content, trigger) is closed out:
-// the body is derived from the node's name and the language, never authored in the node.
+// the script is at the node's `location`, never authored in the node, and the node never names its
+// language: the file at `location` carries it (DESIGN §15).
 func TestHook_RejectsLegacyShape(t *testing.T) {
 	for name, body := range map[string]string{
 		"legacy inline script": `{name: "gate.sh", content: "echo hi", trigger: "PreToolUse"}`,
-		"legacy name field":    `{description: "d", event: "pre_tool_use", name: "gate.sh"}`,
-		"legacy content field": `{description: "d", event: "pre_tool_use", content: "echo hi"}`,
-		"legacy trigger field": `{description: "d", event: "pre_tool_use", trigger: "PreToolUse"}`,
-		"unknown field":        `{description: "d", event: "pre_tool_use", bogus: true}`,
+		"legacy name field":    `{description: "d", location: "hooks/g.sh", event: "pre_tool_use", name: "gate.sh"}`,
+		"legacy content field": `{description: "d", location: "hooks/g.sh", event: "pre_tool_use", content: "echo hi"}`,
+		"legacy trigger field": `{description: "d", location: "hooks/g.sh", event: "pre_tool_use", trigger: "PreToolUse"}`,
+		"unknown field":        `{description: "d", location: "hooks/g.sh", event: "pre_tool_use", bogus: true}`,
+		"retired language":     `{description: "d", event: "pre_tool_use", language: "py"}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			if err := unifyDef(t, "#Hook", body); err == nil {
@@ -69,17 +74,18 @@ func TestHook_RejectsLegacyShape(t *testing.T) {
 	}
 }
 
-// TestHook_RequiresAndRefusesValues — description and event are required, and each field's own
-// vocabulary or type holds.
+// TestHook_RequiresAndRefusesValues — description, location and event are required, and each
+// field's own vocabulary or type holds.
 func TestHook_RequiresAndRefusesValues(t *testing.T) {
 	for name, body := range map[string]string{
-		"missing description":     `{event: "pre_tool_use"}`,
-		"missing event":           `{description: "d"}`,
-		"native event name":       `{description: "d", event: "PreToolUse"}`,
-		"unknown event word":      `{description: "d", event: "pre_push"}`,
-		"unknown language word":   `{description: "d", event: "pre_tool_use", language: "bash"}`,
-		"mode is not a file mode": `{description: "d", event: "pre_tool_use", mode: "755"}`,
-		"string when clause":      `{description: "d", event: "pre_tool_use", when: "contains git push"}`,
+		"missing description":     `{location: "hooks/g.sh", event: "pre_tool_use"}`,
+		"missing location":        `{description: "d", event: "pre_tool_use"}`,
+		"escaping location":       `{description: "d", location: "../g.sh", event: "pre_tool_use"}`,
+		"missing event":           `{description: "d", location: "hooks/g.sh"}`,
+		"native event name":       `{description: "d", location: "hooks/g.sh", event: "PreToolUse"}`,
+		"unknown event word":      `{description: "d", location: "hooks/g.sh", event: "pre_push"}`,
+		"mode is not a file mode": `{description: "d", location: "hooks/g.sh", event: "pre_tool_use", mode: "755"}`,
+		"string when clause":      `{description: "d", location: "hooks/g.sh", event: "pre_tool_use", when: "contains git push"}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			if err := unifyDefMode(t, "#Hook", body, cue.Concrete(true)); err == nil {
