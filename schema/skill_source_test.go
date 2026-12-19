@@ -67,9 +67,9 @@ func TestSkill_RefusesAnEscapingLocation(t *testing.T) {
 	}
 }
 
-// TestSkill_RefusesTheRetiredInlineBody — the file's text is never authored in the node: the
-// retired in-line fields are refused.
-func TestSkill_RefusesTheRetiredInlineBody(t *testing.T) {
+// TestSkill_RefusesAnInlineBody — the file's text is never authored in the node, so `content` is not
+// a field.
+func TestSkill_RefusesAnInlineBody(t *testing.T) {
 	const inline = `{
 	description: "branch-per-change, PR-only landing."
 	location:    ".agents/skills/git-workflow/SKILL.md"
@@ -95,7 +95,7 @@ func TestSkill_DescriptionStaysNonEmpty(t *testing.T) {
 }
 
 // TestCandy_RefusesSkillsTrees — a candy declares no skill tree: each skill authors its own
-// `location` (D-KIND-6), and #Candy is closed, so the retired `skills:` list is refused.
+// `location` (D-KIND-6), and #Candy is closed, so `skills:` is not one of its fields.
 func TestCandy_RefusesSkillsTrees(t *testing.T) {
 	const declared = `{
 	description: "concept candy owning this family's skills"

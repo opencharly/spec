@@ -2,8 +2,8 @@ package schema_test
 
 // marketplace_test.go — the #Marketplace value contract (schema/marketplace.cue): the DESIGN §15
 // marketplace: kind's typed shape — description, the corpus's authored metadata (D-KIND-6), the
-// family map and settings — and the family's bundle, MCP server rows and servers. The legacy
-// name/version/families shape is refused by the closed definition.
+// family map and settings — and the family's bundle, MCP server rows and servers. The closed
+// definition refuses every field outside that shape.
 
 import (
 	"testing"
@@ -70,23 +70,24 @@ func TestMarketplaceFamily_ValidatesEveryField(t *testing.T) {
 	}
 }
 
-// TestMarketplace_RejectsLegacyShape — the legacy marketplace fields (name, version, families,
-// settings.enabled_plugins, family.mcp_servers, family.profiles, family.version) are closed out.
-func TestMarketplace_RejectsLegacyShape(t *testing.T) {
+// TestMarketplace_RefusesFieldsOutsideTheShape — the closed definition refuses every field outside
+// DESIGN's shape: a name or version on the marketplace, `families`, `settings.enabled_plugins` or
+// `settings.enabled_plugin`, and a family's `mcp_servers`, `profiles` or `version`.
+func TestMarketplace_RefusesFieldsOutsideTheShape(t *testing.T) {
 	for name, body := range map[string]string{
-		"legacy marketplace":     `{name: "charly-plugins", version: "2026.272.0616", families: {core: {category: "commands"}}}`,
-		"legacy name":            `{description: "d", family: {}, name: "charly-plugins"}`,
-		"legacy version":         `{description: "d", family: {}, version: "2026.272.0616"}`,
-		"legacy families":        `{description: "d", families: {core: {category: "commands"}}}`,
-		"legacy enabled_plugins": `{description: "d", family: {}, settings: {enabled_plugins: ["core"]}}`,
-		"retired enabled_plugin": `{description: "d", family: {}, settings: {enabled_plugin: ["core"]}}`,
-		"legacy mcp_servers":     `{description: "d", family: {core: {mcp_servers: [{name: "x"}]}}}`,
-		"legacy profiles":        `{description: "d", family: {core: {profiles: ["developer"]}}}`,
-		"legacy family version":  `{description: "d", family: {core: {version: "2026.272.0616"}}}`,
+		"a name, a version and families": `{name: "charly-plugins", version: "2026.272.0616", families: {core: {category: "commands"}}}`,
+		"a name field":                   `{description: "d", family: {}, name: "charly-plugins"}`,
+		"a version field":                `{description: "d", family: {}, version: "2026.272.0616"}`,
+		"a families field":               `{description: "d", families: {core: {category: "commands"}}}`,
+		"settings.enabled_plugins":       `{description: "d", family: {}, settings: {enabled_plugins: ["core"]}}`,
+		"settings.enabled_plugin":        `{description: "d", family: {}, settings: {enabled_plugin: ["core"]}}`,
+		"a family's mcp_servers":         `{description: "d", family: {core: {mcp_servers: [{name: "x"}]}}}`,
+		"a family's profiles":            `{description: "d", family: {core: {profiles: ["developer"]}}}`,
+		"a family's version":             `{description: "d", family: {core: {version: "2026.272.0616"}}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			if err := unifyDef(t, "#Marketplace", body); err == nil {
-				t.Error("#Marketplace accepted a legacy field — the closed definition constrains nothing")
+				t.Error("#Marketplace accepted a field outside DESIGN's shape — the closed definition constrains nothing")
 			}
 		})
 	}

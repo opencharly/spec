@@ -2,8 +2,8 @@ package schema_test
 
 // hook_test.go — the #Hook value contract (schema/hook.cue): the DESIGN §15 hook: kind's typed
 // shape, the `location` of its script (D-KIND-6), its event vocabulary and its defaults. The node
-// never names the script's language, and the legacy inline-script shape (name, content, trigger) is
-// refused by the closed definition.
+// never names the script's language, and the closed definition refuses every field outside that
+// shape: a name, an inline script, a trigger, a language.
 
 import (
 	"testing"
@@ -54,17 +54,17 @@ func TestHook_WireDefaultsTrue(t *testing.T) {
 	}
 }
 
-// TestHook_RejectsLegacyShape — the inline-script shape (name, content, trigger) is closed out:
-// the script is at the node's `location`, never authored in the node, and the node never names its
-// language: the file at `location` carries it (DESIGN §15).
-func TestHook_RejectsLegacyShape(t *testing.T) {
+// TestHook_RefusesFieldsOutsideTheShape — the script is at the node's `location`, never authored in
+// the node, and the node never names its language: the file at `location` carries it (DESIGN §15).
+// The closed definition refuses every field outside that shape.
+func TestHook_RefusesFieldsOutsideTheShape(t *testing.T) {
 	for name, body := range map[string]string{
-		"legacy inline script": `{name: "gate.sh", content: "echo hi", trigger: "PreToolUse"}`,
-		"legacy name field":    `{description: "d", location: "hooks/g.sh", event: "pre_tool_use", name: "gate.sh"}`,
-		"legacy content field": `{description: "d", location: "hooks/g.sh", event: "pre_tool_use", content: "echo hi"}`,
-		"legacy trigger field": `{description: "d", location: "hooks/g.sh", event: "pre_tool_use", trigger: "PreToolUse"}`,
-		"unknown field":        `{description: "d", location: "hooks/g.sh", event: "pre_tool_use", bogus: true}`,
-		"retired language":     `{description: "d", event: "pre_tool_use", language: "py"}`,
+		"an inline script":         `{name: "gate.sh", content: "echo hi", trigger: "PreToolUse"}`,
+		"a name field":             `{description: "d", location: "hooks/g.sh", event: "pre_tool_use", name: "gate.sh"}`,
+		"a content field":          `{description: "d", location: "hooks/g.sh", event: "pre_tool_use", content: "echo hi"}`,
+		"a trigger field":          `{description: "d", location: "hooks/g.sh", event: "pre_tool_use", trigger: "PreToolUse"}`,
+		"an unknown field":         `{description: "d", location: "hooks/g.sh", event: "pre_tool_use", bogus: true}`,
+		"a hook names no language": `{description: "d", event: "pre_tool_use", language: "py"}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			if err := unifyDef(t, "#Hook", body); err == nil {
