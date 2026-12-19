@@ -165,11 +165,11 @@ cue-gen:
 # product variant and leaves this repo's bare name — and therefore its class — as it was.
 #
 # It ships no install content, composes no box and appears in no image, so these
-# `skill:` nodes add NOTHING to any `ai.opencharly.skill` OCI label. The prose is the
-# FILE at `.agents/skills/<name>/SKILL.md`; nothing here inlines a `description:` or a
-# `content:` — an inline body that disagrees with its file is a hard error in the
-# marketplace generator, and copying a body back into a node is how a skill drifts from
-# the file that is its source.
+# `skill:` nodes add NOTHING to any `ai.opencharly.skill` OCI label. Each skill's prose is
+# its own file under `.agents/skills/`, at the `location` its node names (DESIGN D-KIND-6);
+# the file's text is never written in the node, since a copy in the node is how a skill
+# drifts from the file that is its source. The move of these nodes to the schema's shape
+# (`description`, `location`, `trigger`) is opencharly/spec#798.
 # -----------------------------------------------------------------------------
 spec-skill-shelf:
   candy:
@@ -178,8 +178,8 @@ spec-skill-shelf:
       this module's CUE schema and wire types: `schema/deploy.cue` + `spec/install_plan.go`, and the
       authoring defs `schema/box.cue`, `schema/candy.cue`, `schema/pod.cue`, `schema/vm.cue` and
       `schema/local.cue`. It ships
-      no install content and composes no image; it carries the `skill:` routing nodes, and the prose
-      lives in `.agents/skills/<name>/SKILL.md` at this repo's root.
+      no install content and composes no image; it carries the `skill:` nodes, and each skill's prose
+      is its own file under `.agents/skills/` at this repo's root.
     plan:
       - check: validate-satisfying no-op — the assertion is NOT performed by this command; the real body-existence gate is `charly box validate`
         id: spec-skill-shelf-present
@@ -211,10 +211,9 @@ install-plan-skill:
 # -----------------------------------------------------------------------------
 # The SCHEMA-AUTHORING skills — authored beside the CUE defs they document.
 #
-# Each is a ROUTING-ONLY node: `name`/`family`/`owner` (plus `triggers:` where the
-# skill generates DISPATCHER.md rows). The prose is the skill FILE at
-# `.agents/skills/<name>/SKILL.md`; nothing here inlines a `description:` or a
-# `content:` — the two disagreeing is a hard error in the marketplace generator.
+# Each skill's prose is its own file under `.agents/skills/`, never written in the node.
+# The move of the nodes below to the schema's shape (`description`, `location`, `family`,
+# `owner`, `trigger`) is opencharly/spec#798.
 #
 # `owner:` names the shelf candy above. What each skill documents is a def in
 # `schema/` whose generated Go types live in `spec/cue_types_gen.go`
