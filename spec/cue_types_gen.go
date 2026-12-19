@@ -7681,6 +7681,87 @@ type KubeVirtResolveResult struct {
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
 }
 
+// #LeaseProcess — the process that last advanced a record: its id, its start time and the boot it
+// started in, the three facts D-HW-14's test of a dead process reads.
+type LeaseProcess struct {
+	Id int64 `yaml:"id,omitempty" json:"id"`
+
+	Started Text `yaml:"started,omitempty" json:"started"`
+
+	Boot Text `yaml:"boot,omitempty" json:"boot"`
+}
+
+// #LeaseState — the durable record, one per leased resource of a claim: who claims the resource
+// at which mode, which process owns the claim, how far it has progressed, and each running holder
+// it means to stop, listed before any is stopped.
+type LeaseState struct {
+	Claimant Name `yaml:"claimant,omitempty" json:"claimant"`
+
+	Resource Name `yaml:"resource,omitempty" json:"resource"`
+
+	Mode string `yaml:"mode,omitempty" json:"mode"`
+
+	Process LeaseProcess `yaml:"process,omitempty" json:"process"`
+
+	Progress string `yaml:"progress,omitempty" json:"progress"`
+
+	Outcome string `yaml:"outcome,omitempty" json:"outcome,omitempty"`
+
+	Holder []Ref `yaml:"holder,omitempty" json:"holder"`
+}
+
+// #LeaseRecover — recovery (D-HW-13): the request carries nothing, core derives every record.
+type LeaseRecover struct {
+	Recover struct {
+	} `yaml:"recover,omitempty" json:"recover"`
+}
+
+// #LeaseEndInput — the named end of one claimant (D-HW-14).
+type LeaseEndInput struct {
+	Claimant Name `yaml:"claimant,omitempty" json:"claimant"`
+}
+
+// #LeaseEnd — the named end, the only key that holds a claimant.
+type LeaseEnd struct {
+	End LeaseEndInput `yaml:"end,omitempty" json:"end"`
+}
+
+// #LeaseInputAlt — one alternative per request key (S4); #LeaseInput is their union.
+type LeaseInputAlt struct {
+	Recover LeaseRecover `yaml:"recover,omitempty" json:"recover"`
+
+	End LeaseEnd `yaml:"end,omitempty" json:"end"`
+}
+
+type LeaseInput map[string]any
+
+// #LeaseOutput — the records that remain, the holders the call resumed, and every holder it
+// reported without touching, left or held back, each with its reason.
+type LeaseOutput struct {
+	Lease []LeaseReport `yaml:"lease,omitempty" json:"lease"`
+
+	Resumed []Ref `yaml:"resumed,omitempty" json:"resumed"`
+
+	Left []LeaseLeft `yaml:"left,omitempty" json:"left"`
+}
+
+// #LeaseReport — one record and, when it is stranded, the reason core derived when reporting.
+type LeaseReport struct {
+	State LeaseState `yaml:"state,omitempty" json:"state"`
+
+	Stranded Text `yaml:"stranded,omitempty" json:"stranded,omitempty"`
+}
+
+// #LeaseLeft — one holder the call reported without touching, with the claimant whose record
+// listed it and the reason.
+type LeaseLeft struct {
+	Claimant Name `yaml:"claimant,omitempty" json:"claimant"`
+
+	Holder Ref `yaml:"holder,omitempty" json:"holder"`
+
+	Reason Text `yaml:"reason,omitempty" json:"reason"`
+}
+
 // #LedgerConfig is the top-level `ledger:` block. `deploys` maps deploy-id →
 // #DeployRecord; `candies` maps candy name → #CandyRecord.
 type LedgerConfig struct {

@@ -28,8 +28,8 @@ func TestCommittedProtoIsTheRenderedTable(t *testing.T) {
 			continue
 		}
 		charly = true
-		if len(s.Methods) != 32 {
-			t.Fatalf("service Charly has %d methods, want 30 rows + describe + shutdown", len(s.Methods))
+		if len(s.Methods) != 33 {
+			t.Fatalf("service Charly has %d methods, want 31 rows + describe + shutdown", len(s.Methods))
 		}
 	}
 	if !charly {
