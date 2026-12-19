@@ -1635,17 +1635,13 @@ type CandyHook struct {
 	PreRemove string `yaml:"pre_remove,omitempty" json:"pre_remove,omitempty"`
 }
 
-// EnvDependency (layers.go) — ONE Go type reused for env_require/env_accept,
-// secret_accept/secret_require, AND mcp_require/mcp_accept. The hand struct is a
-// single SUPERSET {name, description, default, key}; the three former CUE defs
-// (#CandyEnvDep/#CandySecretDep/#CandyMCPDep) were distinct only in their
-// per-context name regex (env-var name vs mcp-server name) and the secret-only
-// `key` override — all of which Go validate.go enforces. gengotypes cannot emit
-// THREE shapes for ONE Go type, and a faithful drop-in for []EnvDependency
-// requires every usage to carry all four fields (mcp_require's former 2-field
-// def is missing default/key), so the three collapse to ONE shared
-// #EnvDependency (R3 — one shared abstraction; per-context strictness stays in
-// Go).
+// EnvDependency — ONE Go type reused for env_require/env_accept,
+// secret_accept/secret_require, AND mcp_require/mcp_accept. It is a single SUPERSET
+// {name, description, default, key}: the contexts differ only in their per-context name
+// regex (env-var name vs mcp-server name) and the secret-only `key` override, all of which
+// Go validation enforces. gengotypes cannot emit THREE shapes for ONE Go type, and a
+// faithful drop-in for []EnvDependency requires every usage to carry all four fields, so
+// one shared #EnvDependency serves all three; per-context strictness stays in Go.
 type EnvDependency struct {
 	Name string `yaml:"name,omitempty" json:"name"`
 
@@ -3931,9 +3927,9 @@ type Candy struct {
 	// by every authored engine field, so a new engine (containerd) lands once.
 	Engine EngineName `yaml:"engine,omitempty" json:"engine,omitempty"`
 
-	// `from:` is NOT a candy field — EDGE-INHERIT cutover D: a candy: node carrying
-	// `base:` or `from:` is a full IMAGE (#Box, the former box:), routed there by the
-	// loader; a LAYER fragment has neither. So `from:` lives only on #Box.
+	// `from:` is NOT a candy field: a candy: node carrying `base:` or `from:` is a
+	// full IMAGE (#Box), routed there by the loader; a LAYER fragment has neither. So
+	// `from:` lives only on #Box.
 	Reboot bool `yaml:"reboot,omitempty" json:"reboot,omitempty"`
 
 	// --- composition ---
@@ -3964,9 +3960,9 @@ type Candy struct {
 	// this candy BAKES into every composing image at /usr/lib/charly/plugins/, so a
 	// DEPLOYED container (no candy source, no go toolchain) can run an external plugin
 	// its in-container charly needs at runtime — e.g. charly-mcp bakes plugin-mcp so
-	// `charly mcp serve` resolves the external `mcp` command in-container. The S0
-	// baked-plugin BUILD-side seam, the deploy-time counterpart of resolvePluginBinary's
-	// bakedPluginBinary fallback (plugin_loader.go). See generate.go emitBakedPlugins.
+	// `charly mcp serve` resolves the external `mcp` command in-container. This
+	// is the build-side seam that bakes the binary in; see sdk/deploykit generate.go
+	// emitBakedPlugins.
 	BakePlugin []CandyRef `yaml:"bake_plugin,omitempty" json:"bake_plugin,omitempty"`
 
 	RequiresCapability []string `yaml:"requires_capability,omitempty" json:"requires_capability,omitempty"`
@@ -3975,8 +3971,7 @@ type Candy struct {
 
 	// plugin — declaring this block makes the candy a PLUGIN: it provides
 	// reserved-word Providers (built-in OR out-of-tree). The candy is otherwise
-	// authored, validated, built, deployed, and checked like any candy (R3 — one
-	// authoring surface). See provider.go / plugin_loader.go.
+	// authored, validated, built, deployed, and checked like any candy.
 	Plugin *Plugin `yaml:"plugin,omitempty" json:"plugin,omitempty"`
 
 	// external_builder — the reserved word of an EXTERNAL builder plugin
@@ -4201,8 +4196,8 @@ type Plugin struct {
 	// requires: the OTHER plugins this plugin depends on. Declared as (class, word)
 	// capabilities; the host resolves each against the provider registry and
 	// connects it declaratively (the same lazy-connect chain a call-time
-	// ExtraRef drives), so a plugin's internal peer need no longer depends on the
-	// peer being referenced by the project's own plans. `source` names the peer's
+	// ExtraRef drives), so a plugin's internal peer does not depend on the
+	// project's own plans referencing it. `source` names the peer's
 	// candy ref for a peer outside the project closure; `optional: true` makes an
 	// absent peer a skip rather than a load failure. Applied identically in every
 	// placement (compiled-in, project-declared external, demand-loaded).
@@ -4376,7 +4371,7 @@ type Pull map[string]any
 // #MCPProvideEntry is a RESOLVED mcp_provide entry — a CandyMCPProvide (the raw baked label
 // form) plus the Source deployment it came from. Shared by charly's DEPLOY-time provides
 // injection AND the out-of-process mcp CHECK verb (candy/plugin-mcp), which both apply
-// PodAwareMCPProvides; it lives in package spec (ONE copy, R3) so it crosses the
+// PodAwareMCPProvides; it lives in package spec (ONE copy) so it crosses the
 // charly/plugin module boundary. Its GetName/GetSource methods satisfy charly's Named
 // interface structurally (hand-written behavior, not wire shape).
 type MCPProvideEntry struct {
@@ -4411,7 +4406,7 @@ type ProvidesConfig struct {
 // #GithubRef — the canonical github module/candy SOURCE shape
 // (github.com/org/repo[/sub-path]), shared by every field that names a remote
 // plugin/candy module (the plugin `source:`, a requirement's `source:`) so the
-// pattern is defined once (R3). Each referencing field pins its Go type to string
+// pattern is defined once. Each referencing field pins its Go type to string
 // (`@go(...,type=string)`), so `spec.PluginSource`/`Plugin.Source` stay plain strings.
 type GithubRef string
 
@@ -4431,10 +4426,10 @@ type GithubRef string
 type OciRef string
 
 // #PluginSource — where a plugin's provider comes from: a git MODULE (#GithubRef,
-// the legacy default, fetched and host-built) or a registry ARTIFACT (#OciRef,
-// fetched prebuilt for the consumer's platform). ONE def, used by BOTH the
-// plugin's own `source:` and a requirement's `source:` (R2/R3), so a peer plugin
-// is reachable by either route without a second declaration surface.
+// fetched and host-built) or a registry ARTIFACT (#OciRef, fetched prebuilt for the
+// consumer's platform). ONE def, used by BOTH the plugin's own `source:` and a
+// requirement's `source:`, so a peer plugin is reachable by either route without a
+// second declaration surface.
 type PluginSource string
 
 // #ResolvedCandyAlias — one entry of a candy's `alias:` list, post-default.
