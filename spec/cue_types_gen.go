@@ -13605,14 +13605,15 @@ type VmResolveResult struct {
 	TunnelTarget string `yaml:"tunnel_target,omitempty" json:"tunnel_target,omitempty"`
 }
 
-// #WorkflowApproval — the object form of the approval gate; an engine always carries this
-// shape (the authored `approval: true` / `approval: "msg"` union is normalized to it by the
-// pipeline plugin).
+// #WorkflowApproval — the object form of the approval gate; the IR always carries
+// this shape (the authored `approval: true` / `approval: "msg"` union is normalized
+// to it before the IR exists).
 //
-// Everything below `timeout_ms` is the ENGINE's own approval envelope: an engine computes
-// these (from the gate's config, the paused step's own `requiresApproval` JSON, or the
-// environment) and a caller needs them BOTH to present the gate and to answer it by its
-// short id. They are never authored.
+// Everything below `timeout_ms` is the ENGINE's own approval envelope, which the
+// reply could not carry before: an engine computes these (from the gate's config, the
+// paused step's own `requiresApproval` JSON, or the environment) and a caller needs
+// them BOTH to present the gate and to answer it by its short id. They are IR-only —
+// never authored — so carrying them is not a charly.yml format change.
 type WorkflowApproval struct {
 	Message string `yaml:"message,omitempty" json:"message,omitempty"`
 
@@ -13637,7 +13638,7 @@ type WorkflowApproval struct {
 	RequireDifferentApprover bool `yaml:"require_different_approver,omitempty" json:"require_different_approver,omitempty"`
 }
 
-// #WorkflowSchedule — the normalized cron trigger (the form of plugin-pipeline's `#PipelineSchedule`).
+// #WorkflowSchedule — the normalized cron trigger (see #PipelineSchedule).
 type WorkflowSchedule struct {
 	Cron string `yaml:"cron,omitempty" json:"cron"`
 
@@ -13660,7 +13661,8 @@ type WorkflowTrigger struct {
 // stdout: a charly step's `--output` body, or a shell step's auto-parsed JSON
 // (lobster's `$id.json`), so a later `when` can address it by dotted path.
 //
-// `#WorkflowRunReply.steps` carries it, so it is wire an engine's reply is built from.
+// It SURVIVES the IR retirement below: `#WorkflowRunReply.steps` carries it, so it is
+// live wire an engine's reply is built from.
 type WorkflowStepResult struct {
 	Id string `yaml:"id,omitempty" json:"id"`
 
@@ -13681,10 +13683,15 @@ type WorkflowStepResult struct {
 
 // #WorkflowRunRequest — start a workflow.
 //
-// `args` carries the run's RUNTIME arg values and admits `#WorkflowArgVal` (a scalar, or a
-// flat sequence of scalars): a workflow that operates on a list, for example `--prs a b c`,
-// has no other channel to receive one. The wire is one JSON object mapping arg name to
-// value, and the generated Go field is `map[string]any`.
+// `args` carries the run's RUNTIME arg values, so it admits `#WorkflowArgVal` (a
+// scalar, or a flat sequence of scalars) rather than the scalar-only `#StrVal`: a
+// workflow that operates on a list — the retired lane model's `--prs a b c` — has
+// no other channel to receive one. The WIRE is unchanged: still one JSON object
+// mapping arg name to value, and every payload that validated before still
+// validates, because the admitted value set only GREW. What changes is the
+// generated Go field, `map[string]string` → `map[string]any`, which is a
+// compile-time change for a Go caller that BUILDS the request and no change at all
+// for anything that only reads the JSON.
 type WorkflowRunRequest struct {
 	Pipeline string `yaml:"pipeline,omitempty" json:"pipeline"`
 
@@ -13791,7 +13798,7 @@ type WorkflowScheduleReply struct {
 	Entries []WorkflowScheduleEntry `yaml:"entries,omitempty" json:"entries,omitempty"`
 }
 
-// #WorkflowEmitRequest — lower a pipeline to a consumer's on-disk form. `format` selects
+// #WorkflowEmitRequest — lower the IR to a consumer's on-disk form. `format` selects
 // the consumer(s): `lobster` and `charly-yml` are the lobster engine's pair;
 // `github-actions` is the designed-but-unbuilt consumer.
 type WorkflowEmitRequest struct {

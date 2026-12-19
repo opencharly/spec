@@ -2,7 +2,7 @@ package schema
 
 // CUE schema for the `candy` kind. #Candy validates ONE candy entity (the value
 // under `candy:` in a kind-keyed candy charly.yml). CLOSED (an unknown top-level
-// key is a typo) — this replaces the Go UnmarshalYAML known-field typo guard.
+// key is a typo).
 // Shared step, security, shell and reference definitions live in 00_common.cue.
 // CandyYAML + its sub-types (MountYAML, AliasYAML, ExtractYAML,
 // DataYAML, RouteYAML, EnvDependency, MCPServerYAML, SecretYAML, HooksConfig,
@@ -540,8 +540,9 @@ package schema
 #ProviderClassPattern: "^[a-z][a-z0-9-]*:[a-z0-9][a-z0-9_-]*$" @go(-)
 
 // #SubcommandParentPattern — the THREE-segment form ONLY a class="subcommand" capability
-// may carry: "subcommand:<word>:<parent>". Kept as its own computed regex so the
-// subcommand-only rule is enforced in the type itself (a `deploy:x:y` / `verb:x:y` is
+// may carry: "subcommand:<word>:<parent>" (DESIGN's key is `<role>:<word>`, D-ROLE-6). Kept
+// as its own computed regex so the
+// subcommand-only rule is enforced in the type itself (a `kind:x:y` / `verb:x:y` is
 // rejected), not in prose.
 #SubcommandParentPattern: "^subcommand:[a-z0-9][a-z0-9_-]*:[a-z0-9][a-z0-9_-]*$" @go(-)
 
