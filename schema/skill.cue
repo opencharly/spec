@@ -6,8 +6,9 @@ package schema
 // files beside it, or an agent definition's file when `agent:` is set — and its text is never
 // authored in the node (DESIGN §15, D-KIND-6). Its moniker is its file's frontmatter `name`. The file
 // is content of the stack that composes the candy its `owner:` names: it compiles to `file:` copy
-// actions into each harness service's skill tree, and the skill is carried in the stack's `skill`
-// label (DESIGN §16.6, D-VAL-27).
+// actions, a skill's into each harness service's `skill_dir` as `<skill_dir>/<moniker>/SKILL.md` and an
+// agent definition's into its `agent_dir` as `<agent_dir>/<moniker>.md`, and the skill is carried in the
+// stack's `skill` label (DESIGN §15, §16.6, D-VAL-27).
 //
 // DESIGN.cue #Skill, @owner(doc): the shape here implements it.
 #Skill: {

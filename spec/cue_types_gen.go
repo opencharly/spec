@@ -8445,7 +8445,7 @@ type Os struct {
 }
 
 // #OwnedContentRequest — what ONE box offers a kind: the image user, the composed candies (in chain
-// order, each with the root of the repository that authors it, where a node's derived body lives),
+// order, each with the root of the repository that authors it, under which a node's `location` lies),
 // and the kind's authored nodes in the box's OWNING scope (an imported namespace's own document for a
 // namespaced box). Ownership is the kind's to decide from `nodes` against `candies`.
 type OwnedContentRequest struct {
@@ -8465,7 +8465,8 @@ type OwnedContentRequest struct {
 	Candies []OwnedContentCandy `yaml:"candies,omitempty" json:"candies,omitempty"`
 
 	// images — the names that are IMAGES (a `candy:` node with `base:`/`from:`) in this scope. An
-	// image has no source directory, so a node it owns has no derivable body: the kind diagnoses it.
+	// image has no source directory, so a node it owns has no repository its `location` lies under: the
+	// kind diagnoses it.
 	Images []string `yaml:"images,omitempty" json:"images,omitempty"`
 
 	Nodes map[string]RawBody `yaml:"nodes,omitempty" json:"nodes,omitempty"`
@@ -10947,8 +10948,9 @@ type ResolvedSidecarVolume struct {
 // files beside it, or an agent definition's file when `agent:` is set — and its text is never
 // authored in the node (DESIGN §15, D-KIND-6). Its moniker is its file's frontmatter `name`. The file
 // is content of the stack that composes the candy its `owner:` names: it compiles to `file:` copy
-// actions into each harness service's skill tree, and the skill is carried in the stack's `skill`
-// label (DESIGN §16.6, D-VAL-27).
+// actions, a skill's into each harness service's `skill_dir` as `<skill_dir>/<moniker>/SKILL.md` and an
+// agent definition's into its `agent_dir` as `<agent_dir>/<moniker>.md`, and the skill is carried in the
+// stack's `skill` label (DESIGN §15, §16.6, D-VAL-27).
 //
 // DESIGN.cue #Skill, @owner(doc): the shape here implements it.
 type Skill struct {
@@ -11363,8 +11365,8 @@ type LabelMount struct {
 	Writable bool `yaml:"writable,omitempty" json:"writable,omitempty"`
 }
 
-// A skill the stack's composed chain carries: `name` is the `skill:` node's key (the directory name of
-// its derived body, `.agents/skills/<name>/SKILL.md`), and the rest is that node's `#Skill` value.
+// A skill the stack's composed chain carries: `name` is the `skill:` node's key, its identity in the
+// project, and the rest is that node's `#Skill` value.
 type LabelSkillSpec struct {
 	Name Name `yaml:"name,omitempty" json:"name"`
 
