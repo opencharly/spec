@@ -30,7 +30,7 @@ package schema
 	"kind":       "entities: — an inline node, or a project entity referenced by include:/task:/workflow:/charly:"
 	"driver":     "implicit — core calls a driver's methods for the deployment whose subsystem selects it (DESIGN §4.2, D-DRV-1); no step names a driver"
 	"verb":       "step: — a `<word>: <input>` step (single-step sugar is step: with one step)"
-	"subcommand": "charly: [argv…] — any subcommand-class plugin, incl. nested subcommand:<word>:<parent>"
+	"subcommand": "charly: [argv…] — the command of any subcommand-class plugin; its subcommands belong to that plugin (D-PLUG-1)"
 	"type":       "implicit — core binds a capability type at realize (DESIGN §8.3) for the needs, uses and provides of the entities: a workflow deploys; no step invokes bind directly"
 	"api":        "implicit — a plugin a step or stage invokes reaches another plugin's api through core's `call` row (DESIGN §5, D-API-1); no step names an api"
 } @go(-)

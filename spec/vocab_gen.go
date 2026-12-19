@@ -24,12 +24,12 @@ var PipelineClassRoutes = map[string]string{
 	"api":        "implicit — a plugin a step or stage invokes reaches another plugin's api through core's `call` row (DESIGN §5, D-API-1); no step names an api",
 	"driver":     "implicit — core calls a driver's methods for the deployment whose subsystem selects it (DESIGN §4.2, D-DRV-1); no step names a driver",
 	"kind":       "entities: — an inline node, or a project entity referenced by include:/task:/workflow:/charly:",
-	"subcommand": "charly: [argv…] — any subcommand-class plugin, incl. nested subcommand:<word>:<parent>",
+	"subcommand": "charly: [argv…] — the command of any subcommand-class plugin; its subcommands belong to that plugin (D-PLUG-1)",
 	"type":       "implicit — core binds a capability type at realize (DESIGN §8.3) for the needs, uses and provides of the entities: a workflow deploys; no step invokes bind directly",
 	"verb":       "step: — a `<word>: <input>` step (single-step sugar is step: with one step)",
 }
 
-// ProviderClasses is the CLOSED provider-class vocabulary (#ProviderClassNames) — the classes a `plugin.providers:` capability may name. charly/provider.go's providerClasses and plugin-box's validPluginClasses derive from it. The #ProviderClassPattern regex owns only the class SYNTAX and does not derive from this list.
+// ProviderClasses is the CLOSED provider-class vocabulary (#ProviderClassNames) — the classes a `plugin.providers:` capability may name. The consumers of this contract (charly core, plugin-box) derive their class sets from it. The #ProviderClassPattern regex owns only the class SYNTAX and does not derive from this list.
 var ProviderClasses = []string{
 	"kind",
 	"driver",

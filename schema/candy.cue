@@ -2,9 +2,7 @@ package schema
 
 // CUE schema for the `candy` kind. #Candy validates ONE candy entity (the value
 // under `candy:` in a kind-keyed candy charly.yml). CLOSED (an unknown top-level
-// key is a typo) — this replaces the Go UnmarshalYAML known-field typo guard
-// (sdk/loaderkit candyKnownFields).
-// Every key in candyKnownFields is modeled.
+// key is a typo) — this replaces the Go UnmarshalYAML known-field typo guard.
 // Shared step, security, shell and reference definitions live in 00_common.cue.
 // CandyYAML + its sub-types (MountYAML, AliasYAML, ExtractYAML,
 // DataYAML, RouteYAML, EnvDependency, MCPServerYAML, SecretYAML, HooksConfig,
@@ -81,17 +79,16 @@ package schema
 	// this candy BAKES into every composing image at /usr/lib/charly/plugins/, so a
 	// DEPLOYED container (no candy source, no go toolchain) can run an external plugin
 	// its in-container charly needs at runtime — e.g. charly-mcp bakes plugin-mcp so
-	// `charly mcp serve` resolves the external `mcp` command in-container. The
-	// baked-plugin BUILD-side seam, the deploy-time counterpart of resolvePluginBinary's
-	// bakedPluginBinary fallback (plugin_loader.go). See generate.go emitBakedPlugins.
+	// `charly mcp serve` resolves the external `mcp` command in-container. This
+	// is the build-side seam that bakes the binary in; see sdk/deploykit generate.go
+	// emitBakedPlugins.
 	bake_plugin?: [...#CandyRef] @go(BakePlugin)
 	requires_capability?: [...(string & !="")] @go(RequiresCapability)
 	capability?: #CandyCapability @go(Capability,optional=nillable)
 
 	// plugin — declaring this block makes the candy a PLUGIN: it provides
 	// reserved-word Providers (built-in OR out-of-tree). The candy is otherwise
-	// authored, validated, built, deployed, and checked like any candy. See provider.go /
-	// plugin_loader.go.
+	// authored, validated, built, deployed, and checked like any candy.
 	plugin?: #Plugin @go(Plugin,optional=nillable)
 
 	// external_builder — the reserved word of an EXTERNAL builder plugin
@@ -319,11 +316,11 @@ package schema
 	dest?:  string & !=""
 }
 
-// EnvDependency (layers.go) — ONE Go type reused for env_require/env_accept,
+// EnvDependency — ONE Go type reused for env_require/env_accept,
 // secret_accept/secret_require, AND mcp_require/mcp_accept. It is a single SUPERSET
 // {name, description, default, key}: the contexts differ only in their per-context name
 // regex (env-var name vs mcp-server name) and the secret-only `key` override, all of which
-// Go validate.go enforces. gengotypes cannot emit THREE shapes for ONE Go type, and a
+// Go validation enforces. gengotypes cannot emit THREE shapes for ONE Go type, and a
 // faithful drop-in for []EnvDependency requires every usage to carry all four fields, so
 // one shared #EnvDependency serves all three; per-context strictness stays in Go.
 #EnvDependency: {
@@ -522,13 +519,12 @@ package schema
 // plugin code: the host keys the provider registry and the generated word→ref index by
 // the full identity, and an out-of-process plugin nests exactly like a compiled-in one.
 // Every non-subcommand class is two-segment.
-//
+
 // #ProviderClassNames — the CLOSED provider-class vocabulary (the classes a
 // `plugin.providers:` capability may name). DERIVED from the role table `_role`
 // (schema/capability.cue): every role row that is not core's own (`host`) — kind,
 // driver, verb, subcommand, type and api (DESIGN §4.2 `_role`, D-ROLE-6). schemagen emits
-// spec.ProviderClasses from it, the Go closed set both charly's providerClasses and
-// plugin-box's validPluginClasses derive from.
+// spec.ProviderClasses from it, the Go closed set the consumers of this contract derive from.
 //
 // The CUE-side class PATTERN does not derive from this list: a pattern built from the list
 // would reject an undeclared class as malformed, so the Go rule that names the class could
@@ -545,13 +541,13 @@ package schema
 
 // #SubcommandParentPattern — the THREE-segment form ONLY a class="subcommand" capability
 // may carry: "subcommand:<word>:<parent>". Kept as its own computed regex so the
-// subcommand-only rule is enforced in the type itself (a `kind:x:y` / `verb:x:y` is
+// subcommand-only rule is enforced in the type itself (a `deploy:x:y` / `verb:x:y` is
 // rejected), not in prose.
 #SubcommandParentPattern: "^subcommand:[a-z0-9][a-z0-9_-]*:[a-z0-9][a-z0-9_-]*$" @go(-)
 
 // #PluginCapabilityPattern — the ONE capability-identity regex: a two-segment
 // "<class>:<word>" for every class, OR the three-segment subcommand-only
-// "subcommand:<word>:<parent>". Composed from the two computed patterns (never a
+// "<subcommand>:<word>:<parent>". Composed from the two computed patterns (never a
 // hand-written alternation) and consumed by #PluginCapability.
 #PluginCapabilityPattern: #ProviderClassPattern + "|" + #SubcommandParentPattern @go(-)
 

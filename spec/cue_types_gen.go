@@ -1635,11 +1635,11 @@ type CandyHook struct {
 	PreRemove string `yaml:"pre_remove,omitempty" json:"pre_remove,omitempty"`
 }
 
-// EnvDependency (layers.go) — ONE Go type reused for env_require/env_accept,
+// EnvDependency — ONE Go type reused for env_require/env_accept,
 // secret_accept/secret_require, AND mcp_require/mcp_accept. It is a single SUPERSET
 // {name, description, default, key}: the contexts differ only in their per-context name
 // regex (env-var name vs mcp-server name) and the secret-only `key` override, all of which
-// Go validate.go enforces. gengotypes cannot emit THREE shapes for ONE Go type, and a
+// Go validation enforces. gengotypes cannot emit THREE shapes for ONE Go type, and a
 // faithful drop-in for []EnvDependency requires every usage to carry all four fields, so
 // one shared #EnvDependency serves all three; per-context strictness stays in Go.
 type EnvDependency struct {
@@ -3960,9 +3960,9 @@ type Candy struct {
 	// this candy BAKES into every composing image at /usr/lib/charly/plugins/, so a
 	// DEPLOYED container (no candy source, no go toolchain) can run an external plugin
 	// its in-container charly needs at runtime — e.g. charly-mcp bakes plugin-mcp so
-	// `charly mcp serve` resolves the external `mcp` command in-container. The
-	// baked-plugin BUILD-side seam, the deploy-time counterpart of resolvePluginBinary's
-	// bakedPluginBinary fallback (plugin_loader.go). See generate.go emitBakedPlugins.
+	// `charly mcp serve` resolves the external `mcp` command in-container. This
+	// is the build-side seam that bakes the binary in; see sdk/deploykit generate.go
+	// emitBakedPlugins.
 	BakePlugin []CandyRef `yaml:"bake_plugin,omitempty" json:"bake_plugin,omitempty"`
 
 	RequiresCapability []string `yaml:"requires_capability,omitempty" json:"requires_capability,omitempty"`
@@ -3971,8 +3971,7 @@ type Candy struct {
 
 	// plugin — declaring this block makes the candy a PLUGIN: it provides
 	// reserved-word Providers (built-in OR out-of-tree). The candy is otherwise
-	// authored, validated, built, deployed, and checked like any candy. See provider.go /
-	// plugin_loader.go.
+	// authored, validated, built, deployed, and checked like any candy.
 	Plugin *Plugin `yaml:"plugin,omitempty" json:"plugin,omitempty"`
 
 	// external_builder — the reserved word of an EXTERNAL builder plugin
