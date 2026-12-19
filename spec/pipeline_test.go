@@ -102,14 +102,9 @@ func TestPipelineClassCoverage(t *testing.T) {
 // host-side value gate for an AUTHORABLE ENTITY KIND — a word some plugin serves as
 // `kind: <word>`. ProviderClasses is a DISPATCH vocabulary: the faces a plugin can be
 // invoked through. The two are different axes of the same plugin, and a word that appears
-// in BOTH is a defect with a specific shape: it makes `kind: <word>` gateable while
-// `<word>:` dispatches to a plugin, so the host validates a kind no plugin actually serves.
-//
-// This is not hypothetical — it is the exact bug this change shipped once and then
-// removed: a `#WorkflowValue` def (added by analogy with `#PipelineValue`, without noticing
-// that `pipeline` is a plugin-SERVED KIND while a word named like a dispatch class is not
-// a kind) silently registered `workflow` in KindValueDefs. The generated map cannot show that on its own,
-// which is why the gate is here rather than in a comment: a decode-only or generation-only
+// in BOTH makes `kind: <word>` gateable while `<word>:` dispatches to a plugin, so the host
+// validates a kind no plugin actually serves. The generated map cannot show that on its own,
+// which is why the gate is a test and not a comment: a decode-only or generation-only
 // check passes either way.
 func TestKindAndClassVocabulariesAreDisjoint(t *testing.T) {
 	if len(KindValueDefs) == 0 || len(ProviderClasses) == 0 {
@@ -126,10 +121,10 @@ func TestKindAndClassVocabulariesAreDisjoint(t *testing.T) {
 	}
 }
 
-// TestKindValueDefsAreDeclaredNotNamed pins the producer-side fix for the incident class above: the
-// map is read from the `#KindValueDefs` table (node.cue), never derived from the `#<X>Value` NAME. DESIGN.cue's
-// host protocol names `#StoreValue` (the `get` output, §4.6); under name-only derivation it registered
-// a kind called "store". This fails if the derivation regresses to the name.
+// TestKindValueDefsAreDeclaredNotNamed pins that the map is read from the `#KindValueDefs` table
+// (node.cue), never derived from the `#<X>Value` NAME. DESIGN.cue's host protocol names
+// `#StoreValue` (the `get` output, §4.6); name-only derivation would register a kind called
+// "store". This fails if the derivation falls back to the name.
 func TestKindValueDefsAreDeclaredNotNamed(t *testing.T) {
 	if _, ok := KindValueDefs["store"]; ok {
 		t.Errorf("KindValueDefs registers %q — #StoreValue is a host-protocol shape, not a kind value gate; the generator is deriving from the def name instead of reading #KindValueDefs", "store")

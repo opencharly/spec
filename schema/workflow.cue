@@ -5,9 +5,8 @@ package schema
 // and an engine's own replies are built from.
 //
 // The authored form is #Pipeline (schema/pipeline.cue), and #Pipeline.engine selects the
-// engine. The engine wire below is legacy: DESIGN's role table (`_role`, §4.2) has no
-// `workflow` provider class, so these op envelopes carry no class of their own until
-// plugin-lobster's typed port retires or replaces them.
+// engine. DESIGN's role table (`_role`, §4.2) has no `workflow` provider class, so the op
+// envelopes below carry no class of their own.
 // Normalizing a pipeline into the form an engine runs (lobster's
 // `.opencharly/pipelines/<name>/workflow.lobster`, a future engine's
 // `.github/workflows/<name>.yml`) belongs to THAT engine, not to this contract, which
@@ -15,12 +14,9 @@ package schema
 // face of the same engine plugin (its CLI), never the dispatch that runs a workflow. The
 // op envelopes below are the `--request-json` payload shapes that path carries.
 //
-// The former contract-level normalized-IR defs were RETIRED (opencharly/spec#192):
-// nothing in the org produced or consumed a lowered IR document — the engines consume the
-// envelopes below and carry these value objects themselves — so the defs and the
-// narrative that made them read as the live engine wire were deleted together.
-// #WorkflowApproval, #WorkflowStepResult, #WorkflowSchedule, #WorkflowTrigger and every
-// envelope an engine actually uses remain, unchanged.
+// The contract holds no normalized IR: the engines consume the envelopes below and carry
+// the value objects themselves. #WorkflowApproval, #WorkflowStepResult, #WorkflowSchedule,
+// #WorkflowTrigger and every envelope an engine uses are defined here.
 //
 // CLOSED. A consumer that cannot express a field MUST fail hard rather than
 // silently drop it (an engine silently ignoring `approval` would run a workflow a
@@ -120,17 +116,17 @@ package schema
 // NOTE — there is deliberately NO #WorkflowValue here.
 //
 // Every #<X>Value def in schema/ is the host-side value gate for an AUTHORABLE
-// ENTITY KIND (candy, local, pod, vm, task, pipeline, …), and schemagen DERIVES
-// spec.KindValueDefs from their names. A #WorkflowValue would therefore register
-// `workflow` as a KIND — and nothing serves `kind: workflow`: the kinds are
+// ENTITY KIND (candy, local, pod, vm, task, pipeline, …), and schemagen reads
+// spec.KindValueDefs from the #KindValueDefs table (schema/node.cue). A #WorkflowValue
+// would register `workflow` as a KIND, and nothing serves `kind: workflow`: the kinds are
 // plugin-served (#Node is an open struct and the arm-derived KindWords is empty), and
-// DESIGN's role table has no `workflow` class or kind. A registered kind
-// no plugin serves would let the host gate a `kind: workflow` node against a def for
-// a kind that does not exist. The engine wire below is not a kind: it is what an engine
-// is dispatched with and answers over, never authored in a charly.yml.
+// DESIGN's role table has no `workflow` class or kind. A registered kind no plugin serves
+// would let the host gate a `kind: workflow` node against a def for a kind that does not
+// exist. The engine wire below is not a kind: it is what an engine is dispatched with and
+// answers over, never authored in a charly.yml.
 //
-// `spec/spec/pipeline_test.go` pins this structurally (KindValueDefs and
-// ProviderClasses must stay DISJOINT — a word that is both is exactly this bug).
+// `spec/pipeline_test.go` pins this structurally: KindValueDefs and ProviderClasses stay
+// DISJOINT.
 
 // ---------------------------------------------------------------------------
 // Engine op envelopes. Dispatched as InvokeProvider("workflow", <engine>, <op>)

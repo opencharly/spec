@@ -530,22 +530,21 @@ package schema
 // #ProviderClassNames — the CLOSED provider-class vocabulary (the classes a
 // `plugin.providers:` capability may name). DERIVED from the role table `_role`
 // (schema/capability.cue): every role row that is not core's own (`host`) — kind,
-// verb, subcommand, type and api (DESIGN §4.2 `_role`, D-ROLE-6). schemagen emits
-// spec.ProviderClasses from it (the Go closed set both charly's providerClasses and
-// plugin-box's validPluginClasses derive from — parser consolidation F4.2).
+// driver, verb, subcommand, type and api (DESIGN §4.2 `_role`, D-ROLE-6). schemagen emits
+// spec.ProviderClasses from it, the Go closed set both charly's providerClasses and
+// plugin-box's validPluginClasses derive from.
 //
-// The CUE-side class PATTERN deliberately does NOT derive from this list any more
-// (opencharly/charly#853, plugin-box#29): a pattern built from the list REJECTS an
-// undeclared class as malformed, so the rule that is meant to NAME the class and this
-// set could never be reached for any undeclared class. The pattern owns SYNTAX; the
-// Go rule owns the VOCABULARY. This list stays the ONE source for the Go side, and it
-// is kept in step with that rule by the tests that cover it - not by a regex.
+// The CUE-side class PATTERN does not derive from this list: a pattern built from the list
+// would reject an undeclared class as malformed, so the Go rule that names the class could
+// never be reached for it. The pattern owns SYNTAX; the Go rule owns the VOCABULARY. This
+// list is the one source for the Go side, and the tests that cover the Go rule keep the two
+// in step, not a regex.
 #ProviderClassNames: [for w, r in _role if !r.core {w}] @go(-)
 
 // #ProviderClassPattern — the class segment is STRUCTURAL: any well-formed
 // lowercase-hyphenated class. It deliberately accepts a class #ProviderClassNames
 // omits, so the Go rule can report it as an UNKNOWN PROVIDER CLASS naming the class
-// and the set it was checked against (opencharly/charly#853, plugin-box#29).
+// and the set it checks against.
 #ProviderClassPattern: "^[a-z][a-z0-9-]*:[a-z0-9][a-z0-9_-]*$" @go(-)
 
 // #SubcommandParentPattern — the THREE-segment form ONLY a class="subcommand" capability

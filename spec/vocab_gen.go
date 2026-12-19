@@ -22,6 +22,7 @@ var ResourceKinds = []string{
 // PipelineClassRoutes is the class→route table (#PipelineClassRoutes) — how EVERY provider class is reached from inside a workflow. spec's own TestPipelineClassCoverage (spec/pipeline_test.go) iterates ProviderClasses and fails when a class has no row here — and when a row names a class that is not in the vocabulary — so adding a provider class forces the workflow route to be decided (R2). DERIVED from the CUE def, never a hand-maintained copy.
 var PipelineClassRoutes = map[string]string{
 	"api":        "implicit — a plugin a step or stage invokes reaches another plugin's api through core's `call` row (DESIGN §5, D-API-1); no step names an api",
+	"driver":     "implicit — core calls a driver's methods for the deployment whose subsystem selects it (DESIGN §4.2, D-DRV-1); no step names a driver",
 	"kind":       "entities: — an inline node, or a project entity referenced by include:/task:/workflow:/charly:",
 	"subcommand": "charly: [argv…] — any subcommand-class plugin, incl. nested subcommand:<word>:<parent>",
 	"type":       "implicit — core binds a capability type at realize (DESIGN §8.3) for the needs, uses and provides of the entities: a workflow deploys; no step invokes bind directly",
@@ -31,6 +32,7 @@ var PipelineClassRoutes = map[string]string{
 // ProviderClasses is the CLOSED provider-class vocabulary (#ProviderClassNames) — the classes a `plugin.providers:` capability may name. charly/provider.go's providerClasses and plugin-box's validPluginClasses derive from it; the #PluginCapability regex derives from the same list (never a hand-maintained copy anywhere).
 var ProviderClasses = []string{
 	"kind",
+	"driver",
 	"verb",
 	"subcommand",
 	"type",
