@@ -1197,6 +1197,9 @@ type Need struct {
 	Kind map[string]struct {
 	} `yaml:"kind,omitempty" json:"kind,omitempty"`
 
+	Driver map[string]struct {
+	} `yaml:"driver,omitempty" json:"driver,omitempty"`
+
 	Verb map[string]struct {
 	} `yaml:"verb,omitempty" json:"verb,omitempty"`
 
@@ -1285,6 +1288,9 @@ type Use struct {
 
 	Kind map[string]struct {
 	} `yaml:"kind,omitempty" json:"kind,omitempty"`
+
+	Driver map[string]struct {
+	} `yaml:"driver,omitempty" json:"driver,omitempty"`
 
 	Verb map[string]struct {
 	} `yaml:"verb,omitempty" json:"verb,omitempty"`
@@ -3067,6 +3073,9 @@ type CandyNeed struct {
 	Kind map[string]struct {
 	} `yaml:"kind,omitempty" json:"kind,omitempty"`
 
+	Driver map[string]struct {
+	} `yaml:"driver,omitempty" json:"driver,omitempty"`
+
 	Verb map[string]struct {
 	} `yaml:"verb,omitempty" json:"verb,omitempty"`
 
@@ -3154,6 +3163,9 @@ type CandyUse struct {
 
 	Kind map[string]struct {
 	} `yaml:"kind,omitempty" json:"kind,omitempty"`
+
+	Driver map[string]struct {
+	} `yaml:"driver,omitempty" json:"driver,omitempty"`
 
 	Verb map[string]struct {
 	} `yaml:"verb,omitempty" json:"verb,omitempty"`
@@ -4122,6 +4134,9 @@ type Provide struct {
 
 	Kind map[string]struct {
 	} `yaml:"kind,omitempty" json:"kind,omitempty"`
+
+	Driver map[string]struct {
+	} `yaml:"driver,omitempty" json:"driver,omitempty"`
 
 	Verb map[string]struct {
 	} `yaml:"verb,omitempty" json:"verb,omitempty"`
@@ -10738,6 +10753,26 @@ type SecretUse struct {
 	Optional bool `yaml:"optional,omitempty" json:"optional,omitempty"`
 }
 
+// #SecretKey — what `read` names: one secret, by its name.
+type SecretKey struct {
+	Name Name `yaml:"name,omitempty" json:"name"`
+}
+
+// #SecretValue — what `read` returns: a secret's value, never stored or written out.
+type SecretValue struct {
+	Value Base64 `yaml:"value,omitempty" json:"value"`
+}
+
+// #Base64 — binary data on the JSON wire (D-GEN-6). DESIGN.cue:67, byte for byte.
+type Base64 string
+
+// #SecretWrite — what `write` stores: one secret's name and its value.
+type SecretWrite struct {
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Value Base64 `yaml:"value,omitempty" json:"value"`
+}
+
 // D-STORE-15: the build plugin's section — how this machine builds. Every field is optional, and the
 // build plugin's own default applies where it is absent.
 type BuildSection struct {
@@ -11316,9 +11351,6 @@ type StepVerdict struct {
 
 	Observed CheckOutput `yaml:"observed,omitempty" json:"observed,omitempty"`
 }
-
-// #Base64 — binary data on the JSON wire (D-GEN-6). DESIGN.cue:67, byte for byte.
-type Base64 string
 
 type StoreKey StoreKeyWire
 

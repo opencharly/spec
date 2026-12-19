@@ -36,6 +36,8 @@ const (
 	Charly_Activate_FullMethodName   = "/charlyplugin.Charly/activate"
 	Charly_Venue_FullMethodName      = "/charlyplugin.Charly/venue"
 	Charly_Grant_FullMethodName      = "/charlyplugin.Charly/grant"
+	Charly_Read_FullMethodName       = "/charlyplugin.Charly/read"
+	Charly_Write_FullMethodName      = "/charlyplugin.Charly/write"
 	Charly_Check_FullMethodName      = "/charlyplugin.Charly/check"
 	Charly_Bind_FullMethodName       = "/charlyplugin.Charly/bind"
 	Charly_Unbind_FullMethodName     = "/charlyplugin.Charly/unbind"
@@ -72,6 +74,8 @@ type CharlyClient interface {
 	Activate(ctx context.Context, in *ActivateInput, opts ...grpc.CallOption) (*ActivateOutput, error)
 	Venue(ctx context.Context, in *VenueInput, opts ...grpc.CallOption) (*VenueOutput, error)
 	Grant(ctx context.Context, in *GrantInput, opts ...grpc.CallOption) (*GrantOutput, error)
+	Read(ctx context.Context, in *ReadInput, opts ...grpc.CallOption) (*ReadOutput, error)
+	Write(ctx context.Context, in *WriteInput, opts ...grpc.CallOption) (*WriteOutput, error)
 	Check(ctx context.Context, in *CheckInput, opts ...grpc.CallOption) (*CheckOutput, error)
 	Bind(ctx context.Context, in *BindInput, opts ...grpc.CallOption) (*BindOutput, error)
 	Unbind(ctx context.Context, in *UnbindInput, opts ...grpc.CallOption) (*UnbindOutput, error)
@@ -188,6 +192,24 @@ func (c *charlyClient) Venue(ctx context.Context, in *VenueInput, opts ...grpc.C
 func (c *charlyClient) Grant(ctx context.Context, in *GrantInput, opts ...grpc.CallOption) (*GrantOutput, error) {
 	out := new(GrantOutput)
 	err := c.cc.Invoke(ctx, Charly_Grant_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Read(ctx context.Context, in *ReadInput, opts ...grpc.CallOption) (*ReadOutput, error) {
+	out := new(ReadOutput)
+	err := c.cc.Invoke(ctx, Charly_Read_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Write(ctx context.Context, in *WriteInput, opts ...grpc.CallOption) (*WriteOutput, error) {
+	out := new(WriteOutput)
+	err := c.cc.Invoke(ctx, Charly_Write_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -524,6 +546,8 @@ type CharlyServer interface {
 	Activate(context.Context, *ActivateInput) (*ActivateOutput, error)
 	Venue(context.Context, *VenueInput) (*VenueOutput, error)
 	Grant(context.Context, *GrantInput) (*GrantOutput, error)
+	Read(context.Context, *ReadInput) (*ReadOutput, error)
+	Write(context.Context, *WriteInput) (*WriteOutput, error)
 	Check(context.Context, *CheckInput) (*CheckOutput, error)
 	Bind(context.Context, *BindInput) (*BindOutput, error)
 	Unbind(context.Context, *UnbindInput) (*UnbindOutput, error)
@@ -582,6 +606,12 @@ func (UnimplementedCharlyServer) Venue(context.Context, *VenueInput) (*VenueOutp
 }
 func (UnimplementedCharlyServer) Grant(context.Context, *GrantInput) (*GrantOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Grant not implemented")
+}
+func (UnimplementedCharlyServer) Read(context.Context, *ReadInput) (*ReadOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Read not implemented")
+}
+func (UnimplementedCharlyServer) Write(context.Context, *WriteInput) (*WriteOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Write not implemented")
 }
 func (UnimplementedCharlyServer) Check(context.Context, *CheckInput) (*CheckOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Check not implemented")
@@ -832,6 +862,42 @@ func _Charly_Grant_Handler(srv interface{}, ctx context.Context, dec func(interf
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(CharlyServer).Grant(ctx, req.(*GrantInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Read_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReadInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Read(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Read_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Read(ctx, req.(*ReadInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Write_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WriteInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Write(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Write_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Write(ctx, req.(*WriteInput))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1270,6 +1336,14 @@ var Charly_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "grant",
 			Handler:    _Charly_Grant_Handler,
+		},
+		{
+			MethodName: "read",
+			Handler:    _Charly_Read_Handler,
+		},
+		{
+			MethodName: "write",
+			Handler:    _Charly_Write_Handler,
 		},
 		{
 			MethodName: "check",
