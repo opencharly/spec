@@ -3,7 +3,7 @@ package schema
 // CUE schema for the `candy` kind. #Candy validates ONE candy entity (the value
 // under `candy:` in a kind-keyed candy charly.yml). CLOSED (an unknown top-level
 // key is a typo) — this replaces the Go UnmarshalYAML known-field typo guard
-// (sdk/loaderkit candyKnownFields, relocated from charly/layers.go in K-wave 2 cone R1 A2).
+// (sdk/loaderkit candyKnownFields).
 // Every key in candyKnownFields is modeled.
 // Shared step, security, shell and reference definitions live in 00_common.cue.
 // CandyYAML + its sub-types (MountYAML, AliasYAML, ExtractYAML,
@@ -36,9 +36,9 @@ package schema
 	// The engine vocabulary is #EngineName (schema/engine.cue) — one source shared
 	// by every authored engine field, so a new engine (containerd) lands once.
 	engine?: #EngineName
-	// `from:` is NOT a candy field — EDGE-INHERIT cutover D: a candy: node carrying
-	// `base:` or `from:` is a full IMAGE (#Box, the former box:), routed there by the
-	// loader; a LAYER fragment has neither. So `from:` lives only on #Box.
+	// `from:` is NOT a candy field: a candy: node carrying `base:` or `from:` is a
+	// full IMAGE (#Box), routed there by the loader; a LAYER fragment has neither. So
+	// `from:` lives only on #Box.
 	reboot?: bool
 
 	// --- composition ---
@@ -81,7 +81,7 @@ package schema
 	// this candy BAKES into every composing image at /usr/lib/charly/plugins/, so a
 	// DEPLOYED container (no candy source, no go toolchain) can run an external plugin
 	// its in-container charly needs at runtime — e.g. charly-mcp bakes plugin-mcp so
-	// `charly mcp serve` resolves the external `mcp` command in-container. The S0
+	// `charly mcp serve` resolves the external `mcp` command in-container. The
 	// baked-plugin BUILD-side seam, the deploy-time counterpart of resolvePluginBinary's
 	// bakedPluginBinary fallback (plugin_loader.go). See generate.go emitBakedPlugins.
 	bake_plugin?: [...#CandyRef] @go(BakePlugin)
@@ -90,8 +90,8 @@ package schema
 
 	// plugin — declaring this block makes the candy a PLUGIN: it provides
 	// reserved-word Providers (built-in OR out-of-tree). The candy is otherwise
-	// authored, validated, built, deployed, and checked like any candy (R3 — one
-	// authoring surface). See provider.go / plugin_loader.go.
+	// authored, validated, built, deployed, and checked like any candy. See provider.go /
+	// plugin_loader.go.
 	plugin?: #Plugin @go(Plugin,optional=nillable)
 
 	// external_builder — the reserved word of an EXTERNAL builder plugin
@@ -320,16 +320,12 @@ package schema
 }
 
 // EnvDependency (layers.go) — ONE Go type reused for env_require/env_accept,
-// secret_accept/secret_require, AND mcp_require/mcp_accept. The hand struct is a
-// single SUPERSET {name, description, default, key}; the three former CUE defs
-// (#CandyEnvDep/#CandySecretDep/#CandyMCPDep) were distinct only in their
-// per-context name regex (env-var name vs mcp-server name) and the secret-only
-// `key` override — all of which Go validate.go enforces. gengotypes cannot emit
-// THREE shapes for ONE Go type, and a faithful drop-in for []EnvDependency
-// requires every usage to carry all four fields (mcp_require's former 2-field
-// def is missing default/key), so the three collapse to ONE shared
-// #EnvDependency (R3 — one shared abstraction; per-context strictness stays in
-// Go).
+// secret_accept/secret_require, AND mcp_require/mcp_accept. It is a single SUPERSET
+// {name, description, default, key}: the contexts differ only in their per-context name
+// regex (env-var name vs mcp-server name) and the secret-only `key` override, all of which
+// Go validate.go enforces. gengotypes cannot emit THREE shapes for ONE Go type, and a
+// faithful drop-in for []EnvDependency requires every usage to carry all four fields, so
+// one shared #EnvDependency serves all three; per-context strictness stays in Go.
 #EnvDependency: {
 	name:        string & !=""
 	description: string & !=""
@@ -347,7 +343,7 @@ package schema
 // #MCPProvideEntry is a RESOLVED mcp_provide entry — a CandyMCPProvide (the raw baked label
 // form) plus the Source deployment it came from. Shared by charly's DEPLOY-time provides
 // injection AND the out-of-process mcp CHECK verb (candy/plugin-mcp), which both apply
-// PodAwareMCPProvides; it lives in package spec (ONE copy, R3) so it crosses the
+// PodAwareMCPProvides; it lives in package spec (ONE copy) so it crosses the
 // charly/plugin module boundary. Its GetName/GetSource methods satisfy charly's Named
 // interface structurally (hand-written behavior, not wire shape).
 #MCPProvideEntry: {
@@ -466,8 +462,8 @@ package schema
 	// requires: the OTHER plugins this plugin depends on. Declared as (class, word)
 	// capabilities; the host resolves each against the provider registry and
 	// connects it declaratively (the same lazy-connect chain a call-time
-	// ExtraRef drives), so a plugin's internal peer need no longer depends on the
-	// peer being referenced by the project's own plans. `source` names the peer's
+	// ExtraRef drives), so a plugin's internal peer does not depend on the
+	// project's own plans referencing it. `source` names the peer's
 	// candy ref for a peer outside the project closure; `optional: true` makes an
 	// absent peer a skip rather than a load failure. Applied identically in every
 	// placement (compiled-in, project-declared external, demand-loaded).
@@ -477,7 +473,7 @@ package schema
 // #GithubRef — the canonical github module/candy SOURCE shape
 // (github.com/org/repo[/sub-path]), shared by every field that names a remote
 // plugin/candy module (the plugin `source:`, a requirement's `source:`) so the
-// pattern is defined once (R3). Each referencing field pins its Go type to string
+// pattern is defined once. Each referencing field pins its Go type to string
 // (`@go(...,type=string)`), so `spec.PluginSource`/`Plugin.Source` stay plain strings.
 #GithubRef: string & =~"^github\\.com/[^/]+/[^/]+(/.+)?$"
 
@@ -497,10 +493,10 @@ package schema
 #OciRef: string & =~"^oci://[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+(:[A-Za-z0-9._-]+)?(@sha256:[a-f0-9]{64})?$"
 
 // #PluginSource — where a plugin's provider comes from: a git MODULE (#GithubRef,
-// the legacy default, fetched and host-built) or a registry ARTIFACT (#OciRef,
-// fetched prebuilt for the consumer's platform). ONE def, used by BOTH the
-// plugin's own `source:` and a requirement's `source:` (R2/R3), so a peer plugin
-// is reachable by either route without a second declaration surface.
+// fetched and host-built) or a registry ARTIFACT (#OciRef, fetched prebuilt for the
+// consumer's platform). ONE def, used by BOTH the plugin's own `source:` and a
+// requirement's `source:`, so a peer plugin is reachable by either route without a
+// second declaration surface.
 #PluginSource: #GithubRef | #OciRef
 
 // #PluginRequirement — one declared inter-plugin dependency. CLOSED.
@@ -549,13 +545,13 @@ package schema
 
 // #SubcommandParentPattern — the THREE-segment form ONLY a class="subcommand" capability
 // may carry: "subcommand:<word>:<parent>". Kept as its own computed regex so the
-// subcommand-only rule is enforced in the type itself (a `deploy:x:y` / `verb:x:y` is
+// subcommand-only rule is enforced in the type itself (a `kind:x:y` / `verb:x:y` is
 // rejected), not in prose.
 #SubcommandParentPattern: "^subcommand:[a-z0-9][a-z0-9_-]*:[a-z0-9][a-z0-9_-]*$" @go(-)
 
 // #PluginCapabilityPattern — the ONE capability-identity regex: a two-segment
 // "<class>:<word>" for every class, OR the three-segment subcommand-only
-// "<subcommand>:<word>:<parent>". Composed from the two computed patterns (never a
+// "subcommand:<word>:<parent>". Composed from the two computed patterns (never a
 // hand-written alternation) and consumed by #PluginCapability.
 #PluginCapabilityPattern: #ProviderClassPattern + "|" + #SubcommandParentPattern @go(-)
 
@@ -566,7 +562,7 @@ package schema
 // word and parent are lowercase-hyphenated.
 #PluginCapability: string & =~#PluginCapabilityPattern
 
-// --- vocabulary tables (S3) --------------------------------------------------
+// --- vocabulary tables --------------------------------------------------
 // Every closed set of words is a table keyed by word, `<x>Word` is derived from it,
 // and the enum an author meets is `or(<x>Word)` — so the table and the enum cannot
 // disagree and a new word is ONE row here. `@vocab` names the owner (§3.1): these

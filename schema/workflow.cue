@@ -4,33 +4,31 @@ package schema
 // invoked with, plus the approval / schedule / trigger value objects those envelopes
 // and an engine's own replies are built from.
 //
-// The authored form is #Pipeline (schema/pipeline.cue), and #Pipeline.engine selects the
-// engine. DESIGN's role table (`_role`, §4.2) has no `workflow` provider class, so the op
-// envelopes below carry no class of their own.
+// The authored form is plugin-pipeline's `#Pipeline` (its own CUE module), and
+// `#Pipeline.engine` selects the engine. The op envelopes below carry no provider class of their own.
 // Normalizing a pipeline into the form an engine runs (lobster's
 // `.opencharly/pipelines/<name>/workflow.lobster`, a future engine's
 // `.github/workflows/<name>.yml`) belongs to THAT engine, not to this contract, which
-// carries only the wire the dispatch crosses. `command:lobster` is a SEPARATE, additional
-// face of the same engine plugin (its CLI), never the dispatch that runs a workflow. The
-// op envelopes below are the `--request-json` payload shapes that path carries.
+// carries only the wire the dispatch crosses. The engine plugin's own CLI is a separate face
+// of it, never the dispatch that runs a workflow. The op envelopes below are the
+// `--request-json` payload shapes an engine is invoked with.
 //
-// The contract holds no normalized IR: the engines consume the envelopes below and carry
-// the value objects themselves. #WorkflowApproval, #WorkflowStepResult, #WorkflowSchedule,
-// #WorkflowTrigger and every envelope an engine uses are defined here.
+// The engines consume the envelopes below and carry the value objects themselves.
+// #WorkflowApproval, #WorkflowStepResult, #WorkflowSchedule, #WorkflowTrigger and every
+// envelope an engine uses are defined here.
 //
 // CLOSED. A consumer that cannot express a field MUST fail hard rather than
 // silently drop it (an engine silently ignoring `approval` would run a workflow a
 // human never approved).
 
-// #WorkflowApproval — the object form of the approval gate; the IR always carries
-// this shape (the authored `approval: true` / `approval: "msg"` union is normalized
-// to it before the IR exists).
+// #WorkflowApproval — the object form of the approval gate; an engine always carries this
+// shape (the authored `approval: true` / `approval: "msg"` union is normalized to it by the
+// pipeline plugin).
 //
-// Everything below `timeout_ms` is the ENGINE's own approval envelope, which the
-// reply could not carry before: an engine computes these (from the gate's config, the
-// paused step's own `requiresApproval` JSON, or the environment) and a caller needs
-// them BOTH to present the gate and to answer it by its short id. They are IR-only —
-// never authored — so carrying them is not a charly.yml format change.
+// Everything below `timeout_ms` is the ENGINE's own approval envelope: an engine computes
+// these (from the gate's config, the paused step's own `requiresApproval` JSON, or the
+// environment) and a caller needs them BOTH to present the gate and to answer it by its
+// short id. They are never authored.
 #WorkflowApproval: {
 	message?:    string & !=""
 	timeout_ms?: int & >0 @go(TimeoutMs)
@@ -52,15 +50,10 @@ package schema
 // #WorkflowArgVal — the VALUE one workflow arg may carry: a scalar, or a FLAT
 // sequence of scalars.
 //
-// WHY A SEQUENCE IS ADMITTED AT ALL. An arg map is the ONE channel a runtime value
-// reaches an engine through, and a real workflow needs a COLLECTION as often as a
-// single value — the retired lane model's `--prs a b c` is the canonical case.
-// While every arg map on this wire was `map[string]string`, such a list could not
-// cross it: a caller had to smuggle it as one pre-joined string for the callee to
-// re-split, which no generic consumer can do correctly. The engine's own arg
-// resolution already carries `map[string]any` (`resolveWorkflowArgs` overlays a
-// `#LobsterFile` arg default, whose type is `_`), so the sequence was already
-// being carried on BOTH sides of a wire that refused it in the middle.
+// WHY A SEQUENCE IS ADMITTED. An arg map is the ONE channel a runtime value reaches an
+// engine through, and a real workflow needs a COLLECTION (for example `--prs a b c`) as
+// often as a single value. A pre-joined string cannot be re-split correctly by a generic
+// consumer. The engine's own arg resolution carries `map[string]any`.
 //
 // The bounds are DELIBERATE: a scalar, or a flat list of scalars — never a nested
 // map and never a list of lists. An arg is addressed by name and rendered into a
@@ -71,17 +64,16 @@ package schema
 // step's own data, not in an arg.
 //
 // The Go type at each use is `map[string]any` (the field-level `@go(,type=...)`
-// override), because a scalar-or-sequence disjunction has no single Go spelling.
-// Widening it also closes a pre-existing divergence: the CUE gate already admitted
-// `number` and `bool` here while the generated field was `string`, so a document
-// could validate and then fail to decode.
+// override), because a scalar-or-sequence disjunction has no single Go spelling. The CUE
+// gate admits `number` and `bool`, and the generated field is `any`, so a validated
+// document always decodes.
 //
-// The NAME matters, for the reason the NOTE further down gives: schemagen derives
-// `spec.KindValueDefs` from defs matching `#<Word>Value`, so `#WorkflowArgVal`
-// (like the shared `#StrVal`) registers no kind. `#WorkflowArgValue` would.
+// The NAME matters, for the reason the NOTE further down gives: a def matching
+// `#<Word>Value` is the value gate of a kind, so `#WorkflowArgVal` (like the shared
+// `#StrVal`) registers no kind. `#WorkflowArgValue` would.
 #WorkflowArgVal: #StrVal | [...#StrVal] @go(-)
 
-// #WorkflowSchedule — the normalized cron trigger (see #PipelineSchedule).
+// #WorkflowSchedule — the normalized cron trigger (the form of plugin-pipeline's `#PipelineSchedule`).
 #WorkflowSchedule: {
 	cron!:       string & !=""
 	timezone?:   string & !=""
@@ -100,8 +92,7 @@ package schema
 // stdout: a charly step's `--output` body, or a shell step's auto-parsed JSON
 // (lobster's `$id.json`), so a later `when` can address it by dotted path.
 //
-// It SURVIVES the IR retirement below: `#WorkflowRunReply.steps` carries it, so it is
-// live wire an engine's reply is built from.
+// `#WorkflowRunReply.steps` carries it, so it is wire an engine's reply is built from.
 #WorkflowStepResult: {
 	id!:         string & !=""
 	status!:     or(_workflowStepResultStatusWord)
@@ -129,23 +120,17 @@ package schema
 // DISJOINT.
 
 // ---------------------------------------------------------------------------
-// Engine op envelopes. Dispatched as InvokeProvider("workflow", <engine>, <op>)
-// payloads over the `workflow` provider class (`--request-json`); the reply shapes are
-// lobster's tool-mode envelope v1, so an engine's output is interchangeable with
-// upstream lobster's.
+// Engine op envelopes. The `--request-json` payloads a pipeline engine is invoked with,
+// each op addressed to the engine's own capability; the reply shapes are lobster's
+// tool-mode envelope v1, so an engine's output is interchangeable with upstream lobster's.
 // ---------------------------------------------------------------------------
 
 // #WorkflowRunRequest — start a workflow.
 //
-// `args` carries the run's RUNTIME arg values, so it admits `#WorkflowArgVal` (a
-// scalar, or a flat sequence of scalars) rather than the scalar-only `#StrVal`: a
-// workflow that operates on a list — the retired lane model's `--prs a b c` — has
-// no other channel to receive one. The WIRE is unchanged: still one JSON object
-// mapping arg name to value, and every payload that validated before still
-// validates, because the admitted value set only GREW. What changes is the
-// generated Go field, `map[string]string` → `map[string]any`, which is a
-// compile-time change for a Go caller that BUILDS the request and no change at all
-// for anything that only reads the JSON.
+// `args` carries the run's RUNTIME arg values and admits `#WorkflowArgVal` (a scalar, or a
+// flat sequence of scalars): a workflow that operates on a list, for example `--prs a b c`,
+// has no other channel to receive one. The wire is one JSON object mapping arg name to
+// value, and the generated Go field is `map[string]any`.
 #WorkflowRunRequest: {
 	pipeline!: string & !=""
 	args?:     {[string]: #WorkflowArgVal} @go(Args,type=map[string]any)
@@ -226,7 +211,7 @@ package schema
 	entries?: [...#WorkflowScheduleEntry]
 }
 
-// #WorkflowEmitRequest — lower the IR to a consumer's on-disk form. `format` selects
+// #WorkflowEmitRequest — lower a pipeline to a consumer's on-disk form. `format` selects
 // the consumer(s): `lobster` and `charly-yml` are the lobster engine's pair;
 // `github-actions` is the designed-but-unbuilt consumer.
 #WorkflowEmitRequest: {
@@ -252,7 +237,7 @@ package schema
 	emit_formats!: [...string] @go(EmitFormats)
 }
 
-// --- vocabulary tables (S3) --------------------------------------------------
+// --- vocabulary tables --------------------------------------------------
 // Every closed set of words is a table keyed by word, `<x>Word` is derived from it,
 // and the enum an author meets is `or(<x>Word)` — so the table and the enum cannot
 // disagree and a new word is ONE row here. `@vocab` names the owner (§3.1): these

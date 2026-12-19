@@ -1,21 +1,17 @@
 package spec
 
-// pipeline_test.go — the workflow VOCABULARY gates that outlive the `kind: pipeline`
-// body's move out of this module.
+// pipeline_test.go — the workflow VOCABULARY gates.
 //
-// The body defs (`#Pipeline` / `#PipelineValue`, their step/trigger/flow helpers and the
-// on_error vocabulary table) lived in `schema/pipeline.cue` until unit 1 of
-// opencharly/spec#304
-// moved them to the plugin that serves the kind (`plugin-pipeline`'s own CUE module).
-// Their closedness corpus went with them, to
-// `plugin-pipeline/candy/plugin-pipeline/pipeline_schema_corpus_test.go`; deleting it
-// here without moving it would have been a silent coverage loss.
+// The `kind: pipeline` body defs (`#Pipeline` / `#PipelineValue`, their step/trigger/flow
+// helpers and the on_error vocabulary table) live in `plugin-pipeline`'s own CUE module,
+// with their closedness corpus
+// (`plugin-pipeline/candy/plugin-pipeline/pipeline_schema_corpus_test.go`).
 //
-// What remains is about the VOCABULARY, not the body: `#PipelineClassRoutes` is a table
-// over this module's own `#ProviderClassNames`, and it stays here because no plugin sees
-// the whole class vocabulary and no plugin can run this module's vocabulary generator.
-// Both gates below read the GENERATED Go vocabulary (`spec/vocab_gen.go`), so they fail
-// if the CUE table and the class set drift in either direction.
+// The gates here are about the VOCABULARY, not the body: `#PipelineClassRoutes` is a table
+// over this module's own `#ProviderClassNames`, and it lives here because no plugin sees
+// the whole class vocabulary. Both gates below read the GENERATED Go vocabulary
+// (`spec/vocab_gen.go`), so they fail if the CUE table and the class set drift in either
+// direction.
 
 import (
 	"testing"
@@ -23,23 +19,21 @@ import (
 	"cuelang.org/go/cue"
 )
 
-// TestPipelineBodyDefsAreNotInTheContract pins the DELETION itself: the `kind: pipeline`
-// body lives in plugin-pipeline's CUE module now, so the contract module must not declare
-// it. This is the one gate that FAILS if a body def is re-added — every other test in this
-// repo passes identically with the defs back, because they exercise surfaces this module
-// still owns (the class→route table, the vocabularies). Without it the deletion would be
-// unproven: a re-added `#PipelineValue` would silently re-register `pipeline` in
-// `KindValueDefs` and the host would gate the body against a def this module no longer owns.
+// TestPipelineBodyDefsAreNotInTheContract pins that the `kind: pipeline` body lives in
+// plugin-pipeline's CUE module, so the contract module does not declare it. This gate FAILS
+// if a body def is re-added, because every other test in this repo passes identically with
+// the defs back: they exercise surfaces this module owns (the class→route table, the
+// vocabularies). A re-added `#PipelineValue` would register `pipeline` in `KindValueDefs`,
+// and the host would gate the body against a def this module does not own.
 //
 // The positive control matters as much as the absence: a schema that failed to concatenate
 // (or a generator that stopped emitting) would make every absence below "pass" for the wrong
-// reason, so a def the base still keeps is asserted PRESENT in the same value.
+// reason, so a def this module keeps is asserted PRESENT in the same value.
 func TestPipelineBodyDefsAreNotInTheContract(t *testing.T) {
 	schema := loadPipelineSchema(t)
 
-	// Positive control: the concatenation and the generator both still work. (It used to
-	// assert `#TaskValue`; opencharly/spec#304 unit 2 moved the `task` body to its plugin
-	// too, so the control is now `#CandyValue` — a def this module OWNS and keeps.)
+	// Positive control: the concatenation and the generator both work. `#CandyValue` is a def
+	// this module owns and keeps.
 	if d := schema.LookupPath(cue.ParsePath("#CandyValue")); d.Err() != nil {
 		t.Fatalf("the schema does not carry #CandyValue — the absence checks below would be vacuous: %v", d.Err())
 	}
@@ -71,11 +65,10 @@ func TestPipelineBodyDefsAreNotInTheContract(t *testing.T) {
 	}
 }
 
-// TestPipelineClassCoverage is the R2 gate: every provider class in the CLOSED vocabulary
-// must have a decided workflow route, and the route table must not name a class that does
-// not exist. Both directions matter — a one-way check would let a stale row outlive the
-// class it describes. It lives in spec because the table IS spec data; plugin-pipeline
-// re-runs it against its lowering in W5.
+// TestPipelineClassCoverage gates the route table: every provider class in the CLOSED
+// vocabulary must have a decided workflow route, and the route table must not name a class
+// that does not exist. Both directions matter — a one-way check would let a stale row
+// outlive the class it describes. It lives in spec because the table IS spec data.
 func TestPipelineClassCoverage(t *testing.T) {
 	if len(ProviderClasses) == 0 {
 		t.Fatal("ProviderClasses is empty — schemagen did not emit the vocabulary")
