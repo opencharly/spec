@@ -8098,13 +8098,40 @@ type Resolved struct {
 	Value Opaque `yaml:"value,omitempty" json:"value"`
 }
 
-// #NodeInput — the input of every kind method.
+// #NodeInput — the node a method is called with: the input of `resolve`, `status` and `venue`, and the base of every method input that adds to it.
 type NodeInput struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
 
 	Body Opaque `yaml:"body,omitempty" json:"body"`
 
 	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
+}
+
+// #ValidateInput — the input of a kind's `validate` method (DESIGN D-ROLE-8): the node as #NodeInput
+// has it, and what the kind's rules over the whole load (§12.4) need. Core derives all of it from the
+// load. Validation runs before resolution (§11.1), so the host row `project`, which returns a resolved
+// value, is not a path to another node's value there.
+type ValidateInput struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
+
+	Repo_root AbsPath `yaml:"repo_root,omitempty" json:"repo_root"`
+
+	Kind_node map[string]KindNode `yaml:"kind_node,omitempty" json:"kind_node"`
+
+	Stack map[string][]Ref `yaml:"stack,omitempty" json:"stack"`
+}
+
+// #KindNode — a node of the validated node's kind: its body as validation sees it (§12.1 step 4) and
+// the repository root of its document. S10: the body is the node's own kind's schema, which the
+// contract does not know.
+type KindNode struct {
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Repo_root AbsPath `yaml:"repo_root,omitempty" json:"repo_root"`
 }
 
 // #ResolveOutput — what a kind method returns: the node's resolved value and its digest. S10: the

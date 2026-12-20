@@ -38,7 +38,7 @@ func nodeInputDoc(t *testing.T, doc string) error {
 
 const digestA = "sha256:" + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 
-// TestNodeInputIsDesigns pins DESIGN.cue's #NodeInput and #Resolved: the input of every kind method.
+// TestNodeInputIsDesigns pins DESIGN.cue's #NodeInput and #Resolved: the node a method is called with.
 func TestNodeInputIsDesigns(t *testing.T) {
 	// The positive control: without it the refusals below would pass against a def that refuses
 	// everything.

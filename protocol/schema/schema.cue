@@ -53,7 +53,7 @@ protocol: #Protocol
 // row cannot drift from the wire without the proto gate failing.
 // `describe` and `shutdown` are the two control methods beside the table's rows.
 #MethodTable: {
-	validate: {role: "kind", input: "#NodeInput", output: "#ValidateOutput", stream: *false | bool, msg: "Validate"}
+	validate: {role: "kind", input: "#ValidateInput", output: "#ValidateOutput", stream: *false | bool, msg: "Validate"}
 	resolve: {role: "kind", input: "#NodeInput", output: "#ResolveOutput", stream: *false | bool, msg: "Resolve"}
 	migrate: {role: "kind", input: "#MigrateInput", output: "#MigrateOutput", stream: *false | bool, msg: "Migrate"}
 	build: {role: "kind", input: "#BuildInput", output: "#BuildOutput", stream: *false | bool, msg: "Build"}

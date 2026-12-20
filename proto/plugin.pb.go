@@ -698,7 +698,7 @@ func (x *StepContract) GetPluginPaths() bool {
 	return false
 }
 
-// `validate`: the #NodeInput as JSON, with the call header.
+// `validate`: the #ValidateInput as JSON, with the call header.
 type ValidateInput struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Validate []byte                 `protobuf:"bytes,1,opt,name=validate,proto3" json:"validate,omitempty"`
