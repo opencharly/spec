@@ -410,9 +410,10 @@ type ProjectLoader interface {
 	// DeployTargetForDisc maps a node discriminator to the DeployNode Target — DATA-driven via
 	// t.DeployTraits: a word with no declared deploy traits is TARGETLESS.
 	DeployTargetForDisc(d string, t Threaded) string
-	// SetDeployCrossRef sets the deploy's cross-ref from a scalar discriminator value — DATA-driven
-	// via t.DeployTraits' ImageBacked trait (image-backed → dn.Image; otherwise → dn.From). A
-	// targetless word (no declared traits) sets neither.
+	// SetDeployCrossRef sets the deploy's `from:` from a scalar discriminator value — DATA-driven
+	// via t.DeployTraits' ImageBacked trait: an image-backed substrate keeps the value whole in
+	// dn.From, any other substrate splits the `name:tag` snapshot spelling into dn.From and
+	// dn.FromSnapshot. A targetless word (no declared traits) sets nothing.
 	SetDeployCrossRef(dn *DeployNode, disc, ref string, t Threaded)
 	// IsStandaloneResourceKind reports whether disc names one of the substrate kinds that are BOTH a
 	// standalone TEMPLATE and a deploy — DATA-driven via t.DeployTraits (same fact
