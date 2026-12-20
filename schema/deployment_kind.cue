@@ -5,6 +5,10 @@ package schema
 // from DESIGN.cue, not re-designed: `realize`, `transition`, `status`, `log`, `capture`, `restore`,
 // `grant`, `admit` and `activate`. The NAMES and the FIELD SETS are DESIGN.cue's.
 //
+// `#RealizeInput` and `#AdmitInput` are not here: both take DESIGN's `#RealizationFields`, whose
+// `binding` list is `#Binding` (D-CAP-9), and the schema package declares that shape with the
+// capability table's `bound` column.
+//
 // `#VenueOutput` (venue.cue), `#ArtifactRef` (build_artifact.cue) and `#Action` (action.cue) are
 // the shapes these reference; each is declared once, in its own file.
 
@@ -17,7 +21,6 @@ _state: {absent: {target: true}, stopped: {target: true}, running: {target: true
 _stateWord: [for w, _ in _state {w}]
 _targetStateWord: [for w, r in _state if r.target {w}]
 
-#RealizeInput:  {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver} @owner(core)
 #RealizeOutput: {venue!: #VenueOutput} @owner(core)
 
 // M5: one method moves a deployment to a target state — running, stopped, or absent (destroyed).
@@ -32,7 +35,6 @@ _targetStateWord: [for w, r in _state if r.target {w}]
 } @owner(core)
 
 // validate without effect, then make the admitted revision active
-#AdmitInput:    {#NodeInput..., ir?: [...#Action], driver?: #SelectedDriver} @owner(core)
 #AdmitOutput:   {revision!: #Digest, diagnostic: [...#Diagnostic]} @owner(core)
 #ActivateInput: {identity!: #Ref, revision!: #Digest} @owner(core)
 

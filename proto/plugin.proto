@@ -149,7 +149,7 @@ message StepContract {
   bool plugin_paths = 5;
 }
 
-// `validate`: the #NodeInput as JSON, with the call header.
+// `validate`: the #ValidateInput as JSON, with the call header.
 message ValidateInput {
   bytes validate = 1;
   // #CallHeader as JSON
@@ -247,6 +247,20 @@ message GrantInput {
   bytes header_json = 2;
 }
 
+// `read`: the #SecretKey as JSON, with the call header.
+message ReadInput {
+  bytes read = 1;
+  // #CallHeader as JSON
+  bytes header_json = 2;
+}
+
+// `write`: the #SecretWrite as JSON, with the call header.
+message WriteInput {
+  bytes write = 1;
+  // #CallHeader as JSON
+  bytes header_json = 2;
+}
+
 // `check`: the #CheckInput as JSON, with the call header.
 message CheckInput {
   bytes check = 1;
@@ -313,6 +327,27 @@ message CommitInput {
 // `audit`: the #AuditInput as JSON, with the call header.
 message AuditInput {
   bytes audit = 1;
+  // #CallHeader as JSON
+  bytes header_json = 2;
+}
+
+// `step`: the #StepInput as JSON, with the call header.
+message StepInput {
+  bytes step = 1;
+  // #CallHeader as JSON
+  bytes header_json = 2;
+}
+
+// `closure`: the #ClosureInput as JSON, with the call header.
+message ClosureInput {
+  bytes closure = 1;
+  // #CallHeader as JSON
+  bytes header_json = 2;
+}
+
+// `lease`: the #LeaseInput as JSON, with the call header.
+message LeaseInput {
+  bytes lease = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
@@ -392,6 +427,22 @@ message VenueOutput {
 // `grant`: the #GrantOutput as JSON, or the one error.
 message GrantOutput {
   bytes grant = 1;
+  // #Error as JSON
+  bytes error_json = 2;
+  string call_id = 3;
+}
+
+// `read`: the #SecretValue as JSON, or the one error.
+message ReadOutput {
+  bytes read = 1;
+  // #Error as JSON
+  bytes error_json = 2;
+  string call_id = 3;
+}
+
+// `write`: the #Done as JSON, or the one error.
+message WriteOutput {
+  bytes write = 1;
   // #Error as JSON
   bytes error_json = 2;
   string call_id = 3;
@@ -477,6 +528,30 @@ message AuditOutput {
   string call_id = 3;
 }
 
+// `step`: the #StepOutput as JSON, or the one error.
+message StepOutput {
+  bytes step = 1;
+  // #Error as JSON
+  bytes error_json = 2;
+  string call_id = 3;
+}
+
+// `closure`: the #ClosureOutput as JSON, or the one error.
+message ClosureOutput {
+  bytes closure = 1;
+  // #Error as JSON
+  bytes error_json = 2;
+  string call_id = 3;
+}
+
+// `lease`: the #LeaseOutput as JSON, or the one error.
+message LeaseOutput {
+  bytes lease = 1;
+  // #Error as JSON
+  bytes error_json = 2;
+  string call_id = 3;
+}
+
 // A terminal call's frame: the row's input (first client message), or a #Stream arm.
 message TerminalFrame {
   // the row's input, as JSON; set on the first client message
@@ -506,6 +581,8 @@ service Charly {
   rpc activate(ActivateInput) returns (ActivateOutput);
   rpc venue(VenueInput) returns (VenueOutput);
   rpc grant(GrantInput) returns (GrantOutput);
+  rpc read(ReadInput) returns (ReadOutput);
+  rpc write(WriteInput) returns (WriteOutput);
   rpc check(CheckInput) returns (CheckOutput);
   rpc bind(BindInput) returns (BindOutput);
   rpc unbind(UnbindInput) returns (UnbindOutput);
@@ -516,6 +593,9 @@ service Charly {
   rpc report(ReportInput) returns (ReportOutput);
   rpc commit(CommitInput) returns (CommitOutput);
   rpc audit(AuditInput) returns (AuditOutput);
+  rpc step(StepInput) returns (StepOutput);
+  rpc closure(ClosureInput) returns (ClosureOutput);
+  rpc lease(LeaseInput) returns (LeaseOutput);
   rpc realize(RealizeInput) returns (stream StreamFrame);
   rpc log(LogInput) returns (stream StreamFrame);
   rpc capture(CaptureInput) returns (stream StreamFrame);

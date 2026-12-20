@@ -4,23 +4,17 @@ package schema
 // invoked with, plus the approval / schedule / trigger value objects those envelopes
 // and an engine's own replies are built from.
 //
-// The authored form is #Pipeline (schema/pipeline.cue), and #Pipeline.engine selects the
-// engine, which is dispatched over the normal InvokeProvider path as
-// `InvokeProvider("workflow", <engine>, <op>)` — the `workflow` PROVIDER CLASS declared in
-// #ProviderClassNames, so an engine is addressable exactly the way every other plugin is.
-// Normalizing a pipeline into the form an engine runs (lobster's
-// `.opencharly/pipelines/<name>/workflow.lobster`, a future engine's
-// `.github/workflows/<name>.yml`) belongs to THAT engine, not to this contract, which
-// carries only the wire the dispatch crosses. `command:lobster` is a SEPARATE, additional
-// face of the same engine plugin (its CLI), never the dispatch that runs a workflow. The
-// op envelopes below are the `--request-json` payload shapes that path carries.
+// DESIGN has no row for this wire: its role table (`_role`, §4.2) has no `workflow`
+// provider class, and §15.1 gives one workflow kind (`pipeline`) and one runner. The op
+// envelopes below carry no provider class of their own, and they are not a kind.
+// Normalizing a pipeline into the form an engine runs (for example lobster's
+// `.opencharly/pipelines/<name>/workflow.lobster`) belongs to THAT engine, not to this
+// contract, which carries only the wire. The op envelopes below are the `--request-json`
+// payload shapes an engine is invoked with.
 //
-// The former contract-level normalized-IR defs were RETIRED (opencharly/spec#192):
-// nothing in the org produced or consumed a lowered IR document — the engines consume the
-// envelopes below and carry these value objects themselves — so the defs and the
-// narrative that made them read as the live engine wire were deleted together.
+// The engines consume the envelopes below and carry the value objects themselves.
 // #WorkflowApproval, #WorkflowStepResult, #WorkflowSchedule, #WorkflowTrigger and every
-// envelope an engine actually uses remain, unchanged.
+// envelope an engine uses are defined here.
 //
 // CLOSED. A consumer that cannot express a field MUST fail hard rather than
 // silently drop it (an engine silently ignoring `approval` would run a workflow a
@@ -120,23 +114,21 @@ package schema
 // NOTE — there is deliberately NO #WorkflowValue here.
 //
 // Every #<X>Value def in schema/ is the host-side value gate for an AUTHORABLE
-// ENTITY KIND (candy, local, pod, vm, task, pipeline, …), and schemagen DERIVES
-// spec.KindValueDefs from their names. A #WorkflowValue would therefore register
-// `workflow` as a KIND — and nothing serves `kind: workflow`: the kinds are
-// plugin-served (#Node is an open struct and the arm-derived KindWords is empty), and
-// plugin-lobster serves the `workflow` PROVIDER CLASS, not a kind. A registered kind
-// no plugin serves would let the host gate a `kind: workflow` node against a def for
-// a kind that does not exist. The engine wire below is not a kind: it is what an engine
-// is dispatched with and answers over, never authored in a charly.yml.
+// ENTITY KIND (candy, local, pod, vm, task, pipeline, …), and schemagen reads
+// spec.KindValueDefs from the #KindValueDefs table (schema/node.cue). A #WorkflowValue
+// would register `workflow` as a KIND, and nothing serves `kind: workflow`: the kinds are
+// plugin-served (#Node is an open struct and the arm-derived KindWords is empty), so a
+// registered kind no plugin serves would let the host gate a `kind: workflow` node against
+// a def for a kind that does not exist. The engine wire below is not a kind: it is what an engine is invoked with and
+// answers over, never authored in a charly.yml.
 //
-// `spec/spec/pipeline_test.go` pins this structurally (KindValueDefs and
-// ProviderClasses must stay DISJOINT — a word that is both is exactly this bug).
+// `spec/pipeline_test.go` pins this structurally: KindValueDefs and ProviderClasses stay
+// DISJOINT.
 
 // ---------------------------------------------------------------------------
-// Engine op envelopes. Dispatched as InvokeProvider("workflow", <engine>, <op>)
-// payloads over the `workflow` provider class (`--request-json`); the reply shapes are
-// lobster's tool-mode envelope v1, so an engine's output is interchangeable with
-// upstream lobster's.
+// Engine op envelopes. The `--request-json` payloads an engine is invoked with; the reply
+// shapes are lobster's tool-mode envelope v1, so an engine's output is interchangeable
+// with upstream lobster's.
 // ---------------------------------------------------------------------------
 
 // #WorkflowRunRequest — start a workflow.

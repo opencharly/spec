@@ -10,7 +10,7 @@ import (
 	"github.com/opencharly/spec/schemaconcat"
 )
 
-// TestDeploymentKindShapes holds the thirteen lifecycle shapes a deployment kind answers to
+// TestDeploymentKindShapes holds the eleven lifecycle shapes a deployment kind answers to
 // DESIGN.cue's field sets: each definition admits a contract-shaped body and refuses one the
 // contract refuses (a state no transition targets, a missing required field, a word outside a
 // closed set).
@@ -30,9 +30,6 @@ func TestDeploymentKindShapes(t *testing.T) {
 		def, body string
 		ok        bool
 	}{
-		{"#RealizeInput", `{` + node + `}`, true},
-		{"#RealizeInput", `{` + node + `,"artifact":{"form":"image","digest":"` + digest + `"}}`, true},
-		{"#RealizeInput", `{"identity":"web"}`, false},
 		{"#RealizeOutput", `{"venue":{"container":{"driver":"podman","name":"web"},"access":["exec","log"]}}`, true},
 		{"#RealizeOutput", `{}`, false},
 		{"#TransitionInput", `{` + node + `,"to":"stopped"}`, true},
@@ -42,7 +39,6 @@ func TestDeploymentKindShapes(t *testing.T) {
 		{"#StatusOutput", `{"state":"running"}`, true},
 		{"#StatusOutput", `{"state":"paused","revision":"` + digest + `","message":"asking"}`, true},
 		{"#StatusOutput", `{"state":"gone"}`, false},
-		{"#AdmitInput", `{` + node + `}`, true},
 		{"#AdmitOutput", `{"revision":"` + digest + `","diagnostic":[]}`, true},
 		{"#AdmitOutput", `{"diagnostic":[]}`, false},
 		{"#ActivateInput", `{"identity":"web","revision":"` + digest + `"}`, true},

@@ -327,6 +327,8 @@ type ActionService struct {
 
 	SkillDir AbsPath `yaml:"skill_dir,omitempty" json:"skill_dir,omitempty"`
 
+	AgentDir AbsPath `yaml:"agent_dir,omitempty" json:"agent_dir,omitempty"`
+
 	Scope string `yaml:"scope,omitempty" json:"scope"`
 
 	StopTimeout Duration `yaml:"stop_timeout,omitempty" json:"stop_timeout,omitempty"`
@@ -1188,11 +1190,17 @@ type Need struct {
 	Privilege map[string]struct {
 	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
 
+	Outbound map[string]struct {
+	} `yaml:"outbound,omitempty" json:"outbound,omitempty"`
+
 	Driver_api map[string]struct {
 	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
 
 	Kind map[string]struct {
 	} `yaml:"kind,omitempty" json:"kind,omitempty"`
+
+	Driver map[string]struct {
+	} `yaml:"driver,omitempty" json:"driver,omitempty"`
 
 	Verb map[string]struct {
 	} `yaml:"verb,omitempty" json:"verb,omitempty"`
@@ -1274,11 +1282,17 @@ type Use struct {
 	Privilege map[string]struct {
 	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
 
+	Outbound map[string]struct {
+	} `yaml:"outbound,omitempty" json:"outbound,omitempty"`
+
 	Driver_api map[string]struct {
 	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
 
 	Kind map[string]struct {
 	} `yaml:"kind,omitempty" json:"kind,omitempty"`
+
+	Driver map[string]struct {
+	} `yaml:"driver,omitempty" json:"driver,omitempty"`
 
 	Verb map[string]struct {
 	} `yaml:"verb,omitempty" json:"verb,omitempty"`
@@ -1623,17 +1637,13 @@ type CandyHook struct {
 	PreRemove string `yaml:"pre_remove,omitempty" json:"pre_remove,omitempty"`
 }
 
-// EnvDependency (layers.go) — ONE Go type reused for env_require/env_accept,
-// secret_accept/secret_require, AND mcp_require/mcp_accept. The hand struct is a
-// single SUPERSET {name, description, default, key}; the three former CUE defs
-// (#CandyEnvDep/#CandySecretDep/#CandyMCPDep) were distinct only in their
-// per-context name regex (env-var name vs mcp-server name) and the secret-only
-// `key` override — all of which Go validate.go enforces. gengotypes cannot emit
-// THREE shapes for ONE Go type, and a faithful drop-in for []EnvDependency
-// requires every usage to carry all four fields (mcp_require's former 2-field
-// def is missing default/key), so the three collapse to ONE shared
-// #EnvDependency (R3 — one shared abstraction; per-context strictness stays in
-// Go).
+// EnvDependency — ONE Go type reused for env_require/env_accept,
+// secret_accept/secret_require, AND mcp_require/mcp_accept. It is a single SUPERSET
+// {name, description, default, key}: the contexts differ only in their per-context name
+// regex (env-var name vs mcp-server name) and the secret-only `key` override, all of which
+// Go validation enforces. gengotypes cannot emit THREE shapes for ONE Go type, and a
+// faithful drop-in for []EnvDependency requires every usage to carry all four fields, so
+// one shared #EnvDependency serves all three; per-context strictness stays in Go.
 type EnvDependency struct {
 	Name string `yaml:"name,omitempty" json:"name"`
 
@@ -3052,11 +3062,17 @@ type CandyNeed struct {
 	Privilege map[string]struct {
 	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
 
+	Outbound map[string]struct {
+	} `yaml:"outbound,omitempty" json:"outbound,omitempty"`
+
 	Driver_api map[string]struct {
 	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
 
 	Kind map[string]struct {
 	} `yaml:"kind,omitempty" json:"kind,omitempty"`
+
+	Driver map[string]struct {
+	} `yaml:"driver,omitempty" json:"driver,omitempty"`
 
 	Verb map[string]struct {
 	} `yaml:"verb,omitempty" json:"verb,omitempty"`
@@ -3137,11 +3153,17 @@ type CandyUse struct {
 	Privilege map[string]struct {
 	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
 
+	Outbound map[string]struct {
+	} `yaml:"outbound,omitempty" json:"outbound,omitempty"`
+
 	Driver_api map[string]struct {
 	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
 
 	Kind map[string]struct {
 	} `yaml:"kind,omitempty" json:"kind,omitempty"`
+
+	Driver map[string]struct {
+	} `yaml:"driver,omitempty" json:"driver,omitempty"`
 
 	Verb map[string]struct {
 	} `yaml:"verb,omitempty" json:"verb,omitempty"`
@@ -3907,9 +3929,9 @@ type Candy struct {
 	// by every authored engine field, so a new engine (containerd) lands once.
 	Engine EngineName `yaml:"engine,omitempty" json:"engine,omitempty"`
 
-	// `from:` is NOT a candy field — EDGE-INHERIT cutover D: a candy: node carrying
-	// `base:` or `from:` is a full IMAGE (#Box, the former box:), routed there by the
-	// loader; a LAYER fragment has neither. So `from:` lives only on #Box.
+	// `from:` is NOT a candy field: a candy: node carrying `base:` or `from:` is a
+	// full IMAGE (#Box), routed there by the loader; a LAYER fragment has neither. So
+	// `from:` lives only on #Box.
 	Reboot bool `yaml:"reboot,omitempty" json:"reboot,omitempty"`
 
 	// --- composition ---
@@ -3940,9 +3962,9 @@ type Candy struct {
 	// this candy BAKES into every composing image at /usr/lib/charly/plugins/, so a
 	// DEPLOYED container (no candy source, no go toolchain) can run an external plugin
 	// its in-container charly needs at runtime — e.g. charly-mcp bakes plugin-mcp so
-	// `charly mcp serve` resolves the external `mcp` command in-container. The S0
-	// baked-plugin BUILD-side seam, the deploy-time counterpart of resolvePluginBinary's
-	// bakedPluginBinary fallback (plugin_loader.go). See generate.go emitBakedPlugins.
+	// `charly mcp serve` resolves the external `mcp` command in-container. This
+	// is the build-side seam that bakes the binary in; see sdk/deploykit generate.go
+	// emitBakedPlugins.
 	BakePlugin []CandyRef `yaml:"bake_plugin,omitempty" json:"bake_plugin,omitempty"`
 
 	RequiresCapability []string `yaml:"requires_capability,omitempty" json:"requires_capability,omitempty"`
@@ -3951,8 +3973,7 @@ type Candy struct {
 
 	// plugin — declaring this block makes the candy a PLUGIN: it provides
 	// reserved-word Providers (built-in OR out-of-tree). The candy is otherwise
-	// authored, validated, built, deployed, and checked like any candy (R3 — one
-	// authoring surface). See provider.go / plugin_loader.go.
+	// authored, validated, built, deployed, and checked like any candy.
 	Plugin *Plugin `yaml:"plugin,omitempty" json:"plugin,omitempty"`
 
 	// external_builder — the reserved word of an EXTERNAL builder plugin
@@ -3964,25 +3985,6 @@ type Candy struct {
 	// (the STEP leg). A builtin builder (pixi/cargo/npm/aur) is selected by detection
 	// files, NOT this field. See generate.go emitExternalBuilderStages.
 	ExternalBuilder string `yaml:"external_builder,omitempty" json:"external_builder,omitempty"`
-
-	// --- harness skill trees (authored content) ---
-	// skills — the repo-relative SKILL TREES this candy DECLARES, each holding one entry per name:
-	// <tree>/<name>/SKILL.md plus references/<stem>.md. DEFAULT [".agents/skills"] — the
-	// Agent-Skills standard location, so a repo whose skills live there declares nothing. It is the
-	// ONE place the marketplace generator (candy/plugin-marketplace) and the docs projection
-	// (candy/plugin-docs) look for a skill's body, and it is what makes a sibling `skill:` node's
-	// description:/content:/references: omittable: the node keeps the ROUTING metadata
-	// (family/owner/triggers/category), the file keeps the prose. See schema/skill.cue.
-	//
-	// An `agent`-type node is a SUB-AGENT DEFINITION, not a skill, and this list does NOT govern it:
-	// its body is always authored at `.agents/agents/<name>.md`. So a mixed repo — skills under a
-	// declared tree, agents under `.agents/agents` — is the legal shape, not a half-move.
-	//
-	// The version of record is NOT in this file: it is the github ref that fetched this repo — the
-	// marketplace refs list's pin, or a consumer's `candy:` list. Nothing is fetched at authoring
-	// time; the generator reads the tree from the checkout it already has. See
-	// /charly-internals:marketplace.
-	Skills []string `yaml:"skills,omitempty" json:"skills,omitempty"`
 
 	// --- runtime env / local vars / PATH ---
 	// env forbids PATH (validate.go: use path_append instead). Values are
@@ -4111,6 +4113,9 @@ type Provide struct {
 	Kind map[string]struct {
 	} `yaml:"kind,omitempty" json:"kind,omitempty"`
 
+	Driver map[string]struct {
+	} `yaml:"driver,omitempty" json:"driver,omitempty"`
+
 	Verb map[string]struct {
 	} `yaml:"verb,omitempty" json:"verb,omitempty"`
 
@@ -4174,8 +4179,8 @@ type Plugin struct {
 	// requires: the OTHER plugins this plugin depends on. Declared as (class, word)
 	// capabilities; the host resolves each against the provider registry and
 	// connects it declaratively (the same lazy-connect chain a call-time
-	// ExtraRef drives), so a plugin's internal peer need no longer depends on the
-	// peer being referenced by the project's own plans. `source` names the peer's
+	// ExtraRef drives), so a plugin's internal peer does not depend on the
+	// project's own plans referencing it. `source` names the peer's
 	// candy ref for a peer outside the project closure; `optional: true` makes an
 	// absent peer a skip rather than a load failure. Applied identically in every
 	// placement (compiled-in, project-declared external, demand-loaded).
@@ -4321,6 +4326,8 @@ type Service struct {
 
 	SkillDir AbsPath `yaml:"skill_dir,omitempty" json:"skill_dir,omitempty"`
 
+	AgentDir AbsPath `yaml:"agent_dir,omitempty" json:"agent_dir,omitempty"`
+
 	Scope string `yaml:"scope,omitempty" json:"scope"`
 
 	StopTimeout Duration `yaml:"stop_timeout,omitempty" json:"stop_timeout,omitempty"`
@@ -4349,7 +4356,7 @@ type Pull map[string]any
 // #MCPProvideEntry is a RESOLVED mcp_provide entry — a CandyMCPProvide (the raw baked label
 // form) plus the Source deployment it came from. Shared by charly's DEPLOY-time provides
 // injection AND the out-of-process mcp CHECK verb (candy/plugin-mcp), which both apply
-// PodAwareMCPProvides; it lives in package spec (ONE copy, R3) so it crosses the
+// PodAwareMCPProvides; it lives in package spec (ONE copy) so it crosses the
 // charly/plugin module boundary. Its GetName/GetSource methods satisfy charly's Named
 // interface structurally (hand-written behavior, not wire shape).
 type MCPProvideEntry struct {
@@ -4384,7 +4391,7 @@ type ProvidesConfig struct {
 // #GithubRef — the canonical github module/candy SOURCE shape
 // (github.com/org/repo[/sub-path]), shared by every field that names a remote
 // plugin/candy module (the plugin `source:`, a requirement's `source:`) so the
-// pattern is defined once (R3). Each referencing field pins its Go type to string
+// pattern is defined once. Each referencing field pins its Go type to string
 // (`@go(...,type=string)`), so `spec.PluginSource`/`Plugin.Source` stay plain strings.
 type GithubRef string
 
@@ -4404,10 +4411,10 @@ type GithubRef string
 type OciRef string
 
 // #PluginSource — where a plugin's provider comes from: a git MODULE (#GithubRef,
-// the legacy default, fetched and host-built) or a registry ARTIFACT (#OciRef,
-// fetched prebuilt for the consumer's platform). ONE def, used by BOTH the
-// plugin's own `source:` and a requirement's `source:` (R2/R3), so a peer plugin
-// is reachable by either route without a second declaration surface.
+// fetched and host-built) or a registry ARTIFACT (#OciRef, fetched prebuilt for the
+// consumer's platform). ONE def, used by BOTH the plugin's own `source:` and a
+// requirement's `source:`, so a peer plugin is reachable by either route without a
+// second declaration surface.
 type PluginSource string
 
 // #ResolvedCandyAlias — one entry of a candy's `alias:` list, post-default.
@@ -5093,6 +5100,37 @@ type CLIModel struct {
 	Version string `yaml:"version,omitempty" json:"version"`
 
 	Leaves []CLILeaf `yaml:"leaves,omitempty" json:"leaves"`
+}
+
+// #ClosureInput — the request carries no selector: core derives the project from the dispatch it
+// serves (D-PROTO-12).
+type ClosureInput struct {
+}
+
+// #ClosureOutput — the plugin closure as a flat list; `via` names every declaring path (D-PLUG-8).
+type ClosureOutput struct {
+	Plugin []ClosurePlugin `yaml:"plugin,omitempty" json:"plugin"`
+}
+
+// #ClosurePlugin — one plugin of the closure: its word, repository and release (absent under a
+// D-REF-9 override, which names the working-tree path in `override`), the declaring paths that
+// brought it in, the registry keys it provides, whether the project uses it, and how it runs.
+type ClosurePlugin struct {
+	Word Name `yaml:"word,omitempty" json:"word"`
+
+	Repo Repo `yaml:"repo,omitempty" json:"repo"`
+
+	Release Release `yaml:"release,omitempty" json:"release,omitempty"`
+
+	Override Text `yaml:"override,omitempty" json:"override,omitempty"`
+
+	Via [][]Name `yaml:"via,omitempty" json:"via"`
+
+	Provide []Key `yaml:"provide,omitempty" json:"provide"`
+
+	Used bool `yaml:"used,omitempty" json:"used"`
+
+	Run string `yaml:"run,omitempty" json:"run"`
 }
 
 // A literal host path, or one relative to `~/` or to a root token (D-STORE-13).
@@ -6117,33 +6155,6 @@ type DeployConfig struct {
 	PortRange *PortRange `yaml:"port_range,omitempty" json:"port_range,omitempty"`
 }
 
-type RealizeInput struct {
-	Identity Ref `yaml:"identity,omitempty" json:"identity"`
-
-	Body Opaque `yaml:"body,omitempty" json:"body"`
-
-	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
-
-	Artifact ArtifactRef `yaml:"artifact,omitempty" json:"artifact,omitempty"`
-
-	Ir []Action `yaml:"ir,omitempty" json:"ir,omitempty"`
-
-	Parent VenueOutput `yaml:"parent,omitempty" json:"parent,omitempty"`
-
-	Driver SelectedDriver `yaml:"driver,omitempty" json:"driver,omitempty"`
-}
-
-// #Resolved — one linked reference, as the linker resolved it: the kind of the node it names, the
-// digest of that node's resolved value, and the value. S10: the value is the referenced kind's own
-// schema, which the contract does not know.
-type Resolved struct {
-	Kind Word `yaml:"kind,omitempty" json:"kind"`
-
-	Digest Digest `yaml:"digest,omitempty" json:"digest"`
-
-	Value Opaque `yaml:"value,omitempty" json:"value"`
-}
-
 type RealizeOutput struct {
 	Venue VenueOutput `yaml:"venue,omitempty" json:"venue"`
 }
@@ -6159,6 +6170,17 @@ type TransitionInput struct {
 	To string `yaml:"to,omitempty" json:"to"`
 }
 
+// #Resolved — one linked reference, as the linker resolved it: the kind of the node it names, the
+// digest of that node's resolved value, and the value. S10: the value is the referenced kind's own
+// schema, which the contract does not know.
+type Resolved struct {
+	Kind Word `yaml:"kind,omitempty" json:"kind"`
+
+	Digest Digest `yaml:"digest,omitempty" json:"digest"`
+
+	Value Opaque `yaml:"value,omitempty" json:"value"`
+}
+
 // What a kind observes. A revision is a digest (P3): admitted (validated, no effect), then active.
 type StatusOutput struct {
 	State string `yaml:"state,omitempty" json:"state"`
@@ -6171,18 +6193,6 @@ type StatusOutput struct {
 }
 
 // validate without effect, then make the admitted revision active
-type AdmitInput struct {
-	Identity Ref `yaml:"identity,omitempty" json:"identity"`
-
-	Body Opaque `yaml:"body,omitempty" json:"body"`
-
-	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
-
-	Ir []Action `yaml:"ir,omitempty" json:"ir,omitempty"`
-
-	Driver SelectedDriver `yaml:"driver,omitempty" json:"driver,omitempty"`
-}
-
 type AdmitOutput struct {
 	Revision Digest `yaml:"revision,omitempty" json:"revision"`
 
@@ -7283,13 +7293,15 @@ type HarnessProgress struct {
 
 // CUE schema for the `hook` KIND — the `hook:` node, a first-party kind word (DESIGN §15).
 //
-// A hook's body is derived from the node's name and lives in a FILE —
-// `.agents/hooks/<name>.<language>` — never authored in the node (DESIGN §15, P3). `wire: false`
-// emits the script without wiring it into the harness's settings: an auxiliary script.
+// A hook's script is at the `location` the node authors, and is emitted as it stands, with its `mode`:
+// the node never names the script's language, which is the file's own (DESIGN §15, D-KIND-6).
+// `wire: false` emits the script without wiring it into the harness's settings: an auxiliary script.
 //
 // DESIGN.cue #Hook, @owner(doc): the shape here implements it.
 type Hook struct {
 	Description Text `yaml:"description,omitempty" json:"description"`
+
+	Location RelPath `yaml:"location,omitempty" json:"location"`
 
 	Event string `yaml:"event,omitempty" json:"event"`
 
@@ -7298,8 +7310,6 @@ type Hook struct {
 	When Matcher `yaml:"when,omitempty" json:"when,omitempty"`
 
 	Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
-
-	Language string `yaml:"language,omitempty" json:"language"`
 
 	Wire bool `yaml:"wire,omitempty" json:"wire"`
 }
@@ -7774,6 +7784,87 @@ type KubeVirtResolveResult struct {
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
 }
 
+// #LeaseProcess — the process that last advanced a record: its id, its start time and the boot it
+// started in, the three facts D-HW-14's test of a dead process reads.
+type LeaseProcess struct {
+	Id int64 `yaml:"id,omitempty" json:"id"`
+
+	Started Text `yaml:"started,omitempty" json:"started"`
+
+	Boot Text `yaml:"boot,omitempty" json:"boot"`
+}
+
+// #LeaseState — the durable record, one per leased resource of a claim: who claims the resource
+// at which mode, which process owns the claim, how far it has progressed, and each running holder
+// it means to stop, listed before any is stopped.
+type LeaseState struct {
+	Claimant Name `yaml:"claimant,omitempty" json:"claimant"`
+
+	Resource Name `yaml:"resource,omitempty" json:"resource"`
+
+	Mode string `yaml:"mode,omitempty" json:"mode"`
+
+	Process LeaseProcess `yaml:"process,omitempty" json:"process"`
+
+	Progress string `yaml:"progress,omitempty" json:"progress"`
+
+	Outcome string `yaml:"outcome,omitempty" json:"outcome,omitempty"`
+
+	Holder []Ref `yaml:"holder,omitempty" json:"holder"`
+}
+
+// #LeaseRecover — recovery (D-HW-13): the request carries nothing, core derives every record.
+type LeaseRecover struct {
+	Recover struct {
+	} `yaml:"recover,omitempty" json:"recover"`
+}
+
+// #LeaseEndInput — the named end of one claimant (D-HW-14).
+type LeaseEndInput struct {
+	Claimant Name `yaml:"claimant,omitempty" json:"claimant"`
+}
+
+// #LeaseEnd — the named end, the only key that holds a claimant.
+type LeaseEnd struct {
+	End LeaseEndInput `yaml:"end,omitempty" json:"end"`
+}
+
+// #LeaseInputAlt — one alternative per request key (S4); #LeaseInput is their union.
+type LeaseInputAlt struct {
+	Recover LeaseRecover `yaml:"recover,omitempty" json:"recover"`
+
+	End LeaseEnd `yaml:"end,omitempty" json:"end"`
+}
+
+type LeaseInput map[string]any
+
+// #LeaseOutput — the records that remain, the holders the call resumed, and every holder it
+// reported without touching, left or held back, each with its reason.
+type LeaseOutput struct {
+	Lease []LeaseReport `yaml:"lease,omitempty" json:"lease"`
+
+	Resumed []Ref `yaml:"resumed,omitempty" json:"resumed"`
+
+	Left []LeaseLeft `yaml:"left,omitempty" json:"left"`
+}
+
+// #LeaseReport — one record and, when it is stranded, the reason core derived when reporting.
+type LeaseReport struct {
+	State LeaseState `yaml:"state,omitempty" json:"state"`
+
+	Stranded Text `yaml:"stranded,omitempty" json:"stranded,omitempty"`
+}
+
+// #LeaseLeft — one holder the call reported without touching, with the claimant whose record
+// listed it and the reason.
+type LeaseLeft struct {
+	Claimant Name `yaml:"claimant,omitempty" json:"claimant"`
+
+	Holder Ref `yaml:"holder,omitempty" json:"holder"`
+
+	Reason Text `yaml:"reason,omitempty" json:"reason"`
+}
+
 // #LedgerConfig is the top-level `ledger:` block. `deploys` maps deploy-id →
 // #DeployRecord; `candies` maps candy name → #CandyRecord.
 type LedgerConfig struct {
@@ -8057,12 +8148,28 @@ type LoadedProject struct {
 type Marketplace struct {
 	Description Text `yaml:"description,omitempty" json:"description"`
 
+	Caption Text `yaml:"caption,omitempty" json:"caption"`
+
+	Imprint Name `yaml:"imprint,omitempty" json:"imprint"`
+
+	Keeper Text `yaml:"keeper,omitempty" json:"keeper"`
+
+	Codebase Repo `yaml:"codebase,omitempty" json:"codebase"`
+
+	Homepage Url `yaml:"homepage,omitempty" json:"homepage,omitempty"`
+
+	License Text `yaml:"license,omitempty" json:"license"`
+
 	Family map[string]MarketplaceFamily `yaml:"family,omitempty" json:"family"`
 
 	Settings MarketplaceSettings `yaml:"settings,omitempty" json:"settings,omitempty"`
 }
 
 type MarketplaceFamily struct {
+	Bundle Name `yaml:"bundle,omitempty" json:"bundle"`
+
+	Caption Text `yaml:"caption,omitempty" json:"caption,omitempty"`
+
 	Category string `yaml:"category,omitempty" json:"category"`
 
 	Mcp_server map[string]McpServerRow `yaml:"mcp_server,omitempty" json:"mcp_server,omitempty"`
@@ -8090,7 +8197,7 @@ type McpServerRow struct {
 type Server map[string]any
 
 type MarketplaceSettings struct {
-	Enabled_plugin NameSet `yaml:"enabled_plugin,omitempty" json:"enabled_plugin,omitempty"`
+	Enabled_family NameSet `yaml:"enabled_family,omitempty" json:"enabled_family,omitempty"`
 }
 
 type ServerAlt struct {
@@ -8103,13 +8210,40 @@ type ServerAlt struct {
 	} `yaml:"argv,omitempty" json:"argv"`
 }
 
-// #NodeInput — the input of every kind method.
+// #NodeInput — the node a method is called with: the input of `resolve`, `status` and `venue`, and the base of every method input that adds to it.
 type NodeInput struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
 
 	Body Opaque `yaml:"body,omitempty" json:"body"`
 
 	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
+}
+
+// #ValidateInput — the input of a kind's `validate` method (DESIGN D-ROLE-8): the node as #NodeInput
+// has it, and what the kind's rules over the whole load (§12.4) need. Core derives all of it from the
+// load. Validation runs before resolution (§11.1), so the host row `project`, which returns a resolved
+// value, is not a path to another node's value there.
+type ValidateInput struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
+
+	Repo_root AbsPath `yaml:"repo_root,omitempty" json:"repo_root"`
+
+	Kind_node map[string]KindNode `yaml:"kind_node,omitempty" json:"kind_node"`
+
+	Stack map[string][]Ref `yaml:"stack,omitempty" json:"stack"`
+}
+
+// #KindNode — a node of the validated node's kind: its body as validation sees it (§12.1 step 4) and
+// the repository root of its document. S10: the body is the node's own kind's schema, which the
+// contract does not know.
+type KindNode struct {
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Repo_root AbsPath `yaml:"repo_root,omitempty" json:"repo_root"`
 }
 
 // #ResolveOutput — what a kind method returns: the node's resolved value and its digest. S10: the
@@ -8450,7 +8584,7 @@ type Os struct {
 }
 
 // #OwnedContentRequest — what ONE box offers a kind: the image user, the composed candies (in chain
-// order, each with the root of the repository that authors it, where a node's derived body lives),
+// order, each with the root of the repository that authors it, under which a node's `location` lies),
 // and the kind's authored nodes in the box's OWNING scope (an imported namespace's own document for a
 // namespaced box). Ownership is the kind's to decide from `nodes` against `candies`.
 type OwnedContentRequest struct {
@@ -8470,7 +8604,8 @@ type OwnedContentRequest struct {
 	Candies []OwnedContentCandy `yaml:"candies,omitempty" json:"candies,omitempty"`
 
 	// images — the names that are IMAGES (a `candy:` node with `base:`/`from:`) in this scope. An
-	// image has no source directory, so a node it owns has no derivable body: the kind diagnoses it.
+	// image has no source directory, so a node it owns has no repository its `location` lies under: the
+	// kind diagnoses it.
 	Images []string `yaml:"images,omitempty" json:"images,omitempty"`
 
 	Nodes map[string]RawBody `yaml:"nodes,omitempty" json:"nodes,omitempty"`
@@ -10835,6 +10970,26 @@ type SecretUse struct {
 	Optional bool `yaml:"optional,omitempty" json:"optional,omitempty"`
 }
 
+// #SecretKey — what `read` names: one secret, by its name.
+type SecretKey struct {
+	Name Name `yaml:"name,omitempty" json:"name"`
+}
+
+// #SecretValue — what `read` returns: a secret's value, never stored or written out.
+type SecretValue struct {
+	Value Base64 `yaml:"value,omitempty" json:"value"`
+}
+
+// #Base64 — binary data on the JSON wire (D-GEN-6). DESIGN.cue:67, byte for byte.
+type Base64 string
+
+// #SecretWrite — what `write` stores: one secret's name and its value.
+type SecretWrite struct {
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Value Base64 `yaml:"value,omitempty" json:"value"`
+}
+
 // D-STORE-15: the build plugin's section — how this machine builds. Every field is optional, and the
 // build plugin's own default applies where it is absent.
 type BuildSection struct {
@@ -10928,15 +11083,19 @@ type ResolvedSidecarVolume struct {
 
 // CUE schema for the `skill` KIND — the `skill:` node, a first-party kind word (DESIGN §15).
 //
-// A skill's body is derived from the node's name and lives in a FILE — `.agents/skills/<name>/SKILL.md`
-// plus `references/<stem>.md`; an `agent` entry is a sub-agent definition whose body is
-// `.agents/agents/<name>.md` — never authored in the node (DESIGN §15, P3). The body is content of
-// the stack that composes the candy its `owner:` names: it compiles to `file:` copy actions at the
-// derived path, and the skill is carried in the stack's `skill` label (DESIGN §16.6, D-VAL-27).
+// A skill's file is at the `location` the node authors — a `SKILL.md` with its `references/<stem>.md`
+// files beside it, or an agent definition's file when `agent:` is set — and its text is never
+// authored in the node (DESIGN §15, D-KIND-6). Its moniker is its file's frontmatter `name`. The file
+// is content of the stack that composes the candy its `owner:` names: it compiles to `file:` copy
+// actions, a skill's into each harness service's `skill_dir` as `<skill_dir>/<moniker>/SKILL.md` and an
+// agent definition's into its `agent_dir` as `<agent_dir>/<moniker>.md`, and the skill is carried in the
+// stack's `skill` label (DESIGN §15, §16.6, D-VAL-27).
 //
 // DESIGN.cue #Skill, @owner(doc): the shape here implements it.
 type Skill struct {
 	Description Text `yaml:"description,omitempty" json:"description"`
+
+	Location RelPath `yaml:"location,omitempty" json:"location"`
 
 	Family Name `yaml:"family,omitempty" json:"family"`
 
@@ -11345,12 +11504,14 @@ type LabelMount struct {
 	Writable bool `yaml:"writable,omitempty" json:"writable,omitempty"`
 }
 
-// A skill the stack's composed chain carries: `name` is the `skill:` node's key (the directory name of
-// its derived body, `.agents/skills/<name>/SKILL.md`), and the rest is that node's `#Skill` value.
+// A skill the stack's composed chain carries: `name` is the `skill:` node's key, its identity in the
+// project, and the rest is that node's `#Skill` value.
 type LabelSkillSpec struct {
 	Name Name `yaml:"name,omitempty" json:"name"`
 
 	Description Text `yaml:"description,omitempty" json:"description"`
+
+	Location RelPath `yaml:"location,omitempty" json:"location"`
 
 	Family Name `yaml:"family,omitempty" json:"family"`
 
@@ -11389,8 +11550,30 @@ type Labels struct {
 	Skill []LabelSkillSpec `yaml:"skill,omitempty" json:"skill,omitempty"`
 }
 
-// #Base64 — binary data on the JSON wire (D-GEN-6). DESIGN.cue:67, byte for byte.
-type Base64 string
+// #StepInput — a node of the call's project and the authored steps to run against it. The request
+// names no venue, phase or operating system: core resolves them (D-PROTO-15).
+type StepInput struct {
+	Node Ref `yaml:"node,omitempty" json:"node"`
+
+	Step []Step `yaml:"step,omitempty" json:"step"`
+}
+
+// #StepOutput — one verdict per requested step, in request order.
+type StepOutput struct {
+	Result []StepVerdict `yaml:"result,omitempty" json:"result"`
+}
+
+// #StepVerdict — one step's outcome: its position in the request, counted from 1, how it ended, a
+// message when it did not pass, and what its verb observed.
+type StepVerdict struct {
+	Step Count `yaml:"step,omitempty" json:"step"`
+
+	Outcome string `yaml:"outcome,omitempty" json:"outcome"`
+
+	Message Text `yaml:"message,omitempty" json:"message,omitempty"`
+
+	Observed CheckOutput `yaml:"observed,omitempty" json:"observed,omitempty"`
+}
 
 type StoreKey StoreKeyWire
 
