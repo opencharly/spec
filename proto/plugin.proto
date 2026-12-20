@@ -149,7 +149,7 @@ message StepContract {
   bool plugin_paths = 5;
 }
 
-// `validate`: the #NodeInput as JSON, with the call header.
+// `validate`: the #ValidateInput as JSON, with the call header.
 message ValidateInput {
   bytes validate = 1;
   // #CallHeader as JSON
