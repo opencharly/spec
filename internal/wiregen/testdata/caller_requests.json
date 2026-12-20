@@ -1,0 +1,40 @@
+{
+  "build": {
+    "form": "image",
+    "identity": "pod.web"
+  },
+  "capture": {
+    "capture": "filesystem",
+    "identity": "pod.web"
+  },
+  "log": {
+    "follow": true,
+    "identity": "pod.web"
+  },
+  "migrate": {
+    "identity": "pod.web"
+  },
+  "realize": {
+    "identity": "pod.web"
+  },
+  "resolve": {
+    "identity": "pod.web"
+  },
+  "restore": {
+    "from": "capture.saved",
+    "identity": "pod.web"
+  },
+  "status": {
+    "identity": "pod.web"
+  },
+  "transition": {
+    "identity": "pod.web",
+    "to": "running"
+  },
+  "validate": {
+    "identity": "pod.web"
+  },
+  "venue": {
+    "identity": "pod.web"
+  }
+}
