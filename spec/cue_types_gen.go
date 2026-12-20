@@ -6155,6 +6155,13 @@ type DeployConfig struct {
 	PortRange *PortRange `yaml:"port_range,omitempty" json:"port_range,omitempty"`
 }
 
+// One row of the node-state vocabulary; a `transition` targets a state whose row has `target: true`.
+// `paused` is a run waiting for the answer to its ask (D-FLOW-3): entered by asking and left by
+// answering, never commanded, so its row is no target.
+type StateRow struct {
+	Target bool `yaml:"target,omitempty" json:"target"`
+}
+
 type RealizeOutput struct {
 	Venue VenueOutput `yaml:"venue,omitempty" json:"venue"`
 }

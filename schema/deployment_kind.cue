@@ -1,21 +1,22 @@
 package schema
 
 
-// deployment_kind.cue — the lifecycle shapes a deployment kind answers (DESIGN §4.2, §14.3), PORTED
-// from DESIGN.cue, not re-designed: `realize`, `transition`, `status`, `log`, `capture`, `restore`,
-// `grant`, `admit` and `activate`. The NAMES and the FIELD SETS are DESIGN.cue's.
+// deployment_kind.cue — the lifecycle shapes a deployment kind answers (DESIGN §4.2, §14.3):
+// `realize`, `transition`, `status`, `log`, `capture`, `restore`, `grant`, `admit` and `activate`.
+// The shapes carry DESIGN.cue's names and field sets.
 //
-// `#RealizeInput` and `#AdmitInput` are not here: both take DESIGN's `#RealizationFields`, whose
-// `binding` list is `#Binding` (D-CAP-9), and the schema package declares that shape with the
-// capability table's `bound` column.
+// `#RealizeInput` and `#AdmitInput` are not declared here: DESIGN.cue defines both as
+// `#RealizationFields`, whose required `binding` list is `#Binding` (D-CAP-9). The schema package
+// has no `#Binding` and its capability table has no `bound` column yet, so the two shapes wait for
+// the slice that declares them.
 //
-// `#VenueOutput` (venue.cue), `#ArtifactRef` (build_artifact.cue) and `#Action` (action.cue) are
-// the shapes these reference; each is declared once, in its own file.
+// `#VenueOutput` (venue.cue), `#ArtifactRef` (build_artifact.cue) and `#NodeInput` (node_input.cue)
+// are shapes these definitions reference; each is declared once, in its own file.
 
-// A node's state; a `transition` targets a state whose row is a `target`. `paused` is a run waiting
-// for the answer to its ask (D-FLOW-3): entered by asking and left by answering, never commanded, so
-// its row is no target.
-#StateRow: {target: *false | bool} @owner(core) @go(-)
+// One row of the node-state vocabulary; a `transition` targets a state whose row has `target: true`.
+// `paused` is a run waiting for the answer to its ask (D-FLOW-3): entered by asking and left by
+// answering, never commanded, so its row is no target.
+#StateRow: {target: *false | bool} @owner(core)
 _state: [#Word]: #StateRow
 _state: {absent: {target: true}, stopped: {target: true}, running: {target: true}, failed: {}, paused: {}} @vocab(spec)
 _stateWord: [for w, _ in _state {w}]
