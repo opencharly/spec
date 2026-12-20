@@ -434,6 +434,48 @@ func populateSubmodules(targetDir string) error {
 		// captured rather than passed stderr through).
 		return fmt.Errorf("populating submodules in %s: %w", targetDir, err)
 	}
+	return verifySubmoduleCheckouts(targetDir)
+}
+
+// A timed-out submodule checkout can have advanced HEAD already. A retry then
+// skips the checkout, so its successful exit does not prove a usable tree.
+func verifySubmoduleCheckouts(targetDir string) error {
+	tree, err := runGitOp(false, targetDir, nil, "ls-tree", "-r", "-z", "HEAD")
+	if err != nil {
+		return fmt.Errorf("listing gitlinks in %s: %w", targetDir, err)
+	}
+	for entry := range strings.SplitSeq(string(tree), "\x00") {
+		if !strings.HasPrefix(entry, "160000 commit ") {
+			continue
+		}
+		meta, path, ok := strings.Cut(entry, "\t")
+		if !ok || !filepath.IsLocal(path) {
+			return fmt.Errorf("invalid gitlink path %q in %s", path, targetDir)
+		}
+		pin := strings.TrimPrefix(meta, "160000 commit ")
+		dir := filepath.Join(targetDir, path)
+		head, err := runGitOp(false, dir, nil, "rev-parse", "--verify", "HEAD")
+		if err != nil {
+			return fmt.Errorf("reading submodule %q HEAD: %w", path, err)
+		}
+		if strings.TrimSpace(string(head)) != pin {
+			return fmt.Errorf("submodule %q HEAD does not match pinned commit %s", path, pin)
+		}
+		// Check the index and materialization separately. A worktree
+		// diff can run clean filters; inspecting missing files does not.
+		if _, err := runGitOp(false, dir, nil, "diff-index", "--cached", "--quiet",
+			"--ignore-submodules=all", "HEAD", "--"); err != nil {
+			return fmt.Errorf("verifying submodule %q index at %s: %w", path, pin, err)
+		}
+		missing, err := runGitOp(false, dir, nil, "ls-files", "--deleted", "-z")
+		if err != nil {
+			return fmt.Errorf("verifying submodule %q checkout at %s: %w", path, pin, err)
+		}
+		if len(missing) != 0 {
+			first, _, _ := strings.Cut(string(missing), "\x00")
+			return fmt.Errorf("verifying submodule %q checkout at %s: tracked file %q missing", path, pin, first)
+		}
+	}
 	return nil
 }
 
