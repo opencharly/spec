@@ -53,19 +53,19 @@ protocol: #Protocol
 // row cannot drift from the wire without the proto gate failing.
 // `describe` and `shutdown` are the two control methods beside the table's rows.
 #MethodTable: {
-	validate: {role: "kind", input: "#ValidateInput", output: "#ValidateOutput", stream: *false | bool, msg: "Validate"}
-	resolve: {role: "kind", input: "#NodeInput", output: "#ResolveOutput", stream: *false | bool, msg: "Resolve"}
-	migrate: {role: "kind", input: "#MigrateInput", output: "#MigrateOutput", stream: *false | bool, msg: "Migrate"}
-	build: {role: "kind", input: "#BuildInput", output: "#BuildOutput", stream: *false | bool, msg: "Build"}
-	realize: {role: "driver", input: "#RealizeInput", output: "#RealizeOutput", stream: true, msg: "Realize"}
-	transition: {role: "driver", input: "#TransitionInput", output: "#Done", stream: *false | bool, msg: "Transition"}
-	status: {role: "driver", input: "#NodeInput", output: "#StatusOutput", stream: *false | bool, msg: "Status"}
+	validate: {role: "kind", caller: roles.#NodeRequest, input: "#ValidateInput", output: "#ValidateOutput", stream: *false | bool, msg: "Validate"}
+	resolve: {role: "kind", caller: roles.#NodeRequest, input: "#NodeInput", output: "#ResolveOutput", stream: *false | bool, msg: "Resolve"}
+	migrate: {role: "kind", caller: roles.#NodeRequest, input: "#MigrateInput", output: "#MigrateOutput", stream: *false | bool, msg: "Migrate"}
+	build: {role: "kind", caller: roles.#BuildRequest, input: "#BuildInput", output: "#BuildOutput", stream: *false | bool, msg: "Build"}
+	realize: {role: "driver", caller: roles.#NodeRequest, input: "#RealizeInput", output: "#RealizeOutput", stream: true, msg: "Realize"}
+	transition: {role: "driver", caller: roles.#TransitionRequest, input: "#TransitionInput", output: "#Done", stream: *false | bool, msg: "Transition"}
+	status: {role: "driver", caller: roles.#NodeRequest, input: "#NodeInput", output: "#StatusOutput", stream: *false | bool, msg: "Status"}
 	admit: {role: "driver", input: "#AdmitInput", output: "#AdmitOutput", stream: *false | bool, msg: "Admit"}
 	activate: {role: "driver", input: "#ActivateInput", output: "#Done", stream: *false | bool, msg: "Activate"}
-	log: {role: "driver", input: "#LogInput", output: "#Done", stream: true, msg: "Log"}
-	venue: {role: "driver", input: "#NodeInput", output: "#VenueOutput", stream: *false | bool, msg: "Venue"}
-	capture: {role: "driver", input: "#CaptureInput", output: "#CaptureOutput", stream: true, msg: "Capture"}
-	restore: {role: "driver", input: "#RestoreInput", output: "#Done", stream: true, msg: "Restore"}
+	log: {role: "driver", caller: roles.#LogRequest, input: "#LogInput", output: "#Done", stream: true, msg: "Log"}
+	venue: {role: "driver", caller: roles.#NodeRequest, input: "#NodeInput", output: "#VenueOutput", stream: *false | bool, msg: "Venue"}
+	capture: {role: "driver", caller: roles.#CaptureRequest, input: "#CaptureInput", output: "#CaptureOutput", stream: true, msg: "Capture"}
+	restore: {role: "driver", caller: roles.#RestoreRequest, input: "#RestoreInput", output: "#Done", stream: true, msg: "Restore"}
 	grant: {role: "driver", input: "#GrantInput", output: "#GrantOutput", stream: *false | bool, msg: "Grant"}
 	read: {role: "driver", input: "#SecretKey", output: "#SecretValue", stream: *false | bool, msg: "Read"}
 	write: {role: "driver", input: "#SecretWrite", output: "#Done", stream: *false | bool, msg: "Write"}
