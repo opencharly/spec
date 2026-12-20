@@ -11,8 +11,7 @@ import (
 	"cuelang.org/go/cue/load"
 )
 
-// These positives project the signed _callerRequest rows of DESIGN v2026.353.1551
-// (D-ROLE-7, #2246), not the set the implementation already accepts.
+// The fixture projects the caller-request rows in D-ROLE-7.
 func TestSignedCallerRequest(t *testing.T) {
 	b, err := os.ReadFile("testdata/caller_requests.json")
 	if err != nil {
@@ -67,6 +66,7 @@ func TestSignedCallerRequest(t *testing.T) {
 	}
 	for name, request := range map[string]map[string]any{
 		"missing-header":   {"build": signed["build"]},
+		"extra-field":      {"header": header, "build": signed["build"], "unexpected": true},
 		"missing-method":   {"header": header},
 		"two-methods":      {"header": header, "build": signed["build"], "status": signed["status"]},
 		"missing-form":     {"header": header, "build": map[string]any{"identity": "pod.web"}},

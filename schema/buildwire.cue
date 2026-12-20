@@ -111,13 +111,6 @@ package schema
 	inline?:             bool   @go(Inline)
 }
 
-// #BuildReply carries the paths written and operation error returned by the
-// build provider's box and generate handlers. The typed Build row uses #BuildOutput.
-#BuildReply: {
-	written?: [...string] @go(Written)
-	error?:   string @go(Error)
-}
-
 // #OverlayBuildRequest is the BUILD-ENGINE DISPATCH envelope for the
 // pod-overlay build — the F10 "overlay" host-builder.
 #OverlayBuildRequest: {

@@ -3387,14 +3387,6 @@ type BuilderResolveInput struct {
 	Inline bool `yaml:"inline,omitempty" json:"inline,omitempty"`
 }
 
-// #BuildReply carries the paths written and operation error returned by the
-// build provider's box and generate handlers. The typed Build row uses #BuildOutput.
-type BuildReply struct {
-	Written []string `yaml:"written,omitempty" json:"written,omitempty"`
-
-	Error string `yaml:"error,omitempty" json:"error,omitempty"`
-}
-
 // #OverlayBuildRequest is the BUILD-ENGINE DISPATCH envelope for the
 // pod-overlay build — the F10 "overlay" host-builder.
 type OverlayBuildRequest struct {
