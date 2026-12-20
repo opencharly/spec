@@ -30,8 +30,8 @@ package schema
 // envelope needed (the per-box descriptor carries only the drive-relevant
 // scalars, NOT the full hand-written ResolvedBox).
 
-// #BuildResolveRequest carries the CLI-supplied build inputs (the former
-// BuildRequest fields) the host cannot reconstruct from Dir alone. The host runs
+// #BuildResolveRequest carries the build-resolution inputs the host cannot
+// reconstruct from Dir alone. The host runs
 // NewGenerator (loader) + Generate (render → .build/), the privileged
 // builder-bootstrap, and the builder-image ensure host-side, then returns the
 // drive-model. GenerateOnly (the `charly box generate` path) renders + returns

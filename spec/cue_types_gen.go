@@ -2013,8 +2013,8 @@ type BuildkitGCPolicy struct {
 	Filters []string `yaml:"filters,omitempty" json:"filters,omitempty"`
 }
 
-// #BuildResolveRequest carries the CLI-supplied build inputs (the former
-// BuildRequest fields) the host cannot reconstruct from Dir alone. The host runs
+// #BuildResolveRequest carries the build-resolution inputs the host cannot
+// reconstruct from Dir alone. The host runs
 // NewGenerator (loader) + Generate (render → .build/), the privileged
 // builder-bootstrap, and the builder-image ensure host-side, then returns the
 // drive-model. GenerateOnly (the `charly box generate` path) renders + returns
@@ -3387,43 +3387,6 @@ type BuilderResolveInput struct {
 	Inline bool `yaml:"inline,omitempty" json:"inline,omitempty"`
 }
 
-// #BuildRequest is the CLI→DRIVE envelope: what `charly box build` /
-// `charly box generate` marshal into the compiled-in candy/plugin-build's
-// Invoke (op.Params).
-type BuildRequest struct {
-	Boxes []string `yaml:"boxes,omitempty" json:"boxes,omitempty"`
-
-	ExtraCandyRefs []ExtraCandyRef `yaml:"extra_candy_refs,omitempty" json:"extra_candy_refs,omitempty"`
-
-	Tag string `yaml:"tag,omitempty" json:"tag,omitempty"`
-
-	Dir string `yaml:"dir,omitempty" json:"dir,omitempty"`
-
-	IncludeDisabled bool `yaml:"include_disabled,omitempty" json:"include_disabled,omitempty"`
-
-	DevLocalPkg bool `yaml:"dev_local_pkg,omitempty" json:"dev_local_pkg,omitempty"`
-
-	Push bool `yaml:"push,omitempty" json:"push,omitempty"`
-
-	Platform string `yaml:"platform,omitempty" json:"platform,omitempty"`
-
-	Cache string `yaml:"cache,omitempty" json:"cache,omitempty"`
-
-	NoCache bool `yaml:"no_cache,omitempty" json:"no_cache,omitempty"`
-
-	Concurrency int `yaml:"concurrency,omitempty" json:"concurrency,omitempty"`
-
-	ActionConcurrency int `yaml:"action_concurrency,omitempty" json:"action_concurrency,omitempty"`
-}
-
-// #BuildReply is what a build:box / build:generate plugin echoes back from
-// its HostBuild call.
-type BuildReply struct {
-	Written []string `yaml:"written,omitempty" json:"written,omitempty"`
-
-	Error string `yaml:"error,omitempty" json:"error,omitempty"`
-}
-
 // #OverlayBuildRequest is the BUILD-ENGINE DISPATCH envelope for the
 // pod-overlay build — the F10 "overlay" host-builder.
 type OverlayBuildRequest struct {
@@ -3876,6 +3839,41 @@ type CallHeader struct {
 	Deadline CallDuration `yaml:"deadline,omitempty" json:"deadline"`
 
 	Grace CallDuration `yaml:"grace,omitempty" json:"grace"`
+}
+
+// D-ROLE-7: caller-side inputs, before host resolution.
+type NodeRequest struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+}
+
+type BuildRequest struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Form string `yaml:"form,omitempty" json:"form"`
+}
+
+type TransitionRequest struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	To string `yaml:"to,omitempty" json:"to"`
+}
+
+type LogRequest struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Follow bool `yaml:"follow,omitempty" json:"follow"`
+}
+
+type CaptureRequest struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Capture string `yaml:"capture,omitempty" json:"capture"`
+}
+
+type RestoreRequest struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	From Ref `yaml:"from,omitempty" json:"from"`
 }
 
 // #Module is the Go module path of a plugin candy (DESIGN §4.1).

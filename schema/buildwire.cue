@@ -111,32 +111,6 @@ package schema
 	inline?:             bool   @go(Inline)
 }
 
-// #BuildRequest is the CLI→DRIVE envelope: what `charly box build` /
-// `charly box generate` marshal into the compiled-in candy/plugin-build's
-// Invoke (op.Params).
-#BuildRequest: {
-	boxes?: [...string] @go(Boxes) // positional box selection ("" → all enabled)
-	extra_candy_refs?: [...#ExtraCandyRef] @go(ExtraCandyRefs) // extra candy refs (with their composition scope) to widen the resolve (e.g. an overlay's add_candy set); scanned into resolveBuildEngine
-
-	tag?:              string @go(Tag)             // --tag override (empty → CalVer)
-	dir?:              string @go(Dir)              // project dir the host reconstructs config from
-	include_disabled?: bool   @go(IncludeDisabled)  // --include-disabled
-	dev_local_pkg?:    bool   @go(DevLocalPkg)      // --dev-local-pkg (localpkg from local source; build only)
-	push?:             bool   @go(Push)             // --push (build only)
-	platform?:         string @go(Platform)         // --platform (build only)
-	cache?:            string @go(Cache)            // --cache mode (build only)
-	no_cache?:         bool   @go(NoCache)           // --no-cache (build only)
-	concurrency?:        int    @go(Concurrency,type=int)        // --concurrency: boxes built at once (build only; section.build.concurrency)
-	action_concurrency?: int    @go(ActionConcurrency,type=int)  // --action-concurrency: IR actions of ONE build at once (build only; section.build.action_concurrency)
-}
-
-// #BuildReply is what a build:box / build:generate plugin echoes back from
-// its HostBuild call.
-#BuildReply: {
-	written?: [...string] @go(Written)
-	error?:   string @go(Error)
-}
-
 // #OverlayBuildRequest is the BUILD-ENGINE DISPATCH envelope for the
 // pod-overlay build — the F10 "overlay" host-builder.
 #OverlayBuildRequest: {
