@@ -3387,8 +3387,8 @@ type BuilderResolveInput struct {
 	Inline bool `yaml:"inline,omitempty" json:"inline,omitempty"`
 }
 
-// #BuildReply is what a build:box / build:generate plugin echoes back from
-// its HostBuild call.
+// #BuildReply carries the paths written and operation error returned by the
+// build provider's box and generate handlers. The typed Build row uses #BuildOutput.
 type BuildReply struct {
 	Written []string `yaml:"written,omitempty" json:"written,omitempty"`
 
