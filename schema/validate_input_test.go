@@ -4,37 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"cuelang.org/go/cue"
-	"cuelang.org/go/cue/cuecontext"
-
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
 	"github.com/opencharly/spec/spec"
 )
-
-// validateInputDoc unifies the shipped #ValidateInput with a document and returns the error, nil
-// when the document satisfies the def.
-func validateInputDoc(t *testing.T, doc string) error {
-	t.Helper()
-	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
-	ctx := cuecontext.New()
-	v := ctx.CompileString(src)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
-	def := v.LookupPath(cue.ParsePath("#ValidateInput"))
-	if !def.Exists() {
-		t.Fatal("#ValidateInput is not defined in the shipped schema")
-	}
-	u := def.Unify(ctx.CompileString(doc))
-	if err := u.Err(); err != nil {
-		return err
-	}
-	return u.Validate(cue.Concrete(true))
-}
 
 // TestValidateInputIsDesigns pins DESIGN.cue's #ValidateInput and #KindNode (D-ROLE-8): the input of
 // a kind's `validate`, the node as #NodeInput has it and what the kind's rules over the whole load
@@ -43,12 +14,12 @@ func TestValidateInputIsDesigns(t *testing.T) {
 	const node = `{identity: "deploy-skill", body: {family: "core"}, reference: {}`
 	t.Run("a node with its repository root, its kinds' nodes and the stacks is accepted", func(t *testing.T) {
 		doc := node + `, repo_root: "/srv/demo", kind_node: {"other-skill": {body: {family: "core"}, repo_root: "/srv/other"}}, stack: {"web": ["deploy", "db"]}}`
-		if err := validateInputDoc(t, doc); err != nil {
+		if err := inputDoc(t, "#ValidateInput", doc); err != nil {
 			t.Fatalf("a valid validate input is refused: %v", err)
 		}
 	})
 	t.Run("a load with no other node of the kind and no stack names them, as none", func(t *testing.T) {
-		if err := validateInputDoc(t, node+`, repo_root: "/srv/demo", kind_node: {}, stack: {}}`); err != nil {
+		if err := inputDoc(t, "#ValidateInput", node+`, repo_root: "/srv/demo", kind_node: {}, stack: {}}`); err != nil {
 			t.Fatalf("an input with no other nodes is refused: %v", err)
 		}
 	})
@@ -68,7 +39,7 @@ func TestValidateInputIsDesigns(t *testing.T) {
 	}
 	for name, doc := range refused {
 		t.Run("refused: "+name, func(t *testing.T) {
-			if err := validateInputDoc(t, doc); err == nil {
+			if err := inputDoc(t, "#ValidateInput", doc); err == nil {
 				t.Fatalf("%s is accepted", name)
 			}
 		})
@@ -98,7 +69,7 @@ func TestValidateInputIsDesigns(t *testing.T) {
 		if len(got) != 6 {
 			t.Fatalf("ValidateInput on the wire = %s, want exactly six keys", raw)
 		}
-		if err := validateInputDoc(t, string(raw)); err != nil {
+		if err := inputDoc(t, "#ValidateInput", string(raw)); err != nil {
 			t.Fatalf("the generated type's own encoding is refused by #ValidateInput: %v", err)
 		}
 	})

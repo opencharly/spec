@@ -12,9 +12,9 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
-// nodeInputDoc unifies the shipped #NodeInput with a document and returns the error, nil when the
-// document satisfies the def.
-func nodeInputDoc(t *testing.T, doc string) error {
+// inputDoc unifies a shipped definition (`#NodeInput`, `#ValidateInput`) with a document and returns
+// the error, nil when the document satisfies the def.
+func inputDoc(t *testing.T, definition, doc string) error {
 	t.Helper()
 	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
 	if err != nil {
@@ -25,9 +25,9 @@ func nodeInputDoc(t *testing.T, doc string) error {
 	if v.Err() != nil {
 		t.Fatalf("the shipped schema does not compile: %v", v.Err())
 	}
-	def := v.LookupPath(cue.ParsePath("#NodeInput"))
+	def := v.LookupPath(cue.ParsePath(definition))
 	if !def.Exists() {
-		t.Fatal("#NodeInput is not defined in the shipped schema")
+		t.Fatalf("%s is not defined in the shipped schema", definition)
 	}
 	u := def.Unify(ctx.CompileString(doc))
 	if err := u.Err(); err != nil {
@@ -44,12 +44,12 @@ func TestNodeInputIsDesigns(t *testing.T) {
 	// everything.
 	t.Run("a node with its body and its resolved references is accepted", func(t *testing.T) {
 		doc := `{identity: "web", body: {port: 8080}, reference: {db: {kind: "pod", digest: "` + digestA + `", value: {image: "postgres"}}}}`
-		if err := nodeInputDoc(t, doc); err != nil {
+		if err := inputDoc(t, "#NodeInput", doc); err != nil {
 			t.Fatalf("a valid node input is refused: %v", err)
 		}
 	})
 	t.Run("a node that links nothing still names its references, as none", func(t *testing.T) {
-		if err := nodeInputDoc(t, `{identity: "web", body: {}, reference: {}}`); err != nil {
+		if err := inputDoc(t, "#NodeInput", `{identity: "web", body: {}, reference: {}}`); err != nil {
 			t.Fatalf("a node with no references is refused: %v", err)
 		}
 	})
@@ -65,7 +65,7 @@ func TestNodeInputIsDesigns(t *testing.T) {
 	}
 	for name, doc := range refused {
 		t.Run("refused: "+name, func(t *testing.T) {
-			if err := nodeInputDoc(t, doc); err == nil {
+			if err := inputDoc(t, "#NodeInput", doc); err == nil {
 				t.Fatalf("%s is accepted", name)
 			}
 		})
@@ -83,7 +83,7 @@ func TestNodeInputIsDesigns(t *testing.T) {
 		if len(got) != 3 || got["identity"] == nil || got["body"] == nil || got["reference"] == nil {
 			t.Fatalf("NodeInput on the wire = %s, want exactly identity, body and reference", raw)
 		}
-		if err := nodeInputDoc(t, string(raw)); err != nil {
+		if err := inputDoc(t, "#NodeInput", string(raw)); err != nil {
 			t.Fatalf("the generated type's own encoding is refused by #NodeInput: %v", err)
 		}
 	})
