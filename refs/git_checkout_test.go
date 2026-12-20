@@ -70,6 +70,10 @@ if [ "$3" = "-c" ] && [ "$7" = "submodule" ] && [ "$8" = "update" ]; then
   case "$TEST_CHECKOUT_FAULT" in
     unwanted-update) exit 99 ;;
     missing) rm -- 'box/debian distro/charly.yml' ;;
+    missing-index)
+      index=$("$TEST_GIT" -C 'box/debian distro' rev-parse --path-format=absolute --git-path index) || exit $?
+      rm -- "$index" 'box/debian distro/charly.yml'
+      ;;
     wrong-head) "$TEST_GIT" -C 'box/debian distro' --git-dir="$(pwd)/.git/modules/box/debian distro" update-ref --no-deref HEAD "$TEST_WRONG_HEAD" ;;
   esac
   exit $?
@@ -86,6 +90,7 @@ exec "$TEST_GIT" "$@"
 		{"", ""},
 		{"missing", "verifying submodule \"box/debian distro\" checkout"},
 		{"wrong-head", "submodule \"box/debian distro\" HEAD does not match pinned commit"},
+		{"missing-index", "verifying submodule \"box/debian distro\" index"},
 	} {
 		t.Run(tc.fault, func(t *testing.T) {
 			t.Setenv("TEST_CHECKOUT_FAULT", tc.fault)
