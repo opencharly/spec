@@ -23,7 +23,7 @@ func TestMethodTableIsDesigns(t *testing.T) {
 	}
 	slices.Sort(words)
 	want := []string{"activate", "admit", "audit", "bind", "build", "call", "capture", "check",
-		"closure", "commit", "exec", "get", "grant", "lease", "log", "migrate", "project", "put", "read", "realize", "report",
+		"closure", "commit", "exec", "forward", "get", "grant", "lease", "log", "migrate", "project", "put", "read", "realize", "report",
 		"resolve", "restore", "run", "status", "step", "transition", "unbind", "validate", "venue", "write"}
 	if !slices.Equal(words, want) {
 		t.Fatalf("method table rows = %v, want DESIGN §4's %v", words, want)

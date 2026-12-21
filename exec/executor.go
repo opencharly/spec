@@ -1,9 +1,10 @@
 // executor.go — the plugin-side handle to the host's rows of the one method-table service
 // (D-PROTO-1, D-PROTO-13). An out-of-process plugin runs commands on the venue and reaches the
-// stores by calling the host's `exec`, `get` and `put` rows; the plugin never holds the executor.
+// stores by calling the host's `exec`, `forward`, `get` and `put` rows; the plugin never holds the executor.
 package exec
 
 import (
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -19,8 +20,8 @@ import (
 )
 
 // Executor is the plugin-side handle to the host's rows over the reverse channel. identity is the
-// deployment the call operates on (D-PROTO-12: the host derives the caller's permission from the
-// call, never from anything the plugin asserts).
+// deployment a command works on; it is empty for a check, whose commands and ports are those of the
+// venue core resolved for that check (D-VENUE-5). Permission comes from the call (D-PROTO-12).
 type Executor struct {
 	client   pb.CharlyClient
 	identity string
@@ -111,10 +112,10 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 	if err != nil {
 		return -1, err
 	}
-	input, err := json.Marshal(map[string]any{
-		"identity": e.identity,
-		"command":  []string{"sh", "-c", script},
-		"run_as":   runAs,
+	input, err := json.Marshal(spec.ExecInput{
+		Identity: spec.Ref(e.identity),
+		Command:  []spec.Text{"sh", "-c", spec.Text(script)},
+		Run_as:   spec.Name(runAs),
 	})
 	if err != nil {
 		return -1, err
@@ -304,6 +305,28 @@ func callHeaderJSON(ctx context.Context) []byte {
 		return h.json()
 	}
 	return nil
+}
+
+// Forward asks core for a port of the venue, on host or, when that is empty, on the venue's
+// loopback, and returns the address that reaches it from here until the call being served ends
+// (D-VENUE-5).
+func (e *Executor) Forward(ctx context.Context, host spec.Hostname, port spec.Port) (spec.Address, error) {
+	in, err := json.Marshal(spec.ForwardInput{Identity: spec.Ref(e.identity), Host: cmp.Or(host, "127.0.0.1"), Port: port})
+	if err != nil {
+		return "", fmt.Errorf("encode #ForwardInput: %w", err)
+	}
+	r, err := e.client.Forward(ctx, &pb.ForwardInput{Forward: in, HeaderJson: callHeaderJSON(ctx)})
+	if err != nil {
+		return "", err
+	}
+	if msg := errorOf(r.GetErrorJson()); msg != "" {
+		return "", errors.New(msg)
+	}
+	var out spec.ForwardOutput
+	if err := json.Unmarshal(r.GetForward(), &out); err != nil {
+		return "", fmt.Errorf("decode #ForwardOutput: %w", err)
+	}
+	return out.Address, nil
 }
 
 // Get is the host `get` (DESIGN §4.6): one entry by its store key.
