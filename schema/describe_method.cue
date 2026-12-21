@@ -6,7 +6,7 @@ import "list"
 //
 // The reply names the plugin's module and the methods it serves per key (D-PROTO-5). Nothing in it
 // compares a version, digest or stamp (D-SCH-5). The methods of a key are methods of its role in
-// the method table (methodTable).
+// the method table (method).
 
 // _pluginRoleWord — the roles a plugin serves: every role but the core's own.
 _pluginRoleWord: [for w, r in _role if !r.core {w}]

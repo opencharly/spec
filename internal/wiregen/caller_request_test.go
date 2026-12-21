@@ -35,7 +35,7 @@ func TestSignedCallerRequest(t *testing.T) {
 	header := map[string]any{"call_id": "0123456789abcdef0123456789abcdef", "key": "kind:pod", "project": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "deadline": "60s"}
 	contractSchema := loadCUE(t, ctx, "../../schema")
 	callers := contractSchema.LookupPath(cue.ParsePath("callerRequest"))
-	rows, err := contractSchema.LookupPath(cue.ParsePath("methodTable")).Fields()
+	rows, err := contractSchema.LookupPath(cue.ParsePath("method")).Fields()
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,8 +12,8 @@ package schema
 
 // The one method table and the caller-request table are fields other packages can read: the
 // protocol package renders the wire and #CallerRequest from them.
-methodTable: [#Word]: #MethodRow
-methodTable: {
+method: [#Word]: #MethodRow
+method: {
 	validate:   {role: "kind", input: #ValidateInput, output: #ValidateOutput}
 	resolve:    {role: "kind", input: #NodeInput, output: #ResolveOutput}
 	migrate:    {role: "kind", input: #MigrateInput, output: #MigrateOutput}
@@ -65,4 +65,4 @@ callerRequest: {
 }
 
 // _roleMethod — the methods of each role, read from the table.
-_roleMethod: {for k in _roleWord {(k): [for w, r in methodTable if r.role == k {w}]}}
+_roleMethod: {for k in _roleWord {(k): [for w, r in method if r.role == k {w}]}}

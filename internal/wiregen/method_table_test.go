@@ -16,7 +16,7 @@ import (
 func TestMethodTableIsDesigns(t *testing.T) {
 	ctx := cuecontext.New()
 	v := loadCUE(t, ctx, "../../protocol/schema")
-	rows := loadCUE(t, ctx, "../../schema").LookupPath(cue.ParsePath("methodTable"))
+	rows := loadCUE(t, ctx, "../../schema").LookupPath(cue.ParsePath("method"))
 	words := []string{}
 	for it, _ := rows.Fields(); it.Next(); {
 		words = append(words, it.Selector().Unquoted())
