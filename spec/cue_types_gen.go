@@ -8237,6 +8237,31 @@ type ServerAlt struct {
 	} `yaml:"argv,omitempty" json:"argv"`
 }
 
+// D-ROLE-2: what one method takes and returns, and whether it streams.
+type CallRow struct {
+	Input any/* CUE top */ `yaml:"input,omitempty" json:"input"`
+
+	Output any/* CUE top */ `yaml:"output,omitempty" json:"output"`
+
+	Stream bool `yaml:"stream,omitempty" json:"stream"`
+}
+
+// #MethodRow — a row of the method table (S11): its role, the request a plugin may start it with,
+// and the name its wire messages take. `input` and `output` name their definitions.
+type MethodRow struct {
+	Input any/* CUE top */ `yaml:"input,omitempty" json:"input"`
+
+	Output any/* CUE top */ `yaml:"output,omitempty" json:"output"`
+
+	Stream bool `yaml:"stream,omitempty" json:"stream"`
+
+	Role string `yaml:"role,omitempty" json:"role"`
+
+	Caller any/* CUE top */ `yaml:"caller,omitempty" json:"caller,omitempty"`
+
+	Msg string `yaml:"msg,omitempty" json:"msg"`
+}
+
 // #NodeInput — the node a method is called with: the input of `resolve`, `status` and `venue`, and the base of every method input that adds to it.
 type NodeInput struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
