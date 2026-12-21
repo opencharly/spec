@@ -3,7 +3,7 @@ package schema
 // lease.cue — the shapes the host `lease` method carries (§4.6, D-HW-4) and the durable lease
 // record they report (D-HW-12 to D-HW-14).
 //
-// The method table's `lease` row (protocol/schema/schema.cue) carries these shapes as JSON, so
+// The method table's `lease` row (schema/method_table.cue) carries these shapes as JSON, so
 // core, which answers the row, the sdk executor, which asks it, and the preempt command, which
 // formats the answer, share ONE typed value. The field sets and the words are the ones DESIGN.cue
 // declares.

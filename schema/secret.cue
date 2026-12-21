@@ -45,7 +45,7 @@ package schema
 }
 
 // The secret subsystem's `driver` methods (§4.2, D-DRV-1): the method table's `read` and `write`
-// rows (protocol/schema/schema.cue) carry these shapes between core and the plugin that serves the
+// rows (schema/method_table.cue) carry these shapes between core and the plugin that serves the
 // selected secret driver. The field sets are the ones DESIGN.cue declares.
 
 // #SecretKey — what `read` names: one secret, by its name.

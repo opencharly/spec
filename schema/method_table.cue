@@ -1,6 +1,6 @@
 package schema
 
-// D-PROTO-1: the method table (D-PROTO-5): one row per method, the role that serves it and the
+// D-PROTO-1: the method table, one row per method: the role that serves it and the
 // design definitions its input and output are. The one service is rendered from this table, so a
 // row cannot drift from the wire without the proto gate failing.
 // `describe` and `shutdown` are the two control methods beside the table's rows.
