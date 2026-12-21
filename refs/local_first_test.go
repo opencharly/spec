@@ -343,3 +343,29 @@ func TestUpstreamSnapshotResolves(t *testing.T) {
 		t.Errorf("resolve of a missing branch = %q, %v, want not found", got, err)
 	}
 }
+
+// LatestTagAt dates the answer it returns, and OldestAnswer is the age of the stalest stored
+// name: what `cache status` and `box reconcile` report to a user who decides whether to refresh.
+func TestStoredAnswersCarryTheirAge(t *testing.T) {
+	t.Setenv(proc.RefreshEnv, "")
+	file := filepath.Join(t.TempDir(), "charly.yml")
+	t.Setenv(spec.DeployConfigEnv, file)
+	g := NewGitClient(file)
+	if got := g.OldestAnswer(); !got.IsZero() {
+		t.Fatalf("OldestAnswer of an empty cache = %v, want zero", got)
+	}
+	tagAt := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
+	branchAt := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	g.latestTags["https://github.com/o/r"] = gitCacheEntry{Value: "v1", Resolved: tagAt}
+	g.defaultBranches["https://github.com/o/r"] = gitCacheEntry{Value: "main", Resolved: branchAt}
+	g.save()
+
+	fresh := NewGitClient(file)
+	tag, at, err := fresh.LatestTagAt("https://github.com/o/r")
+	if err != nil || tag != "v1" || !at.Equal(tagAt) {
+		t.Fatalf("LatestTagAt = %q, %v, %v, want the stored v1 dated %v", tag, at, err, tagAt)
+	}
+	if got := fresh.OldestAnswer(); !got.Equal(branchAt) {
+		t.Fatalf("OldestAnswer = %v, want %v", got, branchAt)
+	}
+}
