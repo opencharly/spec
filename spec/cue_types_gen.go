@@ -8477,20 +8477,13 @@ type PluginArtifactMetadata struct {
 	// reason as protocol — reported, never gated.
 	Calver string `yaml:"calver,omitempty" json:"calver,omitempty"`
 
-	// served_schema_digest: TRANSITIONAL — a current-mechanism fact, not the design's answer.
-	// DESIGN §8.1 publishes a plugin release's CUE module as DATA, addressed by digest, and
-	// DESIGN §4 has core read schemas "without starting the plugin"; until that leg lands,
-	// the schema body a binary carries is the only identity a consumer can verify, so
-	// this field declares it. It is kept — and labelled transitional rather than presented as
-	// the target — because removing it before the CUE-module leg exists would leave NOTHING
-	// checkable.
-	//
-	// sha256 of the CUE schema body the binary carries —
-	// the concatenated per-file body `registerPluginUnitSchema` actually splices, NOT a
-	// digest over a `schema/` directory listing. MEASURED: the two differ, and the file-set
-	// value is unrecomputable where only the binary exists (a deployed container has no
-	// schema dir), so the carried value is the one that can be checked at all. It lets a
-	// consumer say WHICH schema it is about to splice before it splices it.
+	// served_schema_digest: sha256 of the CUE schema body the binary carries — the concatenated
+	// per-file body `registerPluginUnitSchema` splices, NOT a digest over a `schema/` directory
+	// listing. The two differ, and the file-set value cannot be recomputed where only the binary
+	// exists (a deployed container has no schema dir). It lets a consumer say WHICH schema it is
+	// about to splice before it splices it. DESIGN §8.1 publishes a plugin release's CUE module as
+	// data addressed by digest, and the `describe` reply carries the schema digest the host
+	// compares to that module (§4.4).
 	Served_schema_digest string `yaml:"served_schema_digest,omitempty" json:"served_schema_digest"`
 
 	// runtime_requires: the OS packages / host tools this provider NEEDS AT RUNTIME,

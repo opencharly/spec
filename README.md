@@ -15,7 +15,7 @@ program so core depends only on the contract, never on a mechanism kit.
 | `proto/` | The generated gRPC plugin transport (`plugin.proto` + `*.pb.go`) |
 | `protocol/` | The CUE protocol model that `charly task wire-gen` renders into `proto/` |
 | `schemaconcat/` | The one concatenation contract (`ConcatSchema`) — the gen pipeline's path, and the package-less form the module-import cutover is judged against |
-| `capability/` | The SDK-facing authoring surface (`ProvidedCapability`, `CLISubcommand`, …) that `BuildCapabilities` marshals into the proto wire forms |
+| `capability/` | The SDK-facing authoring surface (`ProvidedCapability`, `CLISubcommand`, …); the `describe` reply carries none of it (§4.4) |
 | `calver/` | CalVer parse/compare + the schema-version gates (`ParseCalVer`, `CompareCalVer`, `LatestSchemaCalVer`) — sliced out of `spec/` |
 | `merge/` | Pure `UnifiedFile` map/struct merges (`MergeUnified`, `MergePluginKindsMap`) — sliced out of `spec/` |
 | `loader/` | The loader discover/scan shape (`LoaderDiscover`, `ScanSpec`) — sliced out of `spec/` |
