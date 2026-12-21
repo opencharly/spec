@@ -18,8 +18,13 @@ package schema
 	progress?: #Fraction
 }
 #Fraction:     number & >=0 & <=1
-#ExecInput:    {identity!: #Ref, command!: [...#Text], run_as?: #Name}
-#ExecOutput:   {exit_status!: int}
+
+// D-VENUE-5: without an `identity`, `exec` and `forward` act in the venue core resolved for the `check` the request serves.
+#ExecInput:     {identity?: #Ref, command!: [...#Text], run_as?: #Name}
+#ExecOutput:    {exit_status!: int}
+#ForwardInput:  {identity?: #Ref, host: *"127.0.0.1" | #Hostname, port!: #Port}
+#ForwardOutput: {address!: #Address}
+
 #ProjectInput: {identity!: #Ref}
 #AuditInput:   {event!: #AuditEvent}
 
