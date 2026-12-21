@@ -246,6 +246,6 @@ _resourceKindWord: [for w, _ in _resourceKind {w}]
 } @owner(core) @go(-)
 
 // D-REF-3: an `import:` value is the one repository reference form, or a directory as `{path}`.
-#ImportRef: #RepositoryRef | {path!: #Text} @owner(core)
+#ImportRef: or([#RepositoryRef, {path!: #Text}]) @owner(core)
 
 _defaultPortRange: #PortRange & {from: 40000, to: 49999} @owner(core) // port_range where the local document sets none (§17.1)

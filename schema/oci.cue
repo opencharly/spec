@@ -123,7 +123,7 @@ package schema
 //
 // RECORD AND REPORT (never hard-gated): calver, served_schema_digest, revision, toolchain.
 // The authoritative wireframe check is the CUE schema of the plugin's module, which the host
-// gates against the schema digest of the `describe` reply (§4.4) — so a stale calver whose schema still splices is harmless,
+// gates — so a stale calver whose schema still splices is harmless,
 // and gating on it would refuse working plugins. Reporting it is what makes the skew visible.
 //
 // ONE RULE OVER EVERY DECLARED IDENTITY FACT: it must be RECOMPUTABLE by the consumer from
@@ -165,9 +165,7 @@ package schema
 	// per-file body `registerPluginUnitSchema` splices, NOT a digest over a `schema/` directory
 	// listing. The two differ, and the file-set value cannot be recomputed where only the binary
 	// exists (a deployed container has no schema dir). It lets a consumer say WHICH schema it is
-	// about to splice before it splices it. DESIGN §4.1 publishes a plugin release's CUE module as
-	// data addressed by digest, and the `describe` reply carries the schema digest the host
-	// compares to that module (§4.4).
+	// about to splice before it splices it.
 	served_schema_digest!: string
 	// runtime_requires: the OS packages / host tools this provider NEEDS AT RUNTIME,
 	// projected from the plugin candy's OWN `package:` / `distro:` declaration — the one

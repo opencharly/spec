@@ -100,7 +100,7 @@ func TestProtocolDocsComplete(t *testing.T) {
 		}
 	}
 	addMessages(60, map[string][]string{
-		"DescribeOutput": {"#DescribeOutput as JSON", "source, schema and manifest digests"},
+		"DescribeOutput": {"#DescribeOutput as JSON", "the module and the methods per key"},
 	})
 	addMessages(0, map[string][]string{
 		// Attribution locks: these docs belong to THIS element — the
