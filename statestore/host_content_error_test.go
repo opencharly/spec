@@ -8,7 +8,6 @@ import (
 	"net"
 	"strings"
 	"testing"
-	"time"
 
 	pb "github.com/opencharly/spec/proto"
 	"google.golang.org/grpc"
@@ -56,8 +55,9 @@ func TestContentUnavailableWire(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = conn.Close() })
 	c := pb.NewCharlyClient(conn)
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
+	// The calls are bounded by the test binary's own timeout: a fixed window here would judge the
+	// host's load, not the reply.
+	ctx := t.Context()
 	_, putErr := c.Put(ctx, &pb.PutInput{Put: []byte(`{"content":"AA=="}`)})
 	_, getErr := c.Get(ctx, &pb.GetInput{Get: []byte(`{"content":"sha256:` + strings.Repeat("a", 64) + `"}`)})
 	for _, e := range []error{putErr, getErr} {
