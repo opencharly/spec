@@ -60,6 +60,7 @@ func TestCallHeaderIsDeclaredAndGenerated(t *testing.T) {
 		{name: "host", field: "key", value: "host:core", accept: true},
 		{name: "grace", field: "grace", value: "8s", accept: true},
 		{name: "legacy role", field: "key", value: "command:hop"},
+		{name: "a key names no parent", field: "key", value: "subcommand:hop:comment"},
 		{name: "undeclared role", field: "key", value: "hostt:core"},
 		{name: "short ID", field: "call_id", value: "a"},
 		{name: "missing project", field: "project", omit: true},
@@ -72,7 +73,7 @@ func TestCallHeaderIsDeclaredAndGenerated(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			payload := map[string]string{
-				"call_id": strings.Repeat("a", 32), "key": "subcommand:hop:comment",
+				"call_id": strings.Repeat("a", 32), "key": "subcommand:hop",
 				"project": "sha256:" + strings.Repeat("b", 64), "deadline": "60s",
 			}
 			if tc.omit {

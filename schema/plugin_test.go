@@ -101,28 +101,25 @@ func TestPluginRequiresDeclared(t *testing.T) {
 	}
 }
 
-// A command capability's IDENTITY is `<class>:<word>` OR the subcommand-only
-// three-segment `<subcommand>:<word>:<parent>` — the parent is DECLARED, because a
-// command is dispatched through the CLI grammar where two plugins legitimately serve
-// the same word under different parents (subcommand:feature:box vs top-level
-// subcommand:feature). On the pre-change schema the three-segment form failed the
-// two-segment regex and the subcommand-only rule did not exist, so the accepted nested
-// cases fail without the change.
-func TestPluginCapabilitySubcommandParentIdentity(t *testing.T) {
+// A capability's IDENTITY is `<class>:<word>` and nothing else (D-ROLE-6): a command's
+// subcommands belong to the one plugin that serves its word (D-PLUG-1), so no capability names a
+// parent: a third segment is refused.
+func TestPluginCapabilityIsTwoSegments(t *testing.T) {
 	const src = `source: "github.com/opencharly/plugin-x/candy/plugin-x"`
 	cases := []struct {
 		name string
 		body string
 		ok   bool
 	}{
-		{"a two-segment command is accepted", `{providers: ["subcommand:feature"], ` + src + `}`, true},
-		{"a three-segment nested command is accepted", `{providers: ["subcommand:generate:box"], ` + src + `}`, true},
-		{"top-level and nested of the same word coexist as two identities", `{providers: ["subcommand:feature", "subcommand:feature:box"], ` + src + `}`, true},
-		{"a non-subcommand class may NOT carry a parent (only commands nest)", `{providers: ["deploy:x:y"], ` + src + `}`, false},
+		{"a two-segment subcommand is accepted", `{providers: ["subcommand:feature"], ` + src + `}`, true},
+		{"a three-segment nested command is refused", `{providers: ["subcommand:generate:box"], ` + src + `}`, false},
+		{"a top-level and a nested identity of the same word are not two identities", `{providers: ["subcommand:feature", "subcommand:feature:box"], ` + src + `}`, false},
+		{"a non-subcommand class may not carry a third segment", `{providers: ["deploy:x:y"], ` + src + `}`, false},
 		{"the retired nested class is not a syntax alias", `{providers: ["command:generate:box"], ` + src + `}`, false},
-		{"a verb may NOT carry a parent", `{providers: ["verb:x:y"], ` + src + `}`, false},
-		{"an empty parent segment is rejected", `{providers: ["subcommand:x:"], ` + src + `}`, false},
-		{"a nested requirement names the peer's parent", `{providers: ["verb:x"], ` + src + `, requires: [{capability: "verb:enc"}, {capability: "subcommand:feature:box"}]}`, true},
+		{"a verb may not carry a third segment", `{providers: ["verb:x:y"], ` + src + `}`, false},
+		{"an empty third segment is refused", `{providers: ["subcommand:x:"], ` + src + `}`, false},
+		{"a requirement may not name a peer's parent", `{providers: ["verb:x"], ` + src + `, requires: [{capability: "verb:enc"}, {capability: "subcommand:feature:box"}]}`, false},
+		{"a two-segment requirement is accepted", `{providers: ["verb:x"], ` + src + `, requires: [{capability: "verb:enc"}, {capability: "subcommand:feature"}]}`, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
