@@ -133,7 +133,7 @@ type CandyReader interface {
 	// `plugin:` block: the authored `plugin.requires:` inter-plugin dependencies. The same
 	// resolved-view projection reaches it (CandyView.plugin_requires), so a plugin's
 	// declared peer dependencies are readable wherever the identity/graph view is — the
-	// host's requires gate consumes them beside the wire Capabilities.requires.
+	// host's requires gate consumes them.
 	GetPluginRequires() []PluginRequirement
 
 	// W9 pipeline-retype fill: identity-view scalars multiple OCI-label-collector consumers

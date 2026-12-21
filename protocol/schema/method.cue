@@ -29,6 +29,17 @@ import "list"
 	]
 }}]
 
+// The reply of `describe`, a control method: the plugin's #DescribeOutput as JSON (D-PROTO-6),
+// or the one error. It carries no call id: describe is no call of a project.
+#DescribeReply: {
+	name: "DescribeOutput"
+	doc:  "`describe`: the #DescribeOutput as JSON — the module, the optional release, the source, schema and manifest digests and the methods per key — or the one error."
+	fields: [
+		{name: "describe", type: "bytes", number: 1},
+		{name: "error_json", type: "bytes", number: 2, doc: "#Error as JSON"},
+	]
+}
+
 #RowMessages: list.Concat([#RowRequest, #RowReply, [#TerminalFrame]])
 
 // A terminal row (DESIGN §4: `run` and `exec` are bidirectional terminals) carries the call in
@@ -81,7 +92,7 @@ import "list"
 			server_streaming: true
 		}}],
 		[
-			{name: "describe", request: "Empty", response: "Capabilities", doc: "the plugin's capabilities, read once on connect: the keys it serves, the roles it provides, and the contract every one of them carries"},
+			{name: "describe", request: "Empty", response: "DescribeOutput", doc: "the plugin's identity and methods, read once on connect (§4.4): its module, release, source, schema and manifest digests and the methods it implements per key"},
 			{name: "shutdown", request: "Empty", response: "Empty", doc: "stop the plugin at the end of the invocation: core calls it once, after the last call it serves, and a plugin that is not called this way ends with core"},
 		],
 	])

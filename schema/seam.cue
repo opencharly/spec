@@ -159,7 +159,7 @@ package schema
 	view_path!: string @go(ViewPath)
 	src_dir?:   string @go(SrcDir)
 	// providers is the WORDS the connected unit serves (`verb:kubevirt`, `command:kubevirt`, …)
-	// exactly as the unit declared them over Describe. A delivered plugin TREE is not usable without
+	// exactly as the unit declared them. A delivered plugin TREE is not usable without
 	// them: the loader resolves a bare command/verb WORD through a `<leaf>.providers` manifest beside
 	// the binary (bakedPluginDirs + the manifest scan), so a tree of binaries alone answers every
 	// invocation with charly's usage text, even with `CHARLY_PLUGIN_DIR` pointing at the tree. The engine

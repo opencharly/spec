@@ -8,7 +8,7 @@ package schema
 // #EntityRef/#Publication/#VmSize/#Sidecar/#ShellSpec live in 00_common.cue / sidecar.cue.
 
 // #DeployTraits is a SUBSTRATE kind's DECLARED deploy behaviour (P9): a substrate plugin
-// advertises it per word over Describe (ProvidedCapability.deploy_traits), and kit.StampDescent
+// declares it per word, and kit.StampDescent
 // stamps it onto every node's #DescentDescriptor. It is the SINGLE plugin-declared source for
 // "how does this substrate behave in the deploy chain", so the kernel consults the traits off
 // node.Descent BY TRAIT — never by switching on the substrate kind word (the boundary law).
@@ -72,7 +72,7 @@ package schema
 }
 
 // #DescentDescriptor is the loader-DERIVED venue-hop descriptor (Cutover H + P9).
-// candy/plugin-substrate declares its per-word #DeployTraits over Describe, and kit.StampDescent
+// candy/plugin-substrate declares its per-word #DeployTraits, and kit.StampDescent
 // stamps them here so the deploy chain descends generically by TRANSPORT and every consult site
 // reads the substrate behaviour off the stamped TRAITS — never by switching on the substrate
 // kind word. transport/host_rooted are the DERIVED nesting view (from the traits); the closed
