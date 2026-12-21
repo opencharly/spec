@@ -40,7 +40,7 @@ _packageManagerWord: [for w, _ in _packageManager {w}]
 
 #Url: =~"^[a-z][a-z0-9+.-]*://[^ ]+$"
 #Sha256: =~"^[0-9a-f]{64}$"
-#Download: {url!: #Url, sha256!: #Sha256}
+#Download: {url!: #Url, sha256?: #Sha256}
 
 // ── the os's own sub-shapes ──────────────────────────────────────────────────
 

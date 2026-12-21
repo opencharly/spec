@@ -4441,19 +4441,16 @@ type Repo string
 
 type RepoSet []Repo
 
-// #PluginRef — one entry of a document's `plugin:` (D-PLUG-4, D-REF-3): its repository and its
-// release, the one authored form of a plugin declaration (D-LAW-1). `digest` is optional: without
-// one the tag is trusted and the tree fetched at it is the plugin's source; with one it is the
-// sha256 of the release's tree, verified on every fetch.
+// #Release — the CalVer form of a tag (D-REF-11).
 type Release string
 
-type PluginRef struct {
-	Repo Repo `yaml:"repo,omitempty" json:"repo"`
+// D-REF-11: a commit of a repository, and a tag that is not one.
+type Rev string
 
-	Release Release `yaml:"release,omitempty" json:"release"`
+type RepositoryTag string
 
-	Digest Digest `yaml:"digest,omitempty" json:"digest,omitempty"`
-}
+// D-REF-3: the one written form of a repository reference, for every host and every document.
+type RepositoryRef string
 
 type NativeRow struct {
 	Native Text `yaml:"native,omitempty" json:"native,omitempty"`
@@ -5111,15 +5108,17 @@ type ClosureOutput struct {
 	Plugin []ClosurePlugin `yaml:"plugin,omitempty" json:"plugin"`
 }
 
-// #ClosurePlugin — one plugin of the closure: its word, repository and release (absent under a
-// D-REF-9 override, which names the working-tree path in `override`), the declaring paths that
+// #ClosurePlugin — one plugin of the closure: its word, repository, rev and the tags that reached
+// it (absent under a D-REF-9 override, which names the working-tree path in `override`), the declaring paths that
 // brought it in, the registry keys it provides, whether the project uses it, and how it runs.
 type ClosurePlugin struct {
 	Word Name `yaml:"word,omitempty" json:"word"`
 
 	Repo Repo `yaml:"repo,omitempty" json:"repo"`
 
-	Release Release `yaml:"release,omitempty" json:"release,omitempty"`
+	Rev Rev `yaml:"rev,omitempty" json:"rev,omitempty"`
+
+	Tag []RepositoryTag `yaml:"tag,omitempty" json:"tag,omitempty"`
 
 	Override Text `yaml:"override,omitempty" json:"override,omitempty"`
 
@@ -6291,14 +6290,6 @@ type KeyWord string
 type DescribeOutput struct {
 	Module Module `yaml:"module,omitempty" json:"module"`
 
-	Release Release `yaml:"release,omitempty" json:"release,omitempty"`
-
-	SourceDigest Digest `yaml:"source_digest,omitempty" json:"source_digest"`
-
-	SchemaDigest Digest `yaml:"schema_digest,omitempty" json:"schema_digest"`
-
-	ManifestDigest Digest `yaml:"manifest_digest,omitempty" json:"manifest_digest"`
-
 	// per plugin role, per word of that role: the methods served, each listed once
 	Method struct {
 		Kind map[string][]Word `yaml:"kind,omitempty" json:"kind,omitempty"`
@@ -7152,7 +7143,7 @@ type FileMode string
 type Download struct {
 	Url Url `yaml:"url,omitempty" json:"url"`
 
-	Sha256 Sha256 `yaml:"sha256,omitempty" json:"sha256"`
+	Sha256 Sha256 `yaml:"sha256,omitempty" json:"sha256,omitempty"`
 }
 
 // #VFIOPCIDevice is a single PCI function discovered under sysfs.
@@ -11567,7 +11558,9 @@ type LabelSkillSpec struct {
 type Labels struct {
 	Box Ref `yaml:"box,omitempty" json:"box"`
 
-	Release Release `yaml:"release,omitempty" json:"release,omitempty"`
+	Rev Rev `yaml:"rev,omitempty" json:"rev,omitempty"`
+
+	Tag RepositoryTag `yaml:"tag,omitempty" json:"tag,omitempty"`
 
 	Os Ref `yaml:"os,omitempty" json:"os"`
 

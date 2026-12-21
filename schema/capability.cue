@@ -32,17 +32,18 @@ import "list"
 #Repo:        =~"^([a-z0-9-]+\\.[a-z0-9.-]+/)?[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/" // D-REF-3: owner/name on GitHub, host/owner/name elsewhere
 #RepoSet:     [...#Repo] & list.UniqueItems()
 
-// #PluginRef — one entry of a document's `plugin:` (D-PLUG-4, D-REF-3): its repository and its
-// release, the one authored form of a plugin declaration (D-LAW-1). `digest` is optional: without
-// one the tag is trusted and the tree fetched at it is the plugin's source; with one it is the
-// sha256 of the release's tree, verified on every fetch.
+// #Release — the CalVer form of a tag (D-REF-11).
 #Release: =~"^v[0-9]{4}\\.[0-9]{3}\\.[0-9]{4}$"
-#PluginRef: {repo!: #Repo, release!: #Release, digest?: #Digest}
+// D-REF-11: a commit of a repository, and a tag that is not one.
+#Rev:           =~"^[0-9a-f]{40}$"
+#RepositoryTag: =~"^[A-Za-z0-9_][A-Za-z0-9._/+-]*$" & !~"^[0-9a-f]{40}$" & !~"\\.\\.|//|[/.]$"
+// D-REF-3: the one written form of a repository reference, for every host and every document.
+#RepositoryRef: =~"^@[a-z0-9-]+\\.[a-z0-9.-]+/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+:[A-Za-z0-9_][A-Za-z0-9._/+-]*$" & !~"\\.\\.|//|[/.]$"
 // #PluginSet — a document's `plugin:` (D-PLUG-4): each entry keyed by the plugin's word, the
 // repository's name after `plugin-` (D-PLUG-1), so one plugin has one key in every document.
-// @go(-): Go holds a document's `plugin:` as map[string]PluginRef (spec/config.go), so the set is
-// schema-only.
-#PluginSet: {[#Name]~(K, _): #PluginRef & {repo: =~"(^|/)plugin-\(K)$"}} @go(-)
+// @go(-): Go holds a document's `plugin:` as map[string]RepositoryRef (spec/config.go), so the set
+// is schema-only.
+#PluginSet: {[#Name]~(K, _): #RepositoryRef & =~"/plugin-\(K):"} @go(-)
 #NativeRow:   {native?: #Text}
 
 // ── M4: the host words a need may name ──

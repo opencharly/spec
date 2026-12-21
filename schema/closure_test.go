@@ -24,7 +24,7 @@ func TestClosureReportShape(t *testing.T) {
 	def := ctx.CompileString(source).LookupPath(cue.ParsePath("#ClosureOutput"))
 
 	const valid = `{plugin: [
-		{word: "vm", repo: "opencharly/plugin-vm", release: "v2026.276.1100", via: [[]], provide: ["subcommand:vm"], used: true, run: "binary"},
+		{word: "vm", repo: "opencharly/plugin-vm", rev: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", tag: ["v2026.276.1100", "main"], via: [[]], provide: ["subcommand:vm"], used: true, run: "binary"},
 		{word: "build", repo: "opencharly/plugin-build", via: [["vm"]], provide: [], used: false, run: "in_process", override: "/work/plugin-build"},
 	]}`
 	v := def.Unify(ctx.CompileString(valid))

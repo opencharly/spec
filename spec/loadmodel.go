@@ -37,7 +37,7 @@ type UnifiedFile struct {
 	Import   ImportList     `yaml:"import,omitempty" json:"import,omitempty"`
 	Discover DiscoverConfig `yaml:"discover,omitempty" json:"discover,omitempty"`
 	// Plugin is the document's `plugin:` (D-PLUG-4): the plugins it declares, by name.
-	Plugin map[string]PluginRef `yaml:"plugin,omitempty" json:"plugin,omitempty"`
+	Plugin map[string]RepositoryRef `yaml:"plugin,omitempty" json:"plugin,omitempty"`
 	// Default is the document's `default:` (#DocumentDefault, DESIGN §14.5, D-DEF-2): the node form
 	// plus image_registry (D-CANDY-10). A box's own fields are never defaulted.
 	Default *DocumentDefault `yaml:"default,omitempty" json:"default,omitempty"`

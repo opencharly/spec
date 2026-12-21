@@ -90,10 +90,10 @@ func TestMergeUnified_CarriesDefaultAndSection(t *testing.T) {
 // TestMergeUnified_PluginDeclarationsUnionByName — an import adds its declarations; a name the
 // destination already declares keeps the destination's reference.
 func TestMergeUnified_PluginDeclarationsUnionByName(t *testing.T) {
-	dst := &spec.UnifiedFile{Plugin: map[string]spec.PluginRef{"a": {Release: "v2026.001.0000"}}}
-	src := &spec.UnifiedFile{Plugin: map[string]spec.PluginRef{"a": {Release: "v2026.002.0000"}, "b": {Release: "v2026.003.0000"}}}
+	dst := &spec.UnifiedFile{Plugin: map[string]spec.RepositoryRef{"a": "@github.com/o/plugin-a:v2026.001.0000"}}
+	src := &spec.UnifiedFile{Plugin: map[string]spec.RepositoryRef{"a": "@github.com/o/plugin-a:v2026.002.0000", "b": "@github.com/o/plugin-b:v2026.003.0000"}}
 	MergeUnified(dst, src, "")
-	if dst.Plugin["a"].Release != "v2026.001.0000" || dst.Plugin["b"].Release != "v2026.003.0000" {
+	if dst.Plugin["a"] != "@github.com/o/plugin-a:v2026.001.0000" || dst.Plugin["b"] != "@github.com/o/plugin-b:v2026.003.0000" {
 		t.Fatalf("merged plugin declarations = %+v", dst.Plugin)
 	}
 }

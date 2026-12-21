@@ -122,7 +122,8 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 // each the JSON encoding of that concern's authoring definition.
 #Labels: {
 	box!:     #Ref            // the box's identity (D-NEST-4)
-	release?: #Release        // the release of the project it was built from, when it has one
+	rev?:     #Rev            // the rev of the project it is built from, when it has one (D-REF-9)
+	tag?:     #RepositoryTag  // the tag that reaches that rev, when one does
 	os!:      #Ref            // the `os` node its content was resolved against (§16.4)
 	service?: {[#Name]: #Service}
 	need?:    #Need
