@@ -27,7 +27,7 @@ var hostClient struct {
 	client pb.CharlyClient
 }
 
-// HostClient returns the client for the host rows core serves for this plugin — `exec`, `get`,
+// HostClient returns the client for the host rows core serves for this plugin — `exec`, `forward`, `get`,
 // `put`, `project`, `report`, `commit`, `audit` and the relay (D-PROTO-2, D-PROTO-13) — on the
 // inherited descriptor CHARLY_HOST_SOCKET numbers. The first call builds the connection; every
 // later call, concurrent ones included, returns the same client, and the connection ends with the

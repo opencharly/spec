@@ -8399,8 +8399,9 @@ type Event struct {
 
 type Fraction any /* CUE number; int64 or float64 */
 
+// D-VENUE-5: without an `identity`, `exec` and `forward` act in the venue core resolved for the `check` the request serves.
 type ExecInput struct {
-	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+	Identity Ref `yaml:"identity,omitempty" json:"identity,omitempty"`
 
 	Command []Text `yaml:"command,omitempty" json:"command"`
 
@@ -8410,6 +8411,20 @@ type ExecInput struct {
 type ExecOutput struct {
 	Exit_status int64 `yaml:"exit_status,omitempty" json:"exit_status"`
 }
+
+type ForwardInput struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity,omitempty"`
+
+	Host Hostname `yaml:"host,omitempty" json:"host"`
+
+	Port Port `yaml:"port,omitempty" json:"port"`
+}
+
+type ForwardOutput struct {
+	Address Address `yaml:"address,omitempty" json:"address"`
+}
+
+type Address string
 
 type ProjectInput struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
@@ -12171,8 +12186,6 @@ type ValidateWordSetsReply struct {
 	// envelope's content_kinds for the build/deploy kit.
 	ContentKinds []string `yaml:"content_kinds,omitempty" json:"content_kinds,omitempty"`
 }
-
-type Address string
 
 type SecretFields struct {
 	Secret Name `yaml:"secret,omitempty" json:"secret,omitempty"`

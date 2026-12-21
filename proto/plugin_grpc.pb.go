@@ -42,6 +42,7 @@ const (
 	Charly_Bind_FullMethodName       = "/charlyplugin.Charly/bind"
 	Charly_Unbind_FullMethodName     = "/charlyplugin.Charly/unbind"
 	Charly_Call_FullMethodName       = "/charlyplugin.Charly/call"
+	Charly_Forward_FullMethodName    = "/charlyplugin.Charly/forward"
 	Charly_Get_FullMethodName        = "/charlyplugin.Charly/get"
 	Charly_Put_FullMethodName        = "/charlyplugin.Charly/put"
 	Charly_Project_FullMethodName    = "/charlyplugin.Charly/project"
@@ -81,6 +82,7 @@ type CharlyClient interface {
 	Bind(ctx context.Context, in *BindInput, opts ...grpc.CallOption) (*BindOutput, error)
 	Unbind(ctx context.Context, in *UnbindInput, opts ...grpc.CallOption) (*UnbindOutput, error)
 	Call(ctx context.Context, in *CallInput, opts ...grpc.CallOption) (*CallOutput, error)
+	Forward(ctx context.Context, in *ForwardInput, opts ...grpc.CallOption) (*ForwardOutput, error)
 	Get(ctx context.Context, in *GetInput, opts ...grpc.CallOption) (*GetOutput, error)
 	Put(ctx context.Context, in *PutInput, opts ...grpc.CallOption) (*PutOutput, error)
 	Project(ctx context.Context, in *ProjectInput, opts ...grpc.CallOption) (*ProjectOutput, error)
@@ -248,6 +250,15 @@ func (c *charlyClient) Unbind(ctx context.Context, in *UnbindInput, opts ...grpc
 func (c *charlyClient) Call(ctx context.Context, in *CallInput, opts ...grpc.CallOption) (*CallOutput, error) {
 	out := new(CallOutput)
 	err := c.cc.Invoke(ctx, Charly_Call_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Forward(ctx context.Context, in *ForwardInput, opts ...grpc.CallOption) (*ForwardOutput, error) {
+	out := new(ForwardOutput)
+	err := c.cc.Invoke(ctx, Charly_Forward_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -563,6 +574,7 @@ type CharlyServer interface {
 	Bind(context.Context, *BindInput) (*BindOutput, error)
 	Unbind(context.Context, *UnbindInput) (*UnbindOutput, error)
 	Call(context.Context, *CallInput) (*CallOutput, error)
+	Forward(context.Context, *ForwardInput) (*ForwardOutput, error)
 	Get(context.Context, *GetInput) (*GetOutput, error)
 	Put(context.Context, *PutInput) (*PutOutput, error)
 	Project(context.Context, *ProjectInput) (*ProjectOutput, error)
@@ -636,6 +648,9 @@ func (UnimplementedCharlyServer) Unbind(context.Context, *UnbindInput) (*UnbindO
 }
 func (UnimplementedCharlyServer) Call(context.Context, *CallInput) (*CallOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Call not implemented")
+}
+func (UnimplementedCharlyServer) Forward(context.Context, *ForwardInput) (*ForwardOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Forward not implemented")
 }
 func (UnimplementedCharlyServer) Get(context.Context, *GetInput) (*GetOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Get not implemented")
@@ -985,6 +1000,24 @@ func _Charly_Call_Handler(srv interface{}, ctx context.Context, dec func(interfa
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(CharlyServer).Call(ctx, req.(*CallInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Forward_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ForwardInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Forward(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Forward_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Forward(ctx, req.(*ForwardInput))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1393,6 +1426,10 @@ var Charly_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "call",
 			Handler:    _Charly_Call_Handler,
+		},
+		{
+			MethodName: "forward",
+			Handler:    _Charly_Forward_Handler,
 		},
 		{
 			MethodName: "get",

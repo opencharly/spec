@@ -151,6 +151,13 @@ message CallInput {
   bytes header_json = 2;
 }
 
+// `forward`: its input as JSON, with the call header.
+message ForwardInput {
+  bytes forward = 1;
+  // #CallHeader as JSON
+  bytes header_json = 2;
+}
+
 // `get`: its input as JSON, with the call header.
 message GetInput {
   bytes get = 1;
@@ -342,6 +349,14 @@ message CallOutput {
   string call_id = 3;
 }
 
+// `forward`: its output as JSON, or the one error.
+message ForwardOutput {
+  bytes forward = 1;
+  // #Error as JSON
+  bytes error_json = 2;
+  string call_id = 3;
+}
+
 // `get`: its output as JSON, or the one error.
 message GetOutput {
   bytes get = 1;
@@ -456,6 +471,7 @@ service Charly {
   rpc bind(BindInput) returns (BindOutput);
   rpc unbind(UnbindInput) returns (UnbindOutput);
   rpc call(CallInput) returns (CallOutput);
+  rpc forward(ForwardInput) returns (ForwardOutput);
   rpc get(GetInput) returns (GetOutput);
   rpc put(PutInput) returns (PutOutput);
   rpc project(ProjectInput) returns (ProjectOutput);

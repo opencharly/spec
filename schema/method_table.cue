@@ -37,6 +37,7 @@ method: {
 	call:       {role: "api", input: #CallInput, output: #CallOutput}
 	// the rows core serves (D-PROTO-1): a plugin reaches core with them as it reaches any other plugin
 	exec:    {role: "host", input: #ExecInput, output: #ExecOutput, stream: true}
+	forward: {role: "host", input: #ForwardInput, output: #ForwardOutput}
 	get:     {role: "host", input: #StoreKey, output: #StoreValue}
 	put:     {role: "host", input: #PutInput, output: #PutOutput}
 	project: {role: "host", input: #ProjectInput, output: #Resolved}
