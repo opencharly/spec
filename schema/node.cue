@@ -150,13 +150,6 @@ package schema
 	// plugin that owns a section validates it against its own schema.
 	section?: {[#Name]: #Opaque} // S10: each plugin's own section, under its own schema
 	provides?: _
-	// cache — the per-host LOCAL cache status (git metadata cache: latest tags,
-	// default branches, resolved refs, downloads). Lives in the per-host charly.yml
-	// ($XDG_CONFIG_HOME/charly/charly.yml) — the single home for local system state — NOT
-	// in ad-hoc JSON files under $XDG_CACHE_HOME/charly/repos. Recognized here so a
-	// document carrying it is not mis-read as a node named "cache". Shape:
-	// schema/cache.cue #CacheConfig.
-	cache?: _
 	// ledger — the per-host INSTALL LEDGER (deploy/candy/step records). The
 	// unified home for what is installed on this host, replacing the per-deploy
 	// JSON files under ~/.config/charly/installed/deploys/. Recognized here so
@@ -245,22 +238,7 @@ _resourceKindWord: [for w, _ in _resourceKind {w}]
 	[#TopName]: #Node
 } @owner(core) @go(-)
 
-// D-REF-3: a released repository pinned by release and digest, or a local path. An `import:`
-// value and a pin write the manifest string (`@github.com/<owner>/<name>:<tag>`), parsed by core
-// into {repo, release, digest} with the tag resolved to its verified tree digest (D-VAL-24).
-#AuthoredRepositoryRef: =~"^@github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+:[A-Za-z0-9._/-]+$" @owner(core)
-#PinFields: {release!: #Release, digest!: #Digest} @owner(core)
-// D-REF-3: an `import:` value is authored as the manifest string for a GitHub repository, as the
-// map for a repository on any other host (whose `host/owner/name` form the string cannot carry),
-// or as a path — one authored surface per import.
-#ForeignRepo: =~"^[a-z0-9-]+\\.[a-z0-9.-]+/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/" @owner(core)
-#ForeignImportRef: {repo!: #ForeignRepo, #PinFields...} @owner(core)
-#LocalImportRef: {path!: #Text} @owner(core)
-#ImportRefAlt: {
-	manifest: #AuthoredRepositoryRef
-	foreign:  #ForeignImportRef
-	local:    #LocalImportRef
-} @owner(core)
-#ImportRef: or([for _, a in #ImportRefAlt {a}])
+// D-REF-3: an `import:` value is the one repository reference form, or a directory as `{path}`.
+#ImportRef: or([#RepositoryRef, {path!: #Text}]) @owner(core)
 
 _defaultPortRange: #PortRange & {from: 40000, to: 49999} @owner(core) // port_range where the local document sets none (§17.1)

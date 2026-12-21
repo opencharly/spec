@@ -3786,35 +3786,6 @@ type BuildEnsureReply struct {
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
 }
 
-// #CacheConfig is the top-level `cache:` block. `git` holds the git metadata
-// cache; future caches (image layers, check runs) add their own sub-key.
-type CacheConfig struct {
-	Git GitCache `yaml:"git,omitempty" json:"git,omitempty"`
-}
-
-// #GitCache is the git metadata cache: latest tags and HEAD branches. Each entry
-// records the value and when it was resolved (RFC3339): an entry is the answer until a refresh
-// replaces it (D-STORE-5), and between two writers the later resolution wins.
-//
-// There is no resolved-ref map beside these: a resolved ref's durable
-// record is its export's own v2 provenance sidecar (`refs.RepoCacheProvenance`), which
-// names the commit it was cloned from — its CONTENT identity. Do not reintroduce a persisted
-// resolution key here: the export is the record.
-type GitCache struct {
-	Bypass bool `yaml:"bypass,omitempty" json:"bypass,omitempty"`
-
-	LatestTags map[string]GitCacheEntry `yaml:"latest_tags,omitempty" json:"latest_tags,omitempty"`
-
-	HeadBranch map[string]GitCacheEntry `yaml:"head_branch,omitempty" json:"head_branch,omitempty"`
-}
-
-// #GitCacheEntry is one cached git answer: the value plus the resolution time.
-type GitCacheEntry struct {
-	Value string `yaml:"value,omitempty" json:"value"`
-
-	Resolved string `yaml:"resolved,omitempty" json:"resolved"`
-}
-
 // D-ROLE-6 and D-PROTO-12: the registry key and the core-issued correlation identity.
 type Key string
 
@@ -4147,8 +4118,7 @@ type Plugin struct {
 	// compiled_plugins selection and had a dead in-repo-module fallback.)
 	Source string `yaml:"source,omitempty" json:"source"`
 
-	// release: the plugin RELEASE this declaration pins (D-CORE-4's "an embedded plugin
-	// runs only when a project declares that exact module, release and digest"). It is the
+	// release: the plugin RELEASE this declaration pins. It is the
 	// release identity a resolver reports and compares — a charly CalVer-style tag for a
 	// first-party plugin release, else the publisher's own version string. Optional: a
 	// bare local candy pins nothing, and an unpinned declaration is a legitimate
@@ -4436,19 +4406,16 @@ type Repo string
 
 type RepoSet []Repo
 
-// #PluginRef — one entry of a document's `plugin:` (D-PLUG-4, D-REF-3): its repository and its
-// release, the one authored form of a plugin declaration (D-LAW-1). `digest` is optional: without
-// one the tag is trusted and the tree fetched at it is the plugin's source; with one it is the
-// sha256 of the release's tree, verified on every fetch.
+// #Release — the CalVer form of a tag (D-REF-11).
 type Release string
 
-type PluginRef struct {
-	Repo Repo `yaml:"repo,omitempty" json:"repo"`
+// D-REF-11: a commit of a repository, and a tag that is not one.
+type Rev string
 
-	Release Release `yaml:"release,omitempty" json:"release"`
+type RepositoryTag string
 
-	Digest Digest `yaml:"digest,omitempty" json:"digest,omitempty"`
-}
+// D-REF-3: the one written form of a repository reference, for every host and every document.
+type RepositoryRef string
 
 type NativeRow struct {
 	Native Text `yaml:"native,omitempty" json:"native,omitempty"`
@@ -5106,15 +5073,17 @@ type ClosureOutput struct {
 	Plugin []ClosurePlugin `yaml:"plugin,omitempty" json:"plugin"`
 }
 
-// #ClosurePlugin — one plugin of the closure: its word, repository and release (absent under a
-// D-REF-9 override, which names the working-tree path in `override`), the declaring paths that
+// #ClosurePlugin — one plugin of the closure: its word, repository, rev and the tags that reached
+// it (absent under a D-REF-9 override, which names the working-tree path in `override`), the declaring paths that
 // brought it in, the registry keys it provides, whether the project uses it, and how it runs.
 type ClosurePlugin struct {
 	Word Name `yaml:"word,omitempty" json:"word"`
 
 	Repo Repo `yaml:"repo,omitempty" json:"repo"`
 
-	Release Release `yaml:"release,omitempty" json:"release,omitempty"`
+	Rev Rev `yaml:"rev,omitempty" json:"rev,omitempty"`
+
+	Tag []RepositoryTag `yaml:"tag,omitempty" json:"tag,omitempty"`
 
 	Override Text `yaml:"override,omitempty" json:"override,omitempty"`
 
@@ -6129,7 +6098,7 @@ type SaveDeployStateInput struct {
 // ($XDG_CONFIG_HOME/charly/charly.yml): only runtime/deployment fields, never build-time ones.
 // Every target kind lives under the flat `deploy:` map (D-DOC-2); `provides` carries the resolved
 // provides library, `sidecar` the sidecar-template bodies as opaque payloads (the kernel reads no
-// field of them), `cache`/`ledger`/`system`/`clean` the per-host local state, and `port_range` the
+// field of them), `ledger`/`system`/`clean` the per-host local state, and `port_range` the
 // range derived and `auto` publications are leased from (D-PUB-3).
 type DeployConfig struct {
 	Provides *ProvidesConfig `yaml:"provides,omitempty" json:"provides,omitempty"`
@@ -6137,8 +6106,6 @@ type DeployConfig struct {
 	Deploy map[string]Deploy `yaml:"deploy,omitempty" json:"deploy"`
 
 	Sidecar map[string]RawBody `yaml:"sidecar,omitempty" json:"sidecar,omitempty"`
-
-	Cache *CacheConfig `yaml:"cache,omitempty" json:"cache,omitempty"`
 
 	Ledger *LedgerConfig `yaml:"ledger,omitempty" json:"ledger,omitempty"`
 
@@ -6285,14 +6252,6 @@ type KeyWord string
 // #DescribeOutput — what a plugin tells core about itself at the handshake.
 type DescribeOutput struct {
 	Module Module `yaml:"module,omitempty" json:"module"`
-
-	Release Release `yaml:"release,omitempty" json:"release,omitempty"`
-
-	SourceDigest Digest `yaml:"source_digest,omitempty" json:"source_digest"`
-
-	SchemaDigest Digest `yaml:"schema_digest,omitempty" json:"schema_digest"`
-
-	ManifestDigest Digest `yaml:"manifest_digest,omitempty" json:"manifest_digest"`
 
 	// per plugin role, per word of that role: the methods served, each listed once
 	Method struct {
@@ -7147,7 +7106,7 @@ type FileMode string
 type Download struct {
 	Url Url `yaml:"url,omitempty" json:"url"`
 
-	Sha256 Sha256 `yaml:"sha256,omitempty" json:"sha256"`
+	Sha256 Sha256 `yaml:"sha256,omitempty" json:"sha256,omitempty"`
 }
 
 // #VFIOPCIDevice is a single PCI function discovered under sysfs.
@@ -8425,7 +8384,8 @@ type PluginArtifactTransferReply struct {
 //
 // RECORD AND REPORT (never hard-gated): calver, served_schema_digest, revision, toolchain.
 // The authoritative wireframe check is the CUE schema of the plugin's module, which the host
-// gates against the schema digest of the `describe` reply (§4.4) — so a stale calver whose schema still splices is harmless,
+// splices into its base and validates authored input against — so a stale calver whose schema
+// still splices is harmless,
 // and gating on it would refuse working plugins. Reporting it is what makes the skew visible.
 //
 // ONE RULE OVER EVERY DECLARED IDENTITY FACT: it must be RECOMPUTABLE by the consumer from
@@ -8477,9 +8437,7 @@ type PluginArtifactMetadata struct {
 	// per-file body `registerPluginUnitSchema` splices, NOT a digest over a `schema/` directory
 	// listing. The two differ, and the file-set value cannot be recomputed where only the binary
 	// exists (a deployed container has no schema dir). It lets a consumer say WHICH schema it is
-	// about to splice before it splices it. DESIGN §4.1 publishes a plugin release's CUE module as
-	// data addressed by digest, and the `describe` reply carries the schema digest the host
-	// compares to that module (§4.4).
+	// about to splice before it splices it.
 	Served_schema_digest string `yaml:"served_schema_digest,omitempty" json:"served_schema_digest"`
 
 	// runtime_requires: the OS packages / host tools this provider NEEDS AT RUNTIME,
@@ -11562,7 +11520,9 @@ type LabelSkillSpec struct {
 type Labels struct {
 	Box Ref `yaml:"box,omitempty" json:"box"`
 
-	Release Release `yaml:"release,omitempty" json:"release,omitempty"`
+	Rev Rev `yaml:"rev,omitempty" json:"rev,omitempty"`
+
+	Tag RepositoryTag `yaml:"tag,omitempty" json:"tag,omitempty"`
 
 	Os Ref `yaml:"os,omitempty" json:"os"`
 

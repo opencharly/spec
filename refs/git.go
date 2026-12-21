@@ -155,9 +155,8 @@ func runGitOp(transfer bool, dir string, tee io.Writer, args ...string) ([]byte,
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		var stderr bytes.Buffer
-		// core.autocrlf is off for every fetch: a checkout that rewrote line endings would change
-		// the tree TreeDigest reads, so one release would digest differently per host. A `-c`
-		// setting also reaches submodule clones.
+		// core.autocrlf is off for every fetch: a checkout that rewrote line endings would make
+		// the fetched tree of one rev differ per host. A `-c` setting also reaches submodule clones.
 		cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.autocrlf=false"}, args...)...)
 		stop := proc.Bind(cmd, gitOpGrace)
 		cmd.Env = nonInteractiveGitEnv()
@@ -235,68 +234,50 @@ func nonInteractiveGitEnv() []string {
 // errRefNotFound: upstream answered and has no such ref.
 var errRefNotFound = errors.New("could not resolve ref")
 
-// GitResolveRef resolves a git reference (tag, branch, or commit) to a full commit hash.
-// Uses git ls-remote for tags/branches; for commit hashes, validates length and returns as-is.
+// GitResolveRef resolves a reference to the rev it names (D-REF-11). Forty hex digits are a rev and
+// are returned as they are; anything else is a tag: a git tag, or, when no git tag has the name, a
+// branch. A name in the CalVer form is only ever a git tag.
 //
-// NOTE: deliberately NOT cached. DownloadRepo's freshness contract resolves the ref to its
-// CURRENT commit on every call, so a mutable branch (main) that moved upstream is re-downloaded
-// instead of serving stale content (refs/git_test.go TestDownloadRepoFrom_RefreshesMovedBranch).
-// A TTL cache here would break that contract — the freshness check must see the live commit.
+// It always asks upstream; whether to ask at all is the caller's question (D-STORE-5).
 func GitResolveRef(repoURL string, ref string) (string, error) {
-	// If ref looks like a full commit hash (40 hex chars), return as-is
 	if len(ref) == 40 && isHex(ref) {
 		return ref, nil
 	}
 
-	// Query the ref AND its peeled ^{} form so an ANNOTATED tag resolves to the
-	// underlying COMMIT (refs/tags/X^{}), not the tag object (refs/tags/X).
-	out, err := runGitOp(false, "", nil, "ls-remote", repoURL, ref, "refs/tags/"+ref, "refs/tags/"+ref+"^{}", "refs/heads/"+ref)
+	// The full names, so no other ref that merely ends in the same words matches; the peeled ^{}
+	// form resolves an annotated tag to the underlying COMMIT, not the tag object.
+	names := []string{"refs/tags/" + ref, "refs/tags/" + ref + "^{}"}
+	if !isReleaseName(ref) {
+		names = append(names, "refs/heads/"+ref)
+	}
+	out, err := runGitOp(false, "", nil, append([]string{"ls-remote", repoURL}, names...)...)
 	if err != nil {
 		return "", fmt.Errorf("git ls-remote %s %s: %w", repoURL, ref, err)
 	}
 
-	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
-	if commit := pickResolvedCommit(lines, ref); commit != "" {
+	if commit := pickResolvedCommit(strings.Split(strings.TrimSpace(string(out)), "\n"), ref); commit != "" {
 		return commit, nil
 	}
-
-	// If nothing matched but ref is a short hex, it might be a short commit
-	if len(ref) >= 7 && isHex(ref) {
-		return ref, nil
-	}
-
 	return "", fmt.Errorf("%w: %q in %s", errRefNotFound, ref, repoURL)
 }
 
-// pickResolvedCommit selects the commit hash for ref from `git ls-remote`
-// output lines. An ANNOTATED tag exposes two refs — `refs/tags/<ref>` (the tag
-// OBJECT) and `refs/tags/<ref>^{}` (the COMMIT it points at) — so the peeled
-// form is preferred; a lightweight tag or branch has only its direct ref.
-// Returns "" when ref isn't present. Keeping this pure makes the peel-preference
-// unit-testable without a network round-trip.
+// isReleaseName reports whether ref is in the CalVer form of a release tag.
+func isReleaseName(ref string) bool {
+	version, tagged := strings.CutPrefix(ref, "v")
+	_, ok := calver.ParseCalVer(version)
+	return tagged && ok
+}
+
+// pickResolvedCommit selects the commit hash for ref from `git ls-remote` output lines: the peeled
+// commit of an annotated tag, then a lightweight tag, then a branch (D-REF-11). Returns "" when ref
+// isn't present. Keeping this pure makes the precedence unit-testable without a network round-trip.
 func pickResolvedCommit(lines []string, ref string) string {
-	peeled := "refs/tags/" + ref + "^{}"
-	tagRef := "refs/tags/" + ref
-	headRef := "refs/heads/" + ref
-	// 1. Peeled annotated-tag commit wins (never the tag object).
-	for _, line := range lines {
-		parts := strings.Fields(line)
-		if len(parts) >= 2 && parts[1] == peeled {
-			return parts[0]
-		}
-	}
-	// 2. Exact lightweight-tag / branch / ref match.
-	for _, line := range lines {
-		parts := strings.Fields(line)
-		if len(parts) >= 2 && (parts[1] == tagRef || parts[1] == headRef || parts[1] == ref) {
-			return parts[0]
-		}
-	}
-	// 3. Defensive: any other peeled ref present.
-	for _, line := range lines {
-		parts := strings.Fields(line)
-		if len(parts) >= 2 && strings.HasSuffix(parts[1], "^{}") {
-			return parts[0]
+	for _, want := range []string{"refs/tags/" + ref + "^{}", "refs/tags/" + ref, "refs/heads/" + ref} {
+		for _, line := range lines {
+			parts := strings.Fields(line)
+			if len(parts) >= 2 && parts[1] == want {
+				return parts[0]
+			}
 		}
 	}
 	return ""
@@ -527,22 +508,10 @@ func RepoGitURL(repoPath string) string {
 	return "https://" + hosted + ".git"
 }
 
-// IsMutableRef reports whether a repo ref version can ADVANCE upstream (a
-// branch name such as main, or an empty version that resolves to the default
-// branch). Immutable coordinates — CalVer/semver tags (v…) and full commit
-// SHAs — never change what they point at; the project's tags are add-only.
-// Only a mutable ref is re-resolved by a refresh.
+// IsMutableRef reports whether a refresh may move a reference: everything but a CalVer tag and a
+// forty-digit rev (D-STORE-5, D-REF-11), the empty (default-branch) version included.
 func IsMutableRef(version string) bool {
-	if version == "" {
-		return true
-	}
-	if strings.HasPrefix(version, "v") {
-		return false
-	}
-	if len(version) == 40 && isHex(version) {
-		return false
-	}
-	return true
+	return !isReleaseName(version) && (len(version) != 40 || !isHex(version))
 }
 
 // RepoCacheProvenance is the sidecar record describing how a cache export was
@@ -844,11 +813,8 @@ func downloadRepoFromMode(repoURL, repoPath, version string, mode fetchMode) (st
 // refreshedPaths holds the exports this process has already refreshed.
 var refreshedPaths sync.Map
 
-// refreshRequested reports whether this invocation re-resolves mutable refs: `--refresh`, or the
-// persisted cache bypass.
-func refreshRequested() bool {
-	return os.Getenv(proc.RefreshEnv) != "" || NewGitClient("").bypass
-}
+// refreshRequested reports whether this invocation re-resolves mutable refs (`--refresh`).
+func refreshRequested() bool { return os.Getenv(proc.RefreshEnv) != "" }
 
 // storedExport reports whether cachePath holds a complete export for mode.
 func storedExport(cachePath string, mode fetchMode) (bool, error) {

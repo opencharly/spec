@@ -22,9 +22,9 @@ func TestIsMutableRef(t *testing.T) {
 		{"main", true},
 		{"master", true},
 		{"feat/agent-config-drift-repair", true},
-		{"v1.0.0", false},
+		{"v1.0.0", true}, // not the CalVer form: a git tag that a refresh may move (D-REF-11)
 		{"v2026.201.0706", false},
-		{"v0.2026201.603", false},
+		{"v0.2026201.603", true},
 		{"2d731456b0b8cfbe2e19b64de75b4d652d2fc94c", false},
 		{"2d73145", true}, // a short SHA is not a provenance-stable coordinate here
 	}

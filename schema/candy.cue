@@ -417,8 +417,7 @@ package schema
 	// sentinel. (The former `source: builtin` form was retired — it duplicated the
 	// compiled_plugins selection and had a dead in-repo-module fallback.)
 	source!: #PluginSource @go(Source,type=string)
-	// release: the plugin RELEASE this declaration pins (D-CORE-4's "an embedded plugin
-	// runs only when a project declares that exact module, release and digest"). It is the
+	// release: the plugin RELEASE this declaration pins. It is the
 	// release identity a resolver reports and compares — a charly CalVer-style tag for a
 	// first-party plugin release, else the publisher's own version string. Optional: a
 	// bare local candy pins nothing, and an unpinned declaration is a legitimate

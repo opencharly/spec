@@ -3,7 +3,6 @@ package refs
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -13,7 +12,7 @@ import (
 // repo-cache dir must NOT be served — the downloader repopulates it on the next call.
 func TestGitClientDownloadRefusesDeadCachePath(t *testing.T) {
 	dir := t.TempDir()
-	client := NewGitClient(filepath.Join(dir, "charly.yml"))
+	client := NewGitClient()
 
 	// Materialize a "downloaded" export + memoise its path.
 	export := filepath.Join(dir, "export")
@@ -50,20 +49,11 @@ func TestGitClientDownloadRefusesDeadCachePath(t *testing.T) {
 	}
 }
 
-// TestGitClientDownloadRefusesUncertifiedExport is the CONTENT gate on the download memo — the
-// same predicate the immutable-ref fast path (IsRepoCached) already used.
-//
-// The defect it closes, measured live on 2026-10-07 against a disposable project pinning a MUTABLE
-// `:main` ref: with a persisted resolution present, an export that had LOST its provenance sidecar
-// was served for a whole TTL with ZERO upstream contact (0 `git ls-remote` calls; the `.ref`
-// sidecar was never restored). `repoCacheFresh` — which the downloader runs — refuses exactly that
-// export, but the resolution cache's `os.Stat().IsDir()` answered first and won.
-//
-// This test FAILS on that implementation: the uncertified arm would be served with zero
-// re-downloads.
+// TestGitClientDownloadRefusesUncertifiedExport: a memoised path that can no longer certify what
+// it holds (no provenance sidecar) is downloaded again, never served because it exists.
 func TestGitClientDownloadRefusesUncertifiedExport(t *testing.T) {
 	dir := t.TempDir()
-	client := NewGitClient(filepath.Join(dir, "charly.yml"))
+	client := NewGitClient()
 
 	// An export that CANNOT certify what it holds: the directory exists, the v2 provenance
 	// sidecar does not (a wiped cache, a pre-v2 legacy export, or a half-published tree).
@@ -99,62 +89,5 @@ func TestGitClientDownloadRefusesUncertifiedExport(t *testing.T) {
 	}
 	if got != fresh {
 		t.Fatalf("Download returned %q, want the freshly downloaded %q", got, fresh)
-	}
-}
-
-// TestGitClientDownloadIsNotPersisted is the R7 gate on the RULED design: a resolved ref's DURABLE
-// record is the export's own v2 provenance sidecar, never a persisted path beside a timestamp.
-//
-// Before the cutover a resolution persisted in `cache: git: downloads:` answered "is this ref
-// resolved?" for a whole TTL without contacting upstream, so a mutable pin that moved was served
-// stale (opencharly/charly#715, #530). A FRESH client (a new process) must therefore ALWAYS
-// delegate; only the in-process memo may skip the downloader. This test fails if the resolution is
-// persisted again.
-func TestGitClientDownloadIsNotPersisted(t *testing.T) {
-	dir := t.TempDir()
-	cacheFile := filepath.Join(dir, "charly.yml")
-	client := NewGitClient(cacheFile)
-
-	export := filepath.Join(dir, "export")
-	if err := os.MkdirAll(export, 0o755); err != nil {
-		t.Fatalf("create export: %v", err)
-	}
-	if err := WriteRepoCacheProvenance(export, "0123456789012345678901234567890123456789"); err != nil {
-		t.Fatalf("write provenance: %v", err)
-	}
-
-	calls := 0
-	downloader := func(repoPath, version string) (string, error) {
-		calls++
-		return export, nil
-	}
-
-	// First client: one miss, then the in-process memo answers — the batch dedupe.
-	if _, err := client.Download("github.com/opencharly/example", "main", downloader); err != nil {
-		t.Fatalf("Download: %v", err)
-	}
-	if _, err := client.Download("github.com/opencharly/example", "main", downloader); err != nil {
-		t.Fatalf("Download: %v", err)
-	}
-	if calls != 1 {
-		t.Fatalf("the in-process memo must dedupe the batch (calls=%d, want 1)", calls)
-	}
-
-	// A FRESH client is a NEW process: it must re-take the answer from upstream, because nothing
-	// durable may claim a resolution it did not take.
-	client2 := NewGitClient(cacheFile)
-	if _, err := client2.Download("github.com/opencharly/example", "main", downloader); err != nil {
-		t.Fatalf("Download (fresh client): %v", err)
-	}
-	if calls != 2 {
-		t.Fatalf("a fresh client must resolve the ref AGAIN (calls=%d, want 2): persisting a "+
-			"resolution lets a moved mutable pin be served stale for the whole window — "+
-			"opencharly/charly#715", calls)
-	}
-
-	// And no durable resolution was written: the per-host section declares no `downloads` key.
-	data, err := os.ReadFile(cacheFile)
-	if err == nil && strings.Contains(string(data), "downloads") {
-		t.Fatalf("the per-host cache still persists a `downloads` resolution:\n%s", data)
 	}
 }

@@ -28,7 +28,6 @@ func TestDefaultIsWrittenDefaultOnly(t *testing.T) {
 		{"#DesktopWindow", `{placement: "tile"}`},
 		{"#DesktopWindow", `{}`},
 		{"#ResolvedPod", `{env: {LOG_LEVEL: {default: "info"}}}`},
-		{"#GitCache", `{head_branch: {"https://example/r": {value: "main", resolved: "2026-12-03T00:00:00Z"}}}`},
 	} {
 		if err := check(c.def, c.lit); err != nil {
 			t.Errorf("%s %s rejected: %v", c.def, c.lit, err)
@@ -40,7 +39,6 @@ func TestDefaultIsWrittenDefaultOnly(t *testing.T) {
 		{"#DeployStorage", `{name: "data", access: "default"}`},
 		{"#DesktopWindow", `{placement: "default"}`},
 		{"#ResolvedPod", `{env_default: {LOG_LEVEL: "info"}}`},
-		{"#GitCache", `{default_branches: {}}`},
 	} {
 		if err := check(c.def, c.lit); err == nil {
 			t.Errorf("%s %s must be rejected", c.def, c.lit)

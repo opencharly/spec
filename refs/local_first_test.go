@@ -2,14 +2,17 @@ package refs
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/opencharly/spec/cache"
 	"github.com/opencharly/spec/proc"
 	"github.com/opencharly/spec/spec"
 )
@@ -197,7 +200,7 @@ func TestRefreshUpdatesOnlyWhatMoved(t *testing.T) {
 		}
 	}()
 
-	results, err := NewGitClient("").Refresh(nil)
+	results, err := NewGitClient().Refresh(nil)
 	close(stop)
 	<-done
 	if err != nil {
@@ -235,7 +238,7 @@ func TestRefreshKeepsTheOldCopyWhenUpstreamFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.offline()
-	results, err := NewGitClient("").Refresh(nil)
+	results, err := NewGitClient().Refresh(nil)
 	if err == nil || len(results) != 1 || results[0].Err == nil {
 		t.Fatalf("Refresh offline = %+v, %v, want the failure reported", results, err)
 	}
@@ -254,7 +257,7 @@ func TestRefreshReportsADeletedBranchWithoutFailing(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.git(r.work, "push", "-q", "origin", ":feat/gone")
-	results, err := NewGitClient("").Refresh([]string{"o/r"})
+	results, err := NewGitClient().Refresh([]string{"o/r"})
 	if err != nil {
 		t.Fatalf("Refresh: %v", err)
 	}
@@ -264,38 +267,50 @@ func TestRefreshReportsADeletedBranchWithoutFailing(t *testing.T) {
 	if got := marker(t, dir); got != "v1" {
 		t.Fatalf("copy of a deleted branch = %q, want it kept", got)
 	}
-	if _, err := NewGitClient("").Refresh([]string{"o/never"}); err == nil || !strings.Contains(err.Error(), "o/never") {
+	if _, err := NewGitClient().Refresh([]string{"o/never"}); err == nil || !strings.Contains(err.Error(), "o/never") {
 		t.Fatalf("Refresh of an uncached repo = %v, want it named", err)
 	}
 }
 
+// seededRepo is the repository the seeded answers belong to.
+const seededRepo = "https://github.com/o/r"
+
+// seedAnswer stores a name as if upstream had answered at the given time.
+func seedAnswer(t *testing.T, kind, value string, at time.Time) {
+	t.Helper()
+	store, err := refStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.PutEntry(nameKey(kind, seededRepo), cache.Entry{Payload: []byte(`{"value":"` + value + `"}`), Resolved: at}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// isolate gives one test its own cache root and per-host document, and returns the latter.
+func isolate(t *testing.T) string {
+	t.Helper()
+	t.Setenv(proc.RefreshEnv, "")
+	t.Setenv("CHARLY_CACHE_DIR", t.TempDir())
+	doc := filepath.Join(t.TempDir(), "charly.yml")
+	t.Setenv(spec.DeployConfigEnv, doc)
+	return doc
+}
+
 // Stored branch names and tags are answers at any age; a refresh replaces them.
 func TestStoredNamesHaveNoExpiry(t *testing.T) {
-	t.Setenv(proc.RefreshEnv, "")
-	file := filepath.Join(t.TempDir(), "charly.yml")
-	t.Setenv(spec.DeployConfigEnv, file)
-	t.Setenv("CHARLY_CACHE_DIR", t.TempDir())
-	const repo = "https://github.com/o/r"
+	doc := isolate(t)
+	const repo = seededRepo
 	old := time.Now().Add(-365 * 24 * time.Hour)
-	seed := NewGitClient(file)
-	seed.latestTags[repo] = gitCacheEntry{Value: "v1", Resolved: old}
-	seed.defaultBranches[repo] = gitCacheEntry{Value: "main", Resolved: old}
-	seed.save()
+	seedAnswer(t, latestTagName, "v1", old)
+	seedAnswer(t, defaultBranchName, "main", old)
 
-	online := false
-	prevTag, prevBranch := gitLatestTagFetch, gitDefaultBranchFn
-	t.Cleanup(func() { gitLatestTagFetch, gitDefaultBranchFn = prevTag, prevBranch })
-	fetch := func(answer string) func(string) (string, error) {
-		return func(string) (string, error) {
-			if !online {
-				return "", errors.New("offline")
-			}
-			return answer, nil
-		}
-	}
-	gitLatestTagFetch, gitDefaultBranchFn = fetch("v2"), fetch("trunk")
+	prevTag, prevBranch, prevAll := gitLatestTagFetch, gitDefaultBranchFn, lsRemoteAll
+	t.Cleanup(func() { gitLatestTagFetch, gitDefaultBranchFn, lsRemoteAll = prevTag, prevBranch, prevAll })
+	offline := func(string) (string, error) { return "", errors.New("offline") }
+	gitLatestTagFetch, gitDefaultBranchFn = offline, offline
 
-	g := NewGitClient(file)
+	g := NewGitClient()
 	if tag, err := g.LatestTag(repo); err != nil || tag != "v1" {
 		t.Fatalf("LatestTag = %q, %v, want the stored v1", tag, err)
 	}
@@ -303,30 +318,53 @@ func TestStoredNamesHaveNoExpiry(t *testing.T) {
 		t.Fatalf("DefaultBranch = %q, %v, want the stored main", branch, err)
 	}
 
-	online = true
 	asked := 0
-	prevAll := lsRemoteAll
-	t.Cleanup(func() { lsRemoteAll = prevAll })
 	lsRemoteAll = func(string) (string, error) {
 		asked++
 		return "ref: refs/heads/trunk\tHEAD\naaa\tHEAD\naaa\trefs/heads/trunk\nbbb\trefs/tags/v1\nccc\trefs/tags/v2\n", nil
 	}
-	results, err := NewGitClient(file).Refresh(nil)
-	if asked != 1 {
-		t.Fatalf("one repository was asked %d times", asked)
+	results, err := NewGitClient().Refresh(nil)
+	if err != nil || len(results) != 2 || asked != 1 {
+		t.Fatalf("Refresh = %+v, %v, asked %d times, want two names from one question", results, err, asked)
 	}
-	if err != nil || len(results) != 2 {
-		t.Fatalf("Refresh = %+v, %v", results, err)
+	// A client that existed before the refresh reads the new answers.
+	if tag, _ := g.LatestTag(repo); tag != "v2" {
+		t.Fatalf("latest tag after the refresh = %q, want v2", tag)
 	}
-	// A client that loaded before the refresh cannot write the old answers back.
-	g.defaultBranches["https://github.com/o/other"] = gitCacheEntry{Value: "main", Resolved: time.Now()}
-	g.save()
-	fresh := NewGitClient(file)
-	if got := fresh.latestTags[repo].Value; got != "v2" {
-		t.Fatalf("latest tag after an older client saved = %q, want v2", got)
+	if branch, _ := g.DefaultBranch(repo); branch != "trunk" {
+		t.Fatalf("default branch after the refresh = %q, want trunk", branch)
 	}
-	if got := fresh.defaultBranches[repo].Value; got != "trunk" {
-		t.Fatalf("default branch after an older client saved = %q, want trunk", got)
+	if _, err := os.Stat(doc); !os.IsNotExist(err) {
+		t.Fatalf("the per-host document was written: %v", err)
+	}
+}
+
+// Each answer is its own entry, so writers cannot undo one another; a clear drops them all.
+func TestConcurrentAnswersAreAllKept(t *testing.T) {
+	isolate(t)
+	prev := gitDefaultBranchFn
+	t.Cleanup(func() { gitDefaultBranchFn = prev })
+	gitDefaultBranchFn = func(string) (string, error) { return "main", nil }
+
+	var wg sync.WaitGroup
+	for i := range 20 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := NewGitClient().DefaultBranch(fmt.Sprintf("https://github.com/o/r%d", i)); err != nil {
+				t.Error(err)
+			}
+		}()
+	}
+	wg.Wait()
+	if _, n, err := NewGitClient().CacheStatus(); err != nil || n != 20 {
+		t.Fatalf("stored answers = %d, %v, want 20", n, err)
+	}
+	if err := NewGitClient().ClearCache(); err != nil {
+		t.Fatal(err)
+	}
+	if _, n, err := NewGitClient().CacheStatus(); err != nil || n != 0 {
+		t.Fatalf("after clear = %d, %v, want 0", n, err)
 	}
 }
 
@@ -334,10 +372,14 @@ func TestStoredNamesHaveNoExpiry(t *testing.T) {
 // other refs it lists, and an annotated tag resolves to its commit.
 func TestUpstreamSnapshotResolves(t *testing.T) {
 	u := upstream{lines: []string{"ref: refs/heads/main\tHEAD", "aaa\tHEAD", "aaa\trefs/heads/main", "bbb\trefs/heads/feat/x", "ttt\trefs/tags/v1", "ccc\trefs/tags/v1^{}"}}
-	for ref, want := range map[string]string{"": "aaa", "HEAD": "aaa", "main": "aaa", "feat/x": "bbb", "v1": "ccc"} {
+	for ref, want := range map[string]string{"main": "aaa", "feat/x": "bbb", "v1": "ccc"} {
 		if got, err := u.resolve("url", ref); err != nil || got != want {
 			t.Errorf("resolve(%q) = %q, %v, want %q", ref, got, err, want)
 		}
+	}
+	both := upstream{lines: []string{"aaa\trefs/heads/v2026.001.0000"}}
+	if got, err := both.resolve("url", "v2026.001.0000"); !errors.Is(err, errRefNotFound) {
+		t.Errorf("a CalVer name resolved as a branch = %q, %v", got, err)
 	}
 	if got, err := u.resolve("url", "gone"); !errors.Is(err, errRefNotFound) {
 		t.Errorf("resolve of a missing branch = %q, %v, want not found", got, err)
@@ -347,25 +389,21 @@ func TestUpstreamSnapshotResolves(t *testing.T) {
 // LatestTagAt dates the answer it returns, and OldestAnswer is the age of the stalest stored
 // name: what `cache status` and `box reconcile` report to a user who decides whether to refresh.
 func TestStoredAnswersCarryTheirAge(t *testing.T) {
-	t.Setenv(proc.RefreshEnv, "")
-	file := filepath.Join(t.TempDir(), "charly.yml")
-	t.Setenv(spec.DeployConfigEnv, file)
-	g := NewGitClient(file)
-	if got := g.OldestAnswer(); !got.IsZero() {
-		t.Fatalf("OldestAnswer of an empty cache = %v, want zero", got)
+	isolate(t)
+	g := NewGitClient()
+	if got, err := g.OldestAnswer(); err != nil || !got.IsZero() {
+		t.Fatalf("OldestAnswer of an empty store = %v, %v, want zero", got, err)
 	}
 	tagAt := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
 	branchAt := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
-	g.latestTags["https://github.com/o/r"] = gitCacheEntry{Value: "v1", Resolved: tagAt}
-	g.defaultBranches["https://github.com/o/r"] = gitCacheEntry{Value: "main", Resolved: branchAt}
-	g.save()
+	seedAnswer(t, latestTagName, "v1", tagAt)
+	seedAnswer(t, defaultBranchName, "main", branchAt)
 
-	fresh := NewGitClient(file)
-	tag, at, err := fresh.LatestTagAt("https://github.com/o/r")
+	tag, at, err := g.LatestTagAt("https://github.com/o/r")
 	if err != nil || tag != "v1" || !at.Equal(tagAt) {
 		t.Fatalf("LatestTagAt = %q, %v, %v, want the stored v1 dated %v", tag, at, err, tagAt)
 	}
-	if got := fresh.OldestAnswer(); !got.Equal(branchAt) {
-		t.Fatalf("OldestAnswer = %v, want %v", got, branchAt)
+	if got, err := g.OldestAnswer(); err != nil || !got.Equal(branchAt) {
+		t.Fatalf("OldestAnswer = %v, %v, want %v", got, err, branchAt)
 	}
 }

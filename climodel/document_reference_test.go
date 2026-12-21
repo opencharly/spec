@@ -8,26 +8,24 @@ import (
 )
 
 func TestDocumentImportReferenceShapes(t *testing.T) {
-	key := "sha256:" + strings.Repeat("a", 64)
-	foreign := func(repo, release, digest string) map[string]any {
-		return map[string]any{"repo": repo, "release": release, "digest": digest}
-	}
+	rev := strings.Repeat("a", 40)
 	for _, tc := range []struct {
 		name  string
 		value any
 		valid bool
 	}{
-		{"github_manifest", "@github.com/opencharly/sdk:v2026.349.1852", true},
-		{"github_without_tag", "@github.com/opencharly/sdk", false},
-		{"github_as_map", foreign("github.com/opencharly/sdk", "v2026.349.1852", key), false},
-		{"foreign_pinned_map", foreign("git.example.org/opencharly/sdk", "v2026.349.1852", key), true},
-		{"foreign_malformed_release", foreign("git.example.org/opencharly/sdk", "invalid", key), false},
-		{"foreign_malformed_digest", foreign("git.example.org/opencharly/sdk", "v2026.349.1852", "sha256:bad"), false},
-		{"foreign_missing_digest", map[string]any{"repo": "git.example.org/opencharly/sdk", "release": "v2026.349.1852"}, false},
-		{"foreign_unqualified", foreign("opencharly/sdk", "v2026.349.1852", key), false},
+		{"github_release_tag", "@github.com/opencharly/sdk:v2026.349.1852", true},
+		{"other_host", "@git.example.org/opencharly/sdk:v2026.349.1852", true},
+		{"branch", "@github.com/opencharly/sdk:main", true},
+		{"latest", "@github.com/opencharly/sdk:latest", true},
+		{"rev", "@github.com/opencharly/sdk:" + rev, true},
+		{"without_tag", "@github.com/opencharly/sdk", false},
+		{"without_host", "@opencharly/sdk:v2026.349.1852", false},
+		{"bad_tag", "@github.com/opencharly/sdk:a..b", false},
+		{"pinned_map", map[string]any{"repo": "git.example.org/opencharly/sdk", "release": "v2026.349.1852"}, false},
 		{"local_path", map[string]any{"path": "../base"}, true},
 		{"empty_local_path", map[string]any{"path": ""}, false},
-		{"mixed_local_and_pin", map[string]any{"path": "../base", "release": "v2026.349.1852"}, false},
+		{"mixed_local_and_tag", map[string]any{"path": "../base", "release": "v2026.349.1852"}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := ValidateGenerated("#Document", map[string]any{"import": map[string]any{"library": tc.value}})

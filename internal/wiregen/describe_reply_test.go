@@ -9,14 +9,9 @@ import (
 	"cuelang.org/go/cue/load"
 )
 
-const (
-	describeDigests = `source_digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", ` +
-		`schema_digest: "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", ` +
-		`manifest_digest: "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"`
-	describeModule = `module: "github.com/opencharly/plugin-example", `
-)
+const describeModule = `module: "github.com/opencharly/plugin-example"`
 
-// D-PROTO-5, §4.4: the `describe` method answers the one DescribeOutput message, which carries
+// D-PROTO-5: the `describe` method answers the one DescribeOutput message, which carries
 // #DescribeOutput as JSON, and the contract declares no other message that describes a plugin.
 func TestDescribeAnswersTheDescribeOutputMessage(t *testing.T) {
 	model, err := loadModel("../../protocol/schema")
@@ -63,7 +58,7 @@ func TestDescribeListsOnlyMethodsOfTheKeysRole(t *testing.T) {
 		t.Fatal("the protocol declares no #DescribeReplyShape")
 	}
 	accept := func(method string) error {
-		body := "{" + describeModule + describeDigests + ", method: " + method + "}"
+		body := "{" + describeModule + ", method: " + method + "}"
 		return shape.Unify(ctx.CompileString(body)).Validate(cue.Concrete(true))
 	}
 	for name, method := range map[string]string{

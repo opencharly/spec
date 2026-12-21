@@ -425,7 +425,7 @@ message TerminalFrame {
   string call_id = 3;
 }
 
-// `describe`: the #DescribeOutput as JSON — the module, the optional release, the source, schema and manifest digests and the methods per key — or the one error.
+// `describe`: the #DescribeOutput as JSON — the module and the methods per key — or the one error.
 message DescribeOutput {
   bytes describe = 1;
   // #Error as JSON
@@ -471,7 +471,7 @@ service Charly {
   rpc restore(RestoreInput) returns (stream StreamFrame);
   rpc run(stream TerminalFrame) returns (stream TerminalFrame);
   rpc exec(stream TerminalFrame) returns (stream TerminalFrame);
-  // the plugin's identity and methods, read once on connect (§4.4): its module, release, source, schema and manifest digests and the methods it implements per key
+  // the plugin's identity and methods, read once on connect (D-PROTO-5): its module and the methods it serves for every key, each a method of that key's role
   rpc describe(Empty) returns (DescribeOutput);
   // stop the plugin at the end of the invocation: core calls it once, after the last call it serves, and a plugin that is not called this way ends with core
   rpc shutdown(Empty) returns (Empty);

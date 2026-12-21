@@ -151,7 +151,7 @@ func Apply(path string, mutate func(root *yaml.Node) (changed bool, err error)) 
 	return nil
 }
 
-// Get returns the value node at the given key path (e.g. Get(root, "cache", "git", "bypass")), or
+// Get returns the value node at the given key path (e.g. Get(root, "system", "hostname")), or
 // nil when any step is absent or not a mapping.
 func Get(root *yaml.Node, keys ...string) *yaml.Node {
 	n := root

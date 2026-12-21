@@ -101,12 +101,6 @@
     },
     {
       "kind": "field",
-      "name": "DefaultBranches",
-      "replacedBy": "HeadBranch",
-      "why": "git's default branch is a repository's HEAD branch, named for what it is (DESIGN D-DEF-1, D-NAME-3)"
-    },
-    {
-      "kind": "field",
       "name": "HasDefault",
       "type": "CLIArg",
       "replacedBy": "Default",

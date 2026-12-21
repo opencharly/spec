@@ -37,7 +37,7 @@ type UnifiedFile struct {
 	Import   ImportList     `yaml:"import,omitempty" json:"import,omitempty"`
 	Discover DiscoverConfig `yaml:"discover,omitempty" json:"discover,omitempty"`
 	// Plugin is the document's `plugin:` (D-PLUG-4): the plugins it declares, by name.
-	Plugin map[string]PluginRef `yaml:"plugin,omitempty" json:"plugin,omitempty"`
+	Plugin map[string]RepositoryRef `yaml:"plugin,omitempty" json:"plugin,omitempty"`
 	// Default is the document's `default:` (#DocumentDefault, DESIGN §14.5, D-DEF-2): the node form
 	// plus image_registry (D-CANDY-10). A box's own fields are never defaulted.
 	Default *DocumentDefault `yaml:"default,omitempty" json:"default,omitempty"`
@@ -51,11 +51,6 @@ type UnifiedFile struct {
 	Deploy   map[string]DeployNode `yaml:"deploy,omitempty" json:"deploy,omitempty"`
 	Provides *ProvidesConfig       `yaml:"provides,omitempty" json:"provides,omitempty"`
 
-	// Cache is the per-host LOCAL cache status (git metadata cache). Lives in the
-	// per-host charly.yml ($XDG_CONFIG_HOME/charly/charly.yml) — the single home for local
-	// system state — NOT in ad-hoc JSON files under $XDG_CACHE_HOME/charly/repos. Shape:
-	// schema/cache.cue #CacheConfig.
-	Cache *CacheConfig `yaml:"cache,omitempty" json:"cache,omitempty"`
 	// Ledger is the per-host INSTALL LEDGER (deploy/candy/step records). The
 	// unified home for what is installed on this host, replacing the per-deploy
 	// JSON files under ~/.config/charly/installed/. Shape: schema/ledger.cue

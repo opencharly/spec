@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"sync"
+
+	"github.com/opencharly/spec/cache"
 )
 
 // refresh.go updates what the cache already holds. It never removes anything.
@@ -57,7 +59,11 @@ func (g *GitClient) Refresh(repos []string) ([]RefreshResult, error) {
 	if err := jobs.addExports(want); err != nil {
 		return nil, err
 	}
-	g.addNames(jobs, want)
+	store, err := refStore()
+	if err != nil {
+		return nil, err
+	}
+	g.addNames(jobs, store, want)
 
 	var (
 		mu      sync.Mutex
@@ -86,9 +92,8 @@ func (g *GitClient) Refresh(repos []string) ([]RefreshResult, error) {
 	}
 	close(next)
 	wg.Wait()
-	g.mu.Lock()
-	saveErr := g.persistCache(true)
-	g.mu.Unlock()
+	// Every rewritten answer leaves its former blobs behind.
+	gcErr := store.GC()
 
 	sort.Slice(results, func(i, j int) bool {
 		if results[i].Repo != results[j].Repo {
@@ -96,7 +101,7 @@ func (g *GitClient) Refresh(repos []string) ([]RefreshResult, error) {
 		}
 		return results[i].Ref < results[j].Ref
 	})
-	errs := []error{saveErr}
+	errs := []error{gcErr}
 	for _, r := range results {
 		if r.Err != nil {
 			errs = append(errs, fmt.Errorf("%s %s: %w", r.Repo, r.Ref, r.Err))
@@ -132,22 +137,17 @@ func askUpstream(repoURL string) (upstream, error) {
 
 // resolve answers GitResolveRef from the snapshot.
 func (u upstream) resolve(repoURL, ref string) (string, error) {
-	name := ref
-	if name == "" {
-		name = "HEAD"
-	}
-	var matching []string
-	for _, line := range u.lines {
-		f := strings.Fields(line)
-		if len(f) == 2 && (f[1] == name || f[1] == "refs/heads/"+name || f[1] == "refs/tags/"+name || f[1] == "refs/tags/"+name+"^{}") {
-			matching = append(matching, line)
-		}
-	}
-	if commit := pickResolvedCommit(matching, name); commit != "" {
-		return commit, nil
-	}
-	if len(ref) >= 7 && isHex(ref) {
+	if len(ref) == 40 && isHex(ref) {
 		return ref, nil
+	}
+	// The `ref: <branch>\tHEAD` symref line names a branch, never a commit; a CalVer name is only
+	// ever a tag (D-REF-11).
+	release := isReleaseName(ref)
+	lines := slices.DeleteFunc(slices.Clone(u.lines), func(l string) bool {
+		return strings.HasPrefix(l, "ref: ") || (release && strings.Contains(l, "\trefs/heads/"))
+	})
+	if commit := pickResolvedCommit(lines, ref); commit != "" {
+		return commit, nil
 	}
 	return "", fmt.Errorf("%w: %q in %s", errRefNotFound, ref, repoURL)
 }
@@ -181,34 +181,33 @@ func repoName(repo string) string {
 }
 
 // addNames plans every stored latest tag and default branch.
-func (g *GitClient) addNames(jobs refreshJobs, want func(string) bool) {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	add := func(kind string, entries map[string]gitCacheEntry, answer func(upstream) (string, error)) {
-		for url, old := range entries {
-			name := repoName(url)
-			if !want(name) {
-				continue
-			}
-			jobs[name] = append(jobs[name], func(snap upstream, err error) RefreshResult {
-				res := RefreshResult{Ref: kind, Old: old.Value}
-				if err == nil {
-					res.New, err = answer(snap)
-				}
-				if err != nil {
-					res.Err = err
-					return res
-				}
-				g.mu.Lock()
-				defer g.mu.Unlock()
-				entries[url] = gitCacheEntry{Value: res.New, Resolved: nowFn()}
-				g.fetched[kind+" "+url] = true
-				return res
-			})
+func (g *GitClient) addNames(jobs refreshJobs, store *cache.Layout, want func(string) bool) {
+	answers := map[string]func(upstream) (string, error){latestTagName: upstream.latestTag, defaultBranchName: upstream.defaultBranch}
+	for _, key := range storedKeys(store) {
+		kind, url, _ := strings.Cut(key, " ")
+		name := repoName(url)
+		old, _, ok := storedAnswer(store, key)
+		if !ok || !want(name) {
+			continue
 		}
+		jobs[name] = append(jobs[name], func(snap upstream, err error) RefreshResult {
+			res := RefreshResult{Ref: kind, Old: old}
+			if err == nil {
+				res.New, err = answers[kind](snap)
+			}
+			if err == nil {
+				err = putAnswer(store, key, res.New)
+			}
+			if err != nil {
+				res.Err = err
+				return res
+			}
+			g.mu.Lock()
+			defer g.mu.Unlock()
+			g.fetched[key] = true
+			return res
+		})
 	}
-	add(latestTagName, g.latestTags, upstream.latestTag)
-	add(defaultBranchName, g.defaultBranches, upstream.defaultBranch)
 }
 
 // addExports plans every stored export of a mutable ref, in both fetch modes.
@@ -242,7 +241,8 @@ func (jobs refreshJobs) addExports(want func(string) bool) error {
 				return err
 			}
 			repo, version, ok := strings.Cut(filepath.ToSlash(rel), "@")
-			if !ok || !IsMutableRef(version) || strings.Contains(version, ".view.") || !want(repo) {
+			// "" and "HEAD" are not tags or revs (D-REF-11): nothing can ask for such an export.
+			if !ok || version == "" || version == "HEAD" || !IsMutableRef(version) || strings.Contains(version, ".view.") || !want(repo) {
 				return nil
 			}
 			if st, err := os.Stat(export); err != nil || !st.IsDir() {
