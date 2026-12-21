@@ -13,8 +13,8 @@ package spec
 // charly's provider wrapper types (package main) must satisfy these from across the package
 // boundary.
 
-// StepContract is a class:step plugin's DECLARED install-step contract (F3), decoded from its
-// Describe capability (pb.StepContract / sdk.StepContract). compileActOp reads it (via
+// StepContract is a class:step plugin's DECLARED install-step contract (F3), as its
+// capability declares it (sdk.StepContract). compileActOp reads it (via
 // StepContractCarrier) to build an externalStep carrying the plugin-declared Scope/Venue/Gate —
 // the contract the host applies via the open default arm with NO compiled-in case.
 type StepContract struct {

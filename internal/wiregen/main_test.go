@@ -99,10 +99,8 @@ func TestProtocolDocsComplete(t *testing.T) {
 			expectations["message "+name] = docExpectation{messageDocs[name], minLen, phrases}
 		}
 	}
-	addMessages(120, map[string][]string{
-		"ProvidedCapability": {"plugin_input. The schema travels with the plugin", "no Title-case naming convention"},
-		"DeployTraits":       {"Canonical table: pod=container", "external-in-place"},
-		"StepContract":       {"WITHOUT a compiled-in case", "non-step capabilities"},
+	addMessages(60, map[string][]string{
+		"DescribeOutput": {"#DescribeOutput as JSON", "source, schema and manifest digests"},
 	})
 	addMessages(0, map[string][]string{
 		// Attribution locks: these docs belong to THIS element — the
@@ -115,7 +113,7 @@ func TestProtocolDocsComplete(t *testing.T) {
 		expectations["service "+name] = docExpectation{serviceDocs[name], 120, phrases}
 	}
 	methods := map[string][]string{
-		"Charly.describe": {"capabilities", "read once on connect"},
+		"Charly.describe": {"identity and methods", "read once on connect"},
 		"Charly.shutdown": {"stop the plugin", "end of the invocation"},
 	}
 	for name, phrases := range methods {

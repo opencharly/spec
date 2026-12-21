@@ -37,9 +37,9 @@ import (
 )
 
 // CLISubcommand is one DECLARED child of a class="command" capability's own CLI word — the
-// SDK-facing authoring form (a Name+Help pair). The proto wire form is pb.CLISubcommand
-// (in spec/proto); this struct is the authoring shape a plugin constructs in its
-// ProvidedCapability.Subcommands list, which BuildCapabilities marshals into the proto.
+// SDK-facing authoring form (a Name+Help pair): the shape a plugin constructs in its
+// ProvidedCapability.Subcommands list. It has no wire form: the `describe` reply (§4.4)
+// carries no CLI tree.
 //
 // Relocated to spec/capability (#55 import-purity, Rule 2: the plain authoring struct has no
 // cuelang dependency, so it lives in the cuelang-free spec/capability slice, keeping cuelang
