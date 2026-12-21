@@ -65,4 +65,4 @@ callerRequest: {
 }
 
 // _roleMethod — the methods of each role, read from the table.
-_roleMethod: {for k in roleWords {(k): [for w, r in methodTable if r.role == k {w}]}}
+_roleMethod: {for k in _roleWord {(k): [for w, r in methodTable if r.role == k {w}]}}

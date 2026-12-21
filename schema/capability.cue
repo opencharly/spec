@@ -152,9 +152,6 @@ _role: [#Word]: {core: *false | bool}
 _role: {kind: {}, driver: {}, verb: {}, subcommand: {}, type: {}, api: {}, host: {core: true}} @vocab(spec)
 _roleWord: [for w, _ in _role {w}]
 
-// roleWords exports the derived registry vocabulary to the protocol renderer.
-roleWords: _roleWord
-
 // ── one table of capability types; a need and a provide are rows of it (M4) ──
 //
 // A capability type: what its entries are keyed by, what a need entry and a provide entry add,
