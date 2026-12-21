@@ -227,7 +227,12 @@ func (e *Executor) PutFile(ctx context.Context, remotePath string, content []byt
 
 // RunCapture runs a command on the venue and returns stdout/stderr/exit separately.
 func (e *Executor) RunCapture(ctx context.Context, script string) (stdout, stderr string, exit int, err error) {
-	return e.execCollect(ctx, script, "")
+	return e.RunCaptureAs(ctx, script, "")
+}
+
+// RunCaptureAs is RunCapture as a user of the venue: the `run_as` of the step it serves (D-VERB-3).
+func (e *Executor) RunCaptureAs(ctx context.Context, script string, user spec.Name) (stdout, stderr string, exit int, err error) {
+	return e.execCollect(ctx, script, string(user))
 }
 
 // RunInteractive runs a command wired to the operator's live terminal.
