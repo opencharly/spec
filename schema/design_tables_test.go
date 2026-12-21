@@ -93,17 +93,16 @@ func fieldName(label ast.Label) string {
 	return ""
 }
 
-// portedTables are the tables spec declares that DESIGN.cue also declares.
-var portedTables = []string{"_capability"}
+// portedTables are the tables spec declares that DESIGN.cue also declares, each with its file.
+var portedTables = map[string]string{"_capability": "capability.cue", "_deploymentKind": "deployment_kind.cue"}
 
 func TestEveryPortedTableMatchesDesignCue(t *testing.T) {
 	design := []byte(designCue(t))
-	for _, table := range portedTables {
+	for table, path := range portedTables {
 		want := tableRows(t, "DESIGN.cue", design, table)
 		if len(want) == 0 {
 			t.Fatalf("%s: DESIGN.cue declares no %s rows — the test would compare nothing", "DESIGN.cue", table)
 		}
-		path := table[1:] + ".cue" // a sibling of this test, in the schema package's directory
 		src, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatalf("%s: %v", path, err)

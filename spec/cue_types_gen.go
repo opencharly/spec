@@ -32,6 +32,13 @@ type Ref string
 // #CheckOnSet — a candy's `on:`: the entries its checks run on, none named twice (D-CHK-1).
 type CheckOnSet []CheckOn
 
+// D-REF-3: the one written form of a repository reference, for every host and every document.
+type RepositoryRef string
+
+type RefSet []string
+
+type RefList []Ref
+
 // #NameSet — names, none twice (D-NEST-4). A pull command's `after:` is the services it waits for.
 type NameSet []Name
 
@@ -4440,9 +4447,6 @@ type Rev string
 
 type RepositoryTag string
 
-// D-REF-3: the one written form of a repository reference, for every host and every document.
-type RepositoryRef string
-
 type NativeRow struct {
 	Native Text `yaml:"native,omitempty" json:"native,omitempty"`
 }
@@ -6274,6 +6278,172 @@ type Lease struct {
 	Mode string `yaml:"mode,omitempty" json:"mode"`
 }
 
+// The fields every deployment kind shares.
+type DeploymentFields struct {
+	Description Text `yaml:"description,omitempty" json:"description"`
+
+	Step []DeploymentStep `yaml:"step,omitempty" json:"step,omitempty"`
+
+	Disposable bool `yaml:"disposable,omitempty" json:"disposable"`
+
+	Preemptible bool `yaml:"preemptible,omitempty" json:"preemptible"`
+
+	Resume string `yaml:"resume,omitempty" json:"resume"`
+
+	Update_gate string `yaml:"update_gate,omitempty" json:"update_gate"`
+
+	Concurrency Count `yaml:"concurrency,omitempty" json:"concurrency"`
+
+	Instrument map[string]Instrument `yaml:"instrument,omitempty" json:"instrument,omitempty"`
+
+	Ephemeral Ephemeral `yaml:"ephemeral,omitempty" json:"ephemeral,omitempty"`
+
+	Need Need `yaml:"need,omitempty" json:"need,omitempty"`
+
+	Use Use `yaml:"use,omitempty" json:"use,omitempty"`
+
+	Provide Provide `yaml:"provide,omitempty" json:"provide,omitempty"`
+}
+
+// #Instrument is one recording attached to a run: what it records.
+type Instrument struct {
+	Record string `yaml:"record,omitempty" json:"record"`
+}
+
+type Ephemeral struct {
+	Ttl Duration `yaml:"ttl,omitempty" json:"ttl"`
+}
+
+// What a deployment kind takes inside its body: `require:` candies (D-DEP-2).
+type ContentFields struct {
+	Require RefSet `yaml:"require,omitempty" json:"require,omitempty"`
+}
+
+// The fields a node of each kind writes to create it where it is written (D-DEP-6). A pod and a vm
+// are created from a box or a source and publish the endpoints it provides (D-VAL-13).
+type MachineFields struct {
+	From Ref `yaml:"from,omitempty" json:"from"`
+
+	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
+
+	Mount map[string]any `yaml:"mount,omitempty" json:"mount"`
+
+	Placement Placement `yaml:"placement,omitempty" json:"placement,omitempty"`
+
+	Config Opaque `yaml:"config,omitempty" json:"config,omitempty"`
+}
+
+type KubernetesFields struct {
+	From Ref `yaml:"from,omitempty" json:"from,omitempty"`
+
+	Node map[string]ClusterNode `yaml:"node,omitempty" json:"node,omitempty"`
+
+	// The cluster's own policy, and the defaults it supplies to its workloads (D-DEF-2).
+	Default NodeDefault `yaml:"default,omitempty" json:"default,omitempty"`
+
+	Admission_policy []Name `yaml:"admission_policy,omitempty" json:"admission_policy,omitempty"`
+
+	Kubeconfig_context Name `yaml:"kubeconfig_context,omitempty" json:"kubeconfig_context,omitempty"`
+
+	Storage ClusterStorage `yaml:"storage,omitempty" json:"storage,omitempty"`
+
+	Ingress ClusterIngress `yaml:"ingress,omitempty" json:"ingress,omitempty"`
+
+	Kubeconfig HostPath `yaml:"kubeconfig,omitempty" json:"kubeconfig,omitempty"`
+
+	Kubevirt ClusterKubeVirt `yaml:"kubevirt,omitempty" json:"kubevirt,omitempty"`
+
+	Label map[string]Text `yaml:"label,omitempty" json:"label,omitempty"`
+
+	Annotation map[string]Text `yaml:"annotation,omitempty" json:"annotation,omitempty"`
+}
+
+type ClusterNode struct {
+	Control_plane bool `yaml:"control_plane,omitempty" json:"control_plane"`
+
+	Image Ref `yaml:"image,omitempty" json:"image,omitempty"`
+
+	Port ClusterPort `yaml:"port,omitempty" json:"port,omitempty"`
+}
+
+// A port the cluster maps into a node: the container port and the host port the reach path publishes.
+type ClusterPort struct {
+	Container Port `yaml:"container,omitempty" json:"container"`
+
+	Host int64 `yaml:"host,omitempty" json:"host"`
+}
+
+type ClusterStorage struct {
+	Name Name `yaml:"name,omitempty" json:"name,omitempty"`
+}
+
+type ClusterIngress struct {
+	Name Name `yaml:"name,omitempty" json:"name,omitempty"`
+
+	Issuer Name `yaml:"issuer,omitempty" json:"issuer,omitempty"`
+}
+
+type ClusterKubeVirt struct {
+	Enabled bool `yaml:"enabled,omitempty" json:"enabled,omitempty"`
+
+	Cdi bool `yaml:"cdi,omitempty" json:"cdi,omitempty"`
+
+	Cdi_namespace Name `yaml:"cdi_namespace,omitempty" json:"cdi_namespace,omitempty"`
+
+	Emulation bool `yaml:"emulation,omitempty" json:"emulation,omitempty"`
+
+	Volume_snapshot Name `yaml:"volume_snapshot,omitempty" json:"volume_snapshot,omitempty"`
+
+	Virtctl Text `yaml:"virtctl,omitempty" json:"virtctl,omitempty"`
+}
+
+type LocalFields struct {
+	// The host install's own gates: what this machine lets a deploy do to it.
+	Install_opt LocalInstallOpt `yaml:"install_opt,omitempty" json:"install_opt,omitempty"`
+
+	Env map[string]Text `yaml:"env,omitempty" json:"env,omitempty"`
+}
+
+type LocalInstallOpt struct {
+	With_service bool `yaml:"with_service,omitempty" json:"with_service,omitempty"`
+
+	Allow_repo_change bool `yaml:"allow_repo_change,omitempty" json:"allow_repo_change,omitempty"`
+
+	Allow_root_task bool `yaml:"allow_root_task,omitempty" json:"allow_root_task,omitempty"`
+
+	Skip_incompatible bool `yaml:"skip_incompatible,omitempty" json:"skip_incompatible,omitempty"`
+
+	Verify bool `yaml:"verify,omitempty" json:"verify,omitempty"`
+
+	Builder_image Ref `yaml:"builder_image,omitempty" json:"builder_image,omitempty"`
+}
+
+type AgentFields struct {
+	From Ref `yaml:"from,omitempty" json:"from"`
+
+	Config Opaque `yaml:"config,omitempty" json:"config,omitempty"`
+}
+
+type DeploymentKindRow struct {
+	Create any/* CUE top */ `yaml:"create,omitempty" json:"create"`
+
+	Connect []string `yaml:"connect,omitempty" json:"connect"`
+
+	Top []string `yaml:"top,omitempty" json:"top"`
+
+	Admit []string `yaml:"admit,omitempty" json:"admit"`
+
+	Beside []string `yaml:"beside,omitempty" json:"beside"`
+
+	Content bool `yaml:"content,omitempty" json:"content"`
+
+	Host Need `yaml:"host,omitempty" json:"host,omitempty"`
+
+	// A connected deployment that ALSO carries the fields its kind defines for creating it: a local
+	// deployment installs onto the host it reached, so its install gates are not a create-only matter.
+	Connect_create bool `yaml:"connect_create,omitempty" json:"connect_create"`
+}
+
 // #KeyWord — the word of one key of a role, the part of a registry key after its role.
 type KeyWord string
 
@@ -7577,11 +7747,6 @@ type InitResolveRequest struct {
 	Render *ServiceRenderInput `yaml:"render,omitempty" json:"render,omitempty"`
 
 	Config *InitResolveInput `yaml:"config,omitempty" json:"config,omitempty"`
-}
-
-// #Instrument is one recording attached to a run: what it records.
-type Instrument struct {
-	Record string `yaml:"record,omitempty" json:"record"`
 }
 
 // #EvidenceRow — ONE machine-written evidence-manifest row

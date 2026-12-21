@@ -433,10 +433,11 @@ func harnessFor(tables map[string]vocabTable) string {
 
 // isTableLabel reports whether a field declares a vocabulary table: a `_x` label that is no derived
 // word list. `_bound: #BoundTable` is none: its keys are closed by `_capabilityWord`, so its rows add
-// columns to some of that table's words and declare no word of their own.
+// columns to some of that table's words and declare no word of their own. A `_#x` label is a hidden
+// definition, a shape and no set of words.
 func isTableLabel(file, label string) bool {
 	if file == "method_shapes.cue" && label == "_bound" {
 		return false
 	}
-	return strings.HasPrefix(label, "_") && !strings.HasSuffix(label, "Word")
+	return strings.HasPrefix(label, "_") && !strings.HasPrefix(label, "_#") && !strings.HasSuffix(label, "Word")
 }
