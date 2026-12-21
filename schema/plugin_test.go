@@ -103,8 +103,7 @@ func TestPluginRequiresDeclared(t *testing.T) {
 
 // A capability's IDENTITY is `<class>:<word>` and nothing else (D-ROLE-6): a command's
 // subcommands belong to the one plugin that serves its word (D-PLUG-1), so no capability names a
-// parent. On the previous schema the three-segment `subcommand:<word>:<parent>` form was
-// accepted, so the refused cases below fail without the change.
+// parent: a third segment is refused.
 func TestPluginCapabilityIsTwoSegments(t *testing.T) {
 	const src = `source: "github.com/opencharly/plugin-x/candy/plugin-x"`
 	cases := []struct {
