@@ -11523,6 +11523,14 @@ type Redo struct {
 	Escalate_after Count `yaml:"escalate_after,omitempty" json:"escalate_after,omitempty"`
 }
 
+// One entry of `step` in a box's and a deployment's resolved value: a check of the stack and the node
+// that wrote it (D-DEP-10).
+type ResolvedCheck struct {
+	Node Ref `yaml:"node,omitempty" json:"node"`
+
+	Step LabelStep `yaml:"step,omitempty" json:"step"`
+}
+
 // The declared mount points the artifact carries, read from labels alone (D-CANDY-4).
 type LabelMount struct {
 	Name Name `yaml:"name,omitempty" json:"name"`

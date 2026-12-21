@@ -109,6 +109,10 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 
 #LabelStep: or([for _, a in #LabelStepAlt {a}]) @go(-)
 
+// One entry of `step` in a box's and a deployment's resolved value: a check of the stack and the node
+// that wrote it (D-DEP-10).
+#ResolvedCheck: {node!: #Ref, step!: #LabelStep}
+
 // The declared mount points the artifact carries, read from labels alone (D-CANDY-4).
 #LabelMount: {name!: #Name, path!: #GuestPath, lease?: or(_leaseModeWord), writable?: bool}
 // A skill the stack's composed chain carries: `name` is the `skill:` node's key, its identity in the

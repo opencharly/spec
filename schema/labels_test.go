@@ -52,3 +52,21 @@ func TestLabelSkill_IsGenerated(t *testing.T) {
 		t.Fatal("spec.LabelSkillSpec is not fillable — the generated type is missing")
 	}
 }
+
+// TestResolvedCheck_NamesTheNodeThatWroteIt — D-DEP-10: an entry of `step` in a resolved value is a
+// check as a label carries it and the node that wrote it; an entry without its node, or whose step is
+// an install step, is refused.
+func TestResolvedCheck_NamesTheNodeThatWroteIt(t *testing.T) {
+	const entry = `{node: "web-server", step: {check: "the page is served", phase: "deployment", command: "true"}}`
+	if err := unifyDefMode(t, "#ResolvedCheck", entry, cue.Concrete(true)); err != nil {
+		t.Errorf("#ResolvedCheck rejects a resolved check:\n%v", err)
+	}
+	const noNode = `{step: {check: "the page is served", phase: "deployment", command: "true"}}`
+	if err := unifyDefMode(t, "#ResolvedCheck", noNode, cue.Concrete(true)); err == nil {
+		t.Error("#ResolvedCheck accepted an entry without the node that wrote it")
+	}
+	const install = `{node: "web-server", step: {run: "install", command: "true", guard: {creates: "/tmp/x"}}}`
+	if err := unifyDefMode(t, "#ResolvedCheck", install, cue.Concrete(true)); err == nil {
+		t.Error("#ResolvedCheck accepted an install step")
+	}
+}
