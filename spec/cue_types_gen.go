@@ -6314,13 +6314,9 @@ type Ephemeral struct {
 	Ttl Duration `yaml:"ttl,omitempty" json:"ttl"`
 }
 
-// What a deployment kind takes inside its body: `require:` candies (D-DEP-2).
-type ContentFields struct {
-	Require RefSet `yaml:"require,omitempty" json:"require,omitempty"`
-}
-
-// The fields a node of each kind writes to create it where it is written (D-DEP-6). A pod and a vm
-// are created from a box or a source and publish the endpoints it provides (D-VAL-13).
+// The fields that create a node where it is written (D-DEP-6), for the kinds core owns them of; the
+// others are in the module of the plugin that serves the kind (D-SCH-3). A pod and a vm are created
+// from a box or a source and publish the endpoints it provides (D-VAL-13).
 type MachineFields struct {
 	From Ref `yaml:"from,omitempty" json:"from"`
 
@@ -6331,91 +6327,6 @@ type MachineFields struct {
 	Placement Placement `yaml:"placement,omitempty" json:"placement,omitempty"`
 
 	Config Opaque `yaml:"config,omitempty" json:"config,omitempty"`
-}
-
-type KubernetesFields struct {
-	From Ref `yaml:"from,omitempty" json:"from,omitempty"`
-
-	Node map[string]ClusterNode `yaml:"node,omitempty" json:"node,omitempty"`
-
-	// The cluster's own policy, and the defaults it supplies to its workloads (D-DEF-2).
-	Default NodeDefault `yaml:"default,omitempty" json:"default,omitempty"`
-
-	Admission_policy []Name `yaml:"admission_policy,omitempty" json:"admission_policy,omitempty"`
-
-	Kubeconfig_context Name `yaml:"kubeconfig_context,omitempty" json:"kubeconfig_context,omitempty"`
-
-	Storage ClusterStorage `yaml:"storage,omitempty" json:"storage,omitempty"`
-
-	Ingress ClusterIngress `yaml:"ingress,omitempty" json:"ingress,omitempty"`
-
-	Kubeconfig HostPath `yaml:"kubeconfig,omitempty" json:"kubeconfig,omitempty"`
-
-	Kubevirt ClusterKubeVirt `yaml:"kubevirt,omitempty" json:"kubevirt,omitempty"`
-
-	Label map[string]Text `yaml:"label,omitempty" json:"label,omitempty"`
-
-	Annotation map[string]Text `yaml:"annotation,omitempty" json:"annotation,omitempty"`
-}
-
-type ClusterNode struct {
-	Control_plane bool `yaml:"control_plane,omitempty" json:"control_plane"`
-
-	Image Ref `yaml:"image,omitempty" json:"image,omitempty"`
-
-	Port ClusterPort `yaml:"port,omitempty" json:"port,omitempty"`
-}
-
-// A port the cluster maps into a node: the container port and the host port the reach path publishes.
-type ClusterPort struct {
-	Container Port `yaml:"container,omitempty" json:"container"`
-
-	Host int64 `yaml:"host,omitempty" json:"host"`
-}
-
-type ClusterStorage struct {
-	Name Name `yaml:"name,omitempty" json:"name,omitempty"`
-}
-
-type ClusterIngress struct {
-	Name Name `yaml:"name,omitempty" json:"name,omitempty"`
-
-	Issuer Name `yaml:"issuer,omitempty" json:"issuer,omitempty"`
-}
-
-type ClusterKubeVirt struct {
-	Enabled bool `yaml:"enabled,omitempty" json:"enabled,omitempty"`
-
-	Cdi bool `yaml:"cdi,omitempty" json:"cdi,omitempty"`
-
-	Cdi_namespace Name `yaml:"cdi_namespace,omitempty" json:"cdi_namespace,omitempty"`
-
-	Emulation bool `yaml:"emulation,omitempty" json:"emulation,omitempty"`
-
-	Volume_snapshot Name `yaml:"volume_snapshot,omitempty" json:"volume_snapshot,omitempty"`
-
-	Virtctl Text `yaml:"virtctl,omitempty" json:"virtctl,omitempty"`
-}
-
-type LocalFields struct {
-	// The host install's own gates: what this machine lets a deploy do to it.
-	Install_opt LocalInstallOpt `yaml:"install_opt,omitempty" json:"install_opt,omitempty"`
-
-	Env map[string]Text `yaml:"env,omitempty" json:"env,omitempty"`
-}
-
-type LocalInstallOpt struct {
-	With_service bool `yaml:"with_service,omitempty" json:"with_service,omitempty"`
-
-	Allow_repo_change bool `yaml:"allow_repo_change,omitempty" json:"allow_repo_change,omitempty"`
-
-	Allow_root_task bool `yaml:"allow_root_task,omitempty" json:"allow_root_task,omitempty"`
-
-	Skip_incompatible bool `yaml:"skip_incompatible,omitempty" json:"skip_incompatible,omitempty"`
-
-	Verify bool `yaml:"verify,omitempty" json:"verify,omitempty"`
-
-	Builder_image Ref `yaml:"builder_image,omitempty" json:"builder_image,omitempty"`
 }
 
 type AgentFields struct {

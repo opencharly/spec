@@ -31,7 +31,12 @@ _documentKind: {
 	hook:        {}
 	marketplace: {}
 	doc:         {}
-	for w, _ in _deploymentKind {(w): {}}
+	pod:         {}
+	vm:          {}
+	kubernetes:  {}
+	local:       {}
+	agent:       {}
+	volume:      {}
 } @go(-) @vocab(spec)
 
 _documentDirectiveWord: [for w, _ in _documentDirective {w}]

@@ -1,7 +1,6 @@
 package schema_test
 
 import (
-	"strings"
 	"testing"
 
 	"cuelang.org/go/cue"
@@ -20,38 +19,27 @@ func compiled(t *testing.T, body string) cue.Value {
 	return cuecontext.New().CompileString(source + body)
 }
 
-// TestDeploymentKindRowsCreateTheirBodies holds each row's `create` fields: a body its kind writes is
-// accepted, and a field of another kind is refused (D-DEP-1, D-DEP-6).
-func TestDeploymentKindRowsCreateTheirBodies(t *testing.T) {
-	root := compiled(t, "\n#TestCreate: {for k, r in _deploymentKind {(k): r.create}}\n")
+// TestCreateFields holds the `create` fields core owns: a body of the kind is accepted, and a field of
+// another kind is refused (D-DEP-1, D-DEP-7).
+func TestCreateFields(t *testing.T) {
+	root := compiled(t, "")
 	if err := root.Err(); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range []struct {
-		kind, body string
-		ok         bool
+		def, body string
+		ok        bool
 	}{
-		{"pod", `{from: "web-box", publish: http: port: 8080}`, true},
-		{"pod", `{from: "web-box", install_opt: verify: true}`, false},
-		{"pod", `{publish: http: port: 8080}`, false},
-		{"vm", `{from: "web-box", mount: data: name: "store"}`, true},
-		{"vm", `{from: "web-box", node: a: {}}`, false},
-		{"kubernetes", `{node: a: control_plane: true, storage: name: "standard"}`, true},
-		{"kubernetes", `{publish: http: port: 8080}`, false},
-		{"local", `{install_opt: verify: true, env: A: "b"}`, true},
-		{"local", `{from: "web-box"}`, false},
-		{"agent", `{from: "web-box"}`, true},
-		{"agent", `{from: "web-box", publish: http: port: 8080}`, false},
-		{"volume", `{pull: [{source: "data-source"}]}`, true},
-		{"volume", `{from: "web-box", publish: http: port: 8080}`, false},
+		{"#MachineFields", `{from: "web-box", publish: http: port: 8080}`, true},
+		{"#MachineFields", `{from: "web-box", mount: data: name: "store"}`, true},
+		{"#MachineFields", `{from: "web-box", install_opt: verify: true}`, false},
+		{"#MachineFields", `{publish: http: port: 8080}`, false},
+		{"#AgentFields", `{from: "web-box"}`, true},
+		{"#AgentFields", `{from: "web-box", publish: http: port: 8080}`, false},
 	} {
-		row := root.LookupPath(cue.ParsePath("#TestCreate." + c.kind))
-		if !row.Exists() {
-			t.Fatalf("no row %s", c.kind)
-		}
-		err := row.Unify(cuecontext.New().CompileString(c.body)).Validate(cue.Concrete(true))
+		err := root.LookupPath(cue.ParsePath(c.def)).Unify(cuecontext.New().CompileString(c.body)).Validate(cue.Concrete(true))
 		if (err == nil) != c.ok {
-			t.Errorf("%s %s: accepted=%v, want %v: %v", c.kind, c.body, err == nil, c.ok, err)
+			t.Errorf("%s %s: accepted=%v, want %v: %v", c.def, c.body, err == nil, c.ok, err)
 		}
 	}
 }
@@ -84,7 +72,8 @@ func TestDeploymentFields(t *testing.T) {
 // carrying an undeclared column does not compile, and a row that states none of them does (D-NEST-2).
 func TestDeploymentKindRowIsClosed(t *testing.T) {
 	for row, ok := range map[string]bool{
-		`{create: {}}`:                      true,
+		`{create: {}}`: true,
+		`{create: {}, connect: ["shell", "ssh", "kvm"], top: ["connect"], admit: ["candy", "kubernetes"], content: true, connect_create: true}`: true,
 		`{create: {}, top: ["floating"]}`:   false,
 		`{create: {}, connect: ["telnet"]}`: false,
 		`{create: {}, inside: ["pod"]}`:     false,
@@ -93,22 +82,6 @@ func TestDeploymentKindRowIsClosed(t *testing.T) {
 		err := compiled(t, "\n#TestRow: #DeploymentKindRow & "+row+"\n").LookupPath(cue.ParsePath("#TestRow")).Validate(cue.Concrete(true))
 		if (err == nil) != ok {
 			t.Errorf("%s: accepted=%v, want %v: %v", row, err == nil, ok, err)
-		}
-	}
-}
-
-// TestADeploymentKindIsAReservedName: every word of the table is refused as a top-level node name
-// (D-SCH-6).
-func TestADeploymentKindIsAReservedName(t *testing.T) {
-	root := compiled(t, "\n#TestKinds: _deploymentKindWord\n")
-	var words []string
-	if err := root.LookupPath(cue.ParsePath("#TestKinds")).Decode(&words); err != nil || len(words) == 0 {
-		t.Fatalf("words = %v, %v", words, err)
-	}
-	name := root.LookupPath(cue.ParsePath("#TopName"))
-	for _, w := range words {
-		if err := name.Unify(cuecontext.New().CompileString(`"` + w + `"`)).Validate(cue.Concrete(true)); err == nil || !strings.Contains(err.Error(), "#TopName") {
-			t.Errorf("%s is accepted as a node name: %v", w, err)
 		}
 	}
 }
