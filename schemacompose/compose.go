@@ -28,9 +28,8 @@ package schemacompose
 // no `cue.mod/pkg` vendoring, and no local `replace` (which the pinned modfile schema does
 // not have).
 //
-// THREE entry points, ONE compose. `ServedSchema` composes the plugin's schema FS (the
-// serve side, `BuildCapabilitiesWithRequires`), `ServedText` composes the package-less body
-// of the plugin's schema, and
+// THREE entry points, ONE compose. `ServedSchema` composes the plugin's schema FS,
+// `ServedText` composes the package-less body of the plugin's schema, and
 // `ComposeText` hands the same loaded instance to the Go projection (`schemaparams`), so a
 // plugin's params are generated from the schema text both halves of the contract judge.
 // All three funnel into composeServedBody, so the two halves of the contract judge the same

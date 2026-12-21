@@ -8,8 +8,8 @@
 //     emits
 //     ../params/cue_types_gen.go, so the provider decodes input into a TYPED
 //     struct (params.TunnelInput / TunnelConfig / TunnelPort), never a hand-parsed map.
-//  2. VALIDATE authored input AT RUNTIME — the plugin SERVES this source over the
-//     Describe channel (sdk.BuildCapabilities → schema_cue); the host splices it onto
+//  2. VALIDATE authored input AT RUNTIME — the plugin carries this source as
+//     its schema; the host splices it onto
 //     its base (base ++ plugin) and validates every authored `plugin: tunnel` step's
 //     input against #TunnelInput. The host NEVER reads this file from disk — the
 //     schema travels with the plugin.

@@ -23,7 +23,7 @@
 // `type CLISubcommand = capability.CLISubcommand`) so plugin candy call sites compile
 // UNCHANGED. StepContract is NOT re-exported from here — the sdk root re-exports the TYPED
 // spec.StepContract (`type StepContract = spec.StepContract`), the single canonical form
-// (R3 — the loose string form was deleted). These structs have no wire form: the `describe`
+// (no loose string form exists). These structs have no wire form: the `describe`
 // reply is #DescribeOutput (§4.4), which carries none of them.
 package capability
 
