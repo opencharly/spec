@@ -46,7 +46,7 @@ func TestSignedCallerRequest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rows, err := ctx.BuildInstance(load.Instances([]string{"."}, &load.Config{Dir: table})[0]).LookupPath(cue.ParsePath("#MethodTable")).Fields()
+	rows, err := ctx.BuildInstance(load.Instances([]string{"."}, &load.Config{Dir: table})[0]).LookupPath(cue.ParsePath("methodTable")).Fields()
 	if err != nil {
 		t.Fatal(err)
 	}

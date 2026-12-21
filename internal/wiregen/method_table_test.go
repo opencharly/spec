@@ -21,7 +21,7 @@ func TestMethodTableIsDesigns(t *testing.T) {
 		t.Fatalf("protocol schema: %v", err)
 	}
 	table, _ := filepath.Abs("../../schema")
-	rows := cuecontext.New().BuildInstance(load.Instances([]string{"."}, &load.Config{Dir: table})[0]).LookupPath(cue.ParsePath("#MethodTable"))
+	rows := cuecontext.New().BuildInstance(load.Instances([]string{"."}, &load.Config{Dir: table})[0]).LookupPath(cue.ParsePath("methodTable"))
 	words := []string{}
 	for it, _ := rows.Fields(); it.Next(); {
 		words = append(words, it.Selector().Unquoted())

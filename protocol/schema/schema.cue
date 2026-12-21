@@ -48,6 +48,6 @@ import roles "github.com/opencharly/spec/schema"
 
 protocol: #Protocol
 
-#MethodTableWord: [for w, _ in roles.#MethodTable {w}]
-#StreamMethodWord: [for w, r in roles.#MethodTable if r.stream || false {w}]
+#MethodTableWord: [for w, _ in roles.methodTable {w}]
+#StreamMethodWord: [for w, r in roles.methodTable if r.stream || false {w}]
 _controlMethod: ["describe", "shutdown"]
