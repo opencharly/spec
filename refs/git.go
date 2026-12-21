@@ -12,6 +12,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -231,6 +232,9 @@ func nonInteractiveGitEnv() []string {
 	return append(env, "GIT_TERMINAL_PROMPT=0")
 }
 
+// errRefNotFound: upstream answered and has no such ref.
+var errRefNotFound = errors.New("could not resolve ref")
+
 // GitResolveRef resolves a git reference (tag, branch, or commit) to a full commit hash.
 // Uses git ls-remote for tags/branches; for commit hashes, validates length and returns as-is.
 //
@@ -261,7 +265,7 @@ func GitResolveRef(repoURL string, ref string) (string, error) {
 		return ref, nil
 	}
 
-	return "", fmt.Errorf("could not resolve ref %q in %s", ref, repoURL)
+	return "", fmt.Errorf("%w: %q in %s", errRefNotFound, ref, repoURL)
 }
 
 // pickResolvedCommit selects the commit hash for ref from `git ls-remote`
@@ -527,10 +531,7 @@ func RepoGitURL(repoPath string) string {
 // branch name such as main, or an empty version that resolves to the default
 // branch). Immutable coordinates — CalVer/semver tags (v…) and full commit
 // SHAs — never change what they point at; the project's tags are add-only.
-// Mutable refs must re-resolve on every access: a cache hit on a branch
-// otherwise freezes it at first-download content forever (the pre-#146 @main
-// protocol skew — a stale main export served protocol-v1 plugin sources
-// indefinitely).
+// Only a mutable ref is re-resolved by a refresh.
 func IsMutableRef(version string) bool {
 	if version == "" {
 		return true
@@ -765,13 +766,9 @@ func submodulesPopulatedUncached(cachePath string) bool {
 // cache is driven by the charly binary and any submodule may be load-bearing.
 // Returns the cache path where the repo was stored.
 //
-// Freshness contract: the cache is reused ONLY when its recorded provenance
-// (the commit the export was cloned from) equals the ref's CURRENTLY resolved
-// commit — so a branch that advanced upstream (main) is re-downloaded instead
-// of silently serving stale content. The check costs the one ls-remote
-// GitResolveRef already performs; for immutable tags the provenance always
-// matches, so their cache-hit behavior is unchanged. A cache written before
-// this contract has no provenance and is re-downloaded once, then self-heals.
+// A stored, complete export is served without asking upstream, whatever the ref; a
+// refresh (GitClient.Refresh, or RefreshEnv) re-resolves a mutable one. An export
+// without provenance is not complete and is downloaded again.
 //
 // A caller that reads only the repo's OWN TREE uses DownloadRepoFiles instead.
 func DownloadRepo(repoPath string, version string) (string, error) {
@@ -825,32 +822,78 @@ func downloadRepoWithOverride(repoPath, version string, mode fetchMode) (string,
 	return downloadRepoFromMode(RepoGitURL(repoPath), repoPath, version, mode)
 }
 
-// downloadRepoFromMode is the ONE fetch implementation, parameterised by
-// fetchMode: resolve → lock → fresh? → clone (mode) → publish. It takes
-// the clone URL explicitly (rather than deriving it from repoPath) so the
-// freshness contract is testable against a local file:// remote.
+// downloadRepoFromMode is the ONE fetch implementation, parameterised by fetchMode. A stored
+// export is served as it is (D-STORE-5); upstream is asked only for a ref that is not stored, or
+// once per run for a mutable ref while a refresh is requested. It takes the clone URL explicitly
+// (rather than deriving it from repoPath) so the contract is testable against a local file://
+// remote.
 func downloadRepoFromMode(repoURL, repoPath, version string, mode fetchMode) (string, error) {
-	// Resolve the ref to a commit hash
-	commit, err := GitResolveRef(repoURL, version)
-	if err != nil {
-		return "", fmt.Errorf("resolving %s:%s: %w", repoPath, version, err)
-	}
-
 	cachePath, err := repoCachePathFor(repoPath, version, mode)
 	if err != nil {
 		return "", err
 	}
+	_, done := refreshedPaths.Load(cachePath)
+	refresh := !done && IsMutableRef(version) && refreshRequested()
+	path, err := fetchRepo(repoURL, repoPath, version, mode, refresh, GitResolveRef)
+	if err == nil && refresh {
+		refreshedPaths.Store(cachePath, true)
+	}
+	return path, err
+}
+
+// refreshedPaths holds the exports this process has already refreshed.
+var refreshedPaths sync.Map
+
+// refreshRequested reports whether this invocation re-resolves mutable refs: `--refresh`, or the
+// persisted cache bypass.
+func refreshRequested() bool {
+	return os.Getenv(proc.RefreshEnv) != "" || NewGitClient("").bypass
+}
+
+// storedExport reports whether cachePath holds a complete export for mode.
+func storedExport(cachePath string, mode fetchMode) (bool, error) {
+	p, ok := ReadRepoCacheProvenance(cachePath)
+	if !ok {
+		return false, nil
+	}
+	return repoCacheFreshMode(cachePath, p.Commit, mode)
+}
+
+// fetchRepo is: stored? → lock → resolve → unchanged? → clone (mode) → publish. With refresh set
+// it asks resolve even for a stored export, and re-clones only when the commit differs.
+func fetchRepo(repoURL, repoPath, version string, mode fetchMode, refresh bool, resolve func(repoURL, ref string) (string, error)) (string, error) {
+	cachePath, err := repoCachePathFor(repoPath, version, mode)
+	if err != nil {
+		return "", err
+	}
+	if !refresh {
+		if ok, err := storedExport(cachePath, mode); err != nil || ok {
+			return cachePath, err
+		}
+	}
 
 	// Serialize concurrent download/refresh of the SAME cache path (a blocking
 	// per-path file lock, the plugin build-cache pattern): the loser re-checks
-	// provenance under the lock and reuses the winner's fresh export instead of
-	// cloning over it.
+	// under the lock and reuses the winner's export instead of cloning over it.
+	if err := os.MkdirAll(filepath.Dir(cachePath), 0o755); err != nil {
+		return "", err
+	}
 	release, err := lock.AcquireFileLock(cachePath+".lock", true)
 	if err != nil {
 		return "", fmt.Errorf("acquiring repo cache lock %s: %w", cachePath, err)
 	}
 	defer func() { _ = release() }()
 
+	if !refresh {
+		if ok, err := storedExport(cachePath, mode); err != nil || ok {
+			return cachePath, err
+		}
+	}
+
+	commit, err := resolve(repoURL, version)
+	if err != nil {
+		return "", fmt.Errorf("resolving %s:%s: %w", repoPath, version, err)
+	}
 	fresh, err := repoCacheFreshMode(cachePath, commit, mode)
 	if err != nil {
 		return "", err

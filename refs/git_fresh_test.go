@@ -5,6 +5,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+
+	"github.com/opencharly/spec/proc"
+	"github.com/opencharly/spec/spec"
 )
 
 // TestIsMutableRef pins the mutable-vs-immutable ref classifier: branches and
@@ -67,17 +70,17 @@ func TestRepoCacheFresh(t *testing.T) {
 	}
 }
 
-// TestDownloadRepoFrom_RefreshesMovedBranch is the end-to-end freshness gate
-// against a LOCAL file:// remote (no network): a branch that advances upstream
-// must be re-downloaded; an unmoved ref must reuse the cache. This is the
-// pre-#146 @main skew regression test — a stale default-branch export must
-// never silently serve old content.
+// TestDownloadRepoFrom_RefreshesMovedBranch runs the fetch against a LOCAL
+// file:// remote (no network): a stored branch is served as it is, and a refresh
+// re-downloads it once upstream has moved (D-STORE-5).
 func TestDownloadRepoFrom_RefreshesMovedBranch(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not available")
 	}
 	root := t.TempDir()
 	t.Setenv("CHARLY_CACHE_DIR", filepath.Join(root, "cache"))
+	t.Setenv(spec.DeployConfigEnv, filepath.Join(root, "charly.yml"))
+	t.Setenv(proc.RefreshEnv, "")
 
 	git := func(dir string, args ...string) {
 		cmd := exec.Command("git", args...)
@@ -138,12 +141,21 @@ func TestDownloadRepoFrom_RefreshesMovedBranch(t *testing.T) {
 	git(work, "commit", "-q", "-m", "v2")
 	git(work, "push", "-q", "origin", "main")
 
+	stored, err := downloadRepoFromMode(remoteURL, "local/test", "main", fetchProject)
+	if err != nil {
+		t.Fatalf("download without refresh: %v", err)
+	}
+	if got, err := os.ReadFile(filepath.Join(stored, "marker.txt")); err != nil || string(got) != "v1\n" {
+		t.Fatalf("without a refresh = %q, %v — want the stored v1", got, err)
+	}
+	t.Setenv(proc.RefreshEnv, "1")
+
 	third, err := downloadRepoFromMode(remoteURL, "local/test", "main", fetchProject)
 	if err != nil {
 		t.Fatalf("download after branch moved: %v", err)
 	}
 	if got, err := os.ReadFile(filepath.Join(third, "marker.txt")); err != nil || string(got) != "v2\n" {
-		t.Fatalf("post-move content = %q, %v — want v2 (stale @main-class regression)", got, err)
+		t.Fatalf("post-move content = %q, %v — want v2 (the refresh did not fetch the moved branch)", got, err)
 	}
 	prov3, err := os.ReadFile(third + ".ref")
 	if err != nil {

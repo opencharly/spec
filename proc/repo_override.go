@@ -40,6 +40,10 @@ import (
 // `:vTAG` is IGNORED — an override ALWAYS resolves to the dev's current tree.
 const RepoOverrideEnv = "CHARLY_REPO_OVERRIDE"
 
+// RefreshEnv, set by `charly --refresh`, makes one invocation re-resolve the mutable refs it uses
+// (D-STORE-5). It is an environment variable so the plugin processes of that invocation see it.
+const RefreshEnv = "CHARLY_REFRESH"
+
 // canonicalRepoPath canonicalizes a repo ref to the repo-root form the loader uses,
 // via the ONE canonical implementation (spec.NormalizeRepoSpec) — never a second copy
 // of the auto-prefix rule (R3). `opencharly/charly` and `github.com/opencharly/charly`
