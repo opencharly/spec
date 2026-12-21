@@ -123,7 +123,8 @@ package schema
 //
 // RECORD AND REPORT (never hard-gated): calver, served_schema_digest, revision, toolchain.
 // The authoritative wireframe check is the CUE schema of the plugin's module, which the host
-// gates — so a stale calver whose schema still splices is harmless,
+// splices into its base and validates authored input against — so a stale calver whose schema
+// still splices is harmless,
 // and gating on it would refuse working plugins. Reporting it is what makes the skew visible.
 //
 // ONE RULE OVER EVERY DECLARED IDENTITY FACT: it must be RECOMPUTABLE by the consumer from

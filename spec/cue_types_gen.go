@@ -4152,8 +4152,7 @@ type Plugin struct {
 	// compiled_plugins selection and had a dead in-repo-module fallback.)
 	Source string `yaml:"source,omitempty" json:"source"`
 
-	// release: the plugin RELEASE this declaration pins (D-CORE-4's "an embedded plugin
-	// runs only when a project declares that exact module, release and digest"). It is the
+	// release: the plugin RELEASE this declaration pins. It is the
 	// release identity a resolver reports and compares — a charly CalVer-style tag for a
 	// first-party plugin release, else the publisher's own version string. Optional: a
 	// bare local candy pins nothing, and an unpinned declaration is a legitimate
@@ -8421,7 +8420,8 @@ type PluginArtifactTransferReply struct {
 //
 // RECORD AND REPORT (never hard-gated): calver, served_schema_digest, revision, toolchain.
 // The authoritative wireframe check is the CUE schema of the plugin's module, which the host
-// gates — so a stale calver whose schema still splices is harmless,
+// splices into its base and validates authored input against — so a stale calver whose schema
+// still splices is harmless,
 // and gating on it would refuse working plugins. Reporting it is what makes the skew visible.
 //
 // ONE RULE OVER EVERY DECLARED IDENTITY FACT: it must be RECOMPUTABLE by the consumer from
