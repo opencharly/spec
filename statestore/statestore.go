@@ -7,7 +7,7 @@
 // and `charly/` core may import `spec/*` only — never an sdk mechanism kit (IMPORT-PURITY). Plugins
 // never import it: they reach the store through the host's `get`/`put`/`state_commit` RPCs.
 //
-// THE CONTRACT IS NOT DEFINED HERE. spec.StateKey, spec.StateCommitInput, spec.StateRecord and
+// THE CONTRACT IS NOT DEFINED HERE. spec.StateKey, spec.CommitInput, spec.StateRecord and
 // spec.Digest are generated from opencharly/spec's schema/store.cue (the DESIGN.cue:1415-1454 port);
 // this package owns only the WRITE PATH — where a record lives, that a commit replaces a deployment's
 // records together, and that a stale commit is refused.
@@ -20,7 +20,7 @@
 //   - P3, "a revision is a digest, not a node": a deployment's REVISION is the digest of its committed
 //     record set (name → value), so it needs no counter and no extra field, and two stores holding the
 //     same records agree on it.
-//   - #StateCommitInput {identity, revision, record}: "the transaction `put` cannot be" — the
+//   - #CommitInput {identity, revision, record}: "the transaction `put` cannot be" — the
 //     deployment's WHOLE record set is replaced by `record`, atomically, and only when `revision` is
 //     the revision the store holds. A stale revision is ErrStaleRevision, never a partial write.
 //
@@ -162,7 +162,7 @@ func (s *Store) Revision(identity spec.Ref) (spec.Digest, error) {
 
 // Commit replaces identity's whole record set with in.Record, atomically, when in.Revision is the
 // store's current revision; otherwise it returns ErrStaleRevision and writes nothing.
-func (s *Store) Commit(in spec.StateCommitInput) error {
+func (s *Store) Commit(in spec.CommitInput) error {
 	if err := checkKey(in.Identity, "revision"); err != nil {
 		return err
 	}

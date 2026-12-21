@@ -347,10 +347,10 @@ func (e *Executor) Put(ctx context.Context, input spec.PutInputWire) (spec.PutOu
 }
 
 // Commit is the host `commit` row (DESIGN §4.6): the atomic state transaction a put cannot express.
-func (e *Executor) Commit(ctx context.Context, input spec.StateCommitInput) error {
+func (e *Executor) Commit(ctx context.Context, input spec.CommitInput) error {
 	in, err := json.Marshal(input)
 	if err != nil {
-		return fmt.Errorf("encode #StateCommitInput: %w", err)
+		return fmt.Errorf("encode #CommitInput: %w", err)
 	}
 	r, err := e.client.Commit(ctx, &pb.CommitInput{Commit: in, HeaderJson: callHeaderJSON(ctx)})
 	if err != nil {

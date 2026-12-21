@@ -35,17 +35,17 @@ methodTable: {
 	bind:       {role: "type", input: #BindInput, output: #BindOutput}
 	unbind:     {role: "type", input: #UnbindInput, output: #Done}
 	call:       {role: "api", input: #CallInput, output: #CallOutput}
-	// the rows core serves (§4.6): a plugin reaches core with them as it reaches any other plugin
-	exec:   {role: "host", input: #ExecInput, output: #ExecOutput, stream: true}
-	get:          {role: "host", input: #StoreKey, output: #StoreValue}
-	put:          {role: "host", input: #PutInput, output: #PutOutput}
-	project:      {role: "host", input: #ProjectInput, output: #Resolved}
-	report:       {role: "host", input: #Event, output: #Done}
-	commit: {role: "host", input: #CommitInput, output: #Done} // the transaction `put` cannot be
-	audit: {role: "host", input: #AuditInput, output: #Done}
-	step: {role: "host", input: #StepInput, output: #StepOutput} // D-PROTO-15: core runs a command's steps
+	// the rows core serves (D-PROTO-1): a plugin reaches core with them as it reaches any other plugin
+	exec:    {role: "host", input: #ExecInput, output: #ExecOutput, stream: true}
+	get:     {role: "host", input: #StoreKey, output: #StoreValue}
+	put:     {role: "host", input: #PutInput, output: #PutOutput}
+	project: {role: "host", input: #ProjectInput, output: #Resolved}
+	report:  {role: "host", input: #Event, output: #Done}
+	commit:  {role: "host", input: #CommitInput, output: #Done}           // the transaction `put` cannot be
+	audit:   {role: "host", input: #AuditInput, output: #Done}
+	step:    {role: "host", input: #StepInput, output: #StepOutput}       // D-PROTO-15: core runs a command's steps
 	closure: {role: "host", input: #ClosureInput, output: #ClosureOutput} // D-PLUG-6
-	lease:   {role: "host", input: #LeaseInput, output: #LeaseOutput} // D-HW-4
+	lease:   {role: "host", input: #LeaseInput, output: #LeaseOutput}     // D-HW-4
 }
 
 // D-ROLE-2: the request a plugin sends to start a method, per method; a method it does not name is

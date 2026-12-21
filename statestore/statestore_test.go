@@ -59,7 +59,7 @@ func TestCommitReplacesTheWholeSetAndRefusesAStaleRevision(t *testing.T) {
 
 	// A stale revision is refused and writes nothing.
 	stale, _ := statestore.Digest("not the current set")
-	err = s.Commit(spec.StateCommitInput{Identity: id, Revision: stale, Record: []spec.StateRecord{{Name: "new", Value: map[string]any{"b": 2.0}}}})
+	err = s.Commit(spec.CommitInput{Identity: id, Revision: stale, Record: []spec.StateRecord{{Name: "new", Value: map[string]any{"b": 2.0}}}})
 	if !errors.Is(err, statestore.ErrStaleRevision) {
 		t.Fatalf("stale commit = %v, want ErrStaleRevision", err)
 	}
@@ -68,7 +68,7 @@ func TestCommitReplacesTheWholeSetAndRefusesAStaleRevision(t *testing.T) {
 	}
 
 	// The current revision replaces the set: "old" is gone, "new" is there, and the revision moved.
-	if err := s.Commit(spec.StateCommitInput{Identity: id, Revision: rev, Record: []spec.StateRecord{{Name: "new", Value: map[string]any{"b": 2.0}}}}); err != nil {
+	if err := s.Commit(spec.CommitInput{Identity: id, Revision: rev, Record: []spec.StateRecord{{Name: "new", Value: map[string]any{"b": 2.0}}}}); err != nil {
 		t.Fatalf("commit: %v", err)
 	}
 	if _, err := s.Get(spec.StateKey{Identity: id, Name: "old"}); !errors.Is(err, statestore.ErrNotFound) {
@@ -92,7 +92,7 @@ func TestAFirstCommitNamesTheEmptySetRevision(t *testing.T) {
 	if rev != empty {
 		t.Fatalf("an unknown deployment's revision = %s, want the empty set's %s", rev, empty)
 	}
-	if err := s.Commit(spec.StateCommitInput{Identity: "fresh", Revision: rev, Record: []spec.StateRecord{{Name: "binding", Value: map[string]any{}}}}); err != nil {
+	if err := s.Commit(spec.CommitInput{Identity: "fresh", Revision: rev, Record: []spec.StateRecord{{Name: "binding", Value: map[string]any{}}}}); err != nil {
 		t.Fatalf("first commit: %v", err)
 	}
 }
@@ -113,7 +113,7 @@ func TestConcurrentCommitsOnOneRevisionAdmitExactlyOne(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			errs[i] = s.Commit(spec.StateCommitInput{Identity: id, Revision: rev, Record: []spec.StateRecord{{Name: "binding", Value: map[string]any{"writer": float64(i)}}}})
+			errs[i] = s.Commit(spec.CommitInput{Identity: id, Revision: rev, Record: []spec.StateRecord{{Name: "binding", Value: map[string]any{"writer": float64(i)}}}})
 		}(i)
 	}
 	wg.Wait()
@@ -147,7 +147,7 @@ func TestKeysThatAreNotPlainSegmentsAreRefused(t *testing.T) {
 			t.Errorf("put %+v = %v, want ErrInvalidKey", key, err)
 		}
 	}
-	err := s.Commit(spec.StateCommitInput{Identity: "comfyui", Revision: "x", Record: []spec.StateRecord{{Name: "a", Value: map[string]any{}}, {Name: "a", Value: map[string]any{}}}})
+	err := s.Commit(spec.CommitInput{Identity: "comfyui", Revision: "x", Record: []spec.StateRecord{{Name: "a", Value: map[string]any{}}, {Name: "a", Value: map[string]any{}}}})
 	if !errors.Is(err, statestore.ErrInvalidKey) {
 		t.Errorf("a commit naming one record twice = %v, want ErrInvalidKey", err)
 	}

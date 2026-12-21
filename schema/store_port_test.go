@@ -75,11 +75,11 @@ func TestPutInputArms(t *testing.T) {
 
 func TestStateCommitAndBindingState(t *testing.T) {
 	commit := `{identity: "comfyui", revision: "sha256:` + strings.Repeat("b", 64) + `", record: [{name: "binding", value: {env: {OPENAI_API_KEY: {provided_by: "ollama", binding: {path: "/run/charly/env.d/OPENAI_API_KEY"}}}}}]}`
-	if err := unifyConcrete(t, "#StateCommitInput", commit); err != nil {
-		t.Errorf("#StateCommitInput refused a binding commit: %v", err)
+	if err := unifyConcrete(t, "#CommitInput", commit); err != nil {
+		t.Errorf("#CommitInput refused a binding commit: %v", err)
 	}
-	if err := unifyConcrete(t, "#StateCommitInput", `{identity: "comfyui", record: []}`); err == nil {
-		t.Error("#StateCommitInput accepted a commit without the revision it guards on (D-DEP-4)")
+	if err := unifyConcrete(t, "#CommitInput", `{identity: "comfyui", record: []}`); err == nil {
+		t.Error("#CommitInput accepted a commit without the revision it guards on (D-DEP-4)")
 	}
 
 	state := `{env: {OPENAI_API_KEY: {provided_by: "ollama", binding: {path: "/run/charly/env.d/OPENAI_API_KEY"}}}, secret: {"comfy-api-token": {provided_by: "comfyui", binding: {dst: "/run/secrets/comfy-api-token"}}}}`

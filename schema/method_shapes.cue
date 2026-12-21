@@ -3,14 +3,13 @@ package schema
 // The method inputs and outputs DESIGN.cue declares for the method table's rows (D-ROLE-2).
 
 #RealizationFields: {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver, binding!: [...#Binding]} // D-CAP-9: the bindings core derived, in the one input admit and realize receive
-#RealizeInput:   {#RealizationFields...}
-#AdmitInput:    {#RealizationFields...}
-#ValidateOutput: {diagnostic: [...#Diagnostic]}
-#MigrateInput:   {identity!: #Ref, body!: #Opaque} // S10
-#MigrateOutput:  {body!: #Opaque, change: [...#Text]} // S10
-#CallInput:     {request!: #Opaque} // S10
-#CallOutput:    {reply!: #Opaque} // S10
-#CommitInput: {identity!: #Ref, revision!: #Digest, record!: [...#StateRecord]}
+#RealizeInput:      {#RealizationFields...}
+#AdmitInput:        {#RealizationFields...}
+#ValidateOutput:    {diagnostic: [...#Diagnostic]}
+#MigrateInput:      {identity!: #Ref, body!: #Opaque}                                                                                                     // S10
+#MigrateOutput:     {body!: #Opaque, change: [...#Text]}                                                                                                  // S10
+#CallInput:         {request!: #Opaque}                                                                                                                   // S10
+#CallOutput:        {reply!: #Opaque}                                                                                                                     // S10
 #Event: {
 	call_id!:  #CallId
 	identity?: #Ref
@@ -18,18 +17,18 @@ package schema
 	message!:  #Text
 	progress?: #Fraction
 }
-#Fraction:    number & >=0 & <=1
-#ExecInput:  {identity!: #Ref, command!: [...#Text], run_as?: #Name}
-#ExecOutput: {exit_status!: int}
-#ProjectInput:     {identity!: #Ref}
-#AuditInput: {event!: #AuditEvent}
+#Fraction:     number & >=0 & <=1
+#ExecInput:    {identity!: #Ref, command!: [...#Text], run_as?: #Name}
+#ExecOutput:   {exit_status!: int}
+#ProjectInput: {identity!: #Ref}
+#AuditInput:   {event!: #AuditEvent}
 
 // D-CAP-9: what one binding of each bound capability type carries, and whether a driver applies it.
-#BoundRow: {applied: *false | bool, bound!: _}
-#BoundTable: {[or(_capabilityWord)]: #BoundRow} // a row of a type that is no capability word is an error
-_bound: #BoundTable
-_bound: {env: {applied: true, bound: #BoundEnv}, secret: {applied: true, bound: {}}, endpoint: {bound: #Endpoint}, network: {applied: true, bound: {}}, harness: {bound: {}}}
+#BoundRow:      {applied: *false | bool, bound!: _}
+#BoundTable:    {[or(_capabilityWord)]: #BoundRow} // a row of a type that is no capability word is an error
+_bound:         #BoundTable
+_bound:         {env: {applied: true, bound: #BoundEnv}, secret: {applied: true, bound: {}}, endpoint: {bound: #Endpoint}, network: {applied: true, bound: {}}, harness: {bound: {}}}
 #BoundEnv:      {value!: #InitNeutral}
-#Binding: or([for _, a in #BindingAlt {a}])
-#BindingAlt: {for t, r in _bound {(t): {(t)!: r.bound, #BindingFields...}}}
+#Binding:       or([for _, a in #BindingAlt {a}])
+#BindingAlt:    {for t, r in _bound {(t): {(t)!: r.bound, #BindingFields...}}}
 #BindingFields: {name!: #Text}

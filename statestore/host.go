@@ -139,9 +139,9 @@ func (s *Store) ServePut(scope *Scope, in *pb.PutInput) (*pb.PutOutput, error) {
 
 // ServeCommit answers a host `commit`.
 func (s *Store) ServeCommit(scope *Scope, in *pb.CommitInput) (*pb.CommitOutput, error) {
-	var c spec.StateCommitInput
+	var c spec.CommitInput
 	if err := json.Unmarshal(in.GetCommit(), &c); err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, "decode #StateCommitInput: %v", err)
+		return nil, status.Errorf(codes.InvalidArgument, "decode #CommitInput: %v", err)
 	}
 	if !scope.permits(c.Identity) {
 		return nil, denied(c.Identity)

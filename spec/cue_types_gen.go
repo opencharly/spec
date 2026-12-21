@@ -8309,20 +8309,6 @@ type CallOutput struct {
 	Reply Opaque `yaml:"reply,omitempty" json:"reply"`
 }
 
-type CommitInput struct {
-	Identity Ref `yaml:"identity,omitempty" json:"identity"`
-
-	Revision Digest `yaml:"revision,omitempty" json:"revision"`
-
-	Record []StateRecord `yaml:"record,omitempty" json:"record"`
-}
-
-type StateRecord struct {
-	Name Name `yaml:"name,omitempty" json:"name"`
-
-	Value map[string]any/* CUE top */ `yaml:"value,omitempty" json:"value"`
-}
-
 type Event struct {
 	Call_id CallId `yaml:"call_id,omitempty" json:"call_id"`
 
@@ -11827,14 +11813,20 @@ type PutOutput struct {
 	Digest Digest `yaml:"digest,omitempty" json:"digest"`
 }
 
-// #StateCommitInput — the transaction `put` cannot be: a deployment's records replaced together,
-// guarded by the revision the caller read (D-DEP-4, D-DEP-5). DESIGN.cue:1453-1454.
-type StateCommitInput struct {
+// #CommitInput — the transaction `put` cannot be: a deployment's records replaced together,
+// guarded by the revision the caller read (D-DEP-4, D-DEP-5).
+type CommitInput struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
 
 	Revision Digest `yaml:"revision,omitempty" json:"revision"`
 
 	Record []StateRecord `yaml:"record,omitempty" json:"record"`
+}
+
+type StateRecord struct {
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Value map[string]any/* CUE top */ `yaml:"value,omitempty" json:"value"`
 }
 
 // #ResolvedLocal is the resolve-to-envelope form of a `local:` template — a

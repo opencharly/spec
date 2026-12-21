@@ -52,7 +52,10 @@ func gotKind(v cue.Value) string { s, _ := v.String(); return s }
 // S11: every row is data its row schema types, so a row with a role no table declares, a field the
 // schema does not have, or no output is refused.
 func TestMethodRowSchemaRefusesABadRow(t *testing.T) {
-	abs, _ := filepath.Abs("../../schema")
+	abs, err := filepath.Abs("../../schema")
+	if err != nil {
+		t.Fatal(err)
+	}
 	ctx := cuecontext.New()
 	v := ctx.BuildInstance(load.Instances([]string{"."}, &load.Config{Dir: abs})[0])
 	row := v.LookupPath(cue.ParsePath("#MethodRow"))

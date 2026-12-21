@@ -38,16 +38,16 @@ _storeWord: [for w, _ in _store {w}]
 
 // #StoreKey — what `get` names: exactly one store, by its key. DESIGN.cue:1425-1426.
 #StoreKeyAlt: {for s, r in _store {(s): {(s)!: r.key}}} @go(-)
-#StoreKey: or([for _, a in #StoreKeyAlt {a}]) @go(StoreKey,type=StoreKeyWire)
+#StoreKey:    or([for _, a in #StoreKeyAlt {a}])        @go(StoreKey,type=StoreKeyWire)
 
 // #StoreValue — what `get` returns: the entry, keyed by its store. DESIGN.cue:1427-1428.
 #StoreValueAlt: {for s, r in _store {(s): {(s)!: r.value}}} @go(-)
-#StoreValue: or([for _, a in #StoreValueAlt {a}]) @go(StoreValue,type=StoreValueWire)
+#StoreValue:    or([for _, a in #StoreValueAlt {a}])        @go(StoreValue,type=StoreValueWire)
 
 // #PutInput — a put names its store by the value it writes, and its key unless the store is
 // addressed; every put returns the digest of its value. DESIGN.cue:1429-1432 (D-PROTO-13).
 #PutInputAlt: {for s, r in _store if r.put {(s): {(s)!: r.value, if !r.addressed {key!: r.key}}}} @go(-)
-#PutInput: or([for _, a in #PutInputAlt {a}]) @go(PutInput,type=PutInputWire)
+#PutInput:    or([for _, a in #PutInputAlt {a}])                                                  @go(PutInput,type=PutInputWire)
 
 // #StateKey — a state entry is named by the deployment it belongs to and the record's name.
 // DESIGN.cue:1433.
@@ -56,7 +56,7 @@ _storeWord: [for w, _ in _store {w}]
 // #PutOutput — every put returns the digest of the value it wrote. DESIGN.cue:1447.
 #PutOutput: {digest!: #Digest}
 
-// #StateCommitInput — the transaction `put` cannot be: a deployment's records replaced together,
-// guarded by the revision the caller read (D-DEP-4, D-DEP-5). DESIGN.cue:1453-1454.
-#StateCommitInput: {identity!: #Ref, revision!: #Digest, record!: [...#StateRecord]}
+// #CommitInput — the transaction `put` cannot be: a deployment's records replaced together,
+// guarded by the revision the caller read (D-DEP-4, D-DEP-5).
+#CommitInput: {identity!: #Ref, revision!: #Digest, record!: [...#StateRecord]}
 #StateRecord: {name!: #Name, value!: _store.state.value} // the value a `put` to the state store writes

@@ -62,10 +62,10 @@ func TestServeStateRoundTripUnderAPermittingScope(t *testing.T) {
 
 	rev, _ := s.Revision("comfyui")
 	stale, _ := statestore.Digest("not the current set")
-	if _, err := s.ServeCommit(sc, &pb.CommitInput{Commit: mustJSON(t, spec.StateCommitInput{Identity: "comfyui", Revision: stale})}); status.Code(err) != codes.Aborted {
+	if _, err := s.ServeCommit(sc, &pb.CommitInput{Commit: mustJSON(t, spec.CommitInput{Identity: "comfyui", Revision: stale})}); status.Code(err) != codes.Aborted {
 		t.Fatalf("a stale commit: code %v (%v), want Aborted", status.Code(err), err)
 	}
-	if _, err := s.ServeCommit(sc, &pb.CommitInput{Commit: mustJSON(t, spec.StateCommitInput{Identity: "comfyui", Revision: rev, Record: []spec.StateRecord{}})}); err != nil {
+	if _, err := s.ServeCommit(sc, &pb.CommitInput{Commit: mustJSON(t, spec.CommitInput{Identity: "comfyui", Revision: rev, Record: []spec.StateRecord{}})}); err != nil {
 		t.Fatalf("a current commit: %v", err)
 	}
 }
@@ -82,7 +82,7 @@ func TestStateIsDeniedOutsideTheCallersKind(t *testing.T) {
 		if _, err := s.ServePut(sc, &pb.PutInput{Put: mustJSON(t, spec.PutInputWire{State: &spec.Opaque{}, Key: key})}); status.Code(err) != codes.PermissionDenied {
 			t.Errorf("%s: put code %v (%v), want PermissionDenied", name, status.Code(err), err)
 		}
-		if _, err := s.ServeCommit(sc, &pb.CommitInput{Commit: mustJSON(t, spec.StateCommitInput{Identity: "openwebui"})}); status.Code(err) != codes.PermissionDenied {
+		if _, err := s.ServeCommit(sc, &pb.CommitInput{Commit: mustJSON(t, spec.CommitInput{Identity: "openwebui"})}); status.Code(err) != codes.PermissionDenied {
 			t.Errorf("%s: commit code %v (%v), want PermissionDenied", name, status.Code(err), err)
 		}
 	}
