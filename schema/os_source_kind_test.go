@@ -137,6 +137,10 @@ func TestSourceKindExactlyOneOrigin(t *testing.T) {
 			`{disk: {url: "https://example.invalid/a.qcow2", sha256: "` + repeatHex64() + `"}, description: "d", os: "arch"}`,
 		},
 		{
+			"disk with no sha256 (D-SRC-1: resolved to a digest recorded in state)",
+			`{disk: {url: "https://example.invalid/a.qcow2"}, description: "d", os: "arch"}`,
+		},
+		{
 			"bootstrap",
 			`{bootstrap: {builder: "pacstrap", package: {base: ["base"]}}, description: "d", os: "arch"}`,
 		},
@@ -172,11 +176,6 @@ func TestSourceKindExactlyOneOrigin(t *testing.T) {
 			"no os",
 			`{oci: "docker.io/library/archlinux:latest", description: "d"}`,
 			"D-SRC-2: every source names the os that owns its conversions",
-		},
-		{
-			"an unpinned remote disk",
-			`{disk: {url: "https://example.invalid/a.qcow2"}, description: "d", os: "arch"}`,
-			"D-SRC-1: a remote origin is pinned by sha256, so an unpinned one is unrepresentable",
 		},
 	} {
 		t.Run("reject "+tc.name, func(t *testing.T) {

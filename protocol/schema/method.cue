@@ -33,7 +33,7 @@ import "list"
 // or the one error. It carries no call id: describe is no call of a project.
 #DescribeReply: {
 	name: "DescribeOutput"
-	doc:  "`describe`: the #DescribeOutput as JSON — the module, the optional release, the source, schema and manifest digests and the methods per key — or the one error."
+	doc:  "`describe`: the #DescribeOutput as JSON — the module and the methods per key — or the one error."
 	fields: [
 		{name: "describe", type: "bytes", number: 1},
 		{name: "error_json", type: "bytes", number: 2, doc: "#Error as JSON"},
@@ -92,7 +92,7 @@ import "list"
 			server_streaming: true
 		}}],
 		[
-			{name: "describe", request: "Empty", response: "DescribeOutput", doc: "the plugin's identity and methods, read once on connect (§4.4): its module, release, source, schema and manifest digests and the methods it implements per key"},
+			{name: "describe", request: "Empty", response: "DescribeOutput", doc: "the plugin's identity and methods, read once on connect (D-PROTO-5): its module and the methods it serves for every key, each a method of that key's role"},
 			{name: "shutdown", request: "Empty", response: "Empty", doc: "stop the plugin at the end of the invocation: core calls it once, after the last call it serves, and a plugin that is not called this way ends with core"},
 		],
 	])

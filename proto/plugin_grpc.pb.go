@@ -96,7 +96,7 @@ type CharlyClient interface {
 	Restore(ctx context.Context, in *RestoreInput, opts ...grpc.CallOption) (Charly_RestoreClient, error)
 	Run(ctx context.Context, opts ...grpc.CallOption) (Charly_RunClient, error)
 	Exec(ctx context.Context, opts ...grpc.CallOption) (Charly_ExecClient, error)
-	// the plugin's identity and methods, read once on connect (§4.4): its module, release, source, schema and manifest digests and the methods it implements per key
+	// the plugin's identity and methods, read once on connect (D-PROTO-5): its module and the methods it serves for every key, each a method of that key's role
 	Describe(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*DescribeOutput, error)
 	// stop the plugin at the end of the invocation: core calls it once, after the last call it serves, and a plugin that is not called this way ends with core
 	Shutdown(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*Empty, error)
@@ -578,7 +578,7 @@ type CharlyServer interface {
 	Restore(*RestoreInput, Charly_RestoreServer) error
 	Run(Charly_RunServer) error
 	Exec(Charly_ExecServer) error
-	// the plugin's identity and methods, read once on connect (§4.4): its module, release, source, schema and manifest digests and the methods it implements per key
+	// the plugin's identity and methods, read once on connect (D-PROTO-5): its module and the methods it serves for every key, each a method of that key's role
 	Describe(context.Context, *Empty) (*DescribeOutput, error)
 	// stop the plugin at the end of the invocation: core calls it once, after the last call it serves, and a plugin that is not called this way ends with core
 	Shutdown(context.Context, *Empty) (*Empty, error)

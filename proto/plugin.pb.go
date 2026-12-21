@@ -3252,7 +3252,7 @@ func (x *TerminalFrame) GetCallId() string {
 	return ""
 }
 
-// `describe`: the #DescribeOutput as JSON — the module, the optional release, the source, schema and manifest digests and the methods per key — or the one error.
+// `describe`: the #DescribeOutput as JSON — the module and the methods per key — or the one error.
 type DescribeOutput struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Describe []byte                 `protobuf:"bytes,1,opt,name=describe,proto3" json:"describe,omitempty"`

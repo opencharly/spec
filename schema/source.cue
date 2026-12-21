@@ -13,10 +13,10 @@ package schema
 // The shape is MIRRORED VERBATIM from DESIGN.cue:799-809 and :436. Nothing here is
 // designed.
 //
-// D-SRC-1 (exactly one origin, remote origins pinned by sha256) is enforced by
-// #SourceAlt being a key-tagged S4 union: `or([...])` admits exactly one arm, and `diskc`
-// / `iso` carry a #Download whose sha256 is REQUIRED, so an unpinned remote is
-// unrepresentable rather than merely discouraged.
+// D-SRC-1 (exactly one origin) is enforced by #SourceAlt being a key-tagged S4 union:
+// `or([...])` admits exactly one arm. A remote `disk` or `iso` origin carries a #Download whose
+// sha256 is optional; one with it is verified against it, one without it resolves to a digest
+// recorded in state.
 //
 // D-SRC-2: `os` is REQUIRED on every origin. That is why this file and os.cue are one
 // change — an origin that does not name its os cannot say what converts it into the

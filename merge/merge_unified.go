@@ -40,7 +40,7 @@ func MergeUnified(dst, src *spec.UnifiedFile, srcDir string) {
 	for name, ref := range src.Plugin {
 		if _, ok := dst.Plugin[name]; !ok {
 			if dst.Plugin == nil {
-				dst.Plugin = map[string]spec.PluginRef{}
+				dst.Plugin = map[string]spec.RepositoryRef{}
 			}
 			dst.Plugin[name] = ref
 		}

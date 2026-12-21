@@ -245,22 +245,7 @@ _resourceKindWord: [for w, _ in _resourceKind {w}]
 	[#TopName]: #Node
 } @owner(core) @go(-)
 
-// D-REF-3: a released repository pinned by release and digest, or a local path. An `import:`
-// value and a pin write the manifest string (`@github.com/<owner>/<name>:<tag>`), parsed by core
-// into {repo, release, digest} with the tag resolved to its verified tree digest (D-VAL-24).
-#AuthoredRepositoryRef: =~"^@github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+:[A-Za-z0-9._/-]+$" @owner(core)
-#PinFields: {release!: #Release, digest!: #Digest} @owner(core)
-// D-REF-3: an `import:` value is authored as the manifest string for a GitHub repository, as the
-// map for a repository on any other host (whose `host/owner/name` form the string cannot carry),
-// or as a path — one authored surface per import.
-#ForeignRepo: =~"^[a-z0-9-]+\\.[a-z0-9.-]+/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/" @owner(core)
-#ForeignImportRef: {repo!: #ForeignRepo, #PinFields...} @owner(core)
-#LocalImportRef: {path!: #Text} @owner(core)
-#ImportRefAlt: {
-	manifest: #AuthoredRepositoryRef
-	foreign:  #ForeignImportRef
-	local:    #LocalImportRef
-} @owner(core)
-#ImportRef: or([for _, a in #ImportRefAlt {a}])
+// D-REF-3: an `import:` value is the one repository reference form, or a directory as `{path}`.
+#ImportRef: or([#RepositoryRef, {path!: #Text}]) @owner(core)
 
 _defaultPortRange: #PortRange & {from: 40000, to: 49999} @owner(core) // port_range where the local document sets none (§17.1)
