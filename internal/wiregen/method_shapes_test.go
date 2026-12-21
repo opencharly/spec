@@ -11,10 +11,9 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
-// #ResolveOutput is the shape the method table names as the kind resolve row's output, and its
-// Go type is the one a plugin marshals. The table states the name as a string, so nothing unifies
-// it: without this guard a row can name a shape no module declares, and only a plugin answering
-// the row meets the gap.
+// #ResolveOutput is the kind resolve row's output, and its Go type is the one a plugin marshals.
+// The row cites the definition, so the schema does not compile without it; this checks the fields
+// and the generated type.
 func TestResolveOutputIsDeclaredAndGenerated(t *testing.T) {
 	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
 	if err != nil {
@@ -58,9 +57,8 @@ func TestResolveOutputIsDeclaredAndGenerated(t *testing.T) {
 
 // #CheckInput is the shape the method table names as the verb check row's input (D-VERB-9: config,
 // venue, the optional run_as, and the resolved check context phase, os, dial_timeout and
-// endpoint), and its Go type is the one a fetched verb plugin decodes. The table states the name
-// as a string, so nothing unifies it: without this guard the row can name a shape no module
-// declares.
+// endpoint), and its Go type is the one a fetched verb plugin decodes. The row cites the
+// definition; this checks the fields, the required ones and the generated type.
 func TestCheckInputIsDeclaredAndGenerated(t *testing.T) {
 	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
 	if err != nil {

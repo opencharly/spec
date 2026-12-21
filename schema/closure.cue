@@ -4,7 +4,7 @@ import "list"
 
 // closure.cue — the shapes the host `closure` method carries (§4.6, D-PLUG-6).
 //
-// The method table's `closure` row (protocol/schema/schema.cue) carries these shapes as JSON, so
+// The method table's `closure` row (schema/method_table.cue) carries these shapes as JSON, so
 // core, which answers the row, and the sdk executor, which asks it, share ONE typed value. The
 // field set and the `run` words are the ones DESIGN.cue declares.
 

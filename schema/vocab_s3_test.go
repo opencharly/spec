@@ -115,7 +115,7 @@ func scanVocabularyFull(t *testing.T) (map[string]vocabTable, []vocabSite, map[s
 			}
 			label := strings.Trim(labelText(t, fld.Label), `"`)
 			inside := ""
-			if strings.HasPrefix(label, "_") && !strings.HasSuffix(label, "Word") {
+			if isTableLabel(name, label) {
 				if rows, ok := rowLabels(t, fld.Value); ok {
 					key := strings.TrimPrefix(label, "_")
 					if prev, dup := tables[key]; dup {
@@ -377,7 +377,7 @@ func TestEveryTableIsCitedAndEveryCitationResolves(t *testing.T) {
 // list has exactly the table's words — so each mutation also proves it APPLIED (the
 // injected word is absent before and present after).
 func TestInjectedRowReachesTheDerivedList(t *testing.T) {
-	const injected = "probe-injected-word"
+	const injected = "probe_injected_word" // a #Word, as every row key of a table is
 	tables, _ := scanVocabulary(t)
 	base := concatSchema(t)
 	before := decodeLists(t, tables, base)
@@ -429,4 +429,14 @@ func harnessFor(tables map[string]vocabTable) string {
 	}
 	b.WriteString("}}\n")
 	return b.String()
+}
+
+// isTableLabel reports whether a field declares a vocabulary table: a `_x` label that is no derived
+// word list. `_bound: #BoundTable` is none: its keys are closed by `_capabilityWord`, so its rows add
+// columns to some of that table's words and declare no word of their own.
+func isTableLabel(file, label string) bool {
+	if file == "method_shapes.cue" && label == "_bound" {
+		return false
+	}
+	return strings.HasPrefix(label, "_") && !strings.HasSuffix(label, "Word")
 }

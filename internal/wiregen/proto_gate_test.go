@@ -6,7 +6,7 @@ import (
 )
 
 // D-PROTO-1: the committed proto is the rendered table. This fails when the committed
-// proto/plugin.proto and a fresh render differ, so the wire cannot drift from #MethodTable.
+// proto/plugin.proto and a fresh render differ, so the wire cannot drift from methodTable.
 func TestCommittedProtoIsTheRenderedTable(t *testing.T) {
 	model, err := loadModel("../../protocol/schema")
 	if err != nil {
