@@ -3,12 +3,10 @@ package main
 import (
 	"encoding/json"
 	"os"
-	"path/filepath"
 	"testing"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
-	"cuelang.org/go/cue/load"
 )
 
 // The fixture projects the caller-request rows in D-ROLE-7.
@@ -21,15 +19,8 @@ func TestSignedCallerRequest(t *testing.T) {
 	if err = json.Unmarshal(b, &signed); err != nil {
 		t.Fatal(err)
 	}
-	path, err := filepath.Abs("../../protocol/schema")
-	if err != nil {
-		t.Fatal(err)
-	}
 	ctx := cuecontext.New()
-	v := ctx.BuildInstance(load.Instances([]string{"."}, &load.Config{Dir: path})[0])
-	if err = v.Validate(); err != nil {
-		t.Fatal(err)
-	}
+	v := loadCUE(t, ctx, "../../protocol/schema")
 	contract := v.LookupPath(cue.ParsePath("#CallerRequest"))
 	if !contract.Exists() {
 		t.Fatal("missing caller request contract")
@@ -42,11 +33,7 @@ func TestSignedCallerRequest(t *testing.T) {
 		}
 	}
 	header := map[string]any{"call_id": "0123456789abcdef0123456789abcdef", "key": "kind:pod", "project": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "deadline": "60s"}
-	table, err := filepath.Abs("../../schema")
-	if err != nil {
-		t.Fatal(err)
-	}
-	contractSchema := ctx.BuildInstance(load.Instances([]string{"."}, &load.Config{Dir: table})[0])
+	contractSchema := loadCUE(t, ctx, "../../schema")
 	callers := contractSchema.LookupPath(cue.ParsePath("callerRequest"))
 	rows, err := contractSchema.LookupPath(cue.ParsePath("methodTable")).Fields()
 	if err != nil {

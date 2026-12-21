@@ -69,4 +69,3 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 	// takes.
 	detail?: [...#AuditDetail] & list.MaxItems(32)
 }
-
