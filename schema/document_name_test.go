@@ -12,7 +12,7 @@ func TestDocumentNamesFollowDesign(t *testing.T) {
 	ctx := cuecontext.New()
 	namespace := schema.LookupPath(cue.ParsePath("#Namespace"))
 	topName := schema.LookupPath(cue.ParsePath("#TopName"))
-	audit := schema.LookupPath(cue.ParsePath("#AuditAppendInput"))
+	audit := schema.LookupPath(cue.ParsePath("#AuditInput"))
 	// Normative cases taken from DESIGN.cue at umbrella v2026.349.1040,
 	// _directiveWord and the union of _kindWord and _deploymentKindWord.
 	// Keep them independent of the product CUE tables.
@@ -35,7 +35,7 @@ func TestDocumentNamesFollowDesign(t *testing.T) {
 		}{
 			{"#TopName", topName.Unify(value)},
 			{"#Namespace", namespace.Unify(value)},
-			{"#AuditAppendInput.event.namespace", audit.Unify(appendInput)},
+			{"#AuditInput.event.namespace", audit.Unify(appendInput)},
 		}
 		for _, c := range cases {
 			if err := c.value.Validate(cue.Concrete(true)); (err == nil) != want {

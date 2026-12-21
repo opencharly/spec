@@ -69,9 +69,3 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 	// takes.
 	detail?: [...#AuditDetail] & list.MaxItems(32)
 }
-
-// #AuditAppendInput is the host method's input (the host method `audit_append`): one event, exactly one.
-//
-// The field is REQUIRED and singular, which is how D-AUDIT-1's "exactly one record" is expressed in
-// the shape: there is no form of this input that carries zero events or two.
-#AuditAppendInput: {event!: #AuditEvent}

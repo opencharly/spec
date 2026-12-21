@@ -64,7 +64,7 @@ func (*Empty) Descriptor() ([]byte, []int) {
 	return file_plugin_proto_rawDescGZIP(), []int{0}
 }
 
-// `validate`: the #ValidateInput as JSON, with the call header.
+// `validate`: its input as JSON, with the call header.
 type ValidateInput struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Validate []byte                 `protobuf:"bytes,1,opt,name=validate,proto3" json:"validate,omitempty"`
@@ -118,7 +118,7 @@ func (x *ValidateInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `resolve`: the #NodeInput as JSON, with the call header.
+// `resolve`: its input as JSON, with the call header.
 type ResolveInput struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Resolve []byte                 `protobuf:"bytes,1,opt,name=resolve,proto3" json:"resolve,omitempty"`
@@ -172,7 +172,7 @@ func (x *ResolveInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `migrate`: the #MigrateInput as JSON, with the call header.
+// `migrate`: its input as JSON, with the call header.
 type MigrateInput struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Migrate []byte                 `protobuf:"bytes,1,opt,name=migrate,proto3" json:"migrate,omitempty"`
@@ -226,7 +226,7 @@ func (x *MigrateInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `build`: the #BuildInput as JSON, with the call header.
+// `build`: its input as JSON, with the call header.
 type BuildInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Build []byte                 `protobuf:"bytes,1,opt,name=build,proto3" json:"build,omitempty"`
@@ -280,7 +280,7 @@ func (x *BuildInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `realize`: the #RealizeInput as JSON, with the call header.
+// `realize`: its input as JSON, with the call header.
 type RealizeInput struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Realize []byte                 `protobuf:"bytes,1,opt,name=realize,proto3" json:"realize,omitempty"`
@@ -334,7 +334,7 @@ func (x *RealizeInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `transition`: the #TransitionInput as JSON, with the call header.
+// `transition`: its input as JSON, with the call header.
 type TransitionInput struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	Transition []byte                 `protobuf:"bytes,1,opt,name=transition,proto3" json:"transition,omitempty"`
@@ -388,7 +388,7 @@ func (x *TransitionInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `status`: the #NodeInput as JSON, with the call header.
+// `status`: its input as JSON, with the call header.
 type StatusInput struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Status []byte                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
@@ -442,7 +442,7 @@ func (x *StatusInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `admit`: the #AdmitInput as JSON, with the call header.
+// `admit`: its input as JSON, with the call header.
 type AdmitInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Admit []byte                 `protobuf:"bytes,1,opt,name=admit,proto3" json:"admit,omitempty"`
@@ -496,7 +496,7 @@ func (x *AdmitInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `activate`: the #ActivateInput as JSON, with the call header.
+// `activate`: its input as JSON, with the call header.
 type ActivateInput struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Activate []byte                 `protobuf:"bytes,1,opt,name=activate,proto3" json:"activate,omitempty"`
@@ -550,7 +550,7 @@ func (x *ActivateInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `log`: the #LogInput as JSON, with the call header.
+// `log`: its input as JSON, with the call header.
 type LogInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Log   []byte                 `protobuf:"bytes,1,opt,name=log,proto3" json:"log,omitempty"`
@@ -604,7 +604,7 @@ func (x *LogInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `venue`: the #NodeInput as JSON, with the call header.
+// `venue`: its input as JSON, with the call header.
 type VenueInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Venue []byte                 `protobuf:"bytes,1,opt,name=venue,proto3" json:"venue,omitempty"`
@@ -658,7 +658,7 @@ func (x *VenueInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `capture`: the #CaptureInput as JSON, with the call header.
+// `capture`: its input as JSON, with the call header.
 type CaptureInput struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Capture []byte                 `protobuf:"bytes,1,opt,name=capture,proto3" json:"capture,omitempty"`
@@ -712,7 +712,7 @@ func (x *CaptureInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `restore`: the #RestoreInput as JSON, with the call header.
+// `restore`: its input as JSON, with the call header.
 type RestoreInput struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Restore []byte                 `protobuf:"bytes,1,opt,name=restore,proto3" json:"restore,omitempty"`
@@ -766,7 +766,7 @@ func (x *RestoreInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `grant`: the #GrantInput as JSON, with the call header.
+// `grant`: its input as JSON, with the call header.
 type GrantInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Grant []byte                 `protobuf:"bytes,1,opt,name=grant,proto3" json:"grant,omitempty"`
@@ -820,7 +820,7 @@ func (x *GrantInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `read`: the #SecretKey as JSON, with the call header.
+// `read`: its input as JSON, with the call header.
 type ReadInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Read  []byte                 `protobuf:"bytes,1,opt,name=read,proto3" json:"read,omitempty"`
@@ -874,7 +874,7 @@ func (x *ReadInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `write`: the #SecretWrite as JSON, with the call header.
+// `write`: its input as JSON, with the call header.
 type WriteInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Write []byte                 `protobuf:"bytes,1,opt,name=write,proto3" json:"write,omitempty"`
@@ -928,7 +928,7 @@ func (x *WriteInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `check`: the #CheckInput as JSON, with the call header.
+// `check`: its input as JSON, with the call header.
 type CheckInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Check []byte                 `protobuf:"bytes,1,opt,name=check,proto3" json:"check,omitempty"`
@@ -982,7 +982,7 @@ func (x *CheckInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `bind`: the #BindInput as JSON, with the call header.
+// `bind`: its input as JSON, with the call header.
 type BindInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Bind  []byte                 `protobuf:"bytes,1,opt,name=bind,proto3" json:"bind,omitempty"`
@@ -1036,7 +1036,7 @@ func (x *BindInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `unbind`: the #UnbindInput as JSON, with the call header.
+// `unbind`: its input as JSON, with the call header.
 type UnbindInput struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Unbind []byte                 `protobuf:"bytes,1,opt,name=unbind,proto3" json:"unbind,omitempty"`
@@ -1090,7 +1090,7 @@ func (x *UnbindInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `call`: the #CallInput as JSON, with the call header.
+// `call`: its input as JSON, with the call header.
 type CallInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Call  []byte                 `protobuf:"bytes,1,opt,name=call,proto3" json:"call,omitempty"`
@@ -1144,7 +1144,7 @@ func (x *CallInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `get`: the #StoreKey as JSON, with the call header.
+// `get`: its input as JSON, with the call header.
 type GetInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Get   []byte                 `protobuf:"bytes,1,opt,name=get,proto3" json:"get,omitempty"`
@@ -1198,7 +1198,7 @@ func (x *GetInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `put`: the #PutInput as JSON, with the call header.
+// `put`: its input as JSON, with the call header.
 type PutInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Put   []byte                 `protobuf:"bytes,1,opt,name=put,proto3" json:"put,omitempty"`
@@ -1252,7 +1252,7 @@ func (x *PutInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `project`: the #ProjectInput as JSON, with the call header.
+// `project`: its input as JSON, with the call header.
 type ProjectInput struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Project []byte                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
@@ -1306,7 +1306,7 @@ func (x *ProjectInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `report`: the #Event as JSON, with the call header.
+// `report`: its input as JSON, with the call header.
 type ReportInput struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Report []byte                 `protobuf:"bytes,1,opt,name=report,proto3" json:"report,omitempty"`
@@ -1360,7 +1360,7 @@ func (x *ReportInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `commit`: the #CommitInput as JSON, with the call header.
+// `commit`: its input as JSON, with the call header.
 type CommitInput struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Commit []byte                 `protobuf:"bytes,1,opt,name=commit,proto3" json:"commit,omitempty"`
@@ -1414,7 +1414,7 @@ func (x *CommitInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `audit`: the #AuditInput as JSON, with the call header.
+// `audit`: its input as JSON, with the call header.
 type AuditInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Audit []byte                 `protobuf:"bytes,1,opt,name=audit,proto3" json:"audit,omitempty"`
@@ -1468,7 +1468,7 @@ func (x *AuditInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `step`: the #StepInput as JSON, with the call header.
+// `step`: its input as JSON, with the call header.
 type StepInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Step  []byte                 `protobuf:"bytes,1,opt,name=step,proto3" json:"step,omitempty"`
@@ -1522,7 +1522,7 @@ func (x *StepInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `closure`: the #ClosureInput as JSON, with the call header.
+// `closure`: its input as JSON, with the call header.
 type ClosureInput struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Closure []byte                 `protobuf:"bytes,1,opt,name=closure,proto3" json:"closure,omitempty"`
@@ -1576,7 +1576,7 @@ func (x *ClosureInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `lease`: the #LeaseInput as JSON, with the call header.
+// `lease`: its input as JSON, with the call header.
 type LeaseInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Lease []byte                 `protobuf:"bytes,1,opt,name=lease,proto3" json:"lease,omitempty"`
@@ -1630,7 +1630,7 @@ func (x *LeaseInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `validate`: the #ValidateOutput as JSON, or the one error.
+// `validate`: its output as JSON, or the one error.
 type ValidateOutput struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Validate []byte                 `protobuf:"bytes,1,opt,name=validate,proto3" json:"validate,omitempty"`
@@ -1692,7 +1692,7 @@ func (x *ValidateOutput) GetCallId() string {
 	return ""
 }
 
-// `resolve`: the #ResolveOutput as JSON, or the one error.
+// `resolve`: its output as JSON, or the one error.
 type ResolveOutput struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Resolve []byte                 `protobuf:"bytes,1,opt,name=resolve,proto3" json:"resolve,omitempty"`
@@ -1754,7 +1754,7 @@ func (x *ResolveOutput) GetCallId() string {
 	return ""
 }
 
-// `migrate`: the #MigrateOutput as JSON, or the one error.
+// `migrate`: its output as JSON, or the one error.
 type MigrateOutput struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Migrate []byte                 `protobuf:"bytes,1,opt,name=migrate,proto3" json:"migrate,omitempty"`
@@ -1816,7 +1816,7 @@ func (x *MigrateOutput) GetCallId() string {
 	return ""
 }
 
-// `build`: the #BuildOutput as JSON, or the one error.
+// `build`: its output as JSON, or the one error.
 type BuildOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Build []byte                 `protobuf:"bytes,1,opt,name=build,proto3" json:"build,omitempty"`
@@ -1878,7 +1878,7 @@ func (x *BuildOutput) GetCallId() string {
 	return ""
 }
 
-// `transition`: the #Done as JSON, or the one error.
+// `transition`: its output as JSON, or the one error.
 type TransitionOutput struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	Transition []byte                 `protobuf:"bytes,1,opt,name=transition,proto3" json:"transition,omitempty"`
@@ -1940,7 +1940,7 @@ func (x *TransitionOutput) GetCallId() string {
 	return ""
 }
 
-// `status`: the #StatusOutput as JSON, or the one error.
+// `status`: its output as JSON, or the one error.
 type StatusOutput struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Status []byte                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
@@ -2002,7 +2002,7 @@ func (x *StatusOutput) GetCallId() string {
 	return ""
 }
 
-// `admit`: the #AdmitOutput as JSON, or the one error.
+// `admit`: its output as JSON, or the one error.
 type AdmitOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Admit []byte                 `protobuf:"bytes,1,opt,name=admit,proto3" json:"admit,omitempty"`
@@ -2064,7 +2064,7 @@ func (x *AdmitOutput) GetCallId() string {
 	return ""
 }
 
-// `activate`: the #Done as JSON, or the one error.
+// `activate`: its output as JSON, or the one error.
 type ActivateOutput struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Activate []byte                 `protobuf:"bytes,1,opt,name=activate,proto3" json:"activate,omitempty"`
@@ -2126,7 +2126,7 @@ func (x *ActivateOutput) GetCallId() string {
 	return ""
 }
 
-// `venue`: the #VenueOutput as JSON, or the one error.
+// `venue`: its output as JSON, or the one error.
 type VenueOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Venue []byte                 `protobuf:"bytes,1,opt,name=venue,proto3" json:"venue,omitempty"`
@@ -2188,7 +2188,7 @@ func (x *VenueOutput) GetCallId() string {
 	return ""
 }
 
-// `grant`: the #GrantOutput as JSON, or the one error.
+// `grant`: its output as JSON, or the one error.
 type GrantOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Grant []byte                 `protobuf:"bytes,1,opt,name=grant,proto3" json:"grant,omitempty"`
@@ -2250,7 +2250,7 @@ func (x *GrantOutput) GetCallId() string {
 	return ""
 }
 
-// `read`: the #SecretValue as JSON, or the one error.
+// `read`: its output as JSON, or the one error.
 type ReadOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Read  []byte                 `protobuf:"bytes,1,opt,name=read,proto3" json:"read,omitempty"`
@@ -2312,7 +2312,7 @@ func (x *ReadOutput) GetCallId() string {
 	return ""
 }
 
-// `write`: the #Done as JSON, or the one error.
+// `write`: its output as JSON, or the one error.
 type WriteOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Write []byte                 `protobuf:"bytes,1,opt,name=write,proto3" json:"write,omitempty"`
@@ -2374,7 +2374,7 @@ func (x *WriteOutput) GetCallId() string {
 	return ""
 }
 
-// `check`: the #CheckOutput as JSON, or the one error.
+// `check`: its output as JSON, or the one error.
 type CheckOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Check []byte                 `protobuf:"bytes,1,opt,name=check,proto3" json:"check,omitempty"`
@@ -2436,7 +2436,7 @@ func (x *CheckOutput) GetCallId() string {
 	return ""
 }
 
-// `bind`: the #BindOutput as JSON, or the one error.
+// `bind`: its output as JSON, or the one error.
 type BindOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Bind  []byte                 `protobuf:"bytes,1,opt,name=bind,proto3" json:"bind,omitempty"`
@@ -2498,7 +2498,7 @@ func (x *BindOutput) GetCallId() string {
 	return ""
 }
 
-// `unbind`: the #Done as JSON, or the one error.
+// `unbind`: its output as JSON, or the one error.
 type UnbindOutput struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Unbind []byte                 `protobuf:"bytes,1,opt,name=unbind,proto3" json:"unbind,omitempty"`
@@ -2560,7 +2560,7 @@ func (x *UnbindOutput) GetCallId() string {
 	return ""
 }
 
-// `call`: the #CallOutput as JSON, or the one error.
+// `call`: its output as JSON, or the one error.
 type CallOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Call  []byte                 `protobuf:"bytes,1,opt,name=call,proto3" json:"call,omitempty"`
@@ -2622,7 +2622,7 @@ func (x *CallOutput) GetCallId() string {
 	return ""
 }
 
-// `get`: the #StoreValue as JSON, or the one error.
+// `get`: its output as JSON, or the one error.
 type GetOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Get   []byte                 `protobuf:"bytes,1,opt,name=get,proto3" json:"get,omitempty"`
@@ -2684,7 +2684,7 @@ func (x *GetOutput) GetCallId() string {
 	return ""
 }
 
-// `put`: the #PutOutput as JSON, or the one error.
+// `put`: its output as JSON, or the one error.
 type PutOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Put   []byte                 `protobuf:"bytes,1,opt,name=put,proto3" json:"put,omitempty"`
@@ -2746,7 +2746,7 @@ func (x *PutOutput) GetCallId() string {
 	return ""
 }
 
-// `project`: the #Resolved as JSON, or the one error.
+// `project`: its output as JSON, or the one error.
 type ProjectOutput struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Project []byte                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
@@ -2808,7 +2808,7 @@ func (x *ProjectOutput) GetCallId() string {
 	return ""
 }
 
-// `report`: the #Done as JSON, or the one error.
+// `report`: its output as JSON, or the one error.
 type ReportOutput struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Report []byte                 `protobuf:"bytes,1,opt,name=report,proto3" json:"report,omitempty"`
@@ -2870,7 +2870,7 @@ func (x *ReportOutput) GetCallId() string {
 	return ""
 }
 
-// `commit`: the #Done as JSON, or the one error.
+// `commit`: its output as JSON, or the one error.
 type CommitOutput struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Commit []byte                 `protobuf:"bytes,1,opt,name=commit,proto3" json:"commit,omitempty"`
@@ -2932,7 +2932,7 @@ func (x *CommitOutput) GetCallId() string {
 	return ""
 }
 
-// `audit`: the #Done as JSON, or the one error.
+// `audit`: its output as JSON, or the one error.
 type AuditOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Audit []byte                 `protobuf:"bytes,1,opt,name=audit,proto3" json:"audit,omitempty"`
@@ -2994,7 +2994,7 @@ func (x *AuditOutput) GetCallId() string {
 	return ""
 }
 
-// `step`: the #StepOutput as JSON, or the one error.
+// `step`: its output as JSON, or the one error.
 type StepOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Step  []byte                 `protobuf:"bytes,1,opt,name=step,proto3" json:"step,omitempty"`
@@ -3056,7 +3056,7 @@ func (x *StepOutput) GetCallId() string {
 	return ""
 }
 
-// `closure`: the #ClosureOutput as JSON, or the one error.
+// `closure`: its output as JSON, or the one error.
 type ClosureOutput struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Closure []byte                 `protobuf:"bytes,1,opt,name=closure,proto3" json:"closure,omitempty"`
@@ -3118,7 +3118,7 @@ func (x *ClosureOutput) GetCallId() string {
 	return ""
 }
 
-// `lease`: the #LeaseOutput as JSON, or the one error.
+// `lease`: its output as JSON, or the one error.
 type LeaseOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Lease []byte                 `protobuf:"bytes,1,opt,name=lease,proto3" json:"lease,omitempty"`

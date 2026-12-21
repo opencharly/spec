@@ -1,19 +1,15 @@
 package protocol
 
 import (
-	"list"
-
 	wire "github.com/opencharly/spec/schema"
 )
 
 #RequestFields: {header!: wire.#CallHeader}
 
-// D-ROLE-7: only the rows with a caller shape can be started by a plugin.
-_methodFieldWord: {for method, row in #MethodTable {(method): [for field, _ in row {field}]}}
-_callerMethodWord: [for method, fields in _methodFieldWord if list.Contains(fields, "caller") {method}]
+// D-ROLE-7: only a method of the caller-request table can be started by a plugin.
 #CallerRequestAlt: {
-	for method in _callerMethodWord {
-		(method): {(method)!: #MethodTable[method].caller, #RequestFields...}
+	for method, request in wire.callerRequest {
+		(method): {(method)!: request, #RequestFields...}
 	}
 }
 #CallerRequest: or([for _, alt in #CallerRequestAlt {alt}])

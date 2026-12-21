@@ -89,7 +89,7 @@ func TestGetAndPutCarryTheServedCallHeader(t *testing.T) {
 	if err != nil {
 		t.Fatalf("revision: %v", err)
 	}
-	if err := e.Commit(ctx, spec.StateCommitInput{Identity: "web", Revision: rev, Record: []spec.StateRecord{}}); err != nil {
+	if err := e.Commit(ctx, spec.CommitInput{Identity: "web", Revision: rev, Record: []spec.StateRecord{}}); err != nil {
 		t.Fatalf("Commit under call header: %v", err)
 	}
 	for name, raw := range map[string][]byte{"get": h.getHdr, "put": h.putHdr, "commit": h.commitHdr} {

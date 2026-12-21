@@ -2,7 +2,7 @@ package schema
 
 // step_method.cue — the shapes the host `step` method carries (§4.6, D-PROTO-15).
 //
-// The method table's `step` row (protocol/schema/schema.cue) carries these shapes as JSON, so core,
+// The method table's `step` row (schema/method_table.cue) carries these shapes as JSON, so core,
 // which answers the row, and the sdk executor, which asks it, share ONE typed value. The field
 // set and the outcome words are the ones DESIGN.cue declares.
 

@@ -11,210 +11,210 @@ option go_package = "github.com/opencharly/spec/proto";
 message Empty {
 }
 
-// `validate`: the #ValidateInput as JSON, with the call header.
+// `validate`: its input as JSON, with the call header.
 message ValidateInput {
   bytes validate = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `resolve`: the #NodeInput as JSON, with the call header.
+// `resolve`: its input as JSON, with the call header.
 message ResolveInput {
   bytes resolve = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `migrate`: the #MigrateInput as JSON, with the call header.
+// `migrate`: its input as JSON, with the call header.
 message MigrateInput {
   bytes migrate = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `build`: the #BuildInput as JSON, with the call header.
+// `build`: its input as JSON, with the call header.
 message BuildInput {
   bytes build = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `realize`: the #RealizeInput as JSON, with the call header.
+// `realize`: its input as JSON, with the call header.
 message RealizeInput {
   bytes realize = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `transition`: the #TransitionInput as JSON, with the call header.
+// `transition`: its input as JSON, with the call header.
 message TransitionInput {
   bytes transition = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `status`: the #NodeInput as JSON, with the call header.
+// `status`: its input as JSON, with the call header.
 message StatusInput {
   bytes status = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `admit`: the #AdmitInput as JSON, with the call header.
+// `admit`: its input as JSON, with the call header.
 message AdmitInput {
   bytes admit = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `activate`: the #ActivateInput as JSON, with the call header.
+// `activate`: its input as JSON, with the call header.
 message ActivateInput {
   bytes activate = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `log`: the #LogInput as JSON, with the call header.
+// `log`: its input as JSON, with the call header.
 message LogInput {
   bytes log = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `venue`: the #NodeInput as JSON, with the call header.
+// `venue`: its input as JSON, with the call header.
 message VenueInput {
   bytes venue = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `capture`: the #CaptureInput as JSON, with the call header.
+// `capture`: its input as JSON, with the call header.
 message CaptureInput {
   bytes capture = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `restore`: the #RestoreInput as JSON, with the call header.
+// `restore`: its input as JSON, with the call header.
 message RestoreInput {
   bytes restore = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `grant`: the #GrantInput as JSON, with the call header.
+// `grant`: its input as JSON, with the call header.
 message GrantInput {
   bytes grant = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `read`: the #SecretKey as JSON, with the call header.
+// `read`: its input as JSON, with the call header.
 message ReadInput {
   bytes read = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `write`: the #SecretWrite as JSON, with the call header.
+// `write`: its input as JSON, with the call header.
 message WriteInput {
   bytes write = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `check`: the #CheckInput as JSON, with the call header.
+// `check`: its input as JSON, with the call header.
 message CheckInput {
   bytes check = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `bind`: the #BindInput as JSON, with the call header.
+// `bind`: its input as JSON, with the call header.
 message BindInput {
   bytes bind = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `unbind`: the #UnbindInput as JSON, with the call header.
+// `unbind`: its input as JSON, with the call header.
 message UnbindInput {
   bytes unbind = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `call`: the #CallInput as JSON, with the call header.
+// `call`: its input as JSON, with the call header.
 message CallInput {
   bytes call = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `get`: the #StoreKey as JSON, with the call header.
+// `get`: its input as JSON, with the call header.
 message GetInput {
   bytes get = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `put`: the #PutInput as JSON, with the call header.
+// `put`: its input as JSON, with the call header.
 message PutInput {
   bytes put = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `project`: the #ProjectInput as JSON, with the call header.
+// `project`: its input as JSON, with the call header.
 message ProjectInput {
   bytes project = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `report`: the #Event as JSON, with the call header.
+// `report`: its input as JSON, with the call header.
 message ReportInput {
   bytes report = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `commit`: the #CommitInput as JSON, with the call header.
+// `commit`: its input as JSON, with the call header.
 message CommitInput {
   bytes commit = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `audit`: the #AuditInput as JSON, with the call header.
+// `audit`: its input as JSON, with the call header.
 message AuditInput {
   bytes audit = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `step`: the #StepInput as JSON, with the call header.
+// `step`: its input as JSON, with the call header.
 message StepInput {
   bytes step = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `closure`: the #ClosureInput as JSON, with the call header.
+// `closure`: its input as JSON, with the call header.
 message ClosureInput {
   bytes closure = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `lease`: the #LeaseInput as JSON, with the call header.
+// `lease`: its input as JSON, with the call header.
 message LeaseInput {
   bytes lease = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
 
-// `validate`: the #ValidateOutput as JSON, or the one error.
+// `validate`: its output as JSON, or the one error.
 message ValidateOutput {
   bytes validate = 1;
   // #Error as JSON
@@ -222,7 +222,7 @@ message ValidateOutput {
   string call_id = 3;
 }
 
-// `resolve`: the #ResolveOutput as JSON, or the one error.
+// `resolve`: its output as JSON, or the one error.
 message ResolveOutput {
   bytes resolve = 1;
   // #Error as JSON
@@ -230,7 +230,7 @@ message ResolveOutput {
   string call_id = 3;
 }
 
-// `migrate`: the #MigrateOutput as JSON, or the one error.
+// `migrate`: its output as JSON, or the one error.
 message MigrateOutput {
   bytes migrate = 1;
   // #Error as JSON
@@ -238,7 +238,7 @@ message MigrateOutput {
   string call_id = 3;
 }
 
-// `build`: the #BuildOutput as JSON, or the one error.
+// `build`: its output as JSON, or the one error.
 message BuildOutput {
   bytes build = 1;
   // #Error as JSON
@@ -246,7 +246,7 @@ message BuildOutput {
   string call_id = 3;
 }
 
-// `transition`: the #Done as JSON, or the one error.
+// `transition`: its output as JSON, or the one error.
 message TransitionOutput {
   bytes transition = 1;
   // #Error as JSON
@@ -254,7 +254,7 @@ message TransitionOutput {
   string call_id = 3;
 }
 
-// `status`: the #StatusOutput as JSON, or the one error.
+// `status`: its output as JSON, or the one error.
 message StatusOutput {
   bytes status = 1;
   // #Error as JSON
@@ -262,7 +262,7 @@ message StatusOutput {
   string call_id = 3;
 }
 
-// `admit`: the #AdmitOutput as JSON, or the one error.
+// `admit`: its output as JSON, or the one error.
 message AdmitOutput {
   bytes admit = 1;
   // #Error as JSON
@@ -270,7 +270,7 @@ message AdmitOutput {
   string call_id = 3;
 }
 
-// `activate`: the #Done as JSON, or the one error.
+// `activate`: its output as JSON, or the one error.
 message ActivateOutput {
   bytes activate = 1;
   // #Error as JSON
@@ -278,7 +278,7 @@ message ActivateOutput {
   string call_id = 3;
 }
 
-// `venue`: the #VenueOutput as JSON, or the one error.
+// `venue`: its output as JSON, or the one error.
 message VenueOutput {
   bytes venue = 1;
   // #Error as JSON
@@ -286,7 +286,7 @@ message VenueOutput {
   string call_id = 3;
 }
 
-// `grant`: the #GrantOutput as JSON, or the one error.
+// `grant`: its output as JSON, or the one error.
 message GrantOutput {
   bytes grant = 1;
   // #Error as JSON
@@ -294,7 +294,7 @@ message GrantOutput {
   string call_id = 3;
 }
 
-// `read`: the #SecretValue as JSON, or the one error.
+// `read`: its output as JSON, or the one error.
 message ReadOutput {
   bytes read = 1;
   // #Error as JSON
@@ -302,7 +302,7 @@ message ReadOutput {
   string call_id = 3;
 }
 
-// `write`: the #Done as JSON, or the one error.
+// `write`: its output as JSON, or the one error.
 message WriteOutput {
   bytes write = 1;
   // #Error as JSON
@@ -310,7 +310,7 @@ message WriteOutput {
   string call_id = 3;
 }
 
-// `check`: the #CheckOutput as JSON, or the one error.
+// `check`: its output as JSON, or the one error.
 message CheckOutput {
   bytes check = 1;
   // #Error as JSON
@@ -318,7 +318,7 @@ message CheckOutput {
   string call_id = 3;
 }
 
-// `bind`: the #BindOutput as JSON, or the one error.
+// `bind`: its output as JSON, or the one error.
 message BindOutput {
   bytes bind = 1;
   // #Error as JSON
@@ -326,7 +326,7 @@ message BindOutput {
   string call_id = 3;
 }
 
-// `unbind`: the #Done as JSON, or the one error.
+// `unbind`: its output as JSON, or the one error.
 message UnbindOutput {
   bytes unbind = 1;
   // #Error as JSON
@@ -334,7 +334,7 @@ message UnbindOutput {
   string call_id = 3;
 }
 
-// `call`: the #CallOutput as JSON, or the one error.
+// `call`: its output as JSON, or the one error.
 message CallOutput {
   bytes call = 1;
   // #Error as JSON
@@ -342,7 +342,7 @@ message CallOutput {
   string call_id = 3;
 }
 
-// `get`: the #StoreValue as JSON, or the one error.
+// `get`: its output as JSON, or the one error.
 message GetOutput {
   bytes get = 1;
   // #Error as JSON
@@ -350,7 +350,7 @@ message GetOutput {
   string call_id = 3;
 }
 
-// `put`: the #PutOutput as JSON, or the one error.
+// `put`: its output as JSON, or the one error.
 message PutOutput {
   bytes put = 1;
   // #Error as JSON
@@ -358,7 +358,7 @@ message PutOutput {
   string call_id = 3;
 }
 
-// `project`: the #Resolved as JSON, or the one error.
+// `project`: its output as JSON, or the one error.
 message ProjectOutput {
   bytes project = 1;
   // #Error as JSON
@@ -366,7 +366,7 @@ message ProjectOutput {
   string call_id = 3;
 }
 
-// `report`: the #Done as JSON, or the one error.
+// `report`: its output as JSON, or the one error.
 message ReportOutput {
   bytes report = 1;
   // #Error as JSON
@@ -374,7 +374,7 @@ message ReportOutput {
   string call_id = 3;
 }
 
-// `commit`: the #Done as JSON, or the one error.
+// `commit`: its output as JSON, or the one error.
 message CommitOutput {
   bytes commit = 1;
   // #Error as JSON
@@ -382,7 +382,7 @@ message CommitOutput {
   string call_id = 3;
 }
 
-// `audit`: the #Done as JSON, or the one error.
+// `audit`: its output as JSON, or the one error.
 message AuditOutput {
   bytes audit = 1;
   // #Error as JSON
@@ -390,7 +390,7 @@ message AuditOutput {
   string call_id = 3;
 }
 
-// `step`: the #StepOutput as JSON, or the one error.
+// `step`: its output as JSON, or the one error.
 message StepOutput {
   bytes step = 1;
   // #Error as JSON
@@ -398,7 +398,7 @@ message StepOutput {
   string call_id = 3;
 }
 
-// `closure`: the #ClosureOutput as JSON, or the one error.
+// `closure`: its output as JSON, or the one error.
 message ClosureOutput {
   bytes closure = 1;
   // #Error as JSON
@@ -406,7 +406,7 @@ message ClosureOutput {
   string call_id = 3;
 }
 
-// `lease`: the #LeaseOutput as JSON, or the one error.
+// `lease`: its output as JSON, or the one error.
 message LeaseOutput {
   bytes lease = 1;
   // #Error as JSON

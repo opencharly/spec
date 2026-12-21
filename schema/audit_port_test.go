@@ -10,7 +10,7 @@ import (
 )
 
 // TestTheAuditContractIsDesigns ports-verified: DESIGN.cue declares the audit record at
-// :1146-1175 (`#AuditEvent`, `#AuditDetail`, `#Redacted`, `#AuditAppendInput` and THREE word
+// :1146-1175 (`#AuditEvent`, `#AuditDetail`, `#Redacted`, `#AuditInput` and THREE word
 // tables), and schema/audit.cue is that declaration MOVED into the contract module. This test
 // pins the parts a re-spelling would silently change.
 //
@@ -86,10 +86,10 @@ func TestTheAuditContractIsDesigns(t *testing.T) {
 		}
 	})
 
-	t.Run("#AuditAppendInput carries exactly ONE event", func(t *testing.T) {
+	t.Run("#AuditInput carries exactly ONE event", func(t *testing.T) {
 		// D-AUDIT-1's "exactly one" is expressed in the SHAPE: the field is required and singular,
 		// so there is no form of this input that carries zero events or two.
-		in := spec.AuditAppendInput{Event: spec.AuditEvent{At: "2026-11-16T10:00:00Z", Event: "mutate", Outcome: "ok", Identity: "operator"}}
+		in := spec.AuditInput{Event: spec.AuditEvent{At: "2026-11-16T10:00:00Z", Event: "mutate", Outcome: "ok", Identity: "operator"}}
 		raw, err := json.Marshal(in)
 		if err != nil {
 			t.Fatalf("marshal: %v", err)

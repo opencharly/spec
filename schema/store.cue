@@ -56,7 +56,7 @@ _storeWord: [for w, _ in _store {w}]
 // #PutOutput — every put returns the digest of the value it wrote. DESIGN.cue:1447.
 #PutOutput: {digest!: #Digest}
 
-// #StateCommitInput — the transaction `put` cannot be: a deployment's records replaced together,
-// guarded by the revision the caller read (D-DEP-4, D-DEP-5). DESIGN.cue:1453-1454.
-#StateCommitInput: {identity!: #Ref, revision!: #Digest, record!: [...#StateRecord]}
+// #CommitInput — the transaction `put` cannot be: a deployment's records replaced together,
+// guarded by the revision the caller read (D-DEP-4, D-DEP-5).
+#CommitInput: {identity!: #Ref, revision!: #Digest, record!: [...#StateRecord]}
 #StateRecord: {name!: #Name, value!: _store.state.value} // the value a `put` to the state store writes

@@ -911,14 +911,6 @@ type Namespace TopName
 
 type TopName string
 
-// #AuditAppendInput is the host method's input (the host method `audit_append`): one event, exactly one.
-//
-// The field is REQUIRED and singular, which is how D-AUDIT-1's "exactly one record" is expressed in
-// the shape: there is no form of this input that carries zero events or two.
-type AuditAppendInput struct {
-	Event AuditEvent `yaml:"event,omitempty" json:"event"`
-}
-
 // #BindNeed — WHAT is wanted. DESIGN.cue:1289.
 //
 // `config` is `#Opaque` because only the capability type knows its own configuration shape (D-CAP-2:
@@ -8237,6 +8229,204 @@ type ServerAlt struct {
 	} `yaml:"argv,omitempty" json:"argv"`
 }
 
+type RealizationFields struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
+
+	Artifact ArtifactRef `yaml:"artifact,omitempty" json:"artifact,omitempty"`
+
+	Ir []Action `yaml:"ir,omitempty" json:"ir,omitempty"`
+
+	Parent VenueOutput `yaml:"parent,omitempty" json:"parent,omitempty"`
+
+	Driver SelectedDriver `yaml:"driver,omitempty" json:"driver,omitempty"`
+
+	Binding []Binding `yaml:"binding,omitempty" json:"binding"`
+}
+
+type Binding map[string]any
+
+type RealizeInput struct {
+	Artifact ArtifactRef `yaml:"artifact,omitempty" json:"artifact,omitempty"`
+
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Ir []Action `yaml:"ir,omitempty" json:"ir,omitempty"`
+
+	Parent VenueOutput `yaml:"parent,omitempty" json:"parent,omitempty"`
+
+	Driver SelectedDriver `yaml:"driver,omitempty" json:"driver,omitempty"`
+
+	Binding []Binding `yaml:"binding,omitempty" json:"binding"`
+
+	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
+}
+
+type AdmitInput struct {
+	Artifact ArtifactRef `yaml:"artifact,omitempty" json:"artifact,omitempty"`
+
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Ir []Action `yaml:"ir,omitempty" json:"ir,omitempty"`
+
+	Parent VenueOutput `yaml:"parent,omitempty" json:"parent,omitempty"`
+
+	Driver SelectedDriver `yaml:"driver,omitempty" json:"driver,omitempty"`
+
+	Binding []Binding `yaml:"binding,omitempty" json:"binding"`
+
+	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
+}
+
+type ValidateOutput struct {
+	Diagnostic []Diagnostic `yaml:"diagnostic,omitempty" json:"diagnostic"`
+}
+
+type MigrateInput struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+}
+
+type MigrateOutput struct {
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Change []Text `yaml:"change,omitempty" json:"change"`
+}
+
+type CallInput struct {
+	Request Opaque `yaml:"request,omitempty" json:"request"`
+}
+
+type CallOutput struct {
+	Reply Opaque `yaml:"reply,omitempty" json:"reply"`
+}
+
+type Event struct {
+	Call_id CallId `yaml:"call_id,omitempty" json:"call_id"`
+
+	Identity Ref `yaml:"identity,omitempty" json:"identity,omitempty"`
+
+	Activity Word `yaml:"activity,omitempty" json:"activity"`
+
+	Message Text `yaml:"message,omitempty" json:"message"`
+
+	Progress Fraction `yaml:"progress,omitempty" json:"progress,omitempty"`
+}
+
+type Fraction any /* CUE number; int64 or float64 */
+
+type ExecInput struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Command []Text `yaml:"command,omitempty" json:"command"`
+
+	Run_as Name `yaml:"run_as,omitempty" json:"run_as,omitempty"`
+}
+
+type ExecOutput struct {
+	Exit_status int64 `yaml:"exit_status,omitempty" json:"exit_status"`
+}
+
+type ProjectInput struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+}
+
+type AuditInput struct {
+	Event AuditEvent `yaml:"event,omitempty" json:"event"`
+}
+
+// D-CAP-9: what one binding of each bound capability type carries, and whether a driver applies it.
+type BoundRow struct {
+	Applied bool `yaml:"applied,omitempty" json:"applied"`
+
+	Bound any/* CUE top */ `yaml:"bound,omitempty" json:"bound"`
+}
+
+type BoundTable map[string]BoundRow
+
+type BoundEnv struct {
+	Value InitNeutral `yaml:"value,omitempty" json:"value"`
+}
+
+type BindingAlt struct {
+	Env struct {
+		Env struct {
+			Value InitNeutral `yaml:"value,omitempty" json:"value"`
+		} `yaml:"env,omitempty" json:"env"`
+
+		Name Text `yaml:"name,omitempty" json:"name"`
+	} `yaml:"env,omitempty" json:"env"`
+
+	Secret struct {
+		Secret struct {
+		} `yaml:"secret,omitempty" json:"secret"`
+
+		Name Text `yaml:"name,omitempty" json:"name"`
+	} `yaml:"secret,omitempty" json:"secret"`
+
+	Endpoint struct {
+		Endpoint struct {
+			Port Port `yaml:"port,omitempty" json:"port"`
+
+			Transport string `yaml:"transport,omitempty" json:"transport"`
+
+			Protocol string `yaml:"protocol,omitempty" json:"protocol,omitempty"`
+
+			Path AbsPath `yaml:"path,omitempty" json:"path,omitempty"`
+
+			Host Hostname `yaml:"host,omitempty" json:"host,omitempty"`
+		} `yaml:"endpoint,omitempty" json:"endpoint"`
+
+		Name Text `yaml:"name,omitempty" json:"name"`
+	} `yaml:"endpoint,omitempty" json:"endpoint"`
+
+	Network struct {
+		Network struct {
+		} `yaml:"network,omitempty" json:"network"`
+
+		Name Text `yaml:"name,omitempty" json:"name"`
+	} `yaml:"network,omitempty" json:"network"`
+
+	Harness struct {
+		Harness struct {
+		} `yaml:"harness,omitempty" json:"harness"`
+
+		Name Text `yaml:"name,omitempty" json:"name"`
+	} `yaml:"harness,omitempty" json:"harness"`
+}
+
+type BindingFields struct {
+	Name Text `yaml:"name,omitempty" json:"name"`
+}
+
+// D-ROLE-2: what one method takes and returns, and whether it streams.
+type CallRow struct {
+	Input any/* CUE top */ `yaml:"input,omitempty" json:"input"`
+
+	Output any/* CUE top */ `yaml:"output,omitempty" json:"output"`
+
+	Stream bool `yaml:"stream,omitempty" json:"stream"`
+}
+
+// #MethodRow — a row of the method table (S11).
+type MethodRow struct {
+	Input any/* CUE top */ `yaml:"input,omitempty" json:"input"`
+
+	Output any/* CUE top */ `yaml:"output,omitempty" json:"output"`
+
+	Stream bool `yaml:"stream,omitempty" json:"stream"`
+
+	Role string `yaml:"role,omitempty" json:"role"`
+}
+
 // #NodeInput — the node a method is called with: the input of `resolve`, `status` and `venue`, and the base of every method input that adds to it.
 type NodeInput struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
@@ -11623,9 +11813,9 @@ type PutOutput struct {
 	Digest Digest `yaml:"digest,omitempty" json:"digest"`
 }
 
-// #StateCommitInput — the transaction `put` cannot be: a deployment's records replaced together,
-// guarded by the revision the caller read (D-DEP-4, D-DEP-5). DESIGN.cue:1453-1454.
-type StateCommitInput struct {
+// #CommitInput — the transaction `put` cannot be: a deployment's records replaced together,
+// guarded by the revision the caller read (D-DEP-4, D-DEP-5).
+type CommitInput struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
 
 	Revision Digest `yaml:"revision,omitempty" json:"revision"`
