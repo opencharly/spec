@@ -165,7 +165,7 @@ package schema
 	// per-file body `registerPluginUnitSchema` splices, NOT a digest over a `schema/` directory
 	// listing. The two differ, and the file-set value cannot be recomputed where only the binary
 	// exists (a deployed container has no schema dir). It lets a consumer say WHICH schema it is
-	// about to splice before it splices it. DESIGN §8.1 publishes a plugin release's CUE module as
+	// about to splice before it splices it. DESIGN §4.1 publishes a plugin release's CUE module as
 	// data addressed by digest, and the `describe` reply carries the schema digest the host
 	// compares to that module (§4.4).
 	served_schema_digest!: string
