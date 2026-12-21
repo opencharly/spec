@@ -6,8 +6,10 @@ import (
 	"strconv"
 	"sync"
 	"testing"
+	"time"
 
 	pb "github.com/opencharly/spec/proto"
+	"google.golang.org/grpc"
 )
 
 // hostStub answers the `get` row with a fixed value, so the round trip through
@@ -121,5 +123,43 @@ func TestHostClientRetriesAfterAFailedCall(t *testing.T) {
 	// spoke waits for the handshake deadline.
 	if _, err := client.Get(context.Background(), &pb.GetInput{Get: []byte(`{"config":{}}`)}); err != nil {
 		t.Fatalf("get after a failed call: %v", err)
+	}
+}
+
+// ServeConn serves the host rows on core's end of a pair: a plugin reaches them through
+// HostClient on the other end, and closing core's end stops the serve (D-PROTO-2).
+func TestServeConnServesTheHostRowsUntilTheConnectionCloses(t *testing.T) {
+	resetHostClient(t)
+	hostCore, hostEnd := socketPair(t)
+	served := make(chan error, 1)
+	go func() {
+		served <- ServeConn(hostCore, func(s *grpc.Server) { pb.RegisterCharlyServer(s, hostStub{}) })
+	}()
+	t.Setenv(HostSocketEnv, strconv.Itoa(int(hostEnd.Fd())))
+	client, err := HostClient()
+	if err != nil {
+		t.Fatalf("HostClient: %v", err)
+	}
+	out, err := client.Get(context.Background(), &pb.GetInput{Get: []byte(`{"config":{}}`)})
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	if string(out.GetGet()) != `{"config":{}}` {
+		t.Fatalf("get returned %s", out.GetGet())
+	}
+	// A process that was not handed the descriptor is refused while the serve is live.
+	resetHostClient(t)
+	t.Setenv(HostSocketEnv, "")
+	if _, err := HostClient(); err == nil {
+		t.Fatal("HostClient with no descriptor returned no error while ServeConn was live")
+	}
+	_ = hostCore.Close()
+	select {
+	case err := <-served:
+		if err != nil {
+			t.Fatalf("ServeConn returned %v after its connection closed", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("ServeConn did not return after its connection closed")
 	}
 }

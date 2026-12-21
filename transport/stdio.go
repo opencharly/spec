@@ -238,10 +238,16 @@ func stdioLaunchPlan(target spec.TargetSpec, opts DialOptions) (stdioLaunch, err
 // exclusively HTTP/2 protocol data; diagnostics belong on stderr.
 func ServeStdio(stdin io.ReadCloser, stdout io.WriteCloser, register func(*grpc.Server), opts ...grpc.ServerOption) error {
 	conn := &stdioConn{Reader: stdin, Writer: stdout, local: stdioAddr("server"), remote: stdioAddr("controller")}
-	listener := newSingleConnListener(conn)
+	return ServeConn(conn, register, opts...)
+}
+
+// ServeConn runs a gRPC server on the one connection conn and returns when the connection ends:
+// core serves the host rows for a plugin on its end of the connected pair this way (D-PROTO-2).
+// Closing conn stops the server, and a connection that ends on its own returns nil.
+func ServeConn(conn net.Conn, register func(*grpc.Server), opts ...grpc.ServerOption) error {
 	server := grpc.NewServer(opts...)
 	register(server)
-	err := server.Serve(listener)
+	err := server.Serve(newSingleConnListener(conn))
 	if errors.Is(err, net.ErrClosed) {
 		return nil
 	}
