@@ -1,16 +1,17 @@
 package protocol
 
 import "list"
+import roles "github.com/opencharly/spec/schema"
 
 // D-PROTO-1, D-ROLE-2: the one service and its messages, rendered from the method table
-// (#MethodTable in schema.cue). A row cannot drift from the wire: the proto is generated from
+// (#MethodTable in the schema package). A row cannot drift from the wire: the proto is generated from
 // this file, and internal/wiregen's gate fails when the generated proto and the table differ.
 //
 // A request carries the call header (D-PROTO-12) and the row's input, under the row's own key
 // (S4); a reply carries the row's output, or the one #Error (D-PROTO-7); a `stream` row's RPC is
 // server-streaming and carries StreamFrame messages (D-PROTO-10).
 
-#RowRequest: [for w, r in #MethodTable if w != "run" && w != "exec" {{
+#RowRequest: [for w, r in roles.#MethodTable if w != "run" && w != "exec" {{
 	name: r.msg + "Input"
 	doc:  "`" + w + "`: the " + r.input + " as JSON, with the call header."
 	fields: [
@@ -19,7 +20,7 @@ import "list"
 	]
 }}]
 
-#RowReply: [for w, r in #MethodTable if w != "run" && w != "exec" && !(r.stream || false) {{
+#RowReply: [for w, r in roles.#MethodTable if w != "run" && w != "exec" && !(r.stream || false) {{
 	name: r.msg + "Output"
 	doc:  "`" + w + "`: the " + r.output + " as JSON, or the one error."
 	fields: [
@@ -73,18 +74,18 @@ import "list"
 	name: "Charly"
 	doc:  "The one plugin service (D-PROTO-1). A plugin answers the rows of the roles it provides; core answers the host rows and relays every other request to its key's owner."
 	methods: list.Concat([
-		[for w, r in #MethodTable if w != "run" && w != "exec" && !(r.stream || false) {{
+		[for w, r in roles.#MethodTable if w != "run" && w != "exec" && !(r.stream || false) {{
 			name:     w
 			request:  r.msg + "Input"
 			response: r.msg + "Output"
 		}}],
-		[for w, r in #MethodTable if w != "run" && w != "exec" && (r.stream || false) {{
+		[for w, r in roles.#MethodTable if w != "run" && w != "exec" && (r.stream || false) {{
 			name:             w
 			request:          r.msg + "Input"
 			response:         "StreamFrame"
 			server_streaming: true
 		}}],
-		[for w, _ in #MethodTable if w == "run" || w == "exec" {{
+		[for w, _ in roles.#MethodTable if w == "run" || w == "exec" {{
 			name:             w
 			request:          "TerminalFrame"
 			response:         "TerminalFrame"

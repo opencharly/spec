@@ -42,7 +42,11 @@ func TestSignedCallerRequest(t *testing.T) {
 		}
 	}
 	header := map[string]any{"call_id": "0123456789abcdef0123456789abcdef", "key": "kind:pod", "project": "sha256:0000000000000000000000000000000000000000000000000000000000000000", "deadline": "60s"}
-	rows, err := v.LookupPath(cue.ParsePath("#MethodTable")).Fields()
+	table, err := filepath.Abs("../../schema")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := ctx.BuildInstance(load.Instances([]string{"."}, &load.Config{Dir: table})[0]).LookupPath(cue.ParsePath("#MethodTable")).Fields()
 	if err != nil {
 		t.Fatal(err)
 	}
