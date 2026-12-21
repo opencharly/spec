@@ -1,6 +1,6 @@
 // Package phase (github.com/opencharly/spec/phase, #55 import-purity) holds the plugin
 // LIFECYCLE phase vocabulary (F9): the ordered points at which a plugin participates
-// in charly's lifecycle. A plugin DECLARES its phase via ProvidedCapability.Phase
+// in charly's lifecycle. A plugin DECLARES its phase in its capability declaration (ProvidedCapability.Phase)
 // (default PhaseRuntime); the kernel loads/invokes plugins in phase order. The
 // BOOTSTRAP phase runs BEFORE config validation/migration, so an early-running
 // capability can itself be a plugin loaded at the right time (today only the no-op

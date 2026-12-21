@@ -5314,7 +5314,7 @@ type DeployTraits struct {
 }
 
 // #DescentDescriptor is the loader-DERIVED venue-hop descriptor (Cutover H + P9).
-// candy/plugin-substrate declares its per-word #DeployTraits over Describe, and kit.StampDescent
+// candy/plugin-substrate declares its per-word #DeployTraits, and kit.StampDescent
 // stamps them here so the deploy chain descends generically by TRANSPORT and every consult site
 // reads the substrate behaviour off the stamped TRAITS — never by switching on the substrate
 // kind word. transport/host_rooted are the DERIVED nesting view (from the traits); the closed
@@ -8428,8 +8428,8 @@ type PluginArtifactTransferReply struct {
 //     value must come from the ONE constant, never a transcribed copy.
 //
 // RECORD AND REPORT (never hard-gated): calver, served_schema_digest, revision, toolchain.
-// The authoritative wireframe check is the CUE schema the binary serves over Describe —
-// spliced and gated by the host — so a stale calver whose schema still splices is harmless,
+// The authoritative wireframe check is the CUE schema of the plugin's module, which the host
+// gates against the schema digest of the `describe` reply (§4.4) — so a stale calver whose schema still splices is harmless,
 // and gating on it would refuse working plugins. Reporting it is what makes the skew visible.
 //
 // ONE RULE OVER EVERY DECLARED IDENTITY FACT: it must be RECOMPUTABLE by the consumer from
@@ -8480,16 +8480,16 @@ type PluginArtifactMetadata struct {
 	// served_schema_digest: TRANSITIONAL — a current-mechanism fact, not the design's answer.
 	// DESIGN §8.1 publishes a plugin release's CUE module as DATA, addressed by digest, and
 	// DESIGN §4 has core read schemas "without starting the plugin"; until that leg lands,
-	// the schema a binary SERVES over Describe is the only identity a consumer can verify, so
+	// the schema body a binary carries is the only identity a consumer can verify, so
 	// this field declares it. It is kept — and labelled transitional rather than presented as
 	// the target — because removing it before the CUE-module leg exists would leave NOTHING
 	// checkable.
 	//
-	// sha256 of the CUE schema body the binary SERVES over Describe —
+	// sha256 of the CUE schema body the binary carries —
 	// the concatenated per-file body `registerPluginUnitSchema` actually splices, NOT a
 	// digest over a `schema/` directory listing. MEASURED: the two differ, and the file-set
 	// value is unrecomputable where only the binary exists (a deployed container has no
-	// schema dir), so the SERVED value is the one that can be checked at all. It lets a
+	// schema dir), so the carried value is the one that can be checked at all. It lets a
 	// consumer say WHICH schema it is about to splice before it splices it.
 	Served_schema_digest string `yaml:"served_schema_digest,omitempty" json:"served_schema_digest"`
 
@@ -9136,7 +9136,7 @@ type DeployConnectedPlugin struct {
 	SrcDir string `yaml:"src_dir,omitempty" json:"src_dir,omitempty"`
 
 	// providers is the WORDS the connected unit serves (`verb:kubevirt`, `command:kubevirt`, …)
-	// exactly as the unit declared them over Describe. A delivered plugin TREE is not usable without
+	// exactly as the unit declared them. A delivered plugin TREE is not usable without
 	// them: the loader resolves a bare command/verb WORD through a `<leaf>.providers` manifest beside
 	// the binary (bakedPluginDirs + the manifest scan), so a tree of binaries alone answers every
 	// invocation with charly's usage text, even with `CHARLY_PLUGIN_DIR` pointing at the tree. The engine

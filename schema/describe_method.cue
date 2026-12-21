@@ -22,8 +22,8 @@ pluginRoleWords: _pluginRoleWord
 #DescribeOutput: {
 	module!:          #Module
 	release?:         #Release
-	source_digest!:   #Digest   @go(SourceDigest)
-	schema_digest!:   #Digest   @go(SchemaDigest)
+	source_digest!:   #Digest @go(SourceDigest)
+	schema_digest!:   #Digest @go(SchemaDigest)
 	manifest_digest!: #Digest @go(ManifestDigest)
 	// per plugin role, per word of that role: the methods served, each listed once
 	method!: {for _, w in _pluginRoleWord {(w)?: {[#KeyWord]: [...#Word] & list.UniqueItems()}}}

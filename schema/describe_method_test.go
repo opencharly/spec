@@ -20,7 +20,7 @@ const (
 // TestDescribeOutputShape holds the `describe` reply to DESIGN.cue's #DescribeOutput (§4.4,
 // D-PROTO-5): it validates the reply DESIGN writes, with and without a release (a repository
 // override has none, D-REF-9), decodes it into the generated Go type, and refuses what DESIGN does
-// not write — a missing digest, an unknown field of the retired reply, a role that is not a plugin
+// not write — a missing digest, a field outside #DescribeOutput, a role that is not a plugin
 // role, a duplicated method. It does not compile on a tree without schema/describe_method.cue,
 // because spec.DescribeOutput is generated from it.
 func TestDescribeOutputShape(t *testing.T) {
@@ -65,7 +65,7 @@ func TestDescribeOutputShape(t *testing.T) {
 		"a reply without a module":         `{` + digests + method + `}`,
 		"a reply without a source digest":  `{module: "github.com/opencharly/plugin-example", schema_digest: "` + describeDigestB + `", manifest_digest: "` + describeDigestC + `"` + method + `}`,
 		"a reply without methods":          `{module: "github.com/opencharly/plugin-example", ` + digests + `}`,
-		"a reply with a retired field":     `{module: "github.com/opencharly/plugin-example", ` + digests + method + `, calver: "v2026.354.1318"}`,
+		"a reply with a field outside it":  `{module: "github.com/opencharly/plugin-example", ` + digests + method + `, calver: "v2026.354.1318"}`,
 		"a reply with a digest of no hash": `{module: "github.com/opencharly/plugin-example", source_digest: "abc", schema_digest: "` + describeDigestB + `", manifest_digest: "` + describeDigestC + `"` + method + `}`,
 		"a method of the host role":        `{module: "github.com/opencharly/plugin-example", ` + digests + `, method: {host: {example: ["get"]}}}`,
 		"a method listed twice":            `{module: "github.com/opencharly/plugin-example", ` + digests + `, method: {kind: {example: ["validate", "validate"]}}}`,

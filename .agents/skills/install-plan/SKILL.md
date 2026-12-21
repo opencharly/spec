@@ -94,6 +94,7 @@ plugin needs.
 | Topic | File |
 |---|---|
 | Core types (`InstallPlan`, `InstallStep`, the Scope/Venue/Phase/Gate/StepKind enums), the full step-kind catalog (the builtin kinds + the open `external:<word>` family), the check-vs-production toolchain distinction, and the `BuildDeployPlan` compiler | `references/step-kinds.md` |
+| The check instance's build under test (D-CHK-4), the `ShellSnippetStep` notes and the `ExternalPluginStep` notes (routing, `EmitOCI`, the deploy dispatch, `OpExecute`) | `references/step-notes.md` |
 | The `EmitTarget` interface and every target implementation: `deploykit.OCITarget` (pod-overlay walker), pod/local/vm/kubernetes (each an external plugin), and `pluginDeployTarget` + `candy/plugin-fleet` (the S3b unified dispatch, including nested-child venue threading and what stays core-resident) | `references/deploy-targets.md` |
 | The four `Op` selectors (`OpEmit`/`OpResolve`/`OpExecute`/`OpRun`), `StepBatch` batching, deferred home resolution, the `ReverseOp` catalogue, `EmitOpts` flags, and the testing layout | `references/emit-opts-and-testing.md` |
 

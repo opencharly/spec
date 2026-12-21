@@ -30,7 +30,7 @@ import "list"
 }}]
 
 // The reply of `describe`, a control method: the plugin's #DescribeOutput as JSON (D-PROTO-6),
-// or the one error. It carries no call id, because describe is no call of a project (D-PROTO-8).
+// or the one error. It carries no call id: describe is no call of a project.
 #DescribeReply: {
 	name: "DescribeOutput"
 	doc:  "`describe`: the #DescribeOutput as JSON — the module, the optional release, the source, schema and manifest digests and the methods per key — or the one error."
