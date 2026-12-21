@@ -19,20 +19,35 @@ import (
 // (D-PROTO-2: core passes exactly the two ends of the pairs, as descriptors 3 and 4).
 const firstInheritedFD = 3
 
-// HostClient dials the service core serves for this plugin on the inherited descriptor
-// CHARLY_HOST_SOCKET numbers and returns the client for the host rows — `exec`, `get`, `put`,
-// `project`, `report`, `commit`, `audit` and the relay (D-PROTO-2, D-PROTO-13). The caller owns
-// the connection and closes it when the plugin stops.
-func HostClient() (pb.CharlyClient, *grpc.ClientConn, error) {
+// hostClient is the one client of the host service of this process: the descriptor is one
+// connected pair, so it carries one gRPC connection, shared by every caller for the life of the
+// plugin process (D-PROTO-2).
+var hostClient struct {
+	mu     sync.Mutex
+	client pb.CharlyClient
+}
+
+// HostClient returns the client for the host rows core serves for this plugin — `exec`, `get`,
+// `put`, `project`, `report`, `commit`, `audit` and the relay (D-PROTO-2, D-PROTO-13) — on the
+// inherited descriptor CHARLY_HOST_SOCKET numbers. The first call builds the connection; every
+// later call, concurrent ones included, returns the same client, and the connection ends with the
+// plugin process. A call that fails builds nothing, so the next call tries again.
+func HostClient() (pb.CharlyClient, error) {
+	hostClient.mu.Lock()
+	defer hostClient.mu.Unlock()
+	if hostClient.client != nil {
+		return hostClient.client, nil
+	}
 	conn, err := inheritedConn(HostSocketEnv)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	cc, err := dialConn("host", conn)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	return pb.NewCharlyClient(cc), cc, nil
+	hostClient.client = pb.NewCharlyClient(cc)
+	return hostClient.client, nil
 }
 
 // inheritedConn builds the connection of the descriptor the variable env numbers: the plugin's end

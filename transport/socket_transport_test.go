@@ -72,11 +72,10 @@ func (socketChildStub) Get(ctx context.Context, _ *pb.GetInput) (*pb.GetOutput, 
 			rep.Dir = append(rep.Dir, e.Name())
 		}
 	}
-	client, conn, err := HostClient()
+	client, err := HostClient()
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = conn.Close() }()
 	out, err := client.Get(ctx, &pb.GetInput{Get: []byte(`{"config":{}}`)})
 	if err != nil {
 		return nil, err
