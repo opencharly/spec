@@ -5236,7 +5236,7 @@ type DocumentDefault struct {
 }
 
 // #DeployTraits is a SUBSTRATE kind's DECLARED deploy behaviour (P9): a substrate plugin
-// advertises it per word over Describe (ProvidedCapability.deploy_traits), and kit.StampDescent
+// declares it per word, and kit.StampDescent
 // stamps it onto every node's #DescentDescriptor. It is the SINGLE plugin-declared source for
 // "how does this substrate behave in the deploy chain", so the kernel consults the traits off
 // node.Descent BY TRAIT — never by switching on the substrate kind word (the boundary law).
@@ -6281,6 +6281,37 @@ type Lease struct {
 	Resource Name `yaml:"resource,omitempty" json:"resource"`
 
 	Mode string `yaml:"mode,omitempty" json:"mode"`
+}
+
+// #KeyWord — the word of one key of a role, the part of a registry key after its role.
+type KeyWord string
+
+// #DescribeOutput — what a plugin tells core about itself at the handshake.
+type DescribeOutput struct {
+	Module Module `yaml:"module,omitempty" json:"module"`
+
+	Release Release `yaml:"release,omitempty" json:"release,omitempty"`
+
+	SourceDigest Digest `yaml:"source_digest,omitempty" json:"source_digest"`
+
+	SchemaDigest Digest `yaml:"schema_digest,omitempty" json:"schema_digest"`
+
+	ManifestDigest Digest `yaml:"manifest_digest,omitempty" json:"manifest_digest"`
+
+	// per plugin role, per word of that role: the methods served, each listed once
+	Method struct {
+		Kind map[string][]Word `yaml:"kind,omitempty" json:"kind,omitempty"`
+
+		Driver map[string][]Word `yaml:"driver,omitempty" json:"driver,omitempty"`
+
+		Verb map[string][]Word `yaml:"verb,omitempty" json:"verb,omitempty"`
+
+		Subcommand map[string][]Word `yaml:"subcommand,omitempty" json:"subcommand,omitempty"`
+
+		Type map[string][]Word `yaml:"type,omitempty" json:"type,omitempty"`
+
+		Api map[string][]Word `yaml:"api,omitempty" json:"api,omitempty"`
+	} `yaml:"method,omitempty" json:"method"`
 }
 
 // #Theme is a colour scheme plus the per-application files it renders into.

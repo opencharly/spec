@@ -30,7 +30,7 @@ package schemacompose
 //
 // THREE entry points, ONE compose. `ServedSchema` composes the plugin's schema FS (the
 // serve side, `BuildCapabilitiesWithRequires`), `ServedText` composes the package-less body
-// that reaches the host over the wire (`Capabilities.schema_cue`, the host gate), and
+// of the plugin's schema (the text the schema digest of `describe` stands for), and
 // `ComposeText` hands the same loaded instance to the Go projection (`schemaparams`), so a
 // plugin's params are generated from the schema text both halves of the contract judge.
 // All three funnel into composeServedBody, so the two halves of the contract judge the same
@@ -152,10 +152,9 @@ func ServedSchema(ctx *cue.Context, schemaFS fs.FS, dir string) (cue.Value, erro
 	return inst.Value, nil
 }
 
-// ServedText composes the package-less body a plugin serves on
-// `Capabilities.schema_cue` — the host's half of the contract, and the same source the
-// serve side concatenates. It is the SAME compose ServedSchema runs, under the
-// DERIVED module declaration, because the wire carries no `cue.mod/module.cue`: the host
+// ServedText composes the package-less body of a plugin's schema — the host's half of the
+// contract, and the same source the serve side concatenates. It is the SAME compose ServedSchema runs, under the
+// DERIVED module declaration, because the text carries no `cue.mod/module.cue`: the host
 // cannot be told the plugin's declaration, so the declaration must be one both sides can
 // derive. For a plugin that ships no declaration — every plugin today — the two entry
 // points are byte-for-byte the same compose.

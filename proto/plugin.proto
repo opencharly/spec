@@ -11,144 +11,6 @@ option go_package = "github.com/opencharly/spec/proto";
 message Empty {
 }
 
-message Capabilities {
-  reserved 2;
-  // the plugin's CalVer (CalVer is the version authority)
-  string calver = 1;
-  // the unit's capabilities + the def validating each input
-  repeated ProvidedCapability provided = 3;
-  // the unit's package-less, SELF-CONTAINED .cue source text
-  string schema_cue = 4;
-  // the OTHER plugins this unit declares it depends on; the host resolves each (class,word) against the provider registry and connects it declaratively — identically in every placement
-  repeated PluginRequirement requires = 5;
-}
-
-// PluginRequirement — one declared inter-plugin dependency a plugin advertises over
-// Describe (the wire twin of the candy `plugin.requires:` entry). The host resolves
-// every requirement before the plugin is treated as loaded: a miss connects the peer
-// (the lazy-connect chain, driven by declared data) or, when `source` is set, fetches it
-// by that candy ref; an unresolvable NON-optional requirement fails the load naming the
-// plugin and the missing peer. `optional` turns an absent peer into a recorded skip.
-message PluginRequirement {
-  // the peer's ProviderClass ("verb"/"kind"/...)
-  string class = 1;
-  // the peer's reserved word, e.g. "enc"
-  string word = 2;
-  // OPTIONAL canonical candy ref for a peer absent from the project's candy closure — fetched declaratively instead of by a call-time ExtraRef
-  string source = 3;
-  // when true, an absent peer is recorded and skipped rather than failing the load
-  bool optional = 4;
-  // set ONLY when the peer is a NESTED class="command" capability: its parent command word (e.g. "box"). The peer's registry key is `<class>:<word>:<command_parent>` exactly as elsewhere; "" names a top-level capability. Lets a plugin depend on `box feature` distinctly from top-level `feature`.
-  string command_parent = 5;
-}
-
-// ProvidedCapability — one served capability plus the CUE def that validates its
-// plugin_input. The schema travels with the plugin over Describe (the same channel
-// for in-proc builtin and out-of-proc external — zero distinction), so the host
-// validates authored plugin_input against `base ++ served` without ever reading a
-// candy's schema/ dir. `input_def` is explicit (no Title-case naming convention).
-message ProvidedCapability {
-  reserved "primary";
-  reserved 10;
-  // "verb" / "kind" / "deploy" / "step" / "builder"
-  string class = 1;
-  // the reserved word, e.g. "externalprobe"
-  string word = 2;
-  // the CUE def for this word's plugin_input, e.g. "#ExternalprobeInput"
-  string input_def = 3;
-  // set ONLY for class="step" (F3): the plugin-declared install-step contract
-  StepContract step_contract = 4;
-  // set ONLY for class="kind" (F5): the kind decodes a STRUCTURAL entity (a spec.Deploy member tree -> uf.Deploy) rather than a FLAT body (-> uf.PluginKinds)
-  bool structural = 5;
-  // set ONLY for class="deploy" (F6): the substrate brings its OWN host-side venue lifecycle (PrepareVenue/Start/Stop/...) served over the lifecycle Ops; the host registers a wire-backed substrateLifecycle for it
-  bool lifecycle = 6;
-  // set ONLY for class="deploy" (F6): the substrate declares a host-side PRERESOLVE step (OpPreresolve) the host runs before apply, shipping the opaque result in DeployVenue.Substrate
-  bool preresolve = 7;
-  // set ONLY for class="kind" (F7/C8): the kind serves a deep OpValidate check (returns Diagnostics) BEYOND the static CUE input-def gate; the host dispatches OpValidate at load
-  bool validates = 8;
-  // F9: the plugin lifecycle PHASE (sdk.Phase*; "" => runtime default) — the ordered point at which the kernel loads/invokes the plugin; "bootstrap" runs BEFORE config validation/migration
-  string phase = 9;
-  // set ONLY for class="kind" (P9): a SUBSTRATE kind's DECLARED deploy behaviour traits, the SINGLE plugin-declared source kit.StampDescent stamps onto node.Descent — the consult sites read the traits off node.Descent instead of switching on the substrate kind word
-  DeployTraits deploy_traits = 11;
-  // set ONLY for class="command": the plugin's DECLARED one-level-deep CLI subcommand catalog (name+help). Lets the host build a REAL nested Kong grammar (in place of the opaque `[<args>...]` pass-through holder every command-class capability otherwise gets) and synthesize a dotted "<word>.<name>" CLI-model leaf per entry for `charly __cli-model` / MCP tool generation. Empty (the default) preserves today's flat pass-through behavior byte-for-byte.
-  repeated CLISubcommand subcommands = 12;
-  // CUE #CLIModel JSON for class=command; lets CLI and MCP reflect plugin-owned leaves without importing plugin code
-  bytes command_model_json = 13;
-  // set ONLY for class="command": the command needs a real terminal (stdin/stdout/stderr/TTY) — `shell`, `logs -f`, `mcp serve --stdio`. A command DECLARING this keeps the process-replacing exec lane (the child becomes the process and inherits the terminal); every non-interactive command dispatches through the broker-backed Invoke(OpRun) path so it behaves identically compiled-in and runtime-loaded. Data-driven, never a class-wide exemption.
-  bool interactive = 14;
-  // set ONLY for class="command": the PARENT command word this command NESTS under (e.g. "box" for `charly box generate`), or "" for a top-level command. Part of the capability's IDENTITY (the registry keys a nested command at `<class>:<word>:<parent>` and a top-level one at `<class>:<word>`) and DECLARED by the plugin in its manifest (`command:<word>:<parent>`) + its Describe, NOT inferred from plugin code — so an out-of-process plugin nests exactly like a compiled-in one.
-  string command_parent = 15;
-  // set ONLY for class="kind": the kind serves OpContent — its nodes contribute content (files, OCI labels) to the boxes whose composed candies own them (M1, Content -> IR). The host publishes these words in the envelope's content_kinds so the build/deploy kit asks exactly these kinds, by word, never by a hard-coded name.
-  bool contents = 16;
-}
-
-// CLISubcommand — one DECLARED child of a class="command" capability's own CLI word (F-CLI-NEST).
-// A plain name+help pair, not a full grammar: the host renders it as a Kong `cmd:""` child whose
-// OWN body is still a pass-through Args leaf (the plugin's real internal flag/positional shape
-// stays invisible to the host, exactly like today's flat holder — only the NAMING becomes real).
-// A hidden child (hidden=true) is HIDDEN-BUT-REACHABLE: still a real Kong `cmd:""` node tagged
-// `hidden:""` (so it DISPATCHES — e.g. the iterate harness's `charly check run-local` re-exec —
-// but stays out of `--help` and the CLI model/MCP tool surface).
-message CLISubcommand {
-  // the subcommand word, e.g. "live", "boxes"
-  string name = 1;
-  // one-line help text, shown in `--help` and used as the MCP tool description
-  string help = 2;
-  // hidden-but-reachable: the host renders a hidden child with a Kong `hidden:""` tag — it is still a REAL dispatchable cmd node, but `--help` and the CLI model (MCP) keep it invisible, mirroring the `hidden:""` tag on the plugin's own grammar struct field (KongSubcommands derives it)
-  bool hidden = 3;
-}
-
-// DeployTraits — a SUBSTRATE kind's DECLARED deploy behaviour (P9), advertised per substrate
-// word over Describe and stamped by kit.StampDescent onto the node's DescentDescriptor. This is
-// the SINGLE plugin-declared source for "how does this substrate behave in the deploy chain",
-// so the kernel consults it BY TRAIT (off node.Descent) — never by switching on the kind word.
-// Canonical table: pod=container+image_backed+image_context; vm=ssh+machine_venue+exclusive_venue;
-// local=shell+machine_venue; kubernetes=shell+image_context+leaf_only; zero value =
-// external-in-place. Empty/absent for every non-kind (or non-substrate kind) capability.
-message DeployTraits {
-  // "container" | "ssh" | "shell" | "parent" | "none": how commands physically execute in this substrate's venue
-  string venue = 1;
-  // the substrate runs a baked OCI image (pod)
-  bool image_backed = 2;
-  // the substrate composes over an image build context (pod overlay, kubernetes manifests)
-  bool image_context = 3;
-  // the substrate is a full machine with a system init (host/vm/local) — services render as systemd units, not a container init
-  bool machine_venue = 4;
-  // the substrate holds an exclusive host-resource lease boundary (vm)
-  bool exclusive_venue = 5;
-  // the substrate is a deploy-chain LEAF — it cannot be descended into (kubernetes)
-  bool leaf_only = 6;
-  // the substrate's Start/Stop accept direct-mode CLI opts AND need the Q1 resource-arbiter claim bracketed around the dispatch (pod); a substrate that manages its own venue lifecycle + resource claim (vm) leaves this false
-  bool bracketed_lifecycle = 7;
-  // the substrate is a valid kind:check bed target (pod/vm/local); kubernetes and unknown words are not
-  bool bed_target = 8;
-  // the substrate's Add/Del path wires the ephemeral register/teardown seam (TTL timer + charly.yml persistence) — vm only today
-  bool supports_ephemeral = 9;
-  // the substrate has a backing chain from_snapshot restores from — vm only
-  bool supports_from_snapshot = 10;
-  // the D-NEST-7 host row this kind adds to a parent it is nested in (#DeployTraits.host), as CUE #Need JSON — the same bytes-carrier pattern as command_model_json, so a shape the contract declares reaches the host's trait snapshot and no field is silently dropped at the wire
-  bytes host_json = 11;
-}
-
-// StepContract — a class="step" plugin's DECLARED install-step contract (F3): where the
-// step's effect lands (scope) + where its commands execute (venue) + the opt-in gate it
-// needs. This is what makes an external step kind a first-class IR step whose privilege /
-// gating the host applies WITHOUT a compiled-in case (the open default arm). Reverse is NOT
-// declared — an external step's teardown ops are DYNAMIC, recorded from its OpExecute reply
-// (the same record-and-replay as ExternalPluginStep). Empty/absent for non-step capabilities.
-message StepContract {
-  // "system" | "user" | "user-profile"
-  string scope = 1;
-  // Venue enum: 0=host-native, 1=container-builder, 2=skip
-  int32 venue = 2;
-  // "" | "allow-repo-changes" | "allow-root-tasks" | "with-services"
-  string gate = 3;
-  // F-STEP-EMIT: the step produces a build-context Containerfile FRAGMENT (Invoke(OpEmit)); the pod-overlay OCITarget bakes it. false => deploy-only step (no build fragment; OCITarget skips it)
-  bool emits = 4;
-  // STEP-PLUGIN-PATHS (opencharly/charly#1131): the host hands this step the CONNECTED PLUGIN SET it resolved, as PATHS, in the step input under spec.ConnectedPluginsInputKey. Opt-IN because the input is validated against the plugin's own (usually closed) schema, so the key must be declared there too. false => the payload is the authored input, untouched.
-  bool plugin_paths = 5;
-}
-
 // `validate`: the #ValidateInput as JSON, with the call header.
 message ValidateInput {
   bytes validate = 1;
@@ -563,6 +425,13 @@ message TerminalFrame {
   string call_id = 3;
 }
 
+// `describe`: the #DescribeOutput as JSON — the module, the optional release, the source, schema and manifest digests and the methods per key — or the one error.
+message DescribeOutput {
+  bytes describe = 1;
+  // #Error as JSON
+  bytes error_json = 2;
+}
+
 // One #Stream arm: a chunk (stdin/stdout/stderr), a resize, or an exit.
 message StreamFrame {
   bytes stream_json = 1;
@@ -602,8 +471,8 @@ service Charly {
   rpc restore(RestoreInput) returns (stream StreamFrame);
   rpc run(stream TerminalFrame) returns (stream TerminalFrame);
   rpc exec(stream TerminalFrame) returns (stream TerminalFrame);
-  // the plugin's capabilities, read once on connect: the keys it serves, the roles it provides, and the contract every one of them carries
-  rpc describe(Empty) returns (Capabilities);
+  // the plugin's identity and methods, read once on connect (§4.4): its module, release, source, schema and manifest digests and the methods it implements per key
+  rpc describe(Empty) returns (DescribeOutput);
   // stop the plugin at the end of the invocation: core calls it once, after the last call it serves, and a plugin that is not called this way ends with core
   rpc shutdown(Empty) returns (Empty);
 }

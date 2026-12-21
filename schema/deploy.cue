@@ -8,7 +8,7 @@ package schema
 // #EntityRef/#Publication/#VmSize/#Sidecar/#ShellSpec live in 00_common.cue / sidecar.cue.
 
 // #DeployTraits is a SUBSTRATE kind's DECLARED deploy behaviour (P9): a substrate plugin
-// advertises it per word over Describe (ProvidedCapability.deploy_traits), and kit.StampDescent
+// declares it per word, and kit.StampDescent
 // stamps it onto every node's #DescentDescriptor. It is the SINGLE plugin-declared source for
 // "how does this substrate behave in the deploy chain", so the kernel consults the traits off
 // node.Descent BY TRAIT — never by switching on the substrate kind word (the boundary law).

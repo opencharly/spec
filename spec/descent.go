@@ -3,8 +3,8 @@ package spec
 // descent.go — the venue-hop descent-descriptor stamper (the descent de-type,
 // Cutover H; the trait SOURCE de-branched in P9). This is the SINGLE mechanism that
 // projects a substrate's DECLARED #DeployTraits onto every node's #DescentDescriptor
-// (R3): a substrate plugin (candy/plugin-substrate) advertises its per-word traits over
-// Describe (ProvidedCapability.deploy_traits), the HOST resolves them by word through a
+// (R3): a substrate plugin (candy/plugin-substrate) declares its per-word traits, the
+// HOST resolves them by word through a
 // registry-backed `traitsFor` callback (deployTraitsFor), and StampDescent stamps them
 // here. Every consult site then reads the substrate behaviour off node.Descent BY TRAIT —
 // never by switching on the substrate kind word. The transport SET is the kernel's closed

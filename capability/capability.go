@@ -1,7 +1,6 @@
 // Package capability (github.com/opencharly/spec/capability, #55 import-purity) holds the
 // plugin capability DESCRIPTOR contract: the ProvidedCapability struct (one capability a
-// plugin serves plus the CUE def that validates its input — the SDK-facing form of
-// the proto ProvidedCapability), its StepContract field (a class="step" plugin's declared
+// plugin serves plus the CUE def that validates its input), its StepContract field (a class="step" plugin's declared
 // install-step Scope/Venue/Gate/Emits — the TYPED spec.StepContract, the single canonical
 // form), and CLISubcommand (the plain Name+Help authoring form of a class="command"
 // capability's declared CLI child).
@@ -24,9 +23,8 @@
 // `type CLISubcommand = capability.CLISubcommand`) so plugin candy call sites compile
 // UNCHANGED. StepContract is NOT re-exported from here — the sdk root re-exports the TYPED
 // spec.StepContract (`type StepContract = spec.StepContract`), the single canonical form
-// (R3 — the loose string form was deleted). The proto wire forms (pb.ProvidedCapability /
-// pb.StepContract / pb.CLISubcommand) live in spec/proto and are NOT affected —
-// BuildCapabilities (in the sdk root) marshals these authoring structs into the proto.
+// (R3 — the loose string form was deleted). These structs have no wire form: the `describe`
+// reply is #DescribeOutput (§4.4), which carries none of them.
 package capability
 
 import (
@@ -34,7 +32,7 @@ import (
 )
 
 // ProvidedCapability is one capability a plugin serves plus the CUE def that
-// validates its input — the SDK-facing form of the proto ProvidedCapability.
+// validates its input.
 // An external plugin lists these in its Describe; the host validates authored
 // input for each word against its def in the served schema.
 type ProvidedCapability struct {
@@ -115,9 +113,9 @@ type ProvidedCapability struct {
 }
 
 // CLISubcommand is one DECLARED child of a class="command" capability's own CLI word — the
-// SDK-facing authoring form (a Name+Help pair). The proto wire form is pb.CLISubcommand
-// (in spec/proto); this struct is the authoring shape a plugin constructs in its
-// ProvidedCapability.Subcommands list, which BuildCapabilities marshals into the proto.
+// SDK-facing authoring form (a Name+Help pair): the shape a plugin constructs in its
+// ProvidedCapability.Subcommands list. It has no wire form: the `describe` reply (§4.4)
+// carries no CLI tree.
 //
 // Relocated from spec/climodel (#55 import-purity, Rule 2): the plain authoring struct has
 // no cuelang dependency, so it lives in this cuelang-free slice rather than the
