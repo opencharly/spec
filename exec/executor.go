@@ -45,7 +45,7 @@ func (e *Executor) terminal() (io.Reader, io.Writer, io.Writer) {
 	return in, out, errw
 }
 
-// ExecutorFromHost dials the host's Charly service at CHARLY_HOST_SOCKET (D-PROTO-2) and returns
+// ExecutorFromHost dials the host's Charly service on the descriptor CHARLY_HOST_SOCKET numbers (D-PROTO-2) and returns
 // the plugin-side executor for identity. The caller owns the connection for the life of the
 // plugin process.
 func ExecutorFromHost(identity string) (*Executor, error) {
@@ -77,8 +77,8 @@ func ExecutorFromContext(ctx context.Context) (*Executor, bool) {
 }
 
 // ExecutorForInvoke resolves the host executor for a plugin's call, transport-invisibly: an
-// in-proc compiled-in plugin gets it from the context; an out-of-process plugin dials
-// CHARLY_HOST_SOCKET.
+// in-proc compiled-in plugin gets it from the context; an out-of-process plugin dials the
+// descriptor CHARLY_HOST_SOCKET numbers.
 func ExecutorForInvoke(ctx context.Context, identity string) (*Executor, error) {
 	if e, ok := ExecutorFromContext(ctx); ok {
 		return e, nil

@@ -83,9 +83,9 @@ proven by running it against `sh` with each of those path shapes (`exec/executor
 ## The plugin reaches the host through its named socket
 
 A plugin does not hold the host's executor: it reaches the host's rows — `exec`, `get`, `put` and
-the relay — as a client of the service core serves for it at `CHARLY_HOST_SOCKET` (D-PROTO-2,
-D-PROTO-13). `transport.HostClient` is that client. A transport is proven in both directions: the
-test serves the service on a socket, names it in the environment, and calls a row through the
+the relay — as a client of the service core serves for it on the inherited descriptor `CHARLY_HOST_SOCKET`
+numbers (D-PROTO-2, D-PROTO-13). `transport.HostClient` is that client. A transport is proven in both directions: the
+test serves the service on one end of a connected pair, numbers the other end in the environment, and calls a row through the
 client (`transport/host_client_test.go`); a schema alone proves nothing about the direction a
 plugin needs.
 
