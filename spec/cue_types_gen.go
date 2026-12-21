@@ -2730,11 +2730,12 @@ type PluginRequirement struct {
 	Optional bool `yaml:"optional,omitempty" json:"optional,omitempty"`
 }
 
-// #PluginCapability — a capability identity: "<class>:<word>", or the subcommand-only
-// three-segment form "<class>:<word>:<parent>". The class must be WELL-FORMED here and
+// #PluginCapability — a capability identity, "<class>:<word>" (D-ROLE-6). A command's
+// subcommands belong to the ONE plugin that serves its word (D-PLUG-1), so no capability names a
+// parent: a third segment is refused here. The class must be WELL-FORMED here and
 // DECLARED in #ProviderClassNames per the Go rule (charly's providerClasses /
 // plugin-box's validPluginClasses), which is the side that NAMES an undeclared class;
-// word and parent are lowercase-hyphenated.
+// the word is lowercase-hyphenated.
 type PluginCapability string
 
 // #RouteConfig — a resolved route declaration (host + port-as-string). Mirrors deploykit.RouteConfig.
@@ -8507,7 +8508,7 @@ type PluginArtifactMetadata struct {
 	// silent-N/A failure the field exists to prevent.
 	Runtime_requires []string `yaml:"runtime_requires,omitempty" json:"runtime_requires"`
 
-	// providers: the "<class>:<word>[:<parent>]" words this binary serves — the same set
+	// providers: the "<class>:<word>" words this binary serves — the same set
 	// its `.providers` layer carries and its Describe advertises. Three copies of one fact
 	// on purpose: the layer is what makes a source-less PRESCAN possible, this is what the
 	// consumer can check before connecting, and Describe is the authority afterwards.

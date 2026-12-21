@@ -491,17 +491,6 @@ package schema
 	optional?: bool
 })
 
-// #PluginCapability — a capability IDENTITY string. class ∈ the closed ProviderClass
-// set; word is lowercase-hyphenated. A class="subcommand" capability MAY carry a THIRD,
-// PARENT segment — "<class>:<word>:<parent>" (e.g. "subcommand:generate:box" for
-// `charly box generate`) — because a command is dispatched through the CLI grammar,
-// where two plugins legitimately serve the SAME word under different parents
-// (subcommand:feature:box vs top-level subcommand:feature). The parent is part of the
-// capability's IDENTITY, so it is DECLARED here (authored) rather than inferred from
-// plugin code: the host keys the provider registry and the generated word→ref index by
-// the full identity, and an out-of-process plugin nests exactly like a compiled-in one.
-// Every non-subcommand class is two-segment.
-
 // #ProviderClassNames — the CLOSED provider-class vocabulary (the classes a
 // `plugin.providers:` capability may name). DERIVED from the role table `_role`
 // (schema/capability.cue): every role row that is not core's own (`host`) — kind,
@@ -521,25 +510,13 @@ package schema
 // and the set it checks against.
 #ProviderClassPattern: "^[a-z][a-z0-9-]*:[a-z0-9][a-z0-9_-]*$" @go(-)
 
-// #SubcommandParentPattern — the THREE-segment form ONLY a class="subcommand" capability
-// may carry: "subcommand:<word>:<parent>" (DESIGN's key is `<role>:<word>`, D-ROLE-6). Kept
-// as its own computed regex so the
-// subcommand-only rule is enforced in the type itself (a `kind:x:y` / `verb:x:y` is
-// rejected), not in prose.
-#SubcommandParentPattern: "^subcommand:[a-z0-9][a-z0-9_-]*:[a-z0-9][a-z0-9_-]*$" @go(-)
-
-// #PluginCapabilityPattern — the ONE capability-identity regex: a two-segment
-// "<class>:<word>" for every class, OR the three-segment subcommand-only
-// "<subcommand>:<word>:<parent>". Composed from the two computed patterns (never a
-// hand-written alternation) and consumed by #PluginCapability.
-#PluginCapabilityPattern: #ProviderClassPattern + "|" + #SubcommandParentPattern @go(-)
-
-// #PluginCapability — a capability identity: "<class>:<word>", or the subcommand-only
-// three-segment form "<class>:<word>:<parent>". The class must be WELL-FORMED here and
+// #PluginCapability — a capability identity, "<class>:<word>" (D-ROLE-6). A command's
+// subcommands belong to the ONE plugin that serves its word (D-PLUG-1), so no capability names a
+// parent: a third segment is refused here. The class must be WELL-FORMED here and
 // DECLARED in #ProviderClassNames per the Go rule (charly's providerClasses /
 // plugin-box's validPluginClasses), which is the side that NAMES an undeclared class;
-// word and parent are lowercase-hyphenated.
-#PluginCapability: string & =~#PluginCapabilityPattern
+// the word is lowercase-hyphenated.
+#PluginCapability: string & =~#ProviderClassPattern
 
 // --- vocabulary tables --------------------------------------------------
 // Every closed set of words is a table keyed by word, `<x>Word` is derived from it,

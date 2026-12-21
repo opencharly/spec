@@ -189,7 +189,7 @@ package schema
 	// find a declaration must never quietly become an empty list; that is precisely the
 	// silent-N/A failure the field exists to prevent.
 	runtime_requires!: [...string]
-	// providers: the "<class>:<word>[:<parent>]" words this binary serves — the same set
+	// providers: the "<class>:<word>" words this binary serves — the same set
 	// its `.providers` layer carries and its Describe advertises. Three copies of one fact
 	// on purpose: the layer is what makes a source-less PRESCAN possible, this is what the
 	// consumer can check before connecting, and Describe is the authority afterwards.
