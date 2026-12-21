@@ -545,21 +545,6 @@ type ProjectLoader interface {
 	// CollectRemoteRefsOpts collects all unique remote refs reachable from cfg's build/deploy
 	// targets + layers' manifest depends/candy fields, grouped by (repoPath, version).
 	CollectRemoteRefsOpts(ctx context.Context, cfg *Config, layers map[string]CandyReader, opts ResolveOpts) ([]RemoteDownload, error)
-	// UsedPlugins judges the words a project's documents write against its plugin closure through
-	// the one word walk (D-VAL-16, D-VAL-25) and returns the closure with each plugin's Used set:
-	// true when a written word resolves to it. docs is keyed by the document a word is written in;
-	// a plugin's Provide keys are the words it serves, and a plugin is the project's own declaration
-	// when one of its Via paths has one name. A word no plugin serves, or one whose repository the
-	// closure reaches at two releases with none declared, is the walk's error, naming the word at
-	// its document and line. The walk stays in its one copy (loaderkit.WalkWords); this method is
-	// its transit to core, which is import-purity-bound to the spec module.
-	UsedPlugins(docs map[string][]WordUse, closure []ClosurePlugin) ([]ClosurePlugin, error)
-	// SystemPlugins returns the validated plugin declarations from the system
-	// configuration independently of any project or import (D-PLUG-4/5).
-	// A missing file supplies an empty set; read and validation errors are
-	// returned before registration. Core supplies the system provenance and
-	// resolves these declarations through the ordinary plugin closure.
-	SystemPlugins() (map[string]PluginRef, error)
 }
 
 // RefsCollectSeams is the set of host-supplied callbacks EnsureRepoDownloaded/
