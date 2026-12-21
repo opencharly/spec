@@ -2,18 +2,16 @@ package transport
 
 import (
 	"context"
-	"net"
 	"os"
-	"path/filepath"
+	"strconv"
+	"sync"
 	"testing"
-
-	"google.golang.org/grpc"
 
 	pb "github.com/opencharly/spec/proto"
 )
 
 // hostStub answers the `get` row with a fixed value, so the round trip through
-// CHARLY_HOST_SOCKET is visible.
+// the host descriptor is visible.
 type hostStub struct {
 	pb.UnimplementedCharlyServer
 }
@@ -22,31 +20,17 @@ func (hostStub) Get(context.Context, *pb.GetInput) (*pb.GetOutput, error) {
 	return &pb.GetOutput{Get: []byte(`{"config":{}}`)}, nil
 }
 
-// D-PROTO-2, D-PROTO-13: a plugin reaches the host's rows through the socket core names.
+// D-PROTO-2, D-PROTO-13: a plugin reaches the host's rows through the descriptor core inherits to it.
 func TestHostClientDialsTheHostService(t *testing.T) {
-	// A unix socket path holds about 107 bytes (sockaddr_un.sun_path); t.TempDir() includes the
-	// long test name, so the socket takes a short base instead.
-	dir, err := os.MkdirTemp("/tmp", "spec-transport-")
-	if err != nil {
-		t.Fatalf("short temp dir: %v", err)
-	}
-	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	path := filepath.Join(dir, "host.sock")
-	srv := grpc.NewServer()
-	pb.RegisterCharlyServer(srv, hostStub{})
-	lis, err := net.Listen("unix", path)
-	if err != nil {
-		t.Fatalf("listen: %v", err)
-	}
-	go func() { _ = srv.Serve(lis) }()
-	t.Cleanup(srv.Stop)
-	t.Setenv(HostSocketEnv, path)
+	resetHostClient(t)
+	hostCore, hostEnd := socketPair(t)
+	serveHost(t, hostCore)
+	t.Setenv(HostSocketEnv, strconv.Itoa(int(hostEnd.Fd())))
 
-	client, conn, err := HostClient()
+	client, err := HostClient()
 	if err != nil {
 		t.Fatalf("HostClient: %v", err)
 	}
-	defer func() { _ = conn.Close() }()
 	out, err := client.Get(context.Background(), &pb.GetInput{Get: []byte(`{"config":{}}`)})
 	if err != nil {
 		t.Fatalf("get: %v", err)
@@ -57,8 +41,85 @@ func TestHostClientDialsTheHostService(t *testing.T) {
 }
 
 func TestHostClientWithoutTheSocketNamesTheCause(t *testing.T) {
+	resetHostClient(t)
 	_ = os.Unsetenv(HostSocketEnv)
-	if _, _, err := HostClient(); err == nil {
+	if _, err := HostClient(); err == nil {
 		t.Fatal("HostClient without CHARLY_HOST_SOCKET returned no error")
+	}
+}
+
+// resetHostClient clears the process's shared host client around one test, so each test builds its
+// own over its own pair.
+func resetHostClient(t *testing.T) {
+	t.Helper()
+	hostClient.mu.Lock()
+	hostClient.client = nil
+	hostClient.mu.Unlock()
+	t.Cleanup(func() {
+		hostClient.mu.Lock()
+		hostClient.client = nil
+		hostClient.mu.Unlock()
+	})
+}
+
+// A plugin calls the host on every call it serves, so HostClient is one client for the process:
+// repeated and concurrent calls share it and every row answers over the one pair.
+func TestHostClientIsOneClientForTheProcess(t *testing.T) {
+	resetHostClient(t)
+	hostCore, hostEnd := socketPair(t)
+	serveHost(t, hostCore)
+	t.Setenv(HostSocketEnv, strconv.Itoa(int(hostEnd.Fd())))
+
+	first, err := HostClient()
+	if err != nil {
+		t.Fatalf("HostClient: %v", err)
+	}
+	const callers = 16
+	clients := make([]pb.CharlyClient, callers)
+	var wg sync.WaitGroup
+	for i := range clients {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			c, err := HostClient()
+			if err != nil {
+				t.Errorf("HostClient call %d: %v", i, err)
+				return
+			}
+			clients[i] = c
+			if _, err := c.Get(context.Background(), &pb.GetInput{Get: []byte(`{"config":{}}`)}); err != nil {
+				t.Errorf("get on call %d: %v", i, err)
+			}
+		}()
+	}
+	wg.Wait()
+	for i, c := range clients {
+		if c != first {
+			t.Fatalf("HostClient call %d returned a different client", i)
+		}
+	}
+	if _, err := first.Get(context.Background(), &pb.GetInput{Get: []byte(`{"config":{}}`)}); err != nil {
+		t.Fatalf("get after the concurrent calls: %v", err)
+	}
+}
+
+// A failed call builds nothing: the next call, with the descriptor now numbered, succeeds.
+func TestHostClientRetriesAfterAFailedCall(t *testing.T) {
+	resetHostClient(t)
+	t.Setenv(HostSocketEnv, "")
+	if _, err := HostClient(); err == nil {
+		t.Fatal("HostClient with no descriptor returned no error")
+	}
+	hostCore, hostEnd := socketPair(t)
+	serveHost(t, hostCore)
+	t.Setenv(HostSocketEnv, strconv.Itoa(int(hostEnd.Fd())))
+	client, err := HostClient()
+	if err != nil {
+		t.Fatalf("HostClient after a failed call: %v", err)
+	}
+	// The call completes the connection's handshake; a server stopped before its client ever
+	// spoke waits for the handshake deadline.
+	if _, err := client.Get(context.Background(), &pb.GetInput{Get: []byte(`{"config":{}}`)}); err != nil {
+		t.Fatalf("get after a failed call: %v", err)
 	}
 }

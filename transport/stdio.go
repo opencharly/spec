@@ -306,33 +306,58 @@ func newProcessConn(cmd *exec.Cmd, stdout io.ReadCloser, stdin io.WriteCloser) *
 
 type singleConnListener struct {
 	conn      net.Conn
-	once      sync.Once
+	mu        sync.Mutex
+	accepted  bool
 	closed    chan struct{}
 	closeOnce sync.Once
 }
 
-func newSingleConnListener(conn *stdioConn) *singleConnListener {
-	l := &singleConnListener{conn: conn, closed: make(chan struct{})}
-	conn.closeFn = func() { l.closeOnce.Do(func() { close(l.closed) }) }
+// newSingleConnListener serves conn as the one connection of a gRPC server: Accept hands it out
+// once, and Serve returns when the connection or the listener closes. The server owns the
+// connection once it is accepted, so closing the listener closes only a connection never handed out.
+func newSingleConnListener(conn net.Conn) *singleConnListener {
+	l := &singleConnListener{closed: make(chan struct{})}
+	l.conn = &closeNotifyConn{Conn: conn, onClose: l.markClosed}
 	return l
 }
 
+func (l *singleConnListener) markClosed() { l.closeOnce.Do(func() { close(l.closed) }) }
+
 func (l *singleConnListener) Accept() (net.Conn, error) {
-	accepted := false
-	l.once.Do(func() {
-		accepted = true
-	})
-	if accepted {
+	l.mu.Lock()
+	first := !l.accepted
+	l.accepted = true
+	l.mu.Unlock()
+	if first {
 		return l.conn, nil
 	}
 	<-l.closed
 	return nil, net.ErrClosed
 }
+
 func (l *singleConnListener) Close() error {
-	l.closeOnce.Do(func() { close(l.closed) })
+	l.mu.Lock()
+	handedOut := l.accepted
+	l.mu.Unlock()
+	l.markClosed()
+	if handedOut {
+		return nil
+	}
 	return l.conn.Close()
 }
 func (l *singleConnListener) Addr() net.Addr { return stdioAddr("listener") }
+
+// closeNotifyConn runs onClose when the wrapped connection closes.
+type closeNotifyConn struct {
+	net.Conn
+	onClose func()
+}
+
+func (c *closeNotifyConn) Close() error {
+	err := c.Conn.Close()
+	c.onClose()
+	return err
+}
 
 // StdioFiles is the production adapter used by the hidden target command.
 func StdioFiles() (io.ReadCloser, io.WriteCloser) { return os.Stdin, os.Stdout }

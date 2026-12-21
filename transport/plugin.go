@@ -1,6 +1,7 @@
-// Package transport holds the Unix-socket transport between core and an out-of-process plugin
-// (DESIGN D-PROTO-1, D-PROTO-2): the plugin serves the one Charly method-table service on
-// CHARLY_PLUGIN_SOCKET and reaches core's host service on CHARLY_HOST_SOCKET.
+// Package transport holds the transport between core and an out-of-process plugin (DESIGN
+// D-PROTO-1, D-PROTO-2): core creates two connected pairs of sockets before it starts the plugin;
+// the plugin inherits one end of each, serves the one Charly method-table service on the end
+// CHARLY_PLUGIN_SOCKET numbers and reaches core's host service on the end CHARLY_HOST_SOCKET numbers.
 package transport
 
 import (
@@ -12,17 +13,16 @@ import (
 	"time"
 
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 
 	pb "github.com/opencharly/spec/proto"
 )
 
 const (
-	socketDialRetry = 10 * time.Millisecond
-
-	// PluginSocketEnv names the Unix socket where a plugin serves its Charly service (D-PROTO-2).
+	// PluginSocketEnv holds the number of the plugin's own end of the pair on which it serves its
+	// Charly service (D-PROTO-2).
 	PluginSocketEnv = "CHARLY_PLUGIN_SOCKET"
-	// HostSocketEnv names the Unix socket where core serves the host rows for this plugin.
+	// HostSocketEnv holds the number of the plugin's own end of the pair on which it reaches the
+	// host rows core serves for this plugin.
 	HostSocketEnv = "CHARLY_HOST_SOCKET"
 )
 
@@ -59,27 +59,18 @@ func Main(srv pb.CharlyServer, cli func(args []string) int) {
 	os.Exit(cli(os.Args[1:]))
 }
 
-// Serve exposes a plugin's Charly service on CHARLY_PLUGIN_SOCKET (mode 0600) and blocks until
-// core sends shutdown or the socket fails. A plugin may call it directly when it has no CLI mode:
+// Serve exposes a plugin's Charly service on the inherited descriptor CHARLY_PLUGIN_SOCKET
+// numbers and blocks until core sends shutdown or the connection closes. A plugin may call it
+// directly when it has no CLI mode:
 //
 //	func main() { transport.Serve(NewServer()) }
 func Serve(srv pb.CharlyServer) {
-	path := os.Getenv(PluginSocketEnv)
-	if path == "" {
-		fmt.Fprintln(os.Stderr, "transport: no plugin socket: CHARLY_PLUGIN_SOCKET is not set")
-		os.Exit(1)
-	}
-	lis, err := net.Listen("unix", path)
+	conn, err := inheritedConn(PluginSocketEnv)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "transport: listen %s: %v\n", path, err)
+		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	if err := os.Chmod(path, 0o600); err != nil {
-		_ = lis.Close()
-		_ = os.Remove(path)
-		fmt.Fprintf(os.Stderr, "transport: chmod %s: %v\n", path, err)
-		os.Exit(1)
-	}
+	lis := newSingleConnListener(conn)
 	watchParentDeath()
 	wrapped := &shutdownServer{CharlyServer: srv, shutdown: make(chan struct{}, 1)}
 	server := grpc.NewServer()
@@ -91,11 +82,10 @@ func Serve(srv pb.CharlyServer) {
 		server.GracefulStop()
 	case err := <-done:
 		if err != nil && !errors.Is(err, net.ErrClosed) {
-			fmt.Fprintf(os.Stderr, "transport: serve %s: %v\n", path, err)
+			fmt.Fprintf(os.Stderr, "transport: serve: %v\n", err)
 		}
 	}
 	_ = lis.Close()
-	_ = os.Remove(path)
 }
 
 // shutdownServer answers the shutdown RPC itself: the plugin stops serving after the reply
@@ -113,53 +103,14 @@ func (s *shutdownServer) Shutdown(context.Context, *pb.Empty) (*pb.Empty, error)
 	return &pb.Empty{}, nil
 }
 
-// Connect dials a plugin's Charly service at path (default CHARLY_PLUGIN_SOCKET), waiting for
-// the socket to accept connections until ctx ends. The caller owns Close.
-func Connect(ctx context.Context, path string) (*Conn, error) {
-	if path == "" {
-		path = os.Getenv(PluginSocketEnv)
-	}
-	if path == "" {
-		return nil, errors.New("transport: no plugin socket: CHARLY_PLUGIN_SOCKET is not set")
-	}
-	if err := waitForSocket(ctx, path); err != nil {
-		return nil, err
-	}
-	conn, err := grpc.NewClient("passthrough:///plugin",
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) {
-			return (&net.Dialer{}).DialContext(ctx, "unix", path)
-		}),
-	)
+// Connect wraps core's own end of the pair to a plugin as the client of the plugin's Charly
+// service. The caller owns Close, which closes the connection.
+func Connect(conn net.Conn) (*Conn, error) {
+	cc, err := dialConn("plugin", conn)
 	if err != nil {
 		return nil, err
 	}
-	return &Conn{Charly: pb.NewCharlyClient(conn), conn: conn}, nil
-}
-
-// waitForSocket waits until the Unix socket at path accepts a connection or ctx ends: the
-// declared readiness wait of a plugin start (D-LAW-5).
-func waitForSocket(ctx context.Context, path string) error {
-	var lastErr error
-	timer := time.NewTimer(0)
-	defer timer.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			if lastErr != nil {
-				return fmt.Errorf("transport: wait for plugin socket %s: %w (last dial: %w)", path, ctx.Err(), lastErr)
-			}
-			return fmt.Errorf("transport: wait for plugin socket %s: %w", path, ctx.Err())
-		case <-timer.C:
-			c, err := (&net.Dialer{}).DialContext(ctx, "unix", path)
-			if err == nil {
-				_ = c.Close()
-				return nil
-			}
-			lastErr = err
-			timer.Reset(socketDialRetry)
-		}
-	}
+	return &Conn{Charly: pb.NewCharlyClient(cc), conn: cc}, nil
 }
 
 // parentWatchInterval is how often the orphan backstop polls the parent PID.
