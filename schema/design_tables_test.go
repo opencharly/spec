@@ -19,7 +19,10 @@ import (
 	"testing"
 
 	"cuelang.org/go/cue/ast"
+	"cuelang.org/go/cue/format"
 	"cuelang.org/go/cue/parser"
+
+	"github.com/opencharly/spec/internal/schematest"
 )
 
 // designCueURL is the contract, read from the umbrella's default branch: DESIGN changes first and
@@ -149,5 +152,39 @@ func TestTheComparisonReportsADifference(t *testing.T) {
 	}
 	if !slices.Contains(reported, "spike_row") {
 		t.Fatalf("the difference %v does not name the injected row", reported)
+	}
+}
+
+// TestTheComposedShapesAreDesigns holds the forms the tests put in the place of the placeholders to the
+// ones DESIGN.cue declares. #InnerCandyName is not one of them: its form names the kinds and the
+// fields of a candy, which their plugins declare.
+func TestTheComposedShapesAreDesigns(t *testing.T) {
+	forms := func(where, src string) map[string]string {
+		file, err := parser.ParseFile(where, src)
+		if err != nil {
+			t.Fatalf("%s: %v", where, err)
+		}
+		out := map[string]string{}
+		for _, decl := range file.Decls {
+			if field, ok := decl.(*ast.Field); ok {
+				text, err := format.Node(field.Value, format.Simplify())
+				if err != nil {
+					t.Fatalf("%s: %v", where, err)
+				}
+				out[fieldName(field.Label)] = strings.Join(strings.Fields(string(text)), " ")
+			}
+		}
+		return out
+	}
+	want := forms("DESIGN.cue", designCue(t))
+	composed := forms("schematest", schematest.Shapes)
+	delete(composed, "#InnerCandyName")
+	if len(composed) == 0 {
+		t.Fatal("no form to compare")
+	}
+	for name, form := range composed {
+		if form != want[name] {
+			t.Errorf("%s is %s, and DESIGN.cue has %s", name, form, want[name])
+		}
 	}
 }

@@ -9,20 +9,15 @@ import (
 	"cuelang.org/go/cue/cuecontext"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/opencharly/spec/internal/schematest"
 	pb "github.com/opencharly/spec/proto"
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
 	"github.com/opencharly/spec/spec"
 )
 
 func callHeaderSchema(t *testing.T) (*cue.Context, cue.Value) {
 	t.Helper()
 	ctx := cuecontext.New()
-	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	schemaValue := ctx.CompileString(src + "\n#RolePatternProbe: close(_role)\n")
+	schemaValue := ctx.CompileString(schematest.Source(t) + "\n#RolePatternProbe: close(_role)\n")
 	if err := schemaValue.Err(); err != nil {
 		t.Fatal(err)
 	}

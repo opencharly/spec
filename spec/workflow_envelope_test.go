@@ -27,31 +27,16 @@ package spec
 // one this corpus pins.
 
 import (
-	"os"
 	"testing"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
-// loadPipelineSchema compiles the runtime's own schema concatenation.
-func loadPipelineSchema(t *testing.T) cue.Value {
-	t.Helper()
-	src, _, err := schemaconcat.ConcatSchema(os.DirFS(".."), "schema", nil)
-	if err != nil {
-		t.Fatalf("concat schema: %v", err)
-	}
-	v := cuecontext.New().CompileString(src)
-	if err := v.Err(); err != nil {
-		t.Fatalf("compile schema: %v", err)
-	}
-	return v
-}
-
-// unifyDef unifies a concrete value into a named def in the runtime's own schema
-// concatenation and reports the resulting error (nil = accepted).
+// unifyDef unifies a concrete value into a named def in the composed schema and
+// reports the resulting error (nil = accepted).
 func unifyDef(t *testing.T, schema cue.Value, defName, value string) error {
 	t.Helper()
 	def := schema.LookupPath(cue.ParsePath(defName))
@@ -66,7 +51,7 @@ func unifyDef(t *testing.T, schema cue.Value, defName, value string) error {
 }
 
 func TestWorkflowApprovalCarriesTheEngineEnvelope(t *testing.T) {
-	schema := loadPipelineSchema(t)
+	schema := schematest.Compile(t)
 
 	for _, tc := range []struct {
 		name   string
@@ -209,7 +194,7 @@ func TestWorkflowApprovalCarriesTheEngineEnvelope(t *testing.T) {
 // built from. A run that accepts a list while its schedule does not is the half-fix this
 // corpus exists to prevent — the authored half of it is pinned beside the def.
 func TestWorkflowArgsCarryARuntimeList(t *testing.T) {
-	schema := loadPipelineSchema(t)
+	schema := schematest.Compile(t)
 
 	for _, tc := range []struct {
 		name   string

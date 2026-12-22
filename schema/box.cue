@@ -127,9 +127,6 @@ package schema
 // #BuildFormat
 _buildFormat: {rpm: {}, deb: {}, pac: {}} @vocab(spec)
 _buildFormatWord: [for w, _ in _buildFormat {w}]
-// #BuildManager — the build-time managers: the `_manager` rows whose time is build.
-_buildManagerWord: [for w, r in _manager if r.time == "build" {w}]
-#BuildManager: or(_buildManagerWord) @go(-)
 // #Box.user_policy
 _userPolicy: {auto: {}, adopt: {}, create: {}} @vocab(spec)
 _userPolicyWord: [for w, _ in _userPolicy {w}]

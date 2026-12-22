@@ -19,23 +19,14 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
 func validateCandy(t *testing.T, doc string) error {
 	t.Helper()
-	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
-	v := cuecontext.New().CompileString(src)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
-	def := v.LookupPath(cue.ParsePath("#Candy"))
+	def := schematest.Compile(t).LookupPath(cue.ParsePath("#Candy"))
 	if !def.Exists() {
-		t.Fatal("#Candy does not resolve in the shipped schema")
+		t.Fatal("#Candy does not resolve in the composed schema")
 	}
 	probe := cuecontext.New().CompileString(doc)
 	if probe.Err() != nil {

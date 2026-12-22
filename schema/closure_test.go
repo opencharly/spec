@@ -6,8 +6,7 @@ import (
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -16,12 +15,9 @@ import (
 // type, and refuses the shapes DESIGN does not write. It does not compile on a tree without
 // schema/closure.cue, because spec.ClosureOutput is generated from it.
 func TestClosureReportShape(t *testing.T) {
+	composed := schematest.Compile(t)
 	ctx := cuecontext.New()
-	source, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	def := ctx.CompileString(source).LookupPath(cue.ParsePath("#ClosureOutput"))
+	def := composed.LookupPath(cue.ParsePath("#ClosureOutput"))
 
 	const valid = `{plugin: [
 		{word: "vm", repo: "opencharly/plugin-vm", rev: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", tag: ["v2026.276.1100", "main"], via: [[]], provide: ["subcommand:vm"], used: true, run: "binary"},

@@ -55,9 +55,9 @@ var generatedSchema struct {
 	err   error
 }
 
-// ValidateGenerated validates a generated SDK value against its authoritative
-// CUE definition. Command plugins use the same embedded schema as core, so
-// moving command ownership never creates a hand-maintained validation copy.
+// ValidateGenerated validates a generated SDK value against its CUE definition in the embedded
+// schema, the one core and command plugins share. A shape core composes from the registry is open
+// there (D-SCH-12), so a document is held to it by the composed document schema and not here.
 func ValidateGenerated(definition string, value any) error {
 	if err := loadGeneratedSchema(); err != nil {
 		return err

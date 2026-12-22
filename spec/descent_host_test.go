@@ -6,6 +6,7 @@ package spec
 // pod/kubernetes adds device fuse+tun and isolation userns.
 
 import (
+	"reflect"
 	"testing"
 
 	"go.yaml.in/yaml/v4"
@@ -28,12 +29,7 @@ func TestDescentCarriesTheNestedHostRow(t *testing.T) {
 	if err := yaml.Unmarshal([]byte("transport: container-exec\nhost:\n  device:\n    kvm: {}\n    vhost_net: {}\n"), &d); err != nil {
 		t.Fatalf("decode a descent with a host row: %v", err)
 	}
-	if d.Host == nil {
-		t.Fatal("DescentDescriptor.Host = nil, want the declared host row")
-	}
-	if _, ok := d.Host.Device["kvm"]; !ok {
-		t.Fatalf("DescentDescriptor.Host.Device lacks kvm: %+v", d.Host.Device)
-	}
+	wantJSON(t, "DescentDescriptor.Host", d.Host, `{"device":{"kvm":{},"vhost_net":{}}}`)
 }
 
 // TestDescentFromTraitsProjectsTheHostRow is the projection control: the stamped descent MUST
@@ -45,12 +41,12 @@ func TestDescentFromTraitsProjectsTheHostRow(t *testing.T) {
 		t.Fatalf("build the declared host row: %v", err)
 	}
 
-	d := DescentFromTraits(&DeployTraits{Venue: "ssh", MachineVenue: true, ExclusiveVenue: true, Host: &row})
+	d := DescentFromTraits(&DeployTraits{Venue: "ssh", MachineVenue: true, ExclusiveVenue: true, Host: row})
 	if d.Host == nil {
 		t.Fatal("DescentFromTraits dropped the declared host row; the D-NEST-7 derivation reads node.Descent.Host")
 	}
-	if _, ok := d.Host.Device["kvm"]; !ok {
-		t.Fatalf("DescentFromTraits.Host.Device lacks kvm: %+v", d.Host.Device)
+	if !reflect.DeepEqual(d.Host, row) {
+		t.Fatalf("DescentFromTraits.Host = %v, want %v", d.Host, row)
 	}
 
 	if none := DescentFromTraits(&DeployTraits{Venue: "shell", MachineVenue: true}); none.Host != nil {

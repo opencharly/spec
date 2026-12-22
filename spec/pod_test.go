@@ -29,7 +29,7 @@ import (
 )
 
 func TestPodBodyDefsAreNotInTheContract(t *testing.T) {
-	schema := loadPipelineSchema(t)
+	schema := loadVmSchema(t)
 
 	// Positive control: the concatenation and the generator both still work.
 	if d := schema.LookupPath(cue.ParsePath("#CandyValue")); d.Err() != nil {

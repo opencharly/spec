@@ -1,30 +1,19 @@
 package spec
 
 import (
-	"os"
 	"strings"
 	"testing"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
-// loadVmSchema compiles the SAME concatenation the runtime and `charly task cue-gen` use
-// (schemaconcat.ConcatSchema — R3: one concatenation contract), so this test exercises the
-// schema as it actually ships rather than a hand-written excerpt of it.
+// loadVmSchema returns the shipped schema a document is held to, with a shape for each placeholder.
 func loadVmSchema(t *testing.T) cue.Value {
 	t.Helper()
-	src, _, err := schemaconcat.ConcatSchema(os.DirFS(".."), "schema", nil)
-	if err != nil {
-		t.Fatalf("concat schema: %v", err)
-	}
-	v := cuecontext.New().CompileString(src)
-	if err := v.Err(); err != nil {
-		t.Fatalf("compile schema: %v", err)
-	}
-	return v
+	return schematest.Compile(t)
 }
 
 // The closure is the point of the change, and it lives ONLY in CUE: `cue exp gengotypes`

@@ -37,7 +37,7 @@ func TestNeedGpuShape(t *testing.T) {
 }
 
 // TestDeployAndBoxMetadataCarryNeed proves the projection: a deployment and a box's metadata each
-// carry the need (D-CAP-6, D-HW-1), and the generated Go types round-trip the gpu memory.
+// carry the need (D-CAP-6, D-HW-1), and the generated Go types keep every entry.
 func TestDeployAndBoxMetadataCarryNeed(t *testing.T) {
 	schema := loadVmSchema(t)
 	if err := validateDef(t, schema, "#Deploy", `{description: "a deploy", need: {gpu: {nvidia: {memory: "8G"}}}}`); err != nil {
@@ -51,15 +51,18 @@ func TestDeployAndBoxMetadataCarryNeed(t *testing.T) {
 	if err := yaml.Unmarshal([]byte("need:\n  gpu:\n    amd:\n      memory: 8G\n"), &d); err != nil {
 		t.Fatalf("decode a deploy's need: %v", err)
 	}
-	if got := d.Need.Gpu["amd"].Memory; got != "8G" {
-		t.Fatalf("deploy gpu amd memory = %q, want 8G", got)
-	}
+	wantJSON(t, "deploy need", d.Need, `{"gpu":{"amd":{"memory":"8G"}}}`)
 
 	var m BoxMetadata
 	if err := yaml.Unmarshal([]byte("need:\n  device:\n    kvm: {}\n"), &m); err != nil {
 		t.Fatalf("decode a box need: %v", err)
 	}
-	if _, ok := m.Need.Device["kvm"]; !ok {
-		t.Fatalf("box need device kvm missing: %+v", m.Need.Device)
+	wantJSON(t, "box need", m.Need, `{"device":{"kvm":{}}}`)
+
+	// any GPU is a need, and no GPU need is none (D-HW-9)
+	var anyGPU Deploy
+	if err := yaml.Unmarshal([]byte("need:\n  gpu: {}\n"), &anyGPU); err != nil {
+		t.Fatalf("decode a need of any gpu: %v", err)
 	}
+	wantJSON(t, "a need of any gpu", anyGPU.Need, `{"gpu":{}}`)
 }

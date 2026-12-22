@@ -21,7 +21,5 @@ func TestBakedLabelSetCarriesNeed(t *testing.T) {
 	if err := yaml.Unmarshal([]byte("version: \"2026.001.0000\"\nbox: x\nuid: 1000\ngid: 1000\nuser: u\nhome: /home/u\nneed:\n  gpu:\n    nvidia:\n      memory: 8G\n"), &b); err != nil {
 		t.Fatalf("decode a baked label set's need: %v", err)
 	}
-	if got := b.Need.Gpu["nvidia"].Memory; got != "8G" {
-		t.Fatalf("baked label set gpu nvidia memory = %q, want 8G", got)
-	}
+	wantJSON(t, "baked label set need", b.Need, `{"gpu":{"nvidia":{"memory":"8G"}}}`)
 }

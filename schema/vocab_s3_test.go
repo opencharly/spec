@@ -139,9 +139,7 @@ func scanVocabularyFull(t *testing.T) (map[string]vocabTable, []vocabSite, map[s
 			// every `or(_xWord)` citation, wherever it appears
 			ast.Walk(fld.Value, func(c ast.Node) bool {
 				// a `for k, v in _x` COMPREHENSION cites the table it iterates, exactly as
-				// `or(_xWord)` cites it: `_role`'s rows reach `_capability` through
-				// `for r, _ in _role {…}`, and `_capability`'s rows reach `#Need` through
-				// `for t, c in _capability if …`. Without this the gate reads both as dead.
+				// `or(_xWord)` cites it.
 				if comp, ok := c.(*ast.Comprehension); ok && len(comp.Clauses) > 0 {
 					if fc, ok := comp.Clauses[0].(*ast.ForClause); ok {
 						src := strings.Trim(labelText(t, fc.Source), `"`)

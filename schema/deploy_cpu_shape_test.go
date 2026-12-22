@@ -6,11 +6,10 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
-// deployShape compiles the shipped schema and unifies #Deploy with the given
+// deployShape compiles the composed schema and unifies #Deploy with the given
 // authored body, returning whether it satisfies the schema. The body is a bare
 // literal (not prefixed) so a test can spell the whole deploy node.
 func deployShape(t *testing.T, body string) error {
@@ -18,22 +17,15 @@ func deployShape(t *testing.T, body string) error {
 	return defShape(t, "#Deploy", body)
 }
 
-// defShape compiles the shipped schema and unifies the named definition with the
+// defShape compiles the composed schema and unifies the named definition with the
 // given authored body, returning whether it satisfies the schema.
 func defShape(t *testing.T, defName, body string) error {
 	t.Helper()
-	schemaSrc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Compile(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(schemaSrc)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	def := v.LookupPath(cue.ParsePath(defName))
 	if !def.Exists() {
-		t.Fatalf("%s is not defined in the shipped schema", defName)
+		t.Fatalf("%s is not defined in the composed schema", defName)
 	}
 	unified := def.Unify(ctx.CompileString(body))
 	if unified.Err() != nil {

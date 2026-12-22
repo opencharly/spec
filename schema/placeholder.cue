@@ -12,3 +12,15 @@ package schema
 
 // #InnerCandyName is the name of a candy inside a candy.
 #InnerCandyName: #Name
+
+// #Need, #Use and #Provide are what a node needs, can use and gives, one entry per capability type.
+#Need:    #Opaque
+#Use:     #Opaque
+#Provide: #Opaque
+
+// #Step is one step of a plan, and #DeploymentStep one of a deployment's.
+#Step:           #Opaque @go(-)
+#DeploymentStep: #Opaque @go(-)
+
+// #BuildManager is the word of a manager that runs while a box is built, such as `pixi`.
+#BuildManager: #Word @go(-)
