@@ -265,8 +265,7 @@ func scanLiteral(fset *token.FileSet, rel string, lit *ast.BasicLit, value strin
 }
 
 // scanTextFile reports the withdrawn identifiers an authored CUE or protobuf
-// source carries. The whole text is swept, comments included: the schema's
-// prose is part of the schema's published surface.
+// source carries.
 func scanTextFile(path, rel string, ids []Identifier) ([]Finding, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -277,11 +276,9 @@ func scanTextFile(path, rel string, ids []Identifier) ([]Finding, error) {
 
 // scanText reports the withdrawn identifiers a TEXT surface carries.
 //
-// The rule lives here and nowhere else, so the schema scan and the org-wide
-// sweep cannot disagree about what a text surface is: the whole text is
-// swept, comments included, because the prose IS the published surface; and
-// a SCOPED name is never swept here, because a scope is a Go type and a text
-// file has no such notion.
+// The whole text is scanned, comments included, because the prose IS the
+// published surface. A SCOPED name is never matched here, because a scope is a
+// Go type and a text file has no such notion.
 func scanText(text, rel string, ids []Identifier) []Finding {
 	var findings []Finding
 	for _, id := range ids {
