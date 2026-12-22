@@ -8294,7 +8294,7 @@ type MarketplaceFamily struct {
 
 	Caption Text `yaml:"caption,omitempty" json:"caption,omitempty"`
 
-	Category string `yaml:"category,omitempty" json:"category"`
+	Category SkillCategoryWord `yaml:"category,omitempty" json:"category"`
 
 	Mcp_server map[string]McpServerRow `yaml:"mcp_server,omitempty" json:"mcp_server,omitempty"`
 
@@ -8306,6 +8306,8 @@ type MarketplaceFamily struct {
 
 	Server map[string]Server `yaml:"server,omitempty" json:"server,omitempty"`
 }
+
+type SkillCategoryWord string
 
 // One entry of a family's `.mcp.json`: the server's own launch spec.
 type McpServerRow struct {
@@ -11411,25 +11413,15 @@ type ResolvedSidecarVolume struct {
 	ContainerPath string `yaml:"container_path,omitempty" json:"container_path"`
 }
 
-// CUE schema for the `skill` KIND — the `skill:` node, a first-party kind word (DESIGN §15).
-//
-// A skill's file is at the `location` the node authors — a `SKILL.md` with its `references/<stem>.md`
-// files beside it, or an agent definition's file when `agent:` is set — and its text is never
-// authored in the node (DESIGN §15, D-KIND-6). Its moniker is its file's frontmatter `name`. The file
-// is content of the stack that composes the candy its `owner:` names: it compiles to `file:` copy
-// actions, a skill's into each harness service's `skill_dir` as `<skill_dir>/<moniker>/SKILL.md` and an
-// agent definition's into its `agent_dir` as `<agent_dir>/<moniker>.md`, and the skill is carried in the
-// stack's `skill` label (DESIGN §15, §16.6, D-VAL-27).
-//
-// DESIGN.cue #Skill, @owner(doc): the shape here implements it.
-type Skill struct {
+// #SkillFields — the fields of a `skill` node, which its label carries too (#LabelSkill).
+type SkillFields struct {
 	Description Text `yaml:"description,omitempty" json:"description"`
 
 	Location RelPath `yaml:"location,omitempty" json:"location"`
 
 	Family Name `yaml:"family,omitempty" json:"family"`
 
-	Category string `yaml:"category,omitempty" json:"category"`
+	Category SkillCategoryWord `yaml:"category,omitempty" json:"category"`
 
 	Trigger TextSet `yaml:"trigger,omitempty" json:"trigger,omitempty"`
 
@@ -11442,6 +11434,22 @@ type SkillAgent struct {
 	Model Text `yaml:"model,omitempty" json:"model"`
 
 	Tool TextSet `yaml:"tool,omitempty" json:"tool,omitempty"`
+}
+
+type Skill struct {
+	Description Text `yaml:"description,omitempty" json:"description"`
+
+	Location RelPath `yaml:"location,omitempty" json:"location"`
+
+	Family Name `yaml:"family,omitempty" json:"family"`
+
+	Category SkillCategoryWord `yaml:"category,omitempty" json:"category"`
+
+	Trigger TextSet `yaml:"trigger,omitempty" json:"trigger,omitempty"`
+
+	Agent SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
+
+	Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
 }
 
 // #ImageRef — an OCI image reference: registry/repo, an optional tag, an optional
@@ -11853,7 +11861,7 @@ type LabelSkillSpec struct {
 
 	Family Name `yaml:"family,omitempty" json:"family"`
 
-	Category string `yaml:"category,omitempty" json:"category"`
+	Category SkillCategoryWord `yaml:"category,omitempty" json:"category"`
 
 	Trigger TextSet `yaml:"trigger,omitempty" json:"trigger,omitempty"`
 

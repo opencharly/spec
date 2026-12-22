@@ -10,16 +10,19 @@ package schema
 // agent definition's into its `agent_dir` as `<agent_dir>/<moniker>.md`, and the skill is carried in the
 // stack's `skill` label (DESIGN §15, §16.6, D-VAL-27).
 //
-// DESIGN.cue #Skill, @owner(doc): the shape here implements it.
-#Skill: {
+// DESIGN.cue #SkillFields and #Skill: the shapes here implement them.
+
+// #SkillFields — the fields of a `skill` node, which its label carries too (#LabelSkill).
+#SkillFields: {
 	description!: #Text
 	location!:    #RelPath // D-KIND-6: the repository-relative path of its file: a `SKILL.md`, or an agent definition's file when `agent:` is set (DESIGN §15)
 	family!:      #Name
-	category:     *"development" | or(_skillCategoryWord)
+	category:     *"development" | #SkillCategoryWord
 	trigger?:     #TextSet
 	agent?:       #SkillAgent
 	owner?:       #Name // the candy whose composed chain carries the skill's file and its `skill` label (DESIGN §16.6)
 }
+#Skill: {#SkillFields...}
 #SkillAgent: {model: *"inherit" | #Text, tool?: #TextSet}
 
 // --- vocabulary tables (S3) --------------------------------------------------
@@ -31,6 +34,7 @@ package schema
 // Each table is named after its word when that name is unique in the schema, and
 // `<definition><Field>` when it is not; the comment above it names its site.
 
-// #Skill.category
+// #SkillCategoryWord — the category of a skill and of a marketplace's family.
 _skillCategory: {development: {}, commands: {}, kind: {}, images: {}} @vocab(spec)
 _skillCategoryWord: [for w, _ in _skillCategory {w}]
+#SkillCategoryWord: or(_skillCategoryWord)
