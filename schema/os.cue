@@ -80,7 +80,7 @@ _firmwareWord: [for w, _ in _firmware {w}]
 	description!:     #Text
 	family!:          #Name
 	version?:         #Text
-	package_manager!: or(_packageManagerWord)
+	package_manager!: #PackageManager
 	init!:            #OsInit // D-CANDY-3: the os owns the init
 	boot?:            #Boot
 
@@ -90,7 +90,7 @@ _firmwareWord: [for w, _ in _firmware {w}]
 	inherit_package?: [...#Package] // the packages every build of this os gets
 	bootstrap?:       #OsBootstrap // how a root filesystem of this os is made
 	workaround?:      #Text // a known defect of this os, and what the build does about it
-	format?:          {[or(_packageManagerWord)]: #OsFormat} // the per-manager format render
+	format?:          {[#PackageManager]: #OsFormat} // the per-manager format render
 
 	base_user?:    #Name // the account an image of this os adopts
 	bootstrapper?: #OsBootstrapper // the from-scratch tools this os can be bootstrapped with

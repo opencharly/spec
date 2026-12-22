@@ -37,7 +37,7 @@ import (
 #Step: {...}
 #DeploymentStep: {...}
 #BuildManager: string
-_drivers: list.Concat([["podman"], ["crun"]])
+_drivers: list.Concat([schema._driverWord, ["crun"]])
 `
 )
 
@@ -93,7 +93,7 @@ func TestComposeDocumentLinksEveryPackage(t *testing.T) {
 		{"beta", `{beta: {wait: "soon"}}`, false},
 		{"beta", `{beta: {wait: "5s", item: {label: "x", deep: {manager: [{word: "dnf"}], driver: "crun"}}}}`, true},
 		{"beta", `{beta: {wait: "5s", item: {label: "x", deep: manager: [{word: "apt"}]}}}`, false},
-		{"beta", `{beta: {wait: "5s", item: {label: "x", deep: driver: "docker"}}}`, false},
+		{"beta", `{beta: {wait: "5s", item: {label: "x", deep: driver: "torch"}}}`, false},
 	} {
 		if err := validate(c.kind, c.node); (err == nil) != c.ok {
 			t.Errorf("%s: accepted=%v, want %v: %v", c.node, err == nil, c.ok, err)
@@ -128,7 +128,7 @@ _check: {check!: schema.#Text, lamp!: _lamp.#LampCheck}
 #DeploymentStep: or([_run, {_check..., phase?: "deployment"}])
 #BuildManager: or(["pixi"])
 #PackageManager: or(["dnf"])
-#DriverWord: or(["podman"])
+#DriverWord: or(schema._driverWord)
 #InnerCandyName: schema.#Name
 `, map[string]fs.FS{lampPath: pluginTree(lampPath, "v0.0.0", `#LampType: {key: schema.#Name, need: {watt?: int}, use: {watt?: int, default?: int}, provide: {watt!: int}, lease: true}
 #LampCheck: {lit!: bool}
@@ -196,6 +196,9 @@ _type: lamp: {key: schema.#Name, need: {watt!: int}}
 		`{lamp: desk: watt: 5}`:       true,
 		`{gpu: nvidia: watt: 5}`:      false,
 		`{torch: desk: {}}`:           false,
+		`{driver_api: podman: {}}`:    true,
+		`{driver_api: crun: {}}`:      true,
+		`{driver_api: torch: {}}`:     false,
 	} {
 		if err := validate("need", node); (err == nil) != ok {
 			t.Errorf("%s: accepted=%v, want %v: %v", node, err == nil, ok, err)

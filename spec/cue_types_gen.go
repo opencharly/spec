@@ -4074,8 +4074,11 @@ type NativeRow struct {
 // Every pluggable subsystem whose driver the user configuration chooses (D-DRV-1).
 // D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of D-DEF-1).
 type SubsystemRow struct {
-	Default string `yaml:"default,omitempty" json:"default"`
+	Default DriverWord `yaml:"default,omitempty" json:"default"`
 }
+
+// #DriverWord is the word of a driver.
+type DriverWord Word
 
 type DriverRow struct {
 	Subsystem string `yaml:"subsystem,omitempty" json:"subsystem"`
@@ -8525,7 +8528,7 @@ type Os struct {
 
 	Version Text `yaml:"version,omitempty" json:"version,omitempty"`
 
-	Package_manager string `yaml:"package_manager,omitempty" json:"package_manager"`
+	Package_manager PackageManager `yaml:"package_manager,omitempty" json:"package_manager"`
 
 	Init OsInit `yaml:"init,omitempty" json:"init"`
 
@@ -8553,6 +8556,9 @@ type Os struct {
 
 	Installer OsInstaller `yaml:"installer,omitempty" json:"installer,omitempty"`
 }
+
+// #PackageManager is the word of an operating system's package manager, such as `dnf`.
+type PackageManager Word
 
 // #OwnedContentRequest — what ONE box offers a kind: the image user, the composed candies (in chain
 // order, each with the root of the repository that authors it, under which a node's `location` lies),
@@ -8653,12 +8659,6 @@ type Export struct {
 type Alias struct {
 	Command Name `yaml:"command,omitempty" json:"command,omitempty"`
 }
-
-// #PackageManager is the word of an operating system's package manager, such as `dnf`.
-type PackageManager Word
-
-// #DriverWord is the word of a driver.
-type DriverWord Word
 
 // #InnerCandyName is the name of a candy inside a candy.
 type InnerCandyName Name

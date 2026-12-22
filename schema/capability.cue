@@ -101,7 +101,7 @@ _access: {exec: {}, copy: {}, log: {}, console: {}, display: {}, forward: {}, po
 _accessWord: [for w, _ in _access {w}]
 // Every pluggable subsystem whose driver the user configuration chooses (D-DRV-1).
 // D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of D-DEF-1).
-#SubsystemRow: {default!: or(_driverWord)}
+#SubsystemRow: {default!: #DriverWord}
 _subsystem: [#Word]: #SubsystemRow
 _subsystem: {pod: {default: "podman"}, vm: {default: "libvirt"}, kubernetes: {default: "kind"}, agent: {default: "pi"}, secret: {default: "secret_service"}} @vocab(spec)
 _subsystemWord: [for w, _ in _subsystem {w}]
@@ -184,7 +184,7 @@ _capability: {
 	isolation:  {key: or(_isolationWord), need: {}, use: {}} // D-HW-7: a boundary is a need, never a runtime setting
 	privilege:  {key: or(_privilegeWord), need: {}, use: {}}
 	outbound:   {key: or(_outboundWord), need: {}, use: {}} // D-HW-15: reach beyond the bound networks is a need or a use
-	driver_api: {key: or(_driverWord), need: {}, use: {}}
+	driver_api: {key: #DriverWord, need: {}, use: {}}
 	for r, role in _role if !role.core {(r): {key: #Word, need: {}, use: {}, provide: {}}}
 } @vocab(spec)
 _capabilityWord: [for w, _ in _capability {w}]
