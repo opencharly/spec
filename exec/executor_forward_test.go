@@ -65,3 +65,13 @@ func TestExecWithoutAnIdentityNamesNone(t *testing.T) {
 		t.Errorf("sent %s, want %s", got, want)
 	}
 }
+
+func TestRunCaptureAsNamesTheUser(t *testing.T) {
+	c := &venueClient{venue: []*pb.TerminalFrame{{StreamJson: []byte(`{"exit":{"exit_status":0}}`)}}}
+	if _, _, _, err := NewInProcExecutor(c, "").RunCaptureAs(t.Context(), "id -un", "arch"); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := string(c.sent[0].GetInputJson()), `{"command":["sh","-c","id -un"],"run_as":"arch"}`; got != want {
+		t.Errorf("sent %s, want %s", got, want)
+	}
+}
