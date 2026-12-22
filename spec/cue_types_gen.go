@@ -6322,7 +6322,7 @@ type MachineFields struct {
 
 	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
 
-	Mount map[string]any `yaml:"mount,omitempty" json:"mount"`
+	Mount map[string]Mount `yaml:"mount,omitempty" json:"mount"`
 
 	Placement Placement `yaml:"placement,omitempty" json:"placement,omitempty"`
 

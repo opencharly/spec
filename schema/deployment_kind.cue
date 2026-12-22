@@ -80,7 +80,7 @@ _targetStateWord: [for w, r in _state if r.target {w}]
 #MachineFields: { // D-DEP-1, D-DEP-7: pod and vm share one field set; publishing and mounting belong to them only
 	from!:     #Ref @ref(box, source, pod, vm) // from a pod or vm, it is an instance of that deployment (D-DEP-9)
 	publish?:  {[#Name]: #Publication} @covers(provide=endpoint) // D-DEF-6: its entry default covers the provided endpoints
-	mount:     *{default: {}} | {[#Name]: #Mount} @covers(declare=mount) // D-VOL-2, D-DEF-6: covers the candies' declared mount points; the schema default mounts every one
+	mount:     *{default: {}} | {[#Name]: #Mount} @go(Mount,type=map[string]Mount) @covers(declare=mount) // D-VOL-2, D-DEF-6: covers the candies' declared mount points; the schema default mounts every one
 	placement?: #Placement             // D-DEP-1: where a cluster it is a guest of places it
 	config?:  #Opaque // D-HW-5: what the BOUND driver's plugin understands, which this document never types
 } @owner(core)
