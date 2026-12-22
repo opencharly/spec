@@ -349,3 +349,28 @@ func TestTheTargetOfACheckIsAReference(t *testing.T) {
 		t.Errorf("@ref(%s): %v", got.Contents(), got.Err())
 	}
 }
+
+// TestTheShapesOfSpecTakeTheWordsOfTheScope: a shape spec keeps takes a driver and a package manager that
+// only the scope has, and refuses one that nothing serves (D-SCH-12).
+func TestTheShapesOfSpecTakeTheWordsOfTheScope(t *testing.T) {
+	instance, err := ComposeDocument(nil, strings.Replace(document, `"pacman"`, `"xbps"`, 1), pluginTrees())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		shape, value string
+		ok           bool
+	}{
+		{"#SubsystemRow", `{default: "crun"}`, true},
+		{"#SubsystemRow", `{default: "torch"}`, false},
+		{"#Os", `{package_manager: "xbps"}`, true},
+		{"#Os", `{package_manager: "apt"}`, false},
+		{"#Os", `{format: xbps: {}}`, true},
+		{"#Os", `{format: apt: {}}`, false},
+	} {
+		err := instance.Value.LookupPath(cue.ParsePath(c.shape)).Unify(instance.Ctx.CompileString(c.value)).Validate()
+		if (err == nil) != c.ok {
+			t.Errorf("%s %s: accepted=%v, want %v: %v", c.shape, c.value, err == nil, c.ok, err)
+		}
+	}
+}
