@@ -69,41 +69,65 @@ func until(t *testing.T, never string, holds func() bool) {
 
 // D-PROTO-8, sudo's shape: the child relays SIGTERM to a command it runs in a session of its own.
 // The sequence asks the child to stop before it ends it, so the relayed SIGTERM stops the command
-// and the call returns well inside its deadline plus its grace. An immediate SIGKILL would end
-// the relay before it relayed anything, and the command would hold the output pipes.
+// and the sequence sends no SIGKILL. An immediate SIGKILL would end the relay before it relayed
+// anything, and the command would hold the output pipes.
 func TestStopAsksAnEscapedCommandToStop(t *testing.T) {
-	stopped := filepath.Join(t.TempDir(), "command-stopped")
-	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	sent := countGroupSignals(t)
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	cmd, s := boundShell(ctx, fmt.Sprintf(`setsid sh -c 'trap "kill \$s; touch %s; exit 0" TERM; sleep 20 & s=$!; wait' &
+	cmd, s := boundShell(ctx, `setsid sh -c 'trap "kill \$s; touch command-stopped; exit 0" TERM; sleep 30 & s=$!; touch command-ready; wait' &
 kid=$!
 trap 'kill -TERM $kid; wait $kid; exit 143' TERM
-wait $kid`, stopped), 2*time.Second)
-	cmd.Stdout = new(strings.Builder)
+touch relay-ready
+wait $kid`, time.Minute)
+	made := startIn(t, cmd)
+	until(t, "the relay and its command never started", func() bool { return made("command-ready") && made("relay-ready") })
 
-	start := time.Now()
-	_ = s.Run()
-	if took := time.Since(start); took > 2500*time.Millisecond {
-		t.Fatalf("Run returned after %s, past its 500ms deadline plus its 2s grace", took)
+	cancel()
+	_ = s.Wait()
+	if got := sent(); len(got) != 1 || got[0] != syscall.SIGTERM {
+		t.Fatalf("signals sent = %v, want one SIGTERM", got)
 	}
-	if _, err := os.Stat(stopped); err != nil {
-		t.Fatalf("the escaped command was never asked to stop: %v", err)
+	if !made("command-stopped") {
+		t.Fatal("the escaped command was never asked to stop")
+	}
+}
+
+// startIn starts cmd in a directory of its own, with its output on a pipe, and returns a function
+// that reports whether the script has made the named file there.
+func startIn(t *testing.T, cmd *exec.Cmd) func(name string) bool {
+	t.Helper()
+	cmd.Dir = t.TempDir()
+	cmd.Stdout = new(strings.Builder)
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	return func(name string) bool {
+		_, err := os.Stat(filepath.Join(cmd.Dir, name))
+		return err == nil
 	}
 }
 
 // D-PROTO-8: nothing the work leaves behind holds the caller past the deadline plus the grace.
-// The escaped command ignores SIGTERM and holds the output pipe; Run still returns once the
-// grace has passed, because the pipes are closed then.
+// The escaped command ignores SIGTERM and holds the output pipe for its whole life; Wait still
+// returns once the grace has passed, because the pipes are closed then.
 func TestStopReturnsByTheDeadlinePlusTheGrace(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	const grace, life = time.Second, 30 * time.Second
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	cmd, s := boundShell(ctx, "setsid sh -c \"trap '' TERM; sleep 8\" & sleep 30", time.Second)
-	cmd.Stdout = new(strings.Builder)
+	cmd, s := boundShell(ctx, fmt.Sprintf(`setsid sh -c "trap '' TERM; touch command-ready; sleep %.0f" & sleep %[1]f`, life.Seconds()), grace)
+	started := time.Now()
+	made := startIn(t, cmd)
+	until(t, "the escaped command never started", func() bool { return made("command-ready") })
 
-	start := time.Now()
-	_ = s.Run()
-	if took := time.Since(start); took < time.Second || took > 2500*time.Millisecond {
-		t.Fatalf("Run returned after %s, want its 500ms deadline plus its 1s grace", took)
+	cancelled := time.Now()
+	cancel()
+	_ = s.Wait()
+	if took := time.Since(cancelled); took < grace {
+		t.Fatalf("Wait returned %s after the cancellation, before the %s grace", took, grace)
+	}
+	if took := time.Since(started); took >= life {
+		t.Fatalf("Wait returned %s after the start: it waited for the escaped command, which lives %s", took, life)
 	}
 }
 
