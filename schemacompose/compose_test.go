@@ -342,7 +342,7 @@ deps: {
 	t.Logf("unservable dependency -> %v", err)
 	// The failure names the module nobody can resolve, never a nil value a caller could go on
 	// with.
-	if !strings.Contains(err.Error(), "example.com/elsewhere") {
+	if !strings.Contains(err.Error(), "no offline CUE module registry entry for example.com/elsewhere") {
 		t.Fatalf("the refusal must name the unresolvable module; got: %v", err)
 	}
 }

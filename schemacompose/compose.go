@@ -79,9 +79,9 @@ const (
 	// resolving against a toolchain default.
 	specModulePath = "github.com/opencharly/spec"
 
-	// pluginModuleRoot is the VIRTUAL module root a plugin schema is composed at. Nothing is
-	// read from the host filesystem: the plugin's `cue.mod/module.cue` and its single
-	// synthesized schema file arrive through load.Config.Overlay (whose entries imply their
+	// pluginModuleRoot is the VIRTUAL module root a package is composed at. Nothing is
+	// read from the host filesystem: the `cue.mod/module.cue` and the
+	// synthesized schema files arrive through load.Config.Overlay (whose entries imply their
 	// parent directories), and a FIXED path — never a temp dir — keeps every CUE diagnostic
 	// deterministic and free of machine-specific paths.
 	pluginModuleRoot = "/opencharly/plugin-schema"
@@ -194,9 +194,18 @@ func composeServedBody(ctx *cue.Context, body, pkg string, decl []byte) (*Instan
 	if pkg == "" {
 		return nil, fmt.Errorf("compose: the synthesized package name is empty")
 	}
+	files := map[string]load.Source{"plugin.cue": load.FromString("package " + pkg + "\n\n" + body)}
+	return composePackage(ctx, decl, files, spec)
+}
+
+// composePackage loads files as the ./schema package of the virtual plugin module under its module
+// declaration, with spec served by the offline registry, and builds it in ctx.
+func composePackage(ctx *cue.Context, decl []byte, files map[string]load.Source, spec specModule) (*Instance, error) {
 	overlay := map[string]load.Source{
 		filepath.Join(pluginModuleRoot, filepath.FromSlash(pluginModuleFile)): load.FromBytes(decl),
-		filepath.Join(pluginModuleRoot, pluginSchemaDir, "plugin.cue"):        load.FromBytes([]byte("package " + pkg + "\n\n" + body)),
+	}
+	for name, source := range files {
+		overlay[filepath.Join(pluginModuleRoot, pluginSchemaDir, name)] = source
 	}
 	for rel, data := range spec.files {
 		overlay[filepath.Join(specModuleRoot, rel)] = load.FromBytes(data)
@@ -260,8 +269,8 @@ func pluginModuleDecl(schemaFS fs.FS) ([]byte, error) {
 	return data, nil
 }
 
-// derivedPluginModuleDecl is the module declaration the compose supplies when a plugin
-// ships none. It names one dependency — spec — because that is the only module the offline
+// derivedPluginModuleDecl is the module declaration the compose supplies for a document
+// schema, and for a plugin that ships none. It names one dependency — spec — because that is the only module the offline
 // registry serves, and it pins the language version the spec module declares rather than
 // the toolchain's default (a schema's `close()` + embedded-definition idiom depends on it).
 //
