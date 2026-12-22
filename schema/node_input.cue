@@ -22,20 +22,30 @@ package schema
 }
 
 // #ValidateInput — the input of a kind's `validate` method (DESIGN D-ROLE-8): the node as #NodeInput
-// has it, and what the kind's rules over the whole load (§12.4) need. Core derives all of it from the
-// load. Validation runs before resolution (§11.1), so the host row `project`, which returns a resolved
-// value, is not a path to another node's value there.
+// has it, and what the kind's rules over the whole load need. Core derives all of it from the load.
+// Validation runs before resolution, so the host row `project`, which returns a resolved value, is not
+// a path to another node's value there.
+//
+// It names every node by its name in the load: the identity in the node's own project, with the
+// namespace of each import on the way there from the root document in front.
 #ValidateInput: {
 	#NodeInput...
 	repo_root!: #Directory // the repository root of the document that defines the node
-	kind_node!: {[#Ref]: #KindNode} // every other node of the node's kind that the same plugin at the same rev serves
-	stack!:     {[#Ref]: [...#Ref]} // every stack of the load, and the candies it composes
-}
+	node!:      {[#Ref]: #KindNode} // every other node of the load, whichever plugin serves its kind, by its name in the load
+	stack!:     {[#Ref]: [...#Ref]} // every stack of the load, and the candies it composes, by the same names
+} @owner(core)
 
-// #KindNode — a node of the validated node's kind: its body as validation sees it (§12.1 step 4) and
-// the repository root of its document. S10: the body is the node's own kind's schema, which the
-// contract does not know.
-#KindNode: {body!: #Opaque, repo_root!: #Directory} // S10: the node's body under its kind's schema
+// #KindNode — a node as another node's rule sees it (DESIGN D-ROLE-8). A rule compares names and never
+// resolves a reference itself: `reference` has the name in the load of the node each one links to.
+// S10: the body is the schema of the node's own kind, which the contract does not know.
+#KindNode: {
+	identity!:       #Ref // in its own project: its foreign names derive from it (D-NEST-4)
+	kind!:           #Word // the word of its registry key: `candy` for a candy or box
+	body!:           #Opaque // S10: as validation sees it, linked and with the defaults applied (D-DEF-3)
+	reference!:      {[#Ref]: #Ref} // each node reference as the body writes it, and the name in the load of the node it links to
+	repo_root!:      #Directory // of the document that defines it
+	image_registry?: #ImageRegistry // the effective one of that document, absent where there is none (D-CANDY-10)
+} @owner(core)
 
 // #ResolveOutput — what a kind method returns: the node's resolved value and its digest. S10: the
 // value is the node's own schema, which the contract does not know.

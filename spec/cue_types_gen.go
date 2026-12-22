@@ -8199,9 +8199,12 @@ type NodeInput struct {
 }
 
 // #ValidateInput — the input of a kind's `validate` method (DESIGN D-ROLE-8): the node as #NodeInput
-// has it, and what the kind's rules over the whole load (§12.4) need. Core derives all of it from the
-// load. Validation runs before resolution (§11.1), so the host row `project`, which returns a resolved
-// value, is not a path to another node's value there.
+// has it, and what the kind's rules over the whole load need. Core derives all of it from the load.
+// Validation runs before resolution, so the host row `project`, which returns a resolved value, is not
+// a path to another node's value there.
+//
+// It names every node by its name in the load: the identity in the node's own project, with the
+// namespace of each import on the way there from the root document in front.
 type ValidateInput struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
 
@@ -8211,18 +8214,26 @@ type ValidateInput struct {
 
 	Repo_root Directory `yaml:"repo_root,omitempty" json:"repo_root"`
 
-	Kind_node map[string]KindNode `yaml:"kind_node,omitempty" json:"kind_node"`
+	Node map[string]KindNode `yaml:"node,omitempty" json:"node"`
 
 	Stack map[string][]Ref `yaml:"stack,omitempty" json:"stack"`
 }
 
-// #KindNode — a node of the validated node's kind: its body as validation sees it (§12.1 step 4) and
-// the repository root of its document. S10: the body is the node's own kind's schema, which the
-// contract does not know.
+// #KindNode — a node as another node's rule sees it (DESIGN D-ROLE-8). A rule compares names and never
+// resolves a reference itself: `reference` has the name in the load of the node each one links to.
+// S10: the body is the schema of the node's own kind, which the contract does not know.
 type KindNode struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Kind Word `yaml:"kind,omitempty" json:"kind"`
+
 	Body Opaque `yaml:"body,omitempty" json:"body"`
 
+	Reference map[string]Ref `yaml:"reference,omitempty" json:"reference"`
+
 	Repo_root Directory `yaml:"repo_root,omitempty" json:"repo_root"`
+
+	Image_registry ImageRegistry `yaml:"image_registry,omitempty" json:"image_registry,omitempty"`
 }
 
 // #ResolveOutput — what a kind method returns: the node's resolved value and its digest. S10: the
