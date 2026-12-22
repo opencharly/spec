@@ -12,6 +12,7 @@ _phase: {artifact: {}, ready: {}, deployment: {}} @vocab(spec)
 _phaseWord: [for w, _ in _phase {w}]
 _scope: {system: {}, user: {}} @vocab(spec)
 _scopeWord: [for w, _ in _scope {w}]
+#ScopeWord: or(_scopeWord) @go(-)
 // a file observation's node type: the artifact phase can see the files an image carries
 _fileType: {file: {}, directory: {}, symlink: {}} @vocab(spec)
 _displayButton: {left: {}, right: {}, middle: {}} @vocab(spec)

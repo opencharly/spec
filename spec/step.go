@@ -37,6 +37,7 @@ type Step struct {
 	Render     *Render `yaml:"render,omitempty" json:"render,omitempty"`
 	Guard      *Guard  `yaml:"guard,omitempty" json:"guard,omitempty"`
 	Background bool    `yaml:"background,omitempty" json:"background,omitempty"`
+	Scope      string  `yaml:"scope,omitempty" json:"scope,omitempty"`
 
 	ID      string `yaml:"id,omitempty" json:"id,omitempty"`
 	RunAs   string `yaml:"run_as,omitempty" json:"run_as,omitempty"`
@@ -106,7 +107,7 @@ type stepFields Step
 var (
 	everyStepKeys   = []string{"id", "run_as", "timeout"}
 	harnessStepKeys = append([]string{"harness", "evidence", "fail_on", "artifact", "image", "mime", "expect", "llm", "skill", "tool", "output", "turn", "cache", "checkout", "redo"}, everyStepKeys...)
-	runStepKeys     = append([]string{"run", "command", "render", "guard", "background"}, everyStepKeys...)
+	runStepKeys     = append([]string{"run", "command", "render", "guard", "background", "scope"}, everyStepKeys...)
 	checkStepKeys   = append([]string{"check", "retry", "on", "exit_status", "stdout", "stderr", "expect_non_zero", "skip_exit", "phase"}, everyStepKeys...)
 	gradedStepKeys  = append([]string{"harness_check", "phase"}, harnessStepKeys...)
 	soloRunStepKeys = append([]string{"harness_run"}, harnessStepKeys...)

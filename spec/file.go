@@ -11,6 +11,7 @@ type File struct {
 	Extract  *Download `yaml:"extract,omitempty" json:"extract,omitempty"`
 
 	Mode            string   `yaml:"mode,omitempty" json:"mode,omitempty"`
+	Scope           string   `yaml:"scope,omitempty" json:"scope,omitempty"`
 	Owner           string   `yaml:"owner,omitempty" json:"owner,omitempty"`
 	LinuxCapability []string `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
 }

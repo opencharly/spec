@@ -12,12 +12,13 @@ import (
 // in JSON; a check's verb is its one key, `command` included.
 func TestStepRoundTrip(t *testing.T) {
 	for name, doc := range map[string]string{
-		"run a command": `{run: make it, command: "touch /a", guard: {creates: /a}, run_as: user}`,
-		"run a render":  `{run: write it, render: {schema: x, config: {a: 1}, out: /etc/a}, guard: {unless: "true"}}`,
-		"check command": `{check: it answers, command: "true", exit_status: 0, on: {node: vm}}`,
-		"check mapping": `{check: page, http: {url: "http://x"}, stdout: {contains: ok}}`,
-		"harness check": `{harness_check: looks right, harness: grader, phase: deployment}`,
-		"harness run":   `{harness_run: try it, turn: 3}`,
+		"run a command":   `{run: make it, command: "touch /a", guard: {creates: /a}, run_as: user}`,
+		"run a render":    `{run: write it, render: {schema: x, config: {a: 1}, out: /etc/a}, guard: {unless: "true"}}`,
+		"run as the user": `{run: make it, command: "touch /a", guard: {creates: /a}, scope: user}`,
+		"check command":   `{check: it answers, command: "true", exit_status: 0, on: {node: vm}}`,
+		"check mapping":   `{check: page, http: {url: "http://x"}, stdout: {contains: ok}}`,
+		"harness check":   `{harness_check: looks right, harness: grader, phase: deployment}`,
+		"harness run":     `{harness_run: try it, turn: 3}`,
 	} {
 		var step Step
 		if err := yaml.Unmarshal([]byte(doc), &step); err != nil {
@@ -56,6 +57,7 @@ func TestStepRefused(t *testing.T) {
 		"check, no verb":    `{check: a}`,
 		"check, two verbs":  `{check: a, command: "true", file: /a}`,
 		"run with a verb":   `{run: a, file: /a}`,
+		"check with scope":  `{check: a, command: "true", scope: user}`,
 		"retired intent":    `{agent-run: a}`,
 		"harness with verb": `{harness_run: a, command: "true"}`,
 	} {
