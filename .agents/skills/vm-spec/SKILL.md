@@ -15,7 +15,7 @@ machine, load `/charly-vm:vms-catalog`.
 
 1. **Change the CUE, never the generated Go.** `spec/cue_types_gen.go` comes from `schema/*.cue` by
    `charly task cue-gen` (`/charly-internals:go`).
-2. **A new field goes to the owner of its part**, by the table below. The plugin cites the contract
+2. **A new field goes to the owner of its part**, by the table "Who owns what". The plugin cites the contract
    as `schema.#VmSource` and never copies it.
 3. **A field a consumer reads stands in `#ResolvedVm` too.** The plugin resolves the authored node
    into that envelope, and every other repository reads only the envelope. A field that is missing
@@ -27,7 +27,20 @@ machine, load `/charly-vm:vms-catalog`.
    the package manager, the SSH package and the SSH service. Code that finds no `distro` where one is
    needed fails; it never guesses.
 
-## Who owns what
+## The procedure
+
+1. Find the owner in the table "Who owns what". Read the definition and the comments above it.
+2. Compare the change with DESIGN: a source is a node of its own there (D-SRC-1), and cores and memory
+   are a `need:` of the deployment (the example `deploy-vm`). When DESIGN has a place for the new
+   field, build that form instead of extending `#Vm` or `#VmSource` (`/charly-internals:design`).
+   When DESIGN has none, DESIGN comes first.
+3. Change the CUE at its owner: a top-level field in `#Vm` and in `#ResolvedVm`, a field of a part in
+   `spec` alone. Add a test that accepts the new form, and one that refuses a form that goes.
+   In `spec`, run `charly task cue-gen`, then `GOWORK=off go test ./...`.
+4. After the release of `spec`, move `plugin-substrate` and the readers in `sdk` to it.
+5. Prove it with a disposable machine (`/charly-check:check`).
+
+### Who owns what
 
 | Part | Its definition | Repository |
 |---|---|---|
@@ -41,7 +54,7 @@ machine, load `/charly-vm:vms-catalog`.
 `VmSource` and `VmSsh` are written by hand in `spec/union_types.go`: the generator cannot express
 their alternatives. A field added to `#VmSource` or `#VmSsh` is added there in the same change.
 
-## Behaviour no schema shows
+### Behaviour no schema shows
 
 **Which account `charly vm ssh` uses**, first match: `ssh.user`; `source.base_user`; `root` for a
 `bootc` source. Every other source without the first two has no account, and the command fails.
@@ -56,19 +69,6 @@ their alternatives. A field added to `#VmSource` or `#VmSsh` is added there in t
 **What the first start of the guest contains** beside the authored `cloud_init`:
 `/charly-internals:cloud-init-renderer`. **How charly itself gets into the guest**
 (`charly_install`): `/charly-internals:vm-deploy-target`.
-
-## The procedure
-
-1. Find the owner in the table. Read the definition and the comments above it.
-2. Compare the change with DESIGN: a source is a node of its own there (D-SRC-1), and cores and memory
-   are a `need:` of the deployment (the example `deploy-vm`). When DESIGN has a place for the new
-   field, build that form instead of extending `#Vm` or `#VmSource` (`/charly-internals:design`).
-   When DESIGN has none, DESIGN comes first.
-3. Change the CUE at its owner: a top-level field in `#Vm` and in `#ResolvedVm`, a field of a part in
-   `spec` alone. Add a test that accepts the new form, and one that refuses a form that goes.
-   In `spec`, run `charly task cue-gen`, then `GOWORK=off go test ./...`.
-4. After the release of `spec`, move `plugin-substrate` and the readers in `sdk` to it.
-5. Prove it with a disposable machine (`/charly-check:check`).
 
 ## When it goes wrong
 

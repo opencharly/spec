@@ -34,28 +34,11 @@ Before you write or change a `vm:` node. The commands, snapshots, firmware and d
    more words, such as `rocky`: such a guest starts, but a deployment installs no package in it, and
    no error says so.
 
-## Which source
-
-| The disk comes from | `source.kind` | Its fields |
-|---|---|---|
-| a cloud image somebody publishes | `cloud_image` | `url`, `distro`, `base_user`, `checksum` |
-| a box of this project with `bootc: true` | `bootc` | `box`, optionally `rootfs`, `root_size`, `transport` |
-| packages, installed into an empty disk | `bootstrap` | `builder`, `distro`, optionally `package` |
-| the installer of an operating system | `iso` | `url`, `distro`, `installer` |
-| a disk inside a container image | `container_disk` | `image`, `distro` |
-| a machine libvirt has already | `imported` | written by `charly vm import` |
-
-For a guest that starts from a snapshot of another machine, write no source. Write a deployment with
-`from: <machine>:<snapshot>`.
-
-Prefer `cloud_image`: it needs no build of its own. DESIGN writes a source as a node of its own, with
-an `os` instead of a `distro` (D-SRC-1, D-SRC-2). charly starts no machine from that form:
-write the form of this page.
-
 ## The procedure
 
-1. **Find the image and its account.** The publisher's page names both; the account is often named
-   like the distro. Take an address with a date in it, never one that says `latest`.
+1. **Choose where the disk comes from** by the table "Which source". Then find the image and its
+   account: the publisher's page names both, and the account is often named like the distro. Take an
+   address with a date in it, never one that says `latest`.
 2. **Write the machine and the deployment:**
 
    ```yaml
@@ -104,7 +87,25 @@ write the form of this page.
    ```
 6. **Remove it:** `charly vm destroy debian-machine --domain my-debian --disk`.
 
-## Less common fields
+### Which source
+
+| The disk comes from | `source.kind` | Its fields |
+|---|---|---|
+| a cloud image somebody publishes | `cloud_image` | `url`, `distro`, `base_user`, `checksum` |
+| a box of this project with `bootc: true` | `bootc` | `box`, optionally `rootfs`, `root_size`, `transport` |
+| packages, installed into an empty disk | `bootstrap` | `builder`, `distro`, optionally `package` |
+| the installer of an operating system | `iso` | `url`, `distro`, `installer` |
+| a disk inside a container image | `container_disk` | `image`, `distro` |
+| a machine libvirt has already | `imported` | written by `charly vm import` |
+
+For a guest that starts from a snapshot of another machine, write no source. Write a deployment with
+`from: <machine>:<snapshot>`.
+
+Prefer `cloud_image`: it needs no build of its own. DESIGN writes a source as a node of its own, with
+an `os` instead of a `distro` (D-SRC-1, D-SRC-2). charly starts no machine from that form:
+write the form of this page.
+
+### Less common fields
 
 | You want | Write | More |
 |---|---|---|
