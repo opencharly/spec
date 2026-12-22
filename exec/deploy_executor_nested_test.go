@@ -497,7 +497,7 @@ exec "$@"
 	}
 }
 
-// TestWrapWithJump_PodmanExplicitUserHome pins the issue #149 fix: when a
+// TestWrapWithJump_PodmanExplicitUserHome pins the session env: when a
 // NestedJump carries an explicit User/Home, the emitted podman exec line must
 // pass them as `--user` and `--env HOME=` so the session env is deterministic
 // (immune to the engine's exec user/HOME resolution race for containers
@@ -511,14 +511,14 @@ func TestWrapWithJump_PodmanExplicitUserHome(t *testing.T) {
 	if !strings.Contains(out, "podman exec -i --user '1000:1000' --env 'HOME=/home/user'") {
 		t.Errorf("wrapped missing explicit --user/--env HOME: %s", out)
 	}
-	// The pre-fix shape (no explicit user/HOME) must still work unchanged.
+	// A jump without an explicit user/HOME carries neither flag.
 	plain := NestedJump{Kind: JumpContainerExec, Engine: "podman", Target: "mybox"}
 	out2, err := wrapWithJump(plain, "echo hi", false)
 	if err != nil {
 		t.Fatalf("wrap plain: %v", err)
 	}
-	if strings.Contains(out2, "--user") {
-		t.Errorf("plain jump must not carry --user: %s", out2)
+	if strings.Contains(out2, "--user") || strings.Contains(out2, "HOME=") {
+		t.Errorf("a plain jump carries --user or HOME: %s", out2)
 	}
 }
 

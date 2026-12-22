@@ -136,7 +136,7 @@ func (n *NestedExecutor) StartProcess(ctx context.Context, launch spec.ProcessLa
 	switch n.Jump.Kind {
 	case JumpContainerExec:
 		outer = []string{n.Jump.engineBinary(), "exec", "-i"}
-		// Deterministic session user/HOME (issue #149): see wrapWithJump.
+		// Deterministic session user/HOME: see jumpCommand.
 		if n.Jump.User != "" {
 			outer = append(outer, "--user", n.Jump.User)
 		}

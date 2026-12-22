@@ -90,19 +90,18 @@ type NestedJump struct {
 
 	// Engine is the container-engine CLI for a JumpContainerExec hop — one of
 	// the CUE-owned engine words (podman / docker / containerd). Empty defaults to
-	// podman (the historical default). The engine is DATA here so
+	// podman. The engine is DATA here so
 	// the exec argv is built from the engine vocabulary, never an enum arm.
 	Engine string
 
 	// User is the explicit `--user` value (e.g. "1000:1000") passed to a
 	// container exec hop. When set, the exec argv carries `--user <User>`
 	// so the session user is deterministic instead of whatever the engine's
-	// exec user/HOME resolution derives at that moment (issue #149: a
+	// exec user/HOME resolution derives at that moment (a
 	// container created during a concurrent bed window resolves uid=1000
 	// gid=0 with an empty HOME even though the OCI spec carries 1000:1000
 	// and HOME=/home/user). Filled from the running container's .Config.User
-	// at chain construction; empty means "let the engine resolve" (the
-	// pre-fix behavior).
+	// at chain construction; empty means "let the engine resolve".
 	User string
 
 	// Home is the explicit HOME value (e.g. "/home/user") passed to a
@@ -149,7 +148,7 @@ func jumpCommand(jump NestedJump, command string, asRoot bool) (string, error) {
 		// stdin-attached, so the caller's stdin reaches the far side.
 		// Layout: `<engine> exec -i [--user U] [--env HOME=H] [--env KEY=VALUE …] [extras] <target> <command>`
 		parts := []string{jump.engineBinary(), "exec", "-i"}
-		// Deterministic session user/HOME (issue #149): the engine's exec
+		// Deterministic session user/HOME: the engine's exec
 		// user/HOME resolution can race for containers created during a
 		// concurrent bed window, yielding uid=1000 gid=0 with an empty HOME
 		// even though the OCI spec carries 1000:1000 + HOME=/home/user.
@@ -344,7 +343,7 @@ func (n *NestedExecutor) RunCapture(ctx context.Context, script string) (string,
 //
 // A jump INTO a guest over SSH reaches a MACHINE venue whose non-interactive shell
 // never reads ~/.bashrc, so the env.d preamble is prepended BEFORE the wrap — it
-// lands inside the guest, where the guest user's own env.d lives (charly#814). A
+// lands inside the guest, where the guest user's own env.d lives. A
 // container-exec jump is NOT prefixed: its payload runs inside a container whose env
 // already comes from the image's ENV directives, and the container has no candy
 // env.d of its own to source.
@@ -652,7 +651,7 @@ func buildContainerEnvFlags() string {
 // NestedJump.engineBinary(), which resolves containerd → nerdctl.
 //
 // The values come from the container's own runtime config (.Config.User /
-// .Config.Env), which is authoritative: the exec-resolution race (issue #149)
+// .Config.Env), which is authoritative: the exec-resolution race
 // breaks the DERIVED session env (uid=1000 gid=0, empty HOME) for containers
 // created during a concurrent bed window, NOT the spec. Reading the spec and
 // passing it back explicitly makes the session env deterministic.

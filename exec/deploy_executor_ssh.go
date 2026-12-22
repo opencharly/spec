@@ -82,7 +82,7 @@ func (e *SSHExecutor) Venue() string {
 // An SSH venue is ALWAYS a machine venue, so the UNPRIVILEGED leg is prefixed with the
 // env.d preamble: `ssh vm bash -s` is non-interactive and never reads the guest's
 // ~/.bashrc, so a candy's `env:` would otherwise be invisible to every deploy
-// `run:`/`check:` on a VM (charly#814). `$HOME` expands on the guest, so the guest
+// `run:`/`check:` on a VM. `$HOME` expands on the guest, so the guest
 // user's own env.d is the source. The `sudo` (root) leg is deliberately NOT prefixed:
 // a candy's `env:` is the guest USER's, while `sudo` resets HOME to root's.
 func (e *SSHExecutor) run(ctx context.Context, script string, asRoot bool, opts spec.EmitOpts) error {
@@ -233,7 +233,7 @@ func (e *SSHExecutor) GetFile(ctx context.Context, remotePath string, asRoot boo
 // no automatic root escalation (callers that need root prefix sudo).
 //
 // The env.d preamble is prefixed here too: the check engine's `command:` probe
-// reaches a VM venue through this leg (charly#814).
+// reaches a VM venue through this leg.
 func (e *SSHExecutor) RunCapture(ctx context.Context, script string) (string, string, int, error) {
 	args := e.SSHBaseArgs()
 	args = append(args, "bash", "-s")

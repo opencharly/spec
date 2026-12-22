@@ -28,7 +28,7 @@ func VenueFromDescriptor(d spec.VenueDescriptor) (spec.DeployExecutor, error) {
 		// transport) is never described. The only executor actually described as "shell"
 		// is a ShellExecutor used as a venue, which is the target:local/host:local machine
 		// venue (RootExecutorForDeployNode). So a materialized shell venue is a machine
-		// venue and its non-interactive commands source the candy env.d (charly#814).
+		// venue and its non-interactive commands source the candy env.d.
 		return ShellExecutor{MachineVenue: true}, nil
 	case "ssh":
 		return &SSHExecutor{User: d.User, Host: d.Host, Port: d.Port, Args: d.Args, ConnectTimeout: d.ConnectTimeout}, nil
@@ -47,7 +47,7 @@ func VenueFromDescriptor(d spec.VenueDescriptor) (spec.DeployExecutor, error) {
 // historical default).
 func ContainerChainFromDescriptor(engine, containerName string) spec.DeployExecutor {
 	jump := NestedJump{Kind: JumpContainerExec, Engine: engine, Target: containerName}
-	// Deterministic exec user/HOME (issue #149): read the running container's
+	// Deterministic exec user/HOME: read the running container's
 	// OCI-spec User + HOME once at chain construction so every exec hop passes
 	// them explicitly, immune to the engine's exec user/HOME resolution race
 	// for containers created during a concurrent bed window. Best-effort — an
