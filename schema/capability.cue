@@ -184,7 +184,7 @@ _capability: {
 	isolation:  {key: or(_isolationWord), need: {}, use: {}} // D-HW-7: a boundary is a need, never a runtime setting
 	privilege:  {key: or(_privilegeWord), need: {}, use: {}}
 	outbound:   {key: or(_outboundWord), need: {}, use: {}} // D-HW-15: reach beyond the bound networks is a need or a use
-	driver_api: {key: or(_driverWord), need: {}, use: {}}
+	driver_api: {key: #DriverWord, need: {}, use: {}}
 	for r, role in _role if !role.core {(r): {key: #Word, need: {}, use: {}, provide: {}}}
 } @vocab(spec)
 _capabilityWord: [for w, _ in _capability {w}]

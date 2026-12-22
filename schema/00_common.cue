@@ -59,7 +59,7 @@ _ipcModeWord: [for w, _ in _ipcMode {w}]
 // top-level node charly creates is D-VAL-20, the check plugin's rule: it needs the whole project.
 #CheckOnAlt: {
 	host: {host!: {}}
-	node: {node!: #Ref}
+	node: {node!: #Ref @ref(box, pod, vm, local, kubernetes)}
 } @go(-) // gengotypes: the arm table is CUE-only; the Go shape is the hand-written CheckOn
 #CheckOn: or([for _, a in #CheckOnAlt {a}]) @go(-) // gengotypes: hand-written CheckOn (spec/union_types.go)
 

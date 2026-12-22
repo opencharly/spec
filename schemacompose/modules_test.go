@@ -196,6 +196,9 @@ _type: lamp: {key: schema.#Name, need: {watt!: int}}
 		`{lamp: desk: watt: 5}`:       true,
 		`{gpu: nvidia: watt: 5}`:      false,
 		`{torch: desk: {}}`:           false,
+		`{driver_api: podman: {}}`:    true,
+		`{driver_api: crun: {}}`:      true,
+		`{driver_api: torch: {}}`:     false,
 	} {
 		if err := validate("need", node); (err == nil) != ok {
 			t.Errorf("%s: accepted=%v, want %v: %v", node, err == nil, ok, err)
@@ -330,6 +333,42 @@ func BenchmarkComposeDocument(b *testing.B) {
 	for b.Loop() {
 		if _, err := ComposeDocument(nil, source, trees); err != nil {
 			b.Fatal(err)
+		}
+	}
+}
+
+// TestTheTargetOfACheckIsAReference: core links the node a check runs on by the kinds its attribute lists
+// (S9, D-VAL-2), so the attribute reaches the composed instance.
+func TestTheTargetOfACheckIsAReference(t *testing.T) {
+	instance, err := ComposeDocument(nil, document, pluginTrees())
+	if err != nil {
+		t.Fatal(err)
+	}
+	arms := instance.Value.LookupPath(cue.ParsePath("#CheckOnAlt.node"))
+	if got := arms.LookupPath(cue.MakePath(cue.Str("node").Required())).Attribute("ref"); got.Contents() != "box, pod, vm, local, kubernetes" {
+		t.Errorf("@ref(%s): %v", got.Contents(), got.Err())
+	}
+}
+
+// TestTheShapesOfSpecTakeTheWordsOfTheScope: a shape spec keeps takes a package manager that only the
+// scope has, and refuses one that nothing serves (D-SCH-12).
+func TestTheShapesOfSpecTakeTheWordsOfTheScope(t *testing.T) {
+	instance, err := ComposeDocument(nil, strings.Replace(document, `"pacman"`, `"xbps"`, 1), pluginTrees())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		shape, value string
+		ok           bool
+	}{
+		{"#Os", `{package_manager: "xbps"}`, true},
+		{"#Os", `{package_manager: "apt"}`, false},
+		{"#Os", `{format: xbps: {}}`, true},
+		{"#Os", `{format: apt: {}}`, false},
+	} {
+		err := instance.Value.LookupPath(cue.ParsePath(c.shape)).Unify(instance.Ctx.CompileString(c.value)).Validate()
+		if (err == nil) != c.ok {
+			t.Errorf("%s %s: accepted=%v, want %v: %v", c.shape, c.value, err == nil, c.ok, err)
 		}
 	}
 }
