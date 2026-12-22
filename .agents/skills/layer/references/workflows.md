@@ -46,7 +46,7 @@ my-go-tool:
           go install github.com/org/tool/cmd/tool@latest
           go clean -cache
         guard: {creates: "${HOME}/go/bin/tool"}
-        run_as: "${USER}"
+        scope: user
 ```
 
 For cgo dependencies, declare the appropriate development packages in `package:` within the matching OS content.
