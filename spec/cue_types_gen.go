@@ -8462,12 +8462,16 @@ type ValidateInput struct {
 
 	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
 
-	Repo_root AbsPath `yaml:"repo_root,omitempty" json:"repo_root"`
+	Repo_root Directory `yaml:"repo_root,omitempty" json:"repo_root"`
 
 	Kind_node map[string]KindNode `yaml:"kind_node,omitempty" json:"kind_node"`
 
 	Stack map[string][]Ref `yaml:"stack,omitempty" json:"stack"`
 }
+
+// #Directory — a directory of the host as core found it: a literal absolute path, any `$` in it a
+// character of its name. #AbsPath is what an author writes (D-SCH-7).
+type Directory string
 
 // #KindNode — a node of the validated node's kind: its body as validation sees it (§12.1 step 4) and
 // the repository root of its document. S10: the body is the node's own kind's schema, which the
@@ -8475,7 +8479,7 @@ type ValidateInput struct {
 type KindNode struct {
 	Body Opaque `yaml:"body,omitempty" json:"body"`
 
-	Repo_root AbsPath `yaml:"repo_root,omitempty" json:"repo_root"`
+	Repo_root Directory `yaml:"repo_root,omitempty" json:"repo_root"`
 }
 
 // #ResolveOutput — what a kind method returns: the node's resolved value and its digest. S10: the
@@ -9157,10 +9161,14 @@ type ResourceResolveReply struct {
 	Resolved *ResolvedResource `yaml:"resolved,omitempty" json:"resolved,omitempty"`
 }
 
-// #RunInput — the configuration of a subcommand's existing run method (§4.2).
-// The owning plugin defines the configuration fields (S10).
+// #RunInput — the input of a subcommand's `run` method (D-PROTO-16): its arguments, and where the
+// command was typed. The owning plugin defines the fields of `config` (S10).
 type RunInput struct {
 	Config Opaque `yaml:"config,omitempty" json:"config"`
+
+	Directory Directory `yaml:"directory,omitempty" json:"directory"`
+
+	Repo_root Directory `yaml:"repo_root,omitempty" json:"repo_root,omitempty"`
 }
 
 // #PodDisposableRequest asks the host whether a per-host POD deploy overlay entry is disposable

@@ -12,12 +12,17 @@ func TestRunInputIsSignedShape(t *testing.T) {
 		name, body string
 		accept     bool
 	}{
-		{"empty config", `{"config":{}}`, true},
-		{"word-owned config", `{"config":{"selection":{"target":"demo"},"ordered":["a","b"]}}`, true},
-		{"missing config", `{}`, false},
-		{"legacy bare args", `{"args":["x"]}`, false},
-		{"bad config array", `{"config":["x"]}`, false},
-		{"caller in body", `{"config":{},"caller":"someone"}`, false},
+		{"empty config", `{"config":{},"directory":"/tmp"}`, true},
+		{"word-owned config", `{"config":{"selection":{"target":"demo"},"ordered":["a","b"]},"directory":"/srv/shop/docs","repo_root":"/srv/shop"}`, true},
+		{"a dollar sign in a name", `{"config":{},"directory":"/srv/a$b","repo_root":"/srv/a$b"}`, true},
+		{"missing config", `{"directory":"/tmp"}`, false},
+		{"missing directory", `{"config":{},"repo_root":"/srv/shop"}`, false},
+		{"relative directory", `{"config":{},"directory":"docs"}`, false},
+		{"variable directory", `{"config":{},"directory":"${HOME}/shop"}`, false},
+		{"relative root", `{"config":{},"directory":"/srv/shop","repo_root":"."}`, false},
+		{"bare args", `{"args":["x"],"directory":"/tmp"}`, false},
+		{"bad config array", `{"config":["x"],"directory":"/tmp"}`, false},
+		{"caller in body", `{"config":{},"directory":"/tmp","caller":"someone"}`, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := unifyConcrete(t, "#RunInput", tc.body)
