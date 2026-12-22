@@ -25,22 +25,22 @@ import roles "github.com/opencharly/spec/schema"
 
 #RowReply: [for w, r in roles.method if w != "run" && w != "exec" && !(r.stream || false) {{
 	name: strings.ToTitle(w) + "Output"
-	doc:  "`" + w + "`: its output as JSON, or the one error."
+	doc:  "`" + w + "`: its output as JSON."
 	fields: [
 		{name: w, type: "bytes", number: 1},
-		{name: "error_json", type: "bytes", number: 2, doc: "#Error as JSON"},
+		{name: "error_json", type: "bytes", number: 2, doc: "#Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror)."},
 		{name: "call_id", type: "string", number: 3},
 	]
 }}]
 
-// The reply of `describe`, a control method: the plugin's #DescribeOutput as JSON (D-PROTO-6),
-// or the one error. It carries no call id: describe is no call of a project.
+// The reply of `describe`, a control method: the plugin's #DescribeOutput as JSON (D-PROTO-6).
+// It carries no call id: describe is no call of a project.
 #DescribeReply: {
 	name: "DescribeOutput"
-	doc:  "`describe`: the #DescribeOutput as JSON — the module and the methods per key — or the one error."
+	doc:  "`describe`: the #DescribeOutput as JSON — the module and the methods per key."
 	fields: [
 		{name: "describe", type: "bytes", number: 1},
-		{name: "error_json", type: "bytes", number: 2, doc: "#Error as JSON"},
+		{name: "error_json", type: "bytes", number: 2, doc: "#Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror)."},
 	]
 }
 

@@ -14,6 +14,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/opencharly/spec/callerror"
 	pb "github.com/opencharly/spec/proto"
 	"github.com/opencharly/spec/spec"
 	"github.com/opencharly/spec/transport"
@@ -321,11 +322,8 @@ func (e *Executor) Forward(ctx context.Context, host spec.Hostname, port spec.Po
 		return "", fmt.Errorf("encode #ForwardInput: %w", err)
 	}
 	r, err := e.client.Forward(ctx, &pb.ForwardInput{Forward: in, HeaderJson: callHeaderJSON(ctx)})
-	if err != nil {
+	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
 		return "", err
-	}
-	if msg := errorOf(r.GetErrorJson()); msg != "" {
-		return "", errors.New(msg)
 	}
 	var out spec.ForwardOutput
 	if err := json.Unmarshal(r.GetForward(), &out); err != nil {
@@ -341,11 +339,8 @@ func (e *Executor) Get(ctx context.Context, key spec.StoreKeyWire) (spec.StoreVa
 		return spec.StoreValueWire{}, fmt.Errorf("encode #StoreKey: %w", err)
 	}
 	r, err := e.client.Get(ctx, &pb.GetInput{Get: in, HeaderJson: callHeaderJSON(ctx)})
-	if err != nil {
+	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
 		return spec.StoreValueWire{}, err
-	}
-	if msg := errorOf(r.GetErrorJson()); msg != "" {
-		return spec.StoreValueWire{}, errors.New(msg)
 	}
 	var out spec.StoreValueWire
 	if err := json.Unmarshal(r.GetGet(), &out); err != nil {
@@ -361,11 +356,8 @@ func (e *Executor) Put(ctx context.Context, input spec.PutInputWire) (spec.PutOu
 		return spec.PutOutput{}, fmt.Errorf("encode #PutInput: %w", err)
 	}
 	r, err := e.client.Put(ctx, &pb.PutInput{Put: in, HeaderJson: callHeaderJSON(ctx)})
-	if err != nil {
+	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
 		return spec.PutOutput{}, err
-	}
-	if msg := errorOf(r.GetErrorJson()); msg != "" {
-		return spec.PutOutput{}, errors.New(msg)
 	}
 	var out spec.PutOutput
 	if err := json.Unmarshal(r.GetPut(), &out); err != nil {
@@ -381,23 +373,8 @@ func (e *Executor) Commit(ctx context.Context, input spec.CommitInput) error {
 		return fmt.Errorf("encode #CommitInput: %w", err)
 	}
 	r, err := e.client.Commit(ctx, &pb.CommitInput{Commit: in, HeaderJson: callHeaderJSON(ctx)})
-	if err != nil {
+	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
 		return err
 	}
-	if msg := errorOf(r.GetErrorJson()); msg != "" {
-		return errors.New(msg)
-	}
 	return nil
-}
-
-// errorOf decodes the #Error a reply carries, returning its message (empty when absent).
-func errorOf(encoded []byte) string {
-	if len(encoded) == 0 {
-		return ""
-	}
-	var e spec.Error
-	if json.Unmarshal(encoded, &e) != nil {
-		return string(encoded)
-	}
-	return string(e.Message)
 }

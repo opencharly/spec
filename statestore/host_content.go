@@ -6,12 +6,10 @@ import (
 	"errors"
 	"io/fs"
 
+	"github.com/opencharly/spec/callerror"
 	"github.com/opencharly/spec/climodel"
 	pb "github.com/opencharly/spec/proto"
 	"github.com/opencharly/spec/spec"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/types/known/structpb"
 )
 
 // ContentBackend is the host's immutable content-addressed byte store. ReadBlob
@@ -24,22 +22,12 @@ type ContentBackend interface {
 // ErrContentUnavailable classifies a content backend that could not open its store.
 var ErrContentUnavailable = errors.New("image content store unavailable")
 
+// contentBackendError is safe to answer: it holds no text of the backend, which may name a path of the host.
 func contentBackendError(err error, operation string) error {
-	if !errors.Is(err, ErrContentUnavailable) {
-		return status.Error(codes.Internal, operation)
+	if errors.Is(err, ErrContentUnavailable) {
+		return callerror.Errorf("unavailable", "%s", ErrContentUnavailable)
 	}
-	st := status.New(codes.Unavailable, ErrContentUnavailable.Error())
-	// A non-OK gRPC status does not carry a unary response body. Carry the
-	// same #Error object in its status details; only safe fixed text is used.
-	detail := &structpb.Struct{Fields: map[string]*structpb.Value{
-		"code":    structpb.NewStringValue("unavailable"),
-		"message": structpb.NewStringValue(st.Message()),
-	}}
-	withDetail, detailErr := st.WithDetails(detail)
-	if detailErr != nil {
-		return status.Error(codes.Internal, "encode content store error")
-	}
-	return withDetail.Err()
+	return callerror.Errorf("internal", "%s", operation)
 }
 
 // WithContent returns a store with the host's existing content store attached.
@@ -65,14 +53,14 @@ func contentEnvelope(payload []byte) map[string]any {
 func (s *Store) getContent(arms map[string]any) (*pb.GetOutput, error) {
 	key, present := arms["content"].(string)
 	if err := climodel.ValidateGenerated("#StoreKey", arms); err != nil || !present {
-		return nil, status.Error(codes.InvalidArgument, "invalid content key")
+		return nil, callerror.Errorf("invalid", "invalid content key")
 	}
 	if s.content == nil {
 		return nil, unserved("content")
 	}
 	data, err := s.content.ReadBlob(key)
 	if errors.Is(err, fs.ErrNotExist) && !errors.Is(err, ErrContentUnavailable) {
-		return nil, status.Error(codes.NotFound, "content digest not found")
+		return nil, callerror.Errorf("not_found", "content digest not found")
 	}
 	if err != nil {
 		return nil, contentBackendError(err, "read immutable content")
@@ -80,7 +68,7 @@ func (s *Store) getContent(arms map[string]any) (*pb.GetOutput, error) {
 	value := spec.Base64(base64.StdEncoding.EncodeToString(data))
 	out, err := json.Marshal(spec.StoreValueWire{Content: &value})
 	if err != nil {
-		return nil, status.Error(codes.Internal, "encode immutable content")
+		return nil, callerror.Errorf("internal", "encode immutable content")
 	}
 	return &pb.GetOutput{Get: out}, nil
 }
@@ -88,11 +76,11 @@ func (s *Store) getContent(arms map[string]any) (*pb.GetOutput, error) {
 func (s *Store) putContent(arms map[string]any) (*pb.PutOutput, error) {
 	value, present := arms["content"].(string)
 	if err := climodel.ValidateGenerated("#PutInput", arms); err != nil || !present {
-		return nil, status.Error(codes.InvalidArgument, "invalid content input")
+		return nil, callerror.Errorf("invalid", "invalid content input")
 	}
 	data, err := base64.StdEncoding.Strict().DecodeString(value)
 	if err != nil {
-		return nil, status.Error(codes.InvalidArgument, "content is not canonical base64")
+		return nil, callerror.Errorf("invalid", "content is not canonical base64")
 	}
 	if s.content == nil {
 		return nil, unserved("content")
@@ -103,7 +91,7 @@ func (s *Store) putContent(arms map[string]any) (*pb.PutOutput, error) {
 	}
 	out, err := json.Marshal(spec.PutOutput{Digest: spec.Digest(digest)})
 	if err != nil {
-		return nil, status.Error(codes.Internal, "encode content digest")
+		return nil, callerror.Errorf("internal", "encode content digest")
 	}
 	return &pb.PutOutput{Put: out}, nil
 }

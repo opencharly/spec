@@ -221,210 +221,210 @@ message LeaseInput {
   bytes header_json = 2;
 }
 
-// `validate`: its output as JSON, or the one error.
+// `validate`: its output as JSON.
 message ValidateOutput {
   bytes validate = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `resolve`: its output as JSON, or the one error.
+// `resolve`: its output as JSON.
 message ResolveOutput {
   bytes resolve = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `migrate`: its output as JSON, or the one error.
+// `migrate`: its output as JSON.
 message MigrateOutput {
   bytes migrate = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `build`: its output as JSON, or the one error.
+// `build`: its output as JSON.
 message BuildOutput {
   bytes build = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `transition`: its output as JSON, or the one error.
+// `transition`: its output as JSON.
 message TransitionOutput {
   bytes transition = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `status`: its output as JSON, or the one error.
+// `status`: its output as JSON.
 message StatusOutput {
   bytes status = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `admit`: its output as JSON, or the one error.
+// `admit`: its output as JSON.
 message AdmitOutput {
   bytes admit = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `activate`: its output as JSON, or the one error.
+// `activate`: its output as JSON.
 message ActivateOutput {
   bytes activate = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `venue`: its output as JSON, or the one error.
+// `venue`: its output as JSON.
 message VenueOutput {
   bytes venue = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `grant`: its output as JSON, or the one error.
+// `grant`: its output as JSON.
 message GrantOutput {
   bytes grant = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `read`: its output as JSON, or the one error.
+// `read`: its output as JSON.
 message ReadOutput {
   bytes read = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `write`: its output as JSON, or the one error.
+// `write`: its output as JSON.
 message WriteOutput {
   bytes write = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `check`: its output as JSON, or the one error.
+// `check`: its output as JSON.
 message CheckOutput {
   bytes check = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `bind`: its output as JSON, or the one error.
+// `bind`: its output as JSON.
 message BindOutput {
   bytes bind = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `unbind`: its output as JSON, or the one error.
+// `unbind`: its output as JSON.
 message UnbindOutput {
   bytes unbind = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `call`: its output as JSON, or the one error.
+// `call`: its output as JSON.
 message CallOutput {
   bytes call = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `forward`: its output as JSON, or the one error.
+// `forward`: its output as JSON.
 message ForwardOutput {
   bytes forward = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `get`: its output as JSON, or the one error.
+// `get`: its output as JSON.
 message GetOutput {
   bytes get = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `put`: its output as JSON, or the one error.
+// `put`: its output as JSON.
 message PutOutput {
   bytes put = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `project`: its output as JSON, or the one error.
+// `project`: its output as JSON.
 message ProjectOutput {
   bytes project = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `report`: its output as JSON, or the one error.
+// `report`: its output as JSON.
 message ReportOutput {
   bytes report = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `commit`: its output as JSON, or the one error.
+// `commit`: its output as JSON.
 message CommitOutput {
   bytes commit = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `audit`: its output as JSON, or the one error.
+// `audit`: its output as JSON.
 message AuditOutput {
   bytes audit = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `step`: its output as JSON, or the one error.
+// `step`: its output as JSON.
 message StepOutput {
   bytes step = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `closure`: its output as JSON, or the one error.
+// `closure`: its output as JSON.
 message ClosureOutput {
   bytes closure = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
 
-// `lease`: its output as JSON, or the one error.
+// `lease`: its output as JSON.
 message LeaseOutput {
   bytes lease = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
 }
@@ -440,10 +440,10 @@ message TerminalFrame {
   string call_id = 3;
 }
 
-// `describe`: the #DescribeOutput as JSON — the module and the methods per key — or the one error.
+// `describe`: the #DescribeOutput as JSON — the module and the methods per key.
 message DescribeOutput {
   bytes describe = 1;
-  // #Error as JSON
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
 }
 

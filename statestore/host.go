@@ -4,9 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
-
+	"github.com/opencharly/spec/callerror"
 	"github.com/opencharly/spec/climodel"
 	pb "github.com/opencharly/spec/proto"
 	"github.com/opencharly/spec/spec"
@@ -60,11 +58,11 @@ func (s *Store) ServeGet(scope *Scope, in *pb.GetInput) (*pb.GetOutput, error) {
 	}
 	var key spec.StoreKeyWire
 	if err := json.Unmarshal(in.GetGet(), &key); err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, "decode #StoreKey: %v", err)
+		return nil, callerror.Errorf("invalid", "decode #StoreKey: %v", err)
 	}
 	if key.Record != "" {
 		if err := climodel.DecodeGeneratedJSON("#StoreKey", in.GetGet(), &key); err != nil {
-			return nil, status.Errorf(codes.InvalidArgument, "decode #StoreKey: %v", err)
+			return nil, callerror.Errorf("invalid", "decode #StoreKey: %v", err)
 		}
 		return s.getPluginRecord(scope, key.Record)
 	}
@@ -72,7 +70,7 @@ func (s *Store) ServeGet(scope *Scope, in *pb.GetInput) (*pb.GetOutput, error) {
 		section := scope.section()
 		out, err := json.Marshal(spec.StoreValueWire{Config: &section})
 		if err != nil {
-			return nil, status.Errorf(codes.Internal, "encode #StoreValue: %v", err)
+			return nil, callerror.Errorf("internal", "encode #StoreValue: %v", err)
 		}
 		return &pb.GetOutput{Get: out}, nil
 	}
@@ -88,7 +86,7 @@ func (s *Store) ServeGet(scope *Scope, in *pb.GetInput) (*pb.GetOutput, error) {
 	}
 	out, err := json.Marshal(spec.StoreValueWire{State: &v})
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "encode #StoreValue: %v", err)
+		return nil, callerror.Errorf("internal", "encode #StoreValue: %v", err)
 	}
 	return &pb.GetOutput{Get: out}, nil
 }
@@ -100,15 +98,15 @@ func (s *Store) ServePut(scope *Scope, in *pb.PutInput) (*pb.PutOutput, error) {
 	}
 	var put spec.PutInputWire
 	if err := json.Unmarshal(in.GetPut(), &put); err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, "decode #PutInput: %v", err)
+		return nil, callerror.Errorf("invalid", "decode #PutInput: %v", err)
 	}
 	if put.Record != nil {
 		if err := climodel.DecodeGeneratedJSON("#PutInput", in.GetPut(), &put); err != nil {
-			return nil, status.Errorf(codes.InvalidArgument, "decode #PutInput: %v", err)
+			return nil, callerror.Errorf("invalid", "decode #PutInput: %v", err)
 		}
 		name, ok := put.Key.(string)
 		if !ok {
-			return nil, status.Error(codes.InvalidArgument, "record key must be a name")
+			return nil, callerror.Errorf("invalid", "record key must be a name")
 		}
 		return s.putPluginRecord(scope, spec.Name(name), *put.Record)
 	}
@@ -121,11 +119,11 @@ func (s *Store) ServePut(scope *Scope, in *pb.PutInput) (*pb.PutOutput, error) {
 	}
 	raw, err := json.Marshal(put.Key)
 	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, "decode the state key: %v", err)
+		return nil, callerror.Errorf("invalid", "decode the state key: %v", err)
 	}
 	var key spec.StateKey
 	if err := json.Unmarshal(raw, &key); err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, "decode the state key: %v", err)
+		return nil, callerror.Errorf("invalid", "decode the state key: %v", err)
 	}
 	if !scope.permits(key.Identity) {
 		return nil, denied(key.Identity)
@@ -136,7 +134,7 @@ func (s *Store) ServePut(scope *Scope, in *pb.PutInput) (*pb.PutOutput, error) {
 	}
 	out, err := json.Marshal(spec.PutOutput{Digest: digest})
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "encode #PutOutput: %v", err)
+		return nil, callerror.Errorf("internal", "encode #PutOutput: %v", err)
 	}
 	return &pb.PutOutput{Put: out}, nil
 }
@@ -145,7 +143,7 @@ func (s *Store) ServePut(scope *Scope, in *pb.PutInput) (*pb.PutOutput, error) {
 func (s *Store) ServeCommit(scope *Scope, in *pb.CommitInput) (*pb.CommitOutput, error) {
 	var c spec.CommitInput
 	if err := json.Unmarshal(in.GetCommit(), &c); err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, "decode #CommitInput: %v", err)
+		return nil, callerror.Errorf("invalid", "decode #CommitInput: %v", err)
 	}
 	if !scope.permits(c.Identity) {
 		return nil, denied(c.Identity)
@@ -157,7 +155,7 @@ func (s *Store) ServeCommit(scope *Scope, in *pb.CommitInput) (*pb.CommitOutput,
 }
 
 func denied(identity spec.Ref) error {
-	return status.Errorf(codes.PermissionDenied, "denied: the calling plugin does not own the kind of deployment %q (D-PROTO-12)", identity)
+	return callerror.Errorf("denied", "the calling plugin does not own the kind of deployment %q (D-PROTO-12)", identity)
 }
 
 // unservedKey names the row of a key no store here answers; it is empty when the key names none.
@@ -175,20 +173,20 @@ func unservedKey(key spec.StoreKeyWire) string {
 
 func unserved(row string) error {
 	if row == "" {
-		return status.Error(codes.InvalidArgument, "the request names no store row")
+		return callerror.Errorf("invalid", "the request names no store row")
 	}
-	return status.Errorf(codes.Unimplemented, "the %s store row is not served by this host", row)
+	return callerror.Errorf("unavailable", "the %s store row is not served by this host", row)
 }
 
 func grpcError(err error) error {
 	switch {
 	case errors.Is(err, ErrNotFound):
-		return status.Error(codes.NotFound, err.Error())
+		return callerror.Errorf("not_found", "%s", err)
 	case errors.Is(err, ErrStaleRevision):
-		return status.Error(codes.Aborted, err.Error())
+		return callerror.Errorf("conflict", "%s", err)
 	case errors.Is(err, ErrInvalidKey):
-		return status.Error(codes.InvalidArgument, err.Error())
+		return callerror.Errorf("invalid", "%s", err)
 	default:
-		return status.Error(codes.Internal, err.Error())
+		return callerror.Errorf("internal", "%s", err)
 	}
 }
