@@ -47,3 +47,29 @@ func TestFileStepDeclaresItsReverse(t *testing.T) {
 		}
 	}
 }
+
+// TestFileStepBelongsToItsScope — a file is root's unless its entry says it is the user's, wherever
+// it lies (D-IR-8). An owner by name is set by root.
+func TestFileStepBelongsToItsScope(t *testing.T) {
+	for name, c := range map[string]struct {
+		dest string
+		file File
+		want Scope
+		undo ReverseOpKind
+	}{
+		"in the home":           {"/home/u/a", File{Copy: "a"}, ScopeSystem, ReverseOpRmFileSystem},
+		"in the home, user":     {"/home/u/a", File{Copy: "a", Scope: "user"}, ScopeUser, ReverseOpRmFileUser},
+		"in /etc":               {"/etc/a", File{Copy: "a"}, ScopeSystem, ReverseOpRmFileSystem},
+		"in /etc, user":         {"/etc/a", File{Copy: "a", Scope: "user"}, ScopeUser, ReverseOpRmFileUser},
+		"in the home, system":   {"/home/u/a", File{Copy: "a", Scope: "system"}, ScopeSystem, ReverseOpRmFileSystem},
+		"in the home, an owner": {"/home/u/a", File{Copy: "a", Owner: "redis"}, ScopeSystem, ReverseOpRmFileSystem},
+	} {
+		step := &FileStep{Dest: c.dest, File: c.file}
+		if got := step.Scope(); got != c.want {
+			t.Errorf("%s: scope %v, want %v", name, got, c.want)
+		}
+		if ops := step.Reverse(); len(ops) != 1 || ops[0].Kind != c.undo || ops[0].Scope != c.want {
+			t.Errorf("%s: undone by %v, want %v", name, ops, c.undo)
+		}
+	}
+}
