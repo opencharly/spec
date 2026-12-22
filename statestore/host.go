@@ -27,8 +27,8 @@ import (
 // the plugin the request's socket belongs to and hands it here in the Scope; a caller with no section
 // gets the empty record `{}`, a present arm.
 //
-// The host supplies the content backend; a host without one refuses the content row.
-const unservedRows = "opencharly/charly#1362"
+// The host supplies the content backend; a host without one refuses the content row. A request
+// for the `secret`, `document` or `release` row is refused here by that row's name.
 
 // Scope is what the host knows about the call a host request serves (D-PROTO-12).
 type Scope struct {
@@ -77,7 +77,7 @@ func (s *Store) ServeGet(scope *Scope, in *pb.GetInput) (*pb.GetOutput, error) {
 		return &pb.GetOutput{Get: out}, nil
 	}
 	if key.State == nil {
-		return nil, unserved(key.Secret != "")
+		return nil, unserved(unservedKey(key))
 	}
 	if !scope.permits(key.State.Identity) {
 		return nil, denied(key.State.Identity)
@@ -113,7 +113,11 @@ func (s *Store) ServePut(scope *Scope, in *pb.PutInput) (*pb.PutOutput, error) {
 		return s.putPluginRecord(scope, spec.Name(name), *put.Record)
 	}
 	if put.State == nil {
-		return nil, unserved(put.Secret != "")
+		row := ""
+		if put.Secret != "" {
+			row = "secret"
+		}
+		return nil, unserved(row)
 	}
 	raw, err := json.Marshal(put.Key)
 	if err != nil {
@@ -156,12 +160,24 @@ func denied(identity spec.Ref) error {
 	return status.Errorf(codes.PermissionDenied, "denied: the calling plugin does not own the kind of deployment %q (D-PROTO-12)", identity)
 }
 
-func unserved(secret bool) error {
-	row := "an empty"
-	if secret {
-		row = "the secret"
+// unservedKey names the row of a key no store here answers; it is empty when the key names none.
+func unservedKey(key spec.StoreKeyWire) string {
+	switch {
+	case key.Secret != "":
+		return "secret"
+	case key.Document != nil:
+		return "document"
+	case key.Release != "":
+		return "release"
 	}
-	return status.Errorf(codes.Unimplemented, "%s store row is not served by this host (%s); it serves the state and config rows", row, unservedRows)
+	return ""
+}
+
+func unserved(row string) error {
+	if row == "" {
+		return status.Error(codes.InvalidArgument, "the request names no store row")
+	}
+	return status.Errorf(codes.Unimplemented, "the %s store row is not served by this host", row)
 }
 
 func grpcError(err error) error {

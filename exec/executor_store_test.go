@@ -130,6 +130,50 @@ func TestGetReturnsTheHostsRefusal(t *testing.T) {
 	}
 }
 
+// answers is a CharlyClient whose `get` answers reply and keeps the key it was asked for.
+type answers struct {
+	pb.CharlyClient
+	reply *pb.GetOutput
+	key   string
+}
+
+func (a *answers) Get(_ context.Context, in *pb.GetInput, _ ...grpc.CallOption) (*pb.GetOutput, error) {
+	a.key = string(in.GetGet())
+	return a.reply, nil
+}
+
+// TestGetReadsTheDocumentsOfTheProject: a command asks for the `document` store and gets each
+// document with the places of its references (D-PROTO-17).
+func TestGetReadsTheDocumentsOfTheProject(t *testing.T) {
+	c := &answers{reply: &pb.GetOutput{Get: []byte(`{"document":[{"file":"charly.yml","node":[],"reference":[{"repo":"opencharly/plugin-box","tag":"v2026.356.0723","line":2,"column":8}]}]}`)}}
+	v, err := exec.NewInProcExecutor(c, "web").Get(context.Background(), spec.StoreKeyWire{Document: &struct{}{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.key != `{"document":{}}` {
+		t.Errorf("asked for %s, want the document store", c.key)
+	}
+	want := []spec.DocumentReport{{File: "charly.yml", Node: []spec.NodePlace{}, Reference: &[]spec.ReferencePlace{
+		{Repo: "opencharly/plugin-box", Tag: "v2026.356.0723", Line: 2, Column: 8},
+	}}}
+	if v.Document == nil || !reflect.DeepEqual(*v.Document, want) {
+		t.Errorf("Get document = %+v, want %+v", v.Document, want)
+	}
+}
+
+// TestGetSaysWhyAReleaseIsNotKnown: the error of a reply reaches the plugin with its message
+// (D-PROTO-7, D-PROTO-18).
+func TestGetSaysWhyAReleaseIsNotKnown(t *testing.T) {
+	c := &answers{reply: &pb.GetOutput{ErrorJson: []byte(`{"code":"unavailable","message":"example.org does not answer"}`)}}
+	_, err := exec.NewInProcExecutor(c, "web").Get(context.Background(), spec.StoreKeyWire{Release: "example.org/a/b"})
+	if err == nil || err.Error() != "example.org does not answer" {
+		t.Errorf("Get release: %v, want the host's message", err)
+	}
+	if c.key != `{"release":"example.org/a/b"}` {
+		t.Errorf("asked for %s, want the release of example.org/a/b", c.key)
+	}
+}
+
 // TestPutWritesTheCallersDeploymentState: the provider of a deployment's kind writes a state record
 // with `put` and reads it back with `get` (DESIGN §4.6, D-DEP-5).
 func TestPutWritesTheCallersDeploymentState(t *testing.T) {
