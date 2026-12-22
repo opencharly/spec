@@ -18,11 +18,7 @@ type GuardAlt struct {
 	} `yaml:"unless,omitempty" json:"unless"`
 }
 
-// #AbsPath — a literal absolute path. DESIGN.cue:77.
-//
-// The `[^$]*` is load-bearing rather than cosmetic: it is how D-SCH-7 keeps a variable OUT of a path,
-// so a path can never expand into a value. A schema that allowed `$` here would reopen the leak this
-// contract exists to close, one layer down.
+// #AbsPath — an absolute path, which may name `${NAME}` variables (D-SCH-7).
 type AbsPath string
 
 type Text string
@@ -1237,11 +1233,7 @@ type Use struct {
 	} `yaml:"parameter,omitempty" json:"parameter,omitempty"`
 
 	Secret map[string]struct {
-		Src AbsPath `yaml:"src,omitempty" json:"src,omitempty"`
-
-		Dst AbsPath `yaml:"dst,omitempty" json:"dst,omitempty"`
-
-		Optional bool `yaml:"optional,omitempty" json:"optional,omitempty"`
+		Src HostPath `yaml:"src,omitempty" json:"src,omitempty"`
 	} `yaml:"secret,omitempty" json:"secret,omitempty"`
 
 	Endpoint map[string]struct {
@@ -1312,6 +1304,9 @@ type Use struct {
 	Api map[string]struct {
 	} `yaml:"api,omitempty" json:"api,omitempty"`
 }
+
+// A literal host path, or one relative to `~/` or to a root token (D-STORE-13).
+type HostPath string
 
 // #VolumeMount — a resolved named-volume mount (charly-<deploy>-<name> → container path).
 // In-memory only (never marshaled) → tags wire-irrelevant. deploykit.VolumeMount aliases this.
@@ -3109,11 +3104,7 @@ type CandyUse struct {
 	} `yaml:"env,omitempty" json:"env,omitempty"`
 
 	Secret map[string]struct {
-		Src AbsPath `yaml:"src,omitempty" json:"src,omitempty"`
-
-		Dst AbsPath `yaml:"dst,omitempty" json:"dst,omitempty"`
-
-		Optional bool `yaml:"optional,omitempty" json:"optional,omitempty"`
+		Src HostPath `yaml:"src,omitempty" json:"src,omitempty"`
 	} `yaml:"secret,omitempty" json:"secret,omitempty"`
 
 	Endpoint map[string]struct {
@@ -5132,9 +5123,6 @@ type ClosurePlugin struct {
 
 	Run string `yaml:"run,omitempty" json:"run"`
 }
-
-// A literal host path, or one relative to `~/` or to a root token (D-STORE-13).
-type HostPath string
 
 // A path under `to:`, relative to a root and never escaping it (D-PULL-1).
 type RelPath string
@@ -11274,22 +11262,10 @@ type MountFill struct {
 	Pull []Pull `yaml:"pull,omitempty" json:"pull"`
 }
 
-// #SecretUse — what a `use:` entry on a secret carries. DESIGN.cue:474-480.
-//
-// `src` is the host file the value is read from; `dst` is where it lands in the venue. Both are
-// optional at the SCHEMA level because the delivery is resolved by the type owner, but the pair is
-// what makes delivery possible without the value ever being text.
-//
-// `optional` is the one behavioural flag: a missing source does not fail the deployment. It exists
-// because "this deployment works without the credential" is a real and common intent, and the
-// alternative -- a placeholder secret authored to satisfy a required field -- is exactly how a real
-// credential ends up in an authored file.
+// #SecretUse — a `use:` of a secret: `src` is the host file its value comes from, instead of the
+// secret driver (D-SEC-1, D-STORE-13). It has no field for a value.
 type SecretUse struct {
-	Src AbsPath `yaml:"src,omitempty" json:"src,omitempty"`
-
-	Dst AbsPath `yaml:"dst,omitempty" json:"dst,omitempty"`
-
-	Optional bool `yaml:"optional,omitempty" json:"optional,omitempty"`
+	Src HostPath `yaml:"src,omitempty" json:"src,omitempty"`
 }
 
 // #SecretKey — what `read` names: one secret, by its name.

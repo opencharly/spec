@@ -22,10 +22,6 @@ package schema_test
 //   - #Candy's parameter entry carries `one_of` (D-SCH-7), which is the whole reason #CandyNeed
 //     exists beside #Need.
 //   - the Go wiring (#Candy/#CandyModel carry the pair as optional pointers).
-//
-// #AbsPath's `[^$]` is NOT re-pinned here: schema/secret_port_test.go:41 already holds it for the
-// module (the secret port added that check first), and a second copy would be the duplication the
-// port exists to avoid.
 
 import (
 	"reflect"

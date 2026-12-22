@@ -1,9 +1,7 @@
 package schema_test
 
 import (
-	"encoding/json"
 	"reflect"
-	"strings"
 	"testing"
 
 	"cuelang.org/go/cue"
@@ -30,89 +28,46 @@ func shippedSchema(t *testing.T) cue.Value {
 	return v
 }
 
-// TestAbsPathRefusesAVariable is the test this PR was missing on its first pass.
-//
-// The body called `[^$]` "load-bearing rather than cosmetic" and then never exercised it: a re-spelling
-// of #AbsPath to `=~"^/.*$"` — reopening exactly the variable-expansion leak the comment names — would
-// have passed every subtest. A claim about a constraint is worth nothing until a command refuses the
-// violating input.
-//
-// It evaluates the SHIPPED schema, so it fails if the definition is re-spelled in schema/secret.cue.
-func TestAbsPathRefusesAVariable(t *testing.T) {
-	v := shippedSchema(t).LookupPath(cue.ParsePath("#AbsPath"))
-	if !v.Exists() {
-		t.Fatal("#AbsPath is not in the shipped schema — the port is missing")
-	}
+// TestAbsPathNamesAVariable: a path an author writes is absolute or starts with a variable, and a
+// variable is written `${NAME}` (D-SCH-7).
+func TestAbsPathNamesAVariable(t *testing.T) {
+	path := shippedSchema(t).LookupPath(cue.ParsePath("#AbsPath"))
 	ctx := cuecontext.New()
-
-	// The allowed half: a literal absolute path.
-	if err := v.Unify(ctx.CompileString(`"/run/charly/secrets/db_password"`)).Err(); err != nil {
-		t.Fatalf("a literal absolute path must be allowed by #AbsPath: %v", err)
-	}
-
-	// The refused half, and the reason this test exists: `$DB_PASSWORD` would expand into a VALUE at
-	// delivery — the leak D-SEC-1 closes, reopened through the path instead of the value.
-	if err := v.Unify(ctx.CompileString(`"/run/secrets/$DB_PASSWORD"`)).Err(); err == nil {
-		t.Fatal("#AbsPath accepted a path carrying `$` — a secret value could be smuggled through variable expansion (D-SEC-1)")
-	}
-
-	// Its sibling: a relative path is refused, because `dst` must land somewhere unambiguous.
-	if err := v.Unify(ctx.CompileString(`"secrets/db"`)).Err(); err == nil {
-		t.Fatal("#AbsPath accepted a RELATIVE path; dst must be absolute")
-	}
-}
-
-// TestSecretUseHasNoValueBearingField is the honest version of what the previous subtest claimed.
-//
-// The prior assertion marshaled a SecretUse and searched the JSON for "value" — but every field in this
-// package carries `omitempty`, so a future `Value string` left UNSET would be omitted and the search
-// would not fire. It only caught a value field LACKING `omitempty` — a guard that reads as protection
-// and provides none.
-//
-// This asserts on the TYPE'S FIELD SET instead: a value-bearing field fails here the moment it is
-// declared, whatever its tags and whether or not it is set.
-func TestSecretUseHasNoValueBearingField(t *testing.T) {
-	rt := reflect.TypeOf(spec.SecretUse{})
-	allowed := map[string]bool{"Src": true, "Dst": true, "Optional": true}
-	for i := 0; i < rt.NumField(); i++ {
-		if name := rt.Field(i).Name; !allowed[name] {
-			t.Fatalf("spec.SecretUse grew a field %q — a secret use may carry PATHS and `optional`, nothing else "+
-				"(D-SEC-1: a value never becomes text)", name)
+	accepted := func(src string) error { return path.Unify(ctx.CompileString(src)).Validate(cue.Concrete(true)) }
+	for _, src := range []string{`"/etc/a"`, `"${HOME}/.config/a"`, `"/opt/${NAME}/a"`} {
+		if err := accepted(src); err != nil {
+			t.Errorf("%s: refused: %v", src, err)
 		}
 	}
-	for name := range allowed {
-		if _, ok := rt.FieldByName(name); !ok {
-			t.Fatalf("spec.SecretUse lost %q — the delivery contract needs it", name)
+	for _, src := range []string{`"etc/a"`, `"$HOME/a"`, `"/run/$NAME"`, `"/run/${name}"`, `"~/a"`} {
+		if accepted(src) == nil {
+			t.Errorf("%s: accepted", src)
 		}
 	}
 }
 
-// TestOptionalReachesTheWire pins the one behavioural flag: a flag that cannot be expressed cannot be
-// honoured.
-func TestOptionalReachesTheWire(t *testing.T) {
-	raw, err := json.Marshal(spec.SecretUse{Optional: true})
-	if err != nil {
-		t.Fatalf("marshal: %v", err)
+// TestSecretUse: a `use:` of a secret names at most the host file its value comes from, a literal
+// path (D-SEC-1, D-STORE-13).
+func TestSecretUse(t *testing.T) {
+	use := shippedSchema(t).LookupPath(cue.ParsePath("#SecretUse"))
+	ctx := cuecontext.New()
+	accepted := func(src string) error { return use.Unify(ctx.CompileString(src)).Validate(cue.Concrete(true)) }
+	for _, src := range []string{`{}`, `{src: "/run/keys/db"}`, `{src: "~/.keys/db"}`, `{src: "$CHARLY_CONFIG_HOME/db"}`} {
+		if err := accepted(src); err != nil {
+			t.Errorf("%s: refused: %v", src, err)
+		}
 	}
-	if !strings.Contains(string(raw), `"optional":true`) {
-		t.Fatalf("optional must reach the wire: %s", raw)
+	for _, src := range []string{`{src: "${HOME}/db"}`, `{src: "/run/$NAME"}`, `{src: "/a", dst: "/b"}`, `{src: "/a", optional: true}`} {
+		if accepted(src) == nil {
+			t.Errorf("%s: accepted", src)
+		}
 	}
 }
 
-// TestTheSecretContractIsDesigns is the port's identity check: schema/secret.cue is DESIGN.cue's
-// declaration MOVED into the contract module, so the wire keys are DESIGN's own.
-func TestTheSecretContractIsDesigns(t *testing.T) {
-	raw, err := json.Marshal(spec.SecretUse{
-		Src: "/run/charly/secrets/db_password",
-		Dst: "/etc/app/db_password",
-	})
-	if err != nil {
-		t.Fatalf("marshal: %v", err)
-	}
-	got := string(raw)
-	for _, want := range []string{`"src"`, `"dst"`} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("the delivery pair is missing %s from %s", want, got)
-		}
+// TestSecretUseCarriesNoValue: a value is no field of the type a document decodes into (D-SEC-1).
+func TestSecretUseCarriesNoValue(t *testing.T) {
+	use := reflect.TypeOf(spec.SecretUse{})
+	if use.NumField() != 1 || use.Field(0).Name != "Src" {
+		t.Fatalf("spec.SecretUse is %v, want the one field Src", use)
 	}
 }
