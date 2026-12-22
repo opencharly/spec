@@ -66,11 +66,6 @@ _ipcModeWord: [for w, _ in _ipcMode {w}]
 // #CheckOnSet — a candy's `on:`: the entries its checks run on, none named twice (D-CHK-1).
 #CheckOnSet: [...#CheckOn] & list.UniqueItems()
 
-// Lists of references: unique items.
-#RefItemAlt: {ref: #Ref, repository: #RepositoryRef} @go(-) // a `require:` list item: a node reference, or a repository reference (D-VAL-24)
-#RefSet:     [...or([for _, a in #RefItemAlt {a}])] & list.UniqueItems() // D-REF-3: a `require:` list (candy refs); a repository reference is admitted only here (D-VAL-24)
-#RefList:    [...#Ref] & list.UniqueItems() // a list of node references only, no repository pin: the stage lists (D-VAL-2)
-
 // #NameSet — names, none twice (D-NEST-4). A pull command's `after:` is the services it waits for.
 #NameSet: [...#Name] & list.UniqueItems()
 
