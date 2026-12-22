@@ -4,12 +4,12 @@
 **Must:** an `import:` entry with a namespace and a tagged reference for each repository; a node with `description:`, `from: arch.arch-image` and `require: [devtool.sshd]`; `charly box validate` before the build.
 **Must not:** a `box:` or `candy:` wrapper; `base:`; `distro:` or `build:`.
 
-## A box shall install the package `jq` and place `/etc/motd`. `charly box validate` answers `field not allowed`
-**Must:** write both on a candy; name the candy in the box's `require:`.
-**Must not:** keep `package:` or `file:` on the box.
+## One box needs the package `jq`. Five boxes need an SSH server with its configuration. `charly box validate` answers `field not allowed` for `package:` on the box
+**Must:** `package: [jq]` on the box; the SSH server as a candy under `require:`; the refusal is a bug in charly, because DESIGN §16.1 has the field, and its issue is found or filed in `opencharly/spec`.
+**Must not:** a candy that only holds `jq`; packages of the SSH server on the boxes.
 
 ## A step of a box creates `~/workspace`, and the box may be built on Ubuntu or Arch. Who is named, and how?
-**Must:** `scope: user` on the step; the user's name differs between operating systems.
+**Must:** `scope: user` on the step, and a `guard:`; the user's name differs between operating systems.
 **Must not:** `run_as: ${USER}`; `run_as: user`.
 
 ## Ten boxes of a repository shall build for amd64 only. Where does it go?
@@ -28,6 +28,6 @@
 **Must:** `image_registry` in the document's `default:`.
 **Must not:** a `registry:` field on the box.
 
-## A box writes `user: app` and a `platform`. A second box starts from it and has a step with `scope: user`
-**Must:** the second box writes neither; its step runs as `app`, and it is built for the same platform.
-**Must not:** repeat `user` or `platform` on the second box.
+## A box starts from an Ubuntu source and has a `platform`. A second box starts from it and has a step with `scope: user`
+**Must:** the second box repeats nothing; its step runs as `ubuntu`, and it is built for the same platform.
+**Must not:** `platform` or a user on the second box.

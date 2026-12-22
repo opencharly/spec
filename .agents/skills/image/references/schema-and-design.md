@@ -1,13 +1,9 @@
 # Fields of a box beyond the usual ones
 
-`DESIGN.md` §16.1 decides what a box is. `schema/box.cue` (`#Box`) is the schema charly loads, and
-it has to follow DESIGN. `charly migrate` rewrites documents when the schema changes.
-
-## Content: write it on a candy
-
-`package`, `package_repo`, `os_override`, `file`, `service`, `mount`, `path_append`, `var`,
-`export`, `need`, `use` and `provide`. A candy can be used by the next box too, so write them there
-and `require:` it.
+The table in `DESIGN.md` §16.1 lists every field of a box: the fields of a candy, and `from`,
+`platform`, `build_with`, `entrypoint`, `tag` and `capture`. `schema/box.cue` (`#Box`) is the schema
+charly loads, and it has to follow DESIGN. A field or a form of that table that `charly box validate`
+refuses is a bug in charly. `charly migrate` rewrites documents when the schema changes.
 
 ## Fields only the schema has: add none
 
@@ -20,13 +16,14 @@ work without one, stop and file an issue in `opencharly/spec` that names the nee
 
 ## user_policy and the user of a box
 
-This is the account `scope: user` means. The first line that fits decides:
+This is the account `scope: user` means. The operating system decides it (D-SCH-7):
 
-1. The box writes `user`, or a box it starts from does: that account, and the nearest box wins.
-   charly creates it when the image does not have it.
-2. The `os` node names a `base_user`: that account. The operating system ships it, as Ubuntu does
-   with `ubuntu`, and the box adopts it.
-3. Otherwise: an account called `user`, created the same way.
+- The `os` node names a `base_user`: that account. The operating system ships it, as Ubuntu does with
+  `ubuntu`, and the box adopts it.
+- The `os` node names none: an account called `user`, which charly creates when the image does not
+  have it.
+
+A box that starts from another box has that box's user (D-DEF-2).
 
 An account charly creates has uid and gid 1000, also when the image has another account with that
 uid.
@@ -35,7 +32,5 @@ The account's name depends on the operating system, so a step says `scope: user`
 In the command of such a step, `$HOME` is the account's home. `charly box inspect <box>` prints the
 account.
 
-An old box may change this with `user_policy`. `auto` is the order above, `adopt` always takes the
-`base_user` and fails without one, and `create` skips line 2. `user`, `uid`, `gid` and `user_policy`
-belong together: a box that writes one of them takes none of the others from the box it starts from,
-unless it repeats that box's `user`.
+In DESIGN the field `user` holds users by name. An old box has a single name there, which replaces
+this account, or changes the choice with `user_policy`: `auto` is the rule above, `adopt` always takes the `base_user` and fails without one, and `create` never takes it.
