@@ -60,7 +60,7 @@ func TestHostContent(t *testing.T) {
 		if err != nil || !bytes.Equal(out.GetGet(), body) {
 			t.Fatalf("get %s: %v %v", body, out, err)
 		}
-		if out, err := store.ServeGet(nil, get); out != nil || status.Code(err) != codes.Unimplemented {
+		if out, err := store.ServeGet(nil, get); out != nil || status.Code(err) != codes.Unavailable {
 			t.Fatalf("backend-less host: %v %v", out, err)
 		}
 	}

@@ -161,13 +161,13 @@ func TestGetReadsTheDocumentsOfTheProject(t *testing.T) {
 	}
 }
 
-// TestGetSaysWhyAReleaseIsNotKnown: the error of a reply reaches the plugin with its message
+// TestGetSaysWhyAReleaseIsNotKnown: the error of a reply reaches the plugin with its code and message
 // (D-PROTO-7, D-PROTO-18).
 func TestGetSaysWhyAReleaseIsNotKnown(t *testing.T) {
 	c := &answers{reply: &pb.GetOutput{ErrorJson: []byte(`{"code":"unavailable","message":"example.org does not answer"}`)}}
 	_, err := exec.NewInProcExecutor(c, "web").Get(context.Background(), spec.StoreKeyWire{Release: "example.org/a/b"})
-	if err == nil || err.Error() != "example.org does not answer" {
-		t.Errorf("Get release: %v, want the host's message", err)
+	if err == nil || err.Error() != "unavailable: example.org does not answer" {
+		t.Errorf("Get release: %v, want the host's code and message", err)
 	}
 	if c.key != `{"release":"example.org/a/b"}` {
 		t.Errorf("asked for %s, want the release of example.org/a/b", c.key)

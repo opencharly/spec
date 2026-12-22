@@ -91,7 +91,7 @@ func TestStateIsDeniedOutsideTheCallersKind(t *testing.T) {
 	}
 }
 
-// TestAnUnservedRowIsRefusedByItsName: a row this package does not serve answers Unimplemented
+// TestAnUnservedRowIsRefusedByItsName: a row this package does not serve answers `unavailable`
 // with the row's name — never a panic and never an empty value — and a request that names no row
 // is invalid.
 func TestAnUnservedRowIsRefusedByItsName(t *testing.T) {
@@ -105,13 +105,13 @@ func TestAnUnservedRowIsRefusedByItsName(t *testing.T) {
 		"release":  {Release: "opencharly/plugin-box"},
 	} {
 		_, err := s.ServeGet(sc, &pb.GetInput{Get: mustJSON(t, key)})
-		if status.Code(err) != codes.Unimplemented || !strings.Contains(err.Error(), "the "+name+" store row") {
-			t.Errorf("get %s: %v, want Unimplemented naming the %s row", name, err, name)
+		if status.Code(err) != codes.Unavailable || !strings.Contains(err.Error(), "the "+name+" store row") {
+			t.Errorf("get %s: %v, want Unavailable naming the %s row", name, err, name)
 		}
 	}
 	_, err := s.ServePut(sc, &pb.PutInput{Put: mustJSON(t, spec.PutInputWire{Secret: "aGVsbG8=", Key: "x"})})
-	if status.Code(err) != codes.Unimplemented {
-		t.Errorf("put secret: code %v (%v), want Unimplemented", status.Code(err), err)
+	if status.Code(err) != codes.Unavailable {
+		t.Errorf("put secret: code %v (%v), want Unavailable", status.Code(err), err)
 	}
 	if _, err := s.ServeGet(sc, &pb.GetInput{Get: []byte(`{}`)}); status.Code(err) != codes.InvalidArgument {
 		t.Errorf("get without a row: code %v (%v), want InvalidArgument", status.Code(err), err)
