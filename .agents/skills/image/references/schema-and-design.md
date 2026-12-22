@@ -37,4 +37,5 @@ account.
 
 An old box may change this with `user_policy`. `auto` is the order above, `adopt` always takes the
 `base_user` and fails without one, and `create` skips line 2. `user`, `uid`, `gid` and `user_policy`
-belong together: a box that writes one of them takes none of the others from the box it starts from.
+belong together: a box that writes one of them takes none of the others from the box it starts from,
+unless it repeats that box's `user`.

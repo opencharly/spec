@@ -60,8 +60,8 @@ or a `vm` boots as a machine; the deployment picks the form, never the box.
    ```
 
 3. Start a second box from the first one when it adds to it. It takes over the first box's content,
-   operating system, builders, platforms, tag and user (D-DEF-2). Write one of these fields on the
-   second box only when it shall differ:
+   operating system, builders, platforms, tag and user (D-DEF-2). Write `platform`, `tag`, `user` or
+   `build_with` on the second box only when it shall differ:
 
    ```yaml
    web-shell-docs:
@@ -85,10 +85,10 @@ or a `vm` boots as a machine; the deployment picks the form, never the box.
 | `build_with` | the `builder` node for a build-time manager, such as `npm`, `pixi` or `aur`. Write it only when the project has more than one builder for that manager (D-IR-7) |
 | `step` | the box's own `run:` and `check:` steps |
 | `on` | the deployments its checks run on |
-| `tag` | the image tag. Without it, a build gives the image its CalVer |
+| `tag` | the image tag. When neither the box nor one it starts from has it, a build gives the image its CalVer |
 | `entrypoint` | the entrypoint baked into the image. Write it only when something starts the image without charly; a deployment brings its own init |
 | `user` | the name of the box's account, when neither the operating system's own nor `user` fits |
-| `platform` | the target platforms. Without it, the box is built for amd64 and arm64 |
+| `platform` | the target platforms. When neither the box nor one it starts from has it, the box is built for amd64 and arm64 |
 | `default` | what a deployment of the box uses where it says nothing itself. It sets nothing on the box |
 
 Before you write a field that is not in this table, read `references/schema-and-design.md`.
