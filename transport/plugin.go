@@ -73,7 +73,7 @@ func Serve(srv pb.CharlyServer) {
 	lis := newSingleConnListener(conn)
 	watchParentDeath()
 	wrapped := &shutdownServer{CharlyServer: srv, shutdown: make(chan struct{}, 1)}
-	server := grpc.NewServer()
+	server := newServer()
 	pb.RegisterCharlyServer(server, wrapped)
 	done := make(chan error, 1)
 	go func() { done <- server.Serve(lis) }()

@@ -126,7 +126,7 @@ func dialProviderConn(processConn net.Conn, extra []grpc.DialOption) (*grpc.Clie
 		grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return processConn, nil }),
 	)
 	dialOpts = append(dialOpts, extra...)
-	conn, err := grpc.NewClient("passthrough:///charly-target-stdio", dialOpts...)
+	conn, err := newClient("passthrough:///charly-target-stdio", dialOpts...)
 	if err != nil {
 		_ = processConn.Close()
 		return nil, nil, err
@@ -245,7 +245,7 @@ func ServeStdio(stdin io.ReadCloser, stdout io.WriteCloser, register func(*grpc.
 // core serves the host rows for a plugin on its end of the connected pair this way (D-PROTO-2).
 // Closing conn stops the server, and a connection that ends on its own returns nil.
 func ServeConn(conn net.Conn, register func(*grpc.Server), opts ...grpc.ServerOption) error {
-	server := grpc.NewServer(opts...)
+	server := newServer(opts...)
 	register(server)
 	err := server.Serve(newSingleConnListener(conn))
 	if errors.Is(err, net.ErrClosed) {
