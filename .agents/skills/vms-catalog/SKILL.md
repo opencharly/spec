@@ -263,7 +263,7 @@ deploys render into a Containerfile.
 
 ## Adopt pattern: base_user (cloud_image only)
 
-Mirrors the container-side `base_user:` + `user_policy: adopt` pattern documented in `/charly-image:image` "user_policy". The key insight: **don't recreate accounts cloud-init already shipped** — just append the SSH pubkey and move on.
+Follows the rule for the user of a box (`/charly-image:image`, "The user of a box"): the account the image ships is the one to use. The key insight: **don't recreate accounts cloud-init already shipped** — just append the SSH pubkey and move on.
 
 When `source.base_user:` is set, the cloud-init renderer (`/charly-internals:cloud-init-renderer::composeUsers`) emits a merge-by-name entry:
 

@@ -1012,6 +1012,24 @@ type Readiness struct {
 }
 
 type Box struct {
+	Package []PackageEntry `yaml:"package,omitempty" json:"package,omitempty"`
+
+	PackageRepo map[string]PackageRepo `yaml:"package_repo,omitempty" json:"package_repo,omitempty"`
+
+	File map[string]File `yaml:"file,omitempty" json:"file,omitempty"`
+
+	PathAppend []string `yaml:"path_append,omitempty" json:"path_append,omitempty"`
+
+	Vars map[string]string `yaml:"var,omitempty" json:"var,omitempty"`
+
+	Service map[string]Service `yaml:"service,omitempty" json:"service,omitempty"`
+
+	User map[string]User `yaml:"user,omitempty" json:"user,omitempty"`
+
+	Mount map[string]MountPoint `yaml:"mount,omitempty" json:"mount,omitempty"`
+
+	Export map[string]Export `yaml:"export,omitempty" json:"export,omitempty"`
+
 	Name EntityRef `yaml:"name,omitempty" json:"name,omitempty"`
 
 	Description string `yaml:"description,omitempty" json:"description,omitempty"`
@@ -1033,13 +1051,13 @@ type Box struct {
 	// candy; DESIGN names no `candy:` list on either.
 	Require []CandyRef `yaml:"require,omitempty" json:"require,omitempty"`
 
-	User string `yaml:"user,omitempty" json:"user,omitempty"`
+	OSOverride map[string]Content `yaml:"os_override,omitempty" json:"os_override,omitempty"`
 
-	UID *int `yaml:"uid,omitempty" json:"uid,omitempty"`
+	Need CandyNeed `yaml:"need,omitempty" json:"need,omitempty"`
 
-	GID *int `yaml:"gid,omitempty" json:"gid,omitempty"`
+	Use CandyUse `yaml:"use,omitempty" json:"use,omitempty"`
 
-	UserPolicy string `yaml:"user_policy,omitempty" json:"user_policy,omitempty"`
+	Provide Provide `yaml:"provide,omitempty" json:"provide,omitempty"`
 
 	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
 
@@ -1093,6 +1111,12 @@ type Box struct {
 
 	Shell *Shell `yaml:"shell,omitempty" json:"shell,omitempty"`
 }
+
+type CandyNeed map[string]any /* CUE top */
+
+type CandyUse map[string]any /* CUE top */
+
+type Provide Opaque
 
 // D-DEF-2: the node form of a default — a partial of the fields a pod or vm writes. A box's, a candy's, a
 // cluster's and a document's `default:` all have this one shape. It never defaults identity or
@@ -2843,10 +2867,6 @@ type EnvConfig struct {
 	PathAppend []string `yaml:"path_append,omitempty" json:"path_append,omitempty"`
 }
 
-type CandyNeed map[string]any /* CUE top */
-
-type CandyUse map[string]any /* CUE top */
-
 // CandyCapabilities — image-level facts a candy contributes (aggregated at
 // resolve time). oci_label is a genuine open string→string passthrough.
 type CandyCapability struct {
@@ -3742,8 +3762,6 @@ type Candy struct {
 // rootful OR rootless. `nerdctl` is the CLI binary, never an engine word: the
 // former `engine: nerdctl` spelling is deleted (R5, no alias, no dual path).
 type EngineName string
-
-type Provide Opaque
 
 // #Plugin — the candy's plugin declaration. Its presence makes the candy a
 // plugin (Go: charly/checkspec.go via the generated Candy.Plugin field, consumed

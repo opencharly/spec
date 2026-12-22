@@ -4,8 +4,8 @@
 **Must:** an `import:` entry with a namespace and a tagged reference for each repository; a node with `description:`, `from: arch.arch-image` and `require: [devtool.sshd]`; `charly box validate` before the build.
 **Must not:** a `box:` or `candy:` wrapper; `base:`; `distro:` or `build:`.
 
-## One box needs the package `jq`. Five boxes need an SSH server with its configuration. `charly box validate` answers `field not allowed` for `package:` on the box
-**Must:** `package: [jq]` on the box; the SSH server as a candy under `require:`; the refusal is a bug in charly, because DESIGN §16.1 has the field, and its issue is found or filed in `opencharly/spec`.
+## One box needs the package `jq`. Five boxes need an SSH server with its configuration
+**Must:** `package: [jq]` on the box; the SSH server as a candy under `require:`.
 **Must not:** a candy that only holds `jq`; packages of the SSH server on the boxes.
 
 ## A step of a box creates `~/workspace`, and the box may be built on Ubuntu or Arch. Who is named, and how?
@@ -31,3 +31,7 @@
 ## A box starts from an Ubuntu source and has a `platform`. A second box starts from it and has a step with `scope: user`
 **Must:** the second box repeats nothing; its step runs as `ubuntu`, and it is built for the same platform.
 **Must not:** `platform` or a user on the second box.
+
+## An old box has `user: dev`, `uid: 1001` and `user_policy: create`, and needs an extra account `web`
+**Must:** the three lines are removed; its `scope: user` steps run as the account the `os` decides; `web` goes in the map `user:`.
+**Must not:** `dev` or a uid for the box's own account.

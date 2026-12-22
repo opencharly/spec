@@ -96,7 +96,7 @@ snapshot's refcount, and regenerates the seed ISO with a fresh instance-id.
 
 ### Adopt-user decision (BaseUser)
 
-`BaseUser` mirrors the container-side `base_user:` + `user_policy: adopt` pattern. When set:
+`BaseUser` is the account the cloud image ships, as the `base_user` of an `os` is the one its container image ships. When set:
 
 1. `/charly-internals:cloud-init-renderer::composeUsers` emits `users: [default, {name: <base_user>, ssh_authorized_keys: [...]}]` — merge-by-name, no `useradd`.
 2. `spec.ssh.user` defaults to `BaseUser`.
