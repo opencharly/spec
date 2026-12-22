@@ -156,8 +156,8 @@ func TestTheComparisonReportsADifference(t *testing.T) {
 }
 
 // TestTheComposedShapesAreDesigns holds the forms the tests put in the place of the placeholders to the
-// ones DESIGN.cue declares. #InnerCandyName is not one of them: its form names the words of the kinds,
-// which plugins serve.
+// ones DESIGN.cue declares. #InnerCandyName is not one of them: its form names the kinds and the
+// fields of a candy, which their plugins declare.
 func TestTheComposedShapesAreDesigns(t *testing.T) {
 	forms := func(where, src string) map[string]string {
 		file, err := parser.ParseFile(where, src)

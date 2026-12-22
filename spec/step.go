@@ -1,6 +1,6 @@
 package spec
 
-// step.go — #Step (schema/step.cue). The arm table is CUE's: it closes each intent's field set
+// step.go — a step of a plan. The arm table is CUE's (#StepAlt, schema/step.cue): it closes each intent's field set
 // (D-VERB-5). The Go shape is one struct, because the generator cannot express a disjunction: the
 // intent keyword says which arm a value is, and a check step's verb is its one remaining key.
 

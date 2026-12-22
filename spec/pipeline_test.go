@@ -30,7 +30,7 @@ import (
 // (or a generator that stopped emitting) would make every absence below "pass" for the wrong
 // reason, so a def this module keeps is asserted PRESENT in the same value.
 func TestPipelineBodyDefsAreNotInTheContract(t *testing.T) {
-	schema := loadPipelineSchema(t)
+	schema := loadVmSchema(t)
 
 	// Positive control: the concatenation and the generator both work. `#CandyValue` is a def
 	// this module owns and keeps.

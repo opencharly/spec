@@ -102,7 +102,8 @@ func TestComposeDocumentLinksEveryPackage(t *testing.T) {
 }
 
 // TestComposeDocumentHoldsRegisteredWords gives a plugin its own capability type and verb. Its kind asks
-// for them through the placeholders, and only the words the registry composes are accepted.
+// for them through the placeholders, as do a candy and a request of spec, and only the words the registry
+// composes are accepted.
 func TestComposeDocumentHoldsRegisteredWords(t *testing.T) {
 	const lampPath = "github.com/opencharly/plugin-lamp"
 	validate := composed(t, `package document
@@ -112,7 +113,11 @@ import (
 	"github.com/opencharly/spec/schema"
 )
 
-#NodeAlt: lamp: {lamp!: _lamp.#Lamp}
+#NodeAlt: {
+	lamp: {lamp!: _lamp.#Lamp}
+	candy: schema.#Candy
+	request: schema.#StepInput
+}
 _type: lamp: _lamp.#LampType
 #Need: {for t, c in _type {(t)?: {[c.key]: {c.need..., if c.lease {schema.#LeaseFields...}}}}}
 #Use: {for t, c in _type {(t)?: {[c.key]: {c.use..., if c.lease {schema.#LeaseFields...}}}}}
@@ -136,6 +141,22 @@ _check: {check!: schema.#Text, lamp!: _lamp.#LampCheck}
 	build_with?: {[schema.#BuildManager]: schema.#Name}
 }
 `)})
+	for _, c := range []struct {
+		kind, node string
+		ok         bool
+	}{
+		{"candy", `{description: "d", need: lamp: desk: watt: 5}`, true},
+		{"candy", `{description: "d", need: gpu: nvidia: {}}`, false},
+		{"candy", `{description: "d", provide: lamp: desk: watt: 5}`, true},
+		{"candy", `{description: "d", step: [{check: "b", lamp: lit: true}]}`, true},
+		{"candy", `{description: "d", step: [{check: "b", http: "x"}]}`, false},
+		{"request", `{node: "web", step: [{check: "b", lamp: lit: true}]}`, true},
+		{"request", `{node: "web", step: [{check: "b", lamp: lit: 3}]}`, false},
+	} {
+		if err := validate(c.kind, c.node); (err == nil) != c.ok {
+			t.Errorf("%s %s: accepted=%v, want %v: %v", c.kind, c.node, err == nil, c.ok, err)
+		}
+	}
 	for node, ok := range map[string]bool{
 		`{lamp: need: lamp: desk: watt: 5}`:                                    true,
 		`{lamp: need: lamp: desk: {watt: 5, exclusive: true}}`:                 true,

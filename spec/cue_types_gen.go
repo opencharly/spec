@@ -3599,7 +3599,7 @@ type Candy struct {
 	// need/use — the authored capability-ask surface (§8): what this candy MUST be given and what
 	// it CAN be given, one entry per capability type. Core composes #Need and #Use from the
 	// registered types (D-SCH-12); a candy's `parameter:` entry additionally carries `one_of`
-	// (D-SCH-7), which is why the candy shape is #CandyNeed rather than #Need.
+	// (D-SCH-9), which is why the candy shape is #CandyNeed rather than #Need.
 	Need CandyNeed `yaml:"need,omitempty" json:"need,omitempty"`
 
 	Use CandyUse `yaml:"use,omitempty" json:"use,omitempty"`
@@ -4141,7 +4141,7 @@ type EnvUse struct {
 }
 
 // A parameter: a value a node takes from whoever references it. A candy's is a bounded choice,
-// never a substitution (D-SCH-7); a pipeline's is any text.
+// never a substitution (D-SCH-9); a pipeline's is any text.
 type ParameterNeed struct {
 	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
 
@@ -4160,7 +4160,7 @@ type ParameterProvide struct {
 	Value Text `yaml:"value,omitempty" json:"value"`
 }
 
-// D-SCH-7: a candy's parameter is a bounded choice, so its entry carries `one_of`.
+// D-SCH-9: a candy's parameter is a bounded choice, so its entry carries `one_of`.
 type CandyParameterNeed struct {
 	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
 
@@ -8628,9 +8628,6 @@ type DriverWord Word
 
 // #InnerCandyName is the name of a candy inside a candy.
 type InnerCandyName Name
-
-// #BuildManager is the word of a manager that runs while a box is built, such as `pixi`.
-type BuildManager Word
 
 // #PodSidecar mirrors Go SidecarConfig: a single-key wrapper around a map of
 // named sidecar templates. CLOSED (the struct has exactly one field).

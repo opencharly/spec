@@ -178,8 +178,8 @@ package schema
 	requires_capability?: [...(string & !="")] @go(RequiresCapability)
 	// need/use mirror candy.cue's authored pair (M4; schema/capability.cue carries the shapes),
 	// projected onto the build model the same way every other candy field is.
-	need?: #CandyNeed @go(Need,optional=nillable)
-	use?:  #CandyUse @go(Use,optional=nillable)
+	need?: #CandyNeed @go(Need)
+	use?:  #CandyUse @go(Use)
 	capability?: #CandyCapability @go(Capability,optional=nillable)
 	secret?: [...#CandySecret] @go(Secret)
 	// endpoint: the endpoints the candy provides (its `provide: {endpoint: …}`, D-CAP-8), as the

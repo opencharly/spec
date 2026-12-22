@@ -17,9 +17,8 @@ import (
 // not compile on a tree without schema/step_method.cue, because spec.StepOutput is generated
 // from it.
 func TestStepMethodShapes(t *testing.T) {
+	root := schematest.Compile(t)
 	ctx := cuecontext.New()
-	source := schematest.Source(t)
-	root := ctx.CompileString(source)
 	input := root.LookupPath(cue.ParsePath("#StepInput"))
 	output := root.LookupPath(cue.ParsePath("#StepOutput"))
 

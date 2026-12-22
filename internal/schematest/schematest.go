@@ -14,7 +14,7 @@ import (
 )
 
 // Shapes is the composed form of each placeholder. #InnerCandyName stays a #Name: the words it
-// excludes are those of the kinds, and no plugin is registered here.
+// excludes are the kinds and the fields of a candy, which their plugins declare.
 const Shapes = `
 #Need: {for t, c in _capability if c.need != _|_ {
 	(t)?: {[c.key]: {c.need..., if c.lease {#LeaseFields...}}}

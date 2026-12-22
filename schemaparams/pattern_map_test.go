@@ -38,9 +38,7 @@ import (
 // The last two cases carry a REQUIRED field in the element -- the shape that exposed the second
 // half of this defect. A closed definition merged with the lease fields evaluates to BOTTOM
 // ("exclusive: field not allowed"), so the emitter reached its `any /* TODO */` fallback and the
-// payload was lost again, spelled `map[string]any` instead of `struct {}`. The schema no longer
-// produces that bottom (schema/capability.cue declares the lease field on the leasable shapes);
-// these cases pin the generator side: whatever the element is, a required field must survive
+// payload was lost again, spelled `map[string]any` instead of `struct {}`. These cases pin the generator side: whatever the element is, a required field must survive
 // into the map's value type.
 const patternFixture = `package schema
 

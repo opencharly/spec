@@ -14,12 +14,8 @@ import (
 // (D-PUB-1). So a vm deployment declares a guest endpoint and publishes it by name in its own
 // body, and the shipped schema accepts exactly that; an undeclared field stays refused.
 func TestDeployBodyProvidesAndPublishesAnEndpoint(t *testing.T) {
-	src := schematest.Source(t)
+	v := schematest.Compile(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(src)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	deploy := v.LookupPath(cue.ParsePath("#Deploy"))
 	check := func(lit string) error {
 		u := deploy.Unify(ctx.CompileString(lit))

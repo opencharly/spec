@@ -7,27 +7,13 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/internal/schematest"
 	"github.com/opencharly/spec/spec"
 )
-
-// shippedSchema compiles the SHIPPED schema (schema.FS through schemaconcat, the same path the runtime
-// and `charly task cue-gen` use) and returns its root value.
-func shippedSchema(t *testing.T) cue.Value {
-	t.Helper()
-	src := schematest.Source(t)
-	ctx := cuecontext.New()
-	v := ctx.CompileString(src)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
-	return v
-}
 
 // TestAbsPathNamesAVariable: a path an author writes is absolute or starts with a variable, and a
 // variable is written `${NAME}` (D-SCH-7).
 func TestAbsPathNamesAVariable(t *testing.T) {
-	path := shippedSchema(t).LookupPath(cue.ParsePath("#AbsPath"))
+	path := compileShipped(t).LookupPath(cue.ParsePath("#AbsPath"))
 	ctx := cuecontext.New()
 	accepted := func(src string) error { return path.Unify(ctx.CompileString(src)).Validate(cue.Concrete(true)) }
 	for _, src := range []string{`"/etc/a"`, `"${HOME}/.config/a"`, `"/opt/${NAME}/a"`} {
@@ -45,7 +31,7 @@ func TestAbsPathNamesAVariable(t *testing.T) {
 // TestSecretUse: a `use:` of a secret names at most the host file its value comes from, a literal
 // path (D-SEC-1, D-STORE-13).
 func TestSecretUse(t *testing.T) {
-	use := shippedSchema(t).LookupPath(cue.ParsePath("#SecretUse"))
+	use := compileShipped(t).LookupPath(cue.ParsePath("#SecretUse"))
 	ctx := cuecontext.New()
 	accepted := func(src string) error { return use.Unify(ctx.CompileString(src)).Validate(cue.Concrete(true)) }
 	for _, src := range []string{`{}`, `{src: "/run/keys/db"}`, `{src: "~/.keys/db"}`, `{src: "$CHARLY_CONFIG_HOME/db"}`} {

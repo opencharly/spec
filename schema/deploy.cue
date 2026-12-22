@@ -59,7 +59,7 @@ package schema
 	// userns; local/agent/volume declare none. DESIGN.cue's `_deploymentKind` rows carry this
 	// (`_#EngineHost`/`_#HypervisorHost`); the runtime consults the STAMPED trait, never the
 	// substrate kind word (D-LAW-8, D-GEN-5).
-	host?: #Need @go(Host,optional=nillable)
+	host?: #Need @go(Host)
 	// selectors: the authored DEPLOY SELECTOR fields this substrate accepts.
 	//   "engine"  — a container-engine selector (pod).
 	//   "backend" — a VM-backend selector (vm).
@@ -149,7 +149,7 @@ package schema
 	// provide: what this deployment provides beyond its box (D-CAP-3, DESIGN #DeploymentFields) —
 	// a vm's endpoints among them, since a vm composes no candy chain to inherit them from. Its
 	// `endpoint` entries are published by name like the box's (D-PUB-1).
-	provide?: #Provide @go(Provide,optional=nillable)
+	provide?: #Provide @go(Provide)
 	// publish: the host side of each provided endpoint this deployment publishes (D-PUB-1). Its
 	// entry default covers the endpoints the composed stack provides (D-DEF-6).
 	publish?: {[string]: #Publication} @go(Publish,type=map[string]Publication) @covers(provide=endpoint)

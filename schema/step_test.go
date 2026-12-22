@@ -14,12 +14,8 @@ import (
 // TestStepArms holds the Go codec's key sets equal to #StepAlt's arms, and checks that #Step
 // accepts each intent and refuses what no arm writes.
 func TestStepArms(t *testing.T) {
-	conc := schematest.Source(t)
+	v := schematest.Compile(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(conc)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	labels := func(paths ...string) []string {
 		var out []string
 		for _, path := range paths {

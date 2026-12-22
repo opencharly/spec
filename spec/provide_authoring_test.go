@@ -24,14 +24,9 @@ import (
 
 func validateCandy(t *testing.T, doc string) error {
 	t.Helper()
-	src := schematest.Source(t)
-	v := cuecontext.New().CompileString(src)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
-	def := v.LookupPath(cue.ParsePath("#Candy"))
+	def := schematest.Compile(t).LookupPath(cue.ParsePath("#Candy"))
 	if !def.Exists() {
-		t.Fatal("#Candy does not resolve in the shipped schema")
+		t.Fatal("#Candy does not resolve in the composed schema")
 	}
 	probe := cuecontext.New().CompileString(doc)
 	if probe.Err() != nil {

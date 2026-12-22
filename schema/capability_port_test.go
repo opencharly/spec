@@ -1,30 +1,14 @@
 package schema_test
 
-// capability_port_test.go — the R7 half of the capability-ask port.
+// capability_port_test.go — the capability surface of schema/capability.cue: the word tables, the table
+// of the capability types and the shapes composed from it. spec ships #Need, #Use and #Provide as
+// placeholders (D-SCH-12); internal/schematest composes them for the tests.
 //
-// DESIGN.cue declares the §8/§9 capability surface in full (the M4 host words at :217-244, the
-// table and its shapes at :466-537, the M3 driver table its `driver_api` row keys off at
-// :113-146/:245-274, the role vocabulary its last row loops over at :1138). schema/capability.cue is
-// that declaration MOVED into the contract module.
-//
-// WHAT THIS FILE PINS, and why each assertion can fail:
-//
-//   - the WORD SETS, exactly. This is not pedantry, and the reason is a measured incident rather than a
-//     principle: three of DESIGN.cue's generic words HAD been taken by unrelated concepts in other
-//     schema files, and CUE UNIFIES two definitions of one name SILENTLY — the union of the two
-//     `_device` tables evaluated to 14 words with exit 0, and neither `cue-gen` nor `go build` refused
-//     it. spec#354 and spec#356 gave each concept its own name, so the tables below are DESIGN's
-//     alone; this assertion is what keeps them that way, because a future file re-spending one of
-//     these words would merge just as quietly.
-//   - the shapes composed from the table (#Need, #Use and #Provide), so a hand-written list cannot
-//     stand in for the table. spec ships them as placeholders (D-SCH-12); internal/schematest composes
-//     them for the tests.
-//   - the LEASE placement (D-HW-8: only a leasable type's entry carries `exclusive`).
-//   - #Candy's parameter entry carries `one_of` (D-SCH-7), which is the whole reason #CandyNeed
-//     exists beside #Need.
-//   - the Go wiring (#Candy/#CandyModel carry the pair).
+// The word sets are pinned exactly, because CUE unifies two definitions of one name without an error:
+// a table that another file declares too would hold the words of both.
 
 import (
+	"fmt"
 	"reflect"
 	"sort"
 	"strings"
@@ -40,17 +24,12 @@ import (
 // the CONTRACT's behaviour rather than through a lookup: every word DESIGN.cue gives the table must be
 // ACCEPTED by #Need and a word it does not give must be REFUSED.
 //
-// Behaviour is the assertion that matters here, because three of DESIGN.cue's generic words HAD been
-// taken by unrelated concepts in other schema files and CUE merges two definitions of one name SILENTLY
-// (measured before spec#354/#356: `_device` plus schema/vm.cue's `_device` evaluated to 14 words with
-// exit 0). A merged table lets the foreign word pass, so the REFUSED half is what catches it — and
-// neither cue-gen nor go build refuses the merge. The names are separate now; this assertion is what
-// keeps a future file from re-spending one.
+// The refused half is what finds a table merged with another file's of the same name.
 func TestTheCapabilityVocabulariesAreDesigns(t *testing.T) {
 	v := compileShipped(t)
 	need := v.LookupPath(cue.ParsePath("#Need"))
 	if !need.Exists() {
-		t.Fatal("#Need does not resolve in the shipped schema")
+		t.Fatal("#Need does not resolve in the composed schema")
 	}
 
 	for _, c := range []struct {
@@ -84,12 +63,17 @@ func TestTheCapabilityVocabulariesAreDesigns(t *testing.T) {
 		}
 	}
 
-	// The table has exactly the 16 DESIGN rows plus the five role rows: a type nobody declared is refused.
+	// A type nobody declares is refused.
 	if err := unifiesWith(need, `{nosuchtype: {x: {}}}`); err == nil {
 		t.Error("#Need accepted a capability type that is not a row of _capability")
 	}
-	if err := unifiesWith(v.LookupPath(cue.ParsePath("#Candy")), `{description: "d", module: "github.com/opencharly/plugin-hop", provide: {command: {hop: {}}}}`); err == nil {
-		t.Error("#Candy provides a word under `command`, which is no role")
+	candy := v.LookupPath(cue.ParsePath("#Candy"))
+	provides := `{description: "d", module: "github.com/opencharly/plugin-hop", provide: {%s: {hop: {}}}}`
+	if err := unifiesWith(candy, fmt.Sprintf(provides, "subcommand")); err != nil {
+		t.Errorf("#Candy refused a word under a role: %v", err)
+	}
+	if err := unifiesWith(candy, fmt.Sprintf(provides, "command")); err == nil || !strings.Contains(err.Error(), "provide.command") {
+		t.Errorf("#Candy provides a word under `command`, which is no role: %v", err)
 	}
 	// A role row's KEY is a #Word — any schema word, which is what `<role>:<word>` means (D-ROLE-6) — so a
 	// non-#Word must still be refused.
@@ -129,32 +113,33 @@ func unifiesWith(def cue.Value, expr string) error {
 	return def.Unify(probe).Validate(cue.Concrete(true))
 }
 
-// TestTheNeedUseProvideAreDerivedFromTheTable holds the keys of the three composed shapes to the table:
-// every row is a key of #Need and #Use, and the rows that declare `provide:` are the keys of #Provide.
+// TestTheNeedUseProvideAreDerivedFromTheTable holds the keys of the three composed shapes to the ones
+// they have in DESIGN.cue.
 func TestTheNeedUseProvideAreDerivedFromTheTable(t *testing.T) {
-	all := []string{"env", "parameter", "secret", "endpoint", "network", "harness", "gpu", "device",
-		"cpu", "memory", "storage", "isolation", "privilege", "outbound", "driver_api",
-		"kind", "driver", "verb", "subcommand", "type", "api"}
-	provided := []string{"env", "parameter", "network", "endpoint", "kind", "driver", "verb", "subcommand", "type", "api"}
-
-	v := compileShipped(t)
-	for def, want := range map[string][]string{"#Need": all, "#Use": all, "#Provide": provided} {
+	design := cuecontext.New().CompileString(designCue(t))
+	composed := compileShipped(t)
+	keys := func(v cue.Value, def string) []string {
 		fields, err := v.LookupPath(cue.ParsePath(def)).Fields(cue.Optional(true))
 		if err != nil {
 			t.Fatalf("%s: %v", def, err)
 		}
-		var got []string
+		var out []string
 		for fields.Next() {
-			got = append(got, fields.Selector().Unquoted())
+			out = append(out, fields.Selector().Unquoted())
 		}
-		sort.Strings(got)
-		if !reflect.DeepEqual(got, sortedCopy(want)) {
-			t.Errorf("%s has the keys %v, want %v", def, got, sortedCopy(want))
+		sort.Strings(out)
+		return out
+	}
+	for _, def := range []string{"#Need", "#Use", "#Provide"} {
+		got, want := keys(composed, def), keys(design, def)
+		if len(want) == 0 || !reflect.DeepEqual(got, want) {
+			t.Errorf("%s has the keys %v, want %v", def, got, want)
 		}
 	}
 }
 
-// TestALeasableEntrySaysHowMuch: a cpu need counts and a memory or storage need has a size (D-HW-8).
+// TestALeasableEntrySaysHowMuch: a cpu need counts, a memory or storage need has a size, and each of them
+// can be exclusive, which an entry of another type cannot (D-HW-8).
 func TestALeasableEntrySaysHowMuch(t *testing.T) {
 	v := compileShipped(t)
 	for _, def := range []string{"#Need", "#Use", "#CandyNeed", "#CandyUse"} {
@@ -202,7 +187,7 @@ func TestTheLeaseFieldIsOnlyOnLeasableTypes(t *testing.T) {
 	}
 }
 
-// TestACandyParameterNeedMustCarryOneOf pins D-SCH-7 — the one reason #CandyNeed exists beside #Need.
+// TestACandyParameterNeedMustCarryOneOf pins D-SCH-9 — the one reason #CandyNeed exists beside #Need.
 func TestACandyParameterNeedMustCarryOneOf(t *testing.T) {
 	v := compileShipped(t)
 	candyNeed := v.LookupPath(cue.ParsePath("#CandyNeed"))
@@ -210,7 +195,7 @@ func TestACandyParameterNeedMustCarryOneOf(t *testing.T) {
 		t.Fatalf("#CandyNeed does not validate on its own: %v", err)
 	}
 	if err := unifiesWith(candyNeed, `{parameter: {p: {description: "no bounded choice"}}}`); err == nil {
-		t.Error("a candy parameter need WITHOUT `one_of` was accepted — D-SCH-7 makes it a bounded choice")
+		t.Error("a candy parameter need WITHOUT `one_of` was accepted — D-SCH-9 makes it a bounded choice")
 	}
 	if err := unifiesWith(candyNeed, `{parameter: {p: {one_of: ["a", "b"]}}}`); err != nil {
 		t.Errorf("a candy parameter need WITH `one_of` was refused: %v", err)
@@ -268,12 +253,6 @@ func TestCandyAndCandyModelCarryTheAskPair(t *testing.T) {
 			}
 		}
 	}
-}
-
-func sortedCopy(in []string) []string {
-	out := append([]string(nil), in...)
-	sort.Strings(out)
-	return out
 }
 
 // jsonField finds the struct field whose JSON key is key.

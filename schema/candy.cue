@@ -44,9 +44,9 @@ package schema
 	// need/use — the authored capability-ask surface (§8): what this candy MUST be given and what
 	// it CAN be given, one entry per capability type. Core composes #Need and #Use from the
 	// registered types (D-SCH-12); a candy's `parameter:` entry additionally carries `one_of`
-	// (D-SCH-7), which is why the candy shape is #CandyNeed rather than #Need.
-	need?: #CandyNeed @go(Need,optional=nillable)
-	use?:  #CandyUse @go(Use,optional=nillable)
+	// (D-SCH-9), which is why the candy shape is #CandyNeed rather than #Need.
+	need?: #CandyNeed @go(Need)
+	use?:  #CandyUse @go(Use)
 	// provide — the authored capability-SET surface (§8), the mirror of need/use: DESIGN.md:572
 	// spells the form as `provide: {<type>: {<name>: <attributes>}}` and :567 says "this node SETS
 	// it". Core composes #Provide from the same registered types as #Need and #Use (D-SCH-12).
@@ -56,7 +56,7 @@ package schema
 	// spec#368 have migrated, and the guards below refuse any manifest that provides ONE capability
 	// through both, so the duplication cannot GROW while it shrinks. Delete the legacy keys when
 	// that count is 0.
-	provide?: #Provide @go(Provide,optional=nillable)
+	provide?: #Provide @go(Provide)
 
 	// D-CAP-2/C4: one provide surface PER CAPABILITY ROW. A guard pairs a legacy map with the
 	// `provide:` row that carries the same capability, so a node may hold a legacy map beside a

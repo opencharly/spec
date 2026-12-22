@@ -171,7 +171,7 @@ _roleWord: [for w, _ in _role {w}]
 _capability: {
 	[#Word]: #CapabilityRow
 	env:        {key: #EnvName, need: {}, use: #EnvUse, provide: #EnvProvide}
-	parameter:  {key: #Name, need: #ParameterNeed, use: #ParameterUse, provide: #ParameterProvide} // D-SCH-7
+	parameter:  {key: #Name, need: #ParameterNeed, use: #ParameterUse, provide: #ParameterProvide} // D-SCH-9
 	secret:     {key: #Name, need: {}, use: #SecretUse}
 	endpoint:   {key: #Name, need: #EndpointNeed, use: #EndpointNeed, provide: #Endpoint}
 	network:    {key: #Name, need: {}, use: {}, provide: {}}
@@ -197,15 +197,15 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 #EnvUse:     {default?: #InitNeutral}
 
 // A parameter: a value a node takes from whoever references it. A candy's is a bounded choice,
-// never a substitution (D-SCH-7); a pipeline's is any text.
+// never a substitution (D-SCH-9); a pipeline's is any text.
 #ParameterNeed:    {description?: #Text, one_of?: #TextSet}
 #ParameterUse:     {#ParameterNeed..., default?: #Text}
 #ParameterProvide: {value!: #Text}
-// D-SCH-7: a candy's parameter is a bounded choice, so its entry carries `one_of`.
+// D-SCH-9: a candy's parameter is a bounded choice, so its entry carries `one_of`.
 #CandyParameterNeed: {#ParameterNeed..., one_of!: #TextSet}
 #CandyParameterUse:  {#ParameterUse..., one_of!: #TextSet}
-#CandyNeed: {#Need..., parameter?: {[#Name]: #CandyParameterNeed}} // D-SCH-7
-#CandyUse:  {#Use..., parameter?: {[#Name]: #CandyParameterUse}}   // D-SCH-7
+#CandyNeed: {#Need..., parameter?: {[#Name]: #CandyParameterNeed}} // D-SCH-9
+#CandyUse:  {#Use..., parameter?: {[#Name]: #CandyParameterUse}}   // D-SCH-9
 
 #EndpointNeed: {protocol!: or(_protocolWord)}
 #CountNeed: {count!: #Count}

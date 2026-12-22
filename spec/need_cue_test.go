@@ -58,4 +58,11 @@ func TestDeployAndBoxMetadataCarryNeed(t *testing.T) {
 		t.Fatalf("decode a box need: %v", err)
 	}
 	wantJSON(t, "box need", m.Need, `{"device":{"kvm":{}}}`)
+
+	// any GPU is a need, and no GPU need is none (D-HW-9)
+	var anyGPU Deploy
+	if err := yaml.Unmarshal([]byte("need:\n  gpu: {}\n"), &anyGPU); err != nil {
+		t.Fatalf("decode a need of any gpu: %v", err)
+	}
+	wantJSON(t, "a need of any gpu", anyGPU.Need, `{"gpu":{}}`)
 }

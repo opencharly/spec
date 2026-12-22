@@ -23,4 +23,4 @@ package schema
 #DeploymentStep: #Opaque @go(-)
 
 // #BuildManager is the word of a manager that runs while a box is built, such as `pixi`.
-#BuildManager: #Word
+#BuildManager: #Word @go(-)
