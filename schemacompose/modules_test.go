@@ -54,9 +54,9 @@ func pluginTrees() map[string]fs.FS {
 	}
 }
 
-func composed(t *testing.T, trees map[string]fs.FS) func(kind, node string) error {
+func composed(t *testing.T, source string, trees map[string]fs.FS) func(kind, node string) error {
 	t.Helper()
-	inst, err := ComposeDocument(nil, document, trees)
+	inst, err := ComposeDocument(nil, source, trees)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func composed(t *testing.T, trees map[string]fs.FS) func(kind, node string) erro
 // uses (D-PAT-2) and each placeholder to the shape core gives it, however deep it stands (D-SCH-12). Both
 // plugins name a definition #Item, which stays each plugin's own.
 func TestComposeDocumentLinksEveryPackage(t *testing.T) {
-	validate := composed(t, pluginTrees())
+	validate := composed(t, document, pluginTrees())
 	for _, c := range []struct {
 		kind, node string
 		ok         bool
@@ -103,12 +103,52 @@ func TestComposeDocumentImportForms(t *testing.T) {
 	beta := trees[betaPath].(fstest.MapFS)
 	beta["schema/body.cue"].Data = []byte(strings.Replace(string(beta["schema/body.cue"].Data), `spec/schema"`, `spec/schema@v0:schema"`, 1))
 	beta["schema/call.cue"] = &fstest.MapFile{Data: []byte("package schema\n\nimport alpha \"" + alphaPath + "/schema\"\n\n#Beta: {call?: alpha.#AlphaApi}\n")}
-	validate := composed(t, trees)
+	validate := composed(t, document, trees)
 	if err := validate("beta", `{beta: {wait: "5s", call: word: "x_y"}}`); err != nil {
 		t.Error(err)
 	}
 	if err := validate("beta", `{beta: {wait: "5s", call: word: "X"}}`); err == nil {
 		t.Error("a message the api refuses is accepted")
+	}
+}
+
+// TestComposeDocumentKeepsNamesApart composes modules whose names meet: in the names of the modules, in a
+// field further inside that repeats an imported name, and in a file that is no part of the package.
+func TestComposeDocumentKeepsNamesApart(t *testing.T) {
+	trees := pluginTrees()
+	alpha := trees[alphaPath].(fstest.MapFS)
+	alpha["schema/plain.cue"] = &fstest.MapFile{Data: []byte("@go(params)\n\npackage schema\n\n\"kept-apart\": 1\nshared: 1\n")}
+	alpha["schema/other.cue"] = &fstest.MapFile{Data: []byte("package other\n\n#Alpha: {name!: 1}\n")}
+	for _, ignored := range []string{"more_test.cue", "more_tool.cue", "_more.cue", ".more.cue"} {
+		alpha["schema/"+ignored] = &fstest.MapFile{Data: []byte("package schema\n\n#Alpha: {name!: 1}\n")}
+	}
+	trees[betaPath] = pluginTree(betaPath, "v0.0.0", `"kept-apart": 2
+shared: 2
+#Beta: {#PackageManager: string, #Duration: int, wait!: schema.#Duration, by?: {of?: schema.#PackageManager}}
+`)
+	source := document
+	for kind, name := range map[string]string{"dot": "github.com/opencharly/plugin.beta", "host": "example.com/opencharly/plugin-beta"} {
+		trees[name] = pluginTree(name, "v0.0.0", "#Beta: {"+kind+"!: schema.#Name}\n")
+		source = strings.Replace(source, "import (\n", "import (\n\t_"+kind+" \""+name+"/schema\"\n", 1)
+		source = strings.Replace(source, "#NodeAlt: {\n", "#NodeAlt: {\n\t"+kind+": {"+kind+"!: _"+kind+".#Beta}\n", 1)
+	}
+	validate := composed(t, source, trees)
+	for _, kind := range []string{"dot", "host"} {
+		if err := validate(kind, "{"+kind+": "+kind+": \"web\"}"); err != nil {
+			t.Error(err)
+		}
+	}
+	for node, ok := range map[string]bool{
+		`{beta: {wait: "5s", by: of: "dnf"}}`: true,
+		`{beta: {wait: "5s", by: of: "zzz"}}`: false,
+		`{beta: {wait: 5}}`:                   false,
+	} {
+		if err := validate("beta", node); (err == nil) != ok {
+			t.Errorf("%s: accepted=%v, want %v: %v", node, err == nil, ok, err)
+		}
+	}
+	if err := validate("alpha", `{alpha: {name: "web"}}`); err != nil {
+		t.Error(err)
 	}
 }
 
@@ -120,12 +160,12 @@ func TestComposeDocumentRefusals(t *testing.T) {
 		edit func(m map[string]fs.FS, document *string)
 		want []string
 	}{
-		{"a word nobody serves", func(m map[string]fs.FS, _ *string) { delete(m, betaPath) }, []string{betaPath, "document.cue:7:2"}},
+		{"an imported module not supplied", func(m map[string]fs.FS, _ *string) { delete(m, betaPath) }, []string{betaPath, "document.cue:7:2"}},
 		{"a tree without a module", func(m map[string]fs.FS, _ *string) { delete(m[betaPath].(fstest.MapFS), "cue.mod/module.cue") }, []string{betaPath, "cue.mod/module.cue"}},
 		{"a tree without a schema", func(m map[string]fs.FS, _ *string) { delete(m[betaPath].(fstest.MapFS), "schema/body.cue") }, []string{betaPath, "holds no CUE file"}},
 		{"another module's tree", func(m map[string]fs.FS, _ *string) { m[betaPath] = m[alphaPath] }, []string{betaPath, alphaPath}},
 		{"a definition spec lacks", func(m map[string]fs.FS, _ *string) { body(m, "#Beta: {wait!: schema.#NoSuch}\n") }, []string{"#NoSuch", betaPath + "/schema/body.cue:5:16"}},
-		{"a hidden field of spec", func(m map[string]fs.FS, _ *string) { body(m, "#Beta: {wait!: or(schema._venueWord)}\n") }, []string{"_venueWord", "hidden", betaPath}},
+		{"a hidden field of spec", func(m map[string]fs.FS, _ *string) { body(m, "#Beta: {wait!: or(schema._venueWord)}\n") }, []string{"_venueWord", "no definition", betaPath}},
 		{"a plugin that uses another's definition", func(m map[string]fs.FS, _ *string) {
 			m[betaPath].(fstest.MapFS)["schema/body.cue"].Data = []byte("package schema\n\nimport alpha \"" + alphaPath + "/schema\"\n\n#Beta: alpha.#Alpha\n")
 		}, []string{"#Alpha", betaPath + "/schema/body.cue:5:8"}},
@@ -134,9 +174,21 @@ func TestComposeDocumentRefusals(t *testing.T) {
 			*d = strings.Replace(*d, "#PackageManager: or", "#Other: or", 1)
 		}, []string{"#PackageManager", "no shape"}},
 		{"a definition of spec declared again", func(_ map[string]fs.FS, d *string) { *d += "#Duration: string\n" }, []string{"#Duration", "contract package owns"}},
-		{"two modules with one suffix", func(m map[string]fs.FS, _ *string) {
-			m["github.com/opencharly/plugin.beta"] = pluginTree("github.com/opencharly/plugin.beta", "v0.0.0", "#X: schema.#Name\n")
-		}, []string{"plugin.beta", betaPath}},
+		{"a definition of spec named without an import", func(m map[string]fs.FS, _ *string) { body(m, "#Beta: {wait!: #Duration, n?: schema.#Name}\n") }, []string{"#Duration", betaPath + "/schema/body.cue:5:16"}},
+		{"a top-level pattern", func(m map[string]fs.FS, _ *string) { body(m, "[string]: schema.#Name\n#Beta: {}\n") }, []string{"top level", betaPath + "/schema/body.cue:5:1"}},
+		{"a top-level embedding", func(m map[string]fs.FS, _ *string) { body(m, "{#Beta: {wait!: schema.#Duration}}\n") }, []string{"top level", betaPath + "/schema/body.cue:5:1"}},
+		{"a file selected by a tag", func(m map[string]fs.FS, _ *string) {
+			m[betaPath].(fstest.MapFS)["schema/tag.cue"] = &fstest.MapFile{Data: []byte("@if(x)\n\npackage schema\n")}
+		}, []string{"@if", betaPath + "/schema/tag.cue:1:1"}},
+		{"a file that is no CUE", func(m map[string]fs.FS, _ *string) { body(m, "#Beta: {\n") }, []string{betaPath + "/schema/body.cue:"}},
+		{"a package used as a value", func(m map[string]fs.FS, _ *string) { body(m, "let s = schema\n#Beta: {wait!: s.#Duration}\n") }, []string{"no value", betaPath + "/schema/body.cue:5:9"}},
+		{"a field of a package", func(m map[string]fs.FS, d *string) {
+			m[alphaPath].(fstest.MapFS)["schema/plain.cue"] = &fstest.MapFile{Data: []byte("package schema\n\n\"kept-apart\": 1\n")}
+			*d += "#X: _alpha.\"kept-apart\"\n"
+		}, []string{"kept-apart", "no definition", "document.cue:19:5"}},
+		{"another package of a module", func(_ map[string]fs.FS, d *string) {
+			*d = strings.Replace(*d, "plugin-beta/schema\"", "plugin-beta/schema:other\"", 1)
+		}, []string{"schema:other", "document.cue:7:2"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			trees, source := pluginTrees(), document
@@ -155,8 +207,7 @@ func TestComposeDocumentRefusals(t *testing.T) {
 	}
 }
 
-// BenchmarkComposeDocument composes a document of forty plugins, about as many as a project's words come
-// from.
+// BenchmarkComposeDocument composes a document of forty plugins.
 func BenchmarkComposeDocument(b *testing.B) {
 	trees, imports, nodes := map[string]fs.FS{}, "", ""
 	for i := range 40 {

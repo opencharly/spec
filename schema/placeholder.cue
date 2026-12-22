@@ -4,11 +4,11 @@ package schema
 // the name; the composed document schema gives it its shape. This file declares nothing else, because
 // the composer takes every definition of it for a placeholder.
 
-// #PackageManager is the word of a plugin that serves the role `package`.
+// #PackageManager is the word of an operating system's package manager, such as `dnf`.
 #PackageManager: #Word
 
 // #DriverWord is the word of a driver.
 #DriverWord: #Word
 
-// #InnerCandyName is the name of a candy inside a candy, which is no field of a candy and no kind.
+// #InnerCandyName is the name of a candy inside a candy.
 #InnerCandyName: #Name

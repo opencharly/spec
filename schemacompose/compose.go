@@ -79,9 +79,9 @@ const (
 	// resolving against a toolchain default.
 	specModulePath = "github.com/opencharly/spec"
 
-	// pluginModuleRoot is the VIRTUAL module root a plugin schema is composed at. Nothing is
-	// read from the host filesystem: the plugin's `cue.mod/module.cue` and its single
-	// synthesized schema file arrive through load.Config.Overlay (whose entries imply their
+	// pluginModuleRoot is the VIRTUAL module root a package is composed at. Nothing is
+	// read from the host filesystem: the `cue.mod/module.cue` and the
+	// synthesized schema files arrive through load.Config.Overlay (whose entries imply their
 	// parent directories), and a FIXED path — never a temp dir — keeps every CUE diagnostic
 	// deterministic and free of machine-specific paths.
 	pluginModuleRoot = "/opencharly/plugin-schema"
@@ -269,8 +269,8 @@ func pluginModuleDecl(schemaFS fs.FS) ([]byte, error) {
 	return data, nil
 }
 
-// derivedPluginModuleDecl is the module declaration the compose supplies when a plugin
-// ships none. It names one dependency — spec — because that is the only module the offline
+// derivedPluginModuleDecl is the module declaration the compose supplies for a document
+// schema, and for a plugin that ships none. It names one dependency — spec — because that is the only module the offline
 // registry serves, and it pins the language version the spec module declares rather than
 // the toolchain's default (a schema's `close()` + embedded-definition idiom depends on it).
 //
