@@ -118,7 +118,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 #LabelMount: {name!: #Name, path!: #GuestPath, lease?: or(_leaseModeWord), writable?: bool}
 // A skill the stack's composed chain carries: `name` is the `skill:` node's key, its identity in the
 // project, and the rest is that node's `#Skill` value.
-#LabelSkill: {name!: #Name, #Skill...} @go(LabelSkillSpec)
+#LabelSkill: {name!: #Name, #SkillFields...} @go(LabelSkillSpec)
 // #Labels — the artifact's OCI label contract (§16.6): one label per concern, `ai.opencharly.<field>`,
 // each the JSON encoding of that concern's authoring definition.
 #Labels: {

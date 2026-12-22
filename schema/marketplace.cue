@@ -23,7 +23,7 @@ import "list"
 #MarketplaceFamily: {
 	bundle!:      #Name // D-KIND-6: the family as a harness installs it: the first segment of `/<bundle>:<moniker>`
 	caption?:     #Text // the words a harness shows for the family
-	category:     *"development" | or(_skillCategoryWord)
+	category:     *"development" | #SkillCategoryWord
 	mcp_server?:  {[#Name]: #McpServerRow}
 	description?: #Text
 	keyword?:     #TextSet
