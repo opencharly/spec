@@ -8786,6 +8786,16 @@ type DriverWord Word
 // matches no name: one that matched every name would demand a candy in each of those fields.
 type InnerCandyName Name
 
+// #PluginResolution is the recorded resolution of a package-carried plugin (D-CORE-4, D-STORE-5).
+// Its module and provided words are read from the plugin candy, not repeated in this record.
+type PluginResolution struct {
+	Repo Repo `yaml:"repo,omitempty" json:"repo"`
+
+	Rev Rev `yaml:"rev,omitempty" json:"rev"`
+
+	Tag Release `yaml:"tag,omitempty" json:"tag"`
+}
+
 // #PodSidecar mirrors Go SidecarConfig: a single-key wrapper around a map of
 // named sidecar templates. CLOSED (the struct has exactly one field).
 type PodSidecar struct {
