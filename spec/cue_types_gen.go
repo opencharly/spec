@@ -32,6 +32,20 @@ type Ref string
 // #CheckOnSet — a candy's `on:`: the entries its checks run on, none named twice (D-CHK-1).
 type CheckOnSet []CheckOn
 
+// Lists of references: unique items.
+type RefItemAlt struct {
+	Ref Ref `yaml:"ref,omitempty" json:"ref"`
+
+	Repository RepositoryRef `yaml:"repository,omitempty" json:"repository"`
+}
+
+// D-REF-3: the one written form of a repository reference, for every host and every document.
+type RepositoryRef string
+
+type RefSet []string
+
+type RefList []Ref
+
 // #NameSet — names, none twice (D-NEST-4). A pull command's `after:` is the services it waits for.
 type NameSet []Name
 
@@ -4439,9 +4453,6 @@ type Release string
 type Rev string
 
 type RepositoryTag string
-
-// D-REF-3: the one written form of a repository reference, for every host and every document.
-type RepositoryRef string
 
 type NativeRow struct {
 	Native Text `yaml:"native,omitempty" json:"native,omitempty"`
