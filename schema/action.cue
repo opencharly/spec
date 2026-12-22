@@ -16,8 +16,17 @@ package schema
 #Action: or([for _, a in #ActionAlt {a}])
 #ActionPackage:     {name!: #Package, #ManagerPackage...} @owner(spec)
 #ActionPackageRepo: {name!: #Name, #PackageRepo...} @owner(spec)
+#FileEffectAlt: { // D-IR-9
+	content:  #FileAlt.content
+	copy:     {copy!: #Digest, #FileFields...}
+	dir:      #FileAlt.dir
+	link:     #FileAlt.link
+	download: #FileAlt.download
+	extract:  #FileAlt.extract
+} @owner(spec)
+#FileEffect: or([for _, a in #FileEffectAlt {a}])
 // Keep the full embedded file union in the Go projection. The CUE constraint is unchanged.
-#ActionFile:        {path!: #AbsPath, #File...} @owner(spec) @go(ActionFile,type=map[string]any)
+#ActionFile:        {path!: #AbsPath, #FileEffect...} @owner(spec) @go(ActionFile,type=map[string]any)
 #ActionService:     {name!: #Name, #Service...} @owner(spec)
 #ActionUser:        {name!: #Name, #User...} @owner(spec)
 #ActionEnv:         {name!: #EnvName, value!: #InitNeutral} @owner(spec)

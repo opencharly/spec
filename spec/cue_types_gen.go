@@ -383,6 +383,96 @@ type ActionFields struct {
 
 type Action map[string]any
 
+type FileEffectAlt struct {
+	Content struct {
+		Content string `yaml:"content,omitempty" json:"content"`
+
+		Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
+	} `yaml:"content,omitempty" json:"content"`
+
+	Copy struct {
+		Copy Digest `yaml:"copy,omitempty" json:"copy"`
+
+		Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
+	} `yaml:"copy,omitempty" json:"copy"`
+
+	Dir struct {
+		Dir bool `yaml:"dir,omitempty" json:"dir"`
+
+		Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
+	} `yaml:"dir,omitempty" json:"dir"`
+
+	Link struct {
+		Link AbsPath `yaml:"link,omitempty" json:"link"`
+
+		Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
+	} `yaml:"link,omitempty" json:"link"`
+
+	Download struct {
+		Download Download `yaml:"download,omitempty" json:"download"`
+
+		Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
+	} `yaml:"download,omitempty" json:"download"`
+
+	Extract struct {
+		Extract Download `yaml:"extract,omitempty" json:"extract"`
+
+		Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
+	} `yaml:"extract,omitempty" json:"extract"`
+}
+
+type FileMode string
+
+type ScopeWord string
+
+type Digest string
+
+type Download struct {
+	Url Url `yaml:"url,omitempty" json:"url"`
+
+	Sha256 Sha256 `yaml:"sha256,omitempty" json:"sha256,omitempty"`
+}
+
+type Sha256 string
+
+type FileEffect map[string]any
+
 type UUIDv7 string
 
 type TargetHop struct {
@@ -861,8 +951,6 @@ type ArbiterInvokeReply struct {
 // These audit primitives are ported from DESIGN.cue. Audit namespaces use the shared
 // #Namespace rule in document_name.cue so audit and document names have the same exclusions.
 type Word string
-
-type Digest string
 
 type Timestamp string
 
@@ -4861,8 +4949,6 @@ type PullAlt struct {
 	} `yaml:"source,omitempty" json:"source"`
 }
 
-type Sha256 string
-
 type ImageRegistry string
 
 // D-DEF-2: a document's `default:` — the node form plus the one document-level host-bound value, the
@@ -6902,16 +6988,6 @@ type FeatureEntity struct {
 	Description string `yaml:"description,omitempty" json:"description,omitempty"`
 
 	Step []Step `yaml:"step,omitempty" json:"step,omitempty"`
-}
-
-type FileMode string
-
-type ScopeWord string
-
-type Download struct {
-	Url Url `yaml:"url,omitempty" json:"url"`
-
-	Sha256 Sha256 `yaml:"sha256,omitempty" json:"sha256,omitempty"`
 }
 
 // #VFIOPCIDevice is a single PCI function discovered under sysfs.
