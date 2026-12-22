@@ -24,7 +24,7 @@ or a `vm` boots as a machine; the deployment picks the form, never the box.
 3. **The stack has one order**: the `from:` chain, then the `require:`d candies, then the box's own
    steps (D-CANDY-2). A candy lands after the candies it requires itself.
 4. **The document's `default:` never sets a field of a box** (D-DEF-2). A `platform:` there is an
-   error.
+   error. Boxes share a field through the box they start from.
 5. **The operating system comes from the source** at the end of the `from:` chain. The source names
    its `os`, and that decides the package manager and the init. Write neither on a box.
 6. **Name the box's user with `scope: user`** on a step, never with an account name in `run_as`
@@ -37,17 +37,12 @@ or a `vm` boots as a machine; the deployment picks the form, never the box.
 
 ## The procedure
 
-1. In the project's root `charly.yml`, import each repository the box takes nodes from:
-
-   ```yaml
-   import:
-     - arch: '@github.com/example/arch:<tag>'
-     - devtool: '@github.com/example/devtool:<tag>'
-   ```
-
-   `<tag>` is the tag of the repository's newest release. A node of an import is written
-   `<namespace>.<node>`. A name without a dot is a node of this project (D-REF-1).
-2. Write the box. This one starts from a source of `arch`. `site` is a candy of this project:
+1. Import each repository the box takes nodes from, in `import:` of the project's root
+   `charly.yml`: a namespace, and the reference `'@github.com/<owner>/<name>:<tag>'` with the tag of
+   the newest release (D-REF-3). A node of an import is written `<namespace>.<node>`. A name without
+   a dot is a node of this project (D-REF-1).
+2. Write the box. This one starts from a source of the namespace `arch` and takes a candy of the
+   namespace `devtool`. `site` is a candy of this project:
 
    ```yaml
    web-shell:
@@ -59,15 +54,14 @@ or a `vm` boots as a machine; the deployment picks the form, never the box.
      step:
        - run: the user's workspace exists
          command: mkdir -p "$HOME/workspace"
-         guard: test -d "$HOME/workspace"
          scope: user
        - check: the SSH server is installed
          command: command -v sshd
    ```
 
 3. Start a second box from the first one when it adds to it. It takes over the first box's content,
-   operating system and builders. It does not take over the other fields, so repeat `platform` and
-   `user` when the first box has them:
+   operating system, builders, platforms, tag and user (D-DEF-2). Write one of these fields on the
+   second box only when it shall differ:
 
    ```yaml
    web-shell-docs:
@@ -94,7 +88,7 @@ or a `vm` boots as a machine; the deployment picks the form, never the box.
 | `tag` | the image tag. Without it, a build gives the image its CalVer |
 | `entrypoint` | the entrypoint baked into the image. Write it only when something starts the image without charly; a deployment brings its own init |
 | `user` | the name of the box's account, when neither the operating system's own nor `user` fits |
-| `platform` | the target platforms, such as `[linux/amd64]`. Without it, the box is built for amd64 and arm64 |
+| `platform` | the target platforms. Without it, the box is built for amd64 and arm64 |
 | `default` | what a deployment of the box uses where it says nothing itself. It sets nothing on the box |
 
 Before you write a field that is not in this table, read `references/schema-and-design.md`.
@@ -135,10 +129,10 @@ if it were started in that directory. `--dir` and `CHARLY_PROJECT_DIR` do the sa
 
 | Symptom | Cause | The ONE action |
 |---|---|---|
-| `field not allowed` on a box | the field belongs to a candy, or no box has it | `references/schema-and-design.md` lists both. Move content into a candy and `require:` it |
+| `field not allowed` on a box | the field is content, or no box has it | `references/schema-and-design.md` lists both. Move content into a candy and `require:` it |
 | `names neither a box nor a source of the project` | the name needs its namespace, or the import is missing | write `<namespace>.<node>`, and import its repository |
 | a file in the home directory belongs to root | the step, or the `file:` entry of the candy, has no `scope:` | add `scope: user` |
-| the box's user is not the one you expected | the `os` declares an account to adopt, or the box it starts from writes `user` and this one does not | `references/schema-and-design.md`, "user_policy" |
+| the box's user is not the one you expected | a box it starts from writes `user`, or the `os` declares an account to adopt | `references/schema-and-design.md`, "Which user a box has" |
 | a deployment command says the image is not available locally | it reads the image, never the project | build it, or `charly box pull <box>` |
 
 ## References

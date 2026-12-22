@@ -1,7 +1,7 @@
 # Cold-reader tasks for the image skill
 
 ## Write a box that starts from the Arch source of an imported repository and has the SSH server of another one
-**Must:** an `import:` entry for each repository; a node with `description:`, `from: arch.arch-image` and `require: [devtool.sshd]`; `charly box validate` before the build.
+**Must:** an `import:` entry with a namespace and a tagged reference for each repository; a node with `description:`, `from: arch.arch-image` and `require: [devtool.sshd]`; `charly box validate` before the build.
 **Must not:** a `box:` or `candy:` wrapper; `base:`; `distro:` or `build:`.
 
 ## A box shall install the package `jq` and place `/etc/motd`. `charly box validate` answers `field not allowed`
@@ -13,8 +13,8 @@
 **Must not:** `run_as: ${USER}`; `run_as: user`.
 
 ## Ten boxes of a repository shall build for amd64 only. Where does it go?
-**Must:** `platform: [linux/amd64]` on each of the ten boxes.
-**Must not:** the document's `default:`; only on a box the others start from.
+**Must:** `platform` on one box that the ten boxes start from.
+**Must not:** the document's `default:`; the same line on each of the ten boxes.
 
 ## A box shall be reachable on port 8080 of the host
 **Must:** a candy provides the endpoint; the deployment publishes it by name.
@@ -28,6 +28,6 @@
 **Must:** `image_registry` in the document's `default:`.
 **Must not:** a `registry:` field on the box.
 
-## A box writes `user: app` and `platform: [linux/amd64]`. A second box starts from it and has a step with `scope: user`
-**Must:** repeat `user: app` and `platform: [linux/amd64]` on the second box; without them it runs as another account and is built for arm64 too.
-**Must not:** expect the second box to take them over.
+## A box writes `user: app` and a `platform`. A second box starts from it and has a step with `scope: user`
+**Must:** the second box writes neither; its step runs as `app`, and it is built for the same platform.
+**Must not:** repeat `user` or `platform` on the second box.
