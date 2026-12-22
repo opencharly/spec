@@ -6476,6 +6476,39 @@ type CredentialHealth struct {
 	IndexMissing []string `yaml:"index_missing,omitempty" json:"index_missing,omitempty"`
 }
 
+type NodePlace struct {
+	Name Ref `yaml:"name,omitempty" json:"name"`
+
+	Kind Word `yaml:"kind,omitempty" json:"kind,omitempty"`
+
+	Line Line `yaml:"line,omitempty" json:"line"`
+
+	Column Line `yaml:"column,omitempty" json:"column"`
+}
+
+// #Line — a line of a document (DESIGN.cue #Line).
+type Line int64
+
+type Error struct {
+	Code string `yaml:"code,omitempty" json:"code"`
+
+	Message Text `yaml:"message,omitempty" json:"message"`
+
+	Identity Ref `yaml:"identity,omitempty" json:"identity,omitempty"`
+
+	Position *Position `yaml:"position,omitempty" json:"position,omitempty"`
+
+	Diagnostic []Diagnostic `yaml:"diagnostic,omitempty" json:"diagnostic,omitempty"`
+
+	Request CallId `yaml:"request,omitempty" json:"request,omitempty"`
+
+	Detail []AuditDetail `yaml:"detail,omitempty" json:"detail,omitempty"`
+}
+
+// #Directory — a directory of the host as core found it: a literal absolute path, any `$` in it a
+// character of its name. #AbsPath is what an author writes (D-SCH-7).
+type Directory string
+
 // The signed result of a method that performs an effect and returns no body.
 type Done struct {
 }
@@ -6826,6 +6859,12 @@ type EngineDescribeReply struct {
 	Capability *EngineCapability `yaml:"capability,omitempty" json:"capability,omitempty"`
 
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
+}
+
+type Position struct {
+	File Text `yaml:"file,omitempty" json:"file"`
+
+	Line Line `yaml:"line,omitempty" json:"line"`
 }
 
 // #FeatureEntity is one enumerated kind: entity + its RAW plan data (Step is
@@ -7811,9 +7850,6 @@ type WordUse struct {
 	Line Line `yaml:"line,omitempty" json:"line"`
 }
 
-// #Line — a line of a document (DESIGN.cue #Line).
-type Line int64
-
 // #DiscoveredManifest — one discovered entity directory's manifest (a `discover:` walk hit),
 // applied by the host AFTER the docs (explicit-entry-wins). `dir`/`rootDir`/`manifest` let the
 // host register a lazy candy `From:` reference (a LAYER candy) or materialize the node (any
@@ -8177,10 +8213,6 @@ type ValidateInput struct {
 
 	Stack map[string][]Ref `yaml:"stack,omitempty" json:"stack"`
 }
-
-// #Directory — a directory of the host as core found it: a literal absolute path, any `$` in it a
-// character of its name. #AbsPath is what an author writes (D-SCH-7).
-type Directory string
 
 // #KindNode — a node of the validated node's kind: its body as validation sees it (§12.1 step 4) and
 // the repository root of its document. S10: the body is the node's own kind's schema, which the
@@ -10918,7 +10950,7 @@ type SecretValue struct {
 	Value Base64 `yaml:"value,omitempty" json:"value"`
 }
 
-// #Base64 — binary data on the JSON wire (D-GEN-6). DESIGN.cue:67, byte for byte.
+// #Base64 — binary data on the JSON wire (D-GEN-6).
 type Base64 string
 
 // #SecretWrite — what `write` stores: one secret's name and its value.
@@ -11530,14 +11562,13 @@ type StoreValue StoreValueWire
 type PutInput PutInputWire
 
 // #StateKey — a state entry is named by the deployment it belongs to and the record's name.
-// DESIGN.cue:1433.
 type StateKey struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
 
 	Name Name `yaml:"name,omitempty" json:"name"`
 }
 
-// #PutOutput — every put returns the digest of the value it wrote. DESIGN.cue:1447.
+// #PutOutput — every put returns the digest of the value it wrote.
 type PutOutput struct {
 	Digest Digest `yaml:"digest,omitempty" json:"digest"`
 }

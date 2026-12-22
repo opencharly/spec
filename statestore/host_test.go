@@ -91,23 +91,33 @@ func TestStateIsDeniedOutsideTheCallersKind(t *testing.T) {
 	}
 }
 
-// TestTheUnservedRowsAnswerUnimplementedNamingTheirIssue: content and secret refuse
-// explicitly, naming the issue that tracks them — never a panic and never an empty value.
-func TestTheUnservedRowsAnswerUnimplementedNamingTheirIssue(t *testing.T) {
+// TestAnUnservedRowIsRefusedByItsName: a row this package does not serve answers Unimplemented
+// with the row's name — never a panic and never an empty value — and a request that names no row
+// is invalid.
+func TestAnUnservedRowIsRefusedByItsName(t *testing.T) {
 	s := open(t)
 	sc := ownsComfyui()
 	for name, key := range map[string]spec.StoreKeyWire{
 		"content": {Content: spec.Digest("sha256:" + strings.Repeat("a", 64))},
 		"secret":  {Secret: "comfy-api-token"},
+		// D-PROTO-17, D-PROTO-18
+		"document": {Document: &struct{}{}},
+		"release":  {Release: "opencharly/plugin-box"},
 	} {
 		_, err := s.ServeGet(sc, &pb.GetInput{Get: mustJSON(t, key)})
-		if status.Code(err) != codes.Unimplemented || !strings.Contains(err.Error(), "opencharly/charly#1362") || !strings.Contains(err.Error(), name) {
-			t.Errorf("get %s: %v, want Unimplemented naming the %s row and opencharly/charly#1362", name, err, name)
+		if status.Code(err) != codes.Unimplemented || !strings.Contains(err.Error(), "the "+name+" store row") {
+			t.Errorf("get %s: %v, want Unimplemented naming the %s row", name, err, name)
 		}
 	}
 	_, err := s.ServePut(sc, &pb.PutInput{Put: mustJSON(t, spec.PutInputWire{Secret: "aGVsbG8=", Key: "x"})})
 	if status.Code(err) != codes.Unimplemented {
 		t.Errorf("put secret: code %v (%v), want Unimplemented", status.Code(err), err)
+	}
+	if _, err := s.ServeGet(sc, &pb.GetInput{Get: []byte(`{}`)}); status.Code(err) != codes.InvalidArgument {
+		t.Errorf("get without a row: code %v (%v), want InvalidArgument", status.Code(err), err)
+	}
+	if _, err := s.ServePut(sc, &pb.PutInput{Put: []byte(`{}`)}); status.Code(err) != codes.InvalidArgument {
+		t.Errorf("put without a row: code %v (%v), want InvalidArgument", status.Code(err), err)
 	}
 }
 

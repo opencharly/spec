@@ -68,7 +68,7 @@ func (s *Store) getContent(arms map[string]any) (*pb.GetOutput, error) {
 		return nil, status.Error(codes.InvalidArgument, "invalid content key")
 	}
 	if s.content == nil {
-		return nil, status.Errorf(codes.Unimplemented, "the content store row is not served by this host (%s)", unservedRows)
+		return nil, unserved("content")
 	}
 	data, err := s.content.ReadBlob(key)
 	if errors.Is(err, fs.ErrNotExist) && !errors.Is(err, ErrContentUnavailable) {
@@ -95,7 +95,7 @@ func (s *Store) putContent(arms map[string]any) (*pb.PutOutput, error) {
 		return nil, status.Error(codes.InvalidArgument, "content is not canonical base64")
 	}
 	if s.content == nil {
-		return nil, status.Errorf(codes.Unimplemented, "the content store row is not served by this host (%s)", unservedRows)
+		return nil, unserved("content")
 	}
 	digest, err := s.content.PutBlob(data)
 	if err != nil {
