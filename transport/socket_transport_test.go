@@ -109,8 +109,7 @@ func TestSocketTransport(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait() })
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+	ctx := t.Context()
 	conn, err := Connect(pluginCore)
 	if err != nil {
 		t.Fatalf("Connect: %v", err)
