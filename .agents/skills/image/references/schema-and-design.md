@@ -7,14 +7,14 @@ refuses is a bug in charly. `charly migrate` rewrites documents when the schema 
 
 ## Fields only the schema has: add none
 
-`enabled`, `name`, `uid`, `gid`, `user_policy`, `env`, `env_file`, `security`, `network`, `init`,
-`data_image`, `bootc`, `readiness`, `cmd`, `merge`, `check_level` and `shell`.
+`enabled`, `name`, `env`, `env_file`, `security`, `network`, `init`, `data_image`, `bootc`,
+`readiness`, `cmd`, `merge`, `check_level` and `shell`.
 
-A box that has one of them keeps it. Never add one, neither to that box nor to a new box: DESIGN has
-no such field on a box. When you copy an old box, leave these fields out. If the new box cannot
+Leave one that a box already has. Never write another one, on that box or on a new one: DESIGN has no
+such field on a box. When you copy an old box, leave these fields out. If the new box cannot
 work without one, stop and file an issue in `opencharly/spec` that names the need.
 
-## user_policy and the user of a box
+## The user of a box
 
 This is the account `scope: user` means. The operating system decides it (D-SCH-7):
 
@@ -32,5 +32,13 @@ The account's name depends on the operating system, so a step says `scope: user`
 In the command of such a step, `$HOME` is the account's home. `charly box inspect <box>` prints the
 account.
 
-In DESIGN the field `user` holds users by name. An old box has a single name there, which replaces
-this account, or changes the choice with `user_policy`: `auto` is the rule above, `adopt` always takes the `base_user` and fails without one, and `create` never takes it.
+A box cannot change this account: no field of a box names it. Remove `uid`, `gid`, `user_policy` and
+a `user` with a single name from an old box.
+
+The field `user` is content, as on a candy: the further users the image gets, by name, each with an
+optional `uid`, `group` and `shell`:
+
+```yaml
+user:
+  web: {uid: 200}
+```
