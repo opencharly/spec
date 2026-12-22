@@ -4,40 +4,8 @@ package hostenv
 // remote machine over SSH. Shells out to the system `ssh` binary so
 // ~/.ssh/config, agent forwarding, and ControlMaster all Just Work.
 //
-// This is the #55 coneG import-purity relocation: the body lived in
-// sdk/kit/reexec_ssh.go (the prior S6 core→kit move), but it is a HOST
-// PRIMITIVE — an os/exec ssh shellout whose sole consumer is charly's
-// main.go (the bootstrap entry point, boundary-law clause B) — so the
-// kernel/plugin boundary law places it in a spec FABRIC slice, not in the
-// sdk capability library. Its two closest cousins (SSHExecutor +
-// EnsureCharlyInDeployVenue) live in spec/exec; its one remaining dep,
-// LoadRuntimeConfig (the hosts.<alias> lookup resolveHostAlias reads), lives
-// HERE in spec/hostenv. The home is spec/hostenv rather than spec/exec because
-// the dependency graph runs hostenv → spec/container → spec/exec
-// (spec/container/image_inspect.go imports spec/exec), so spec/exec CANNOT
-// import spec/hostenv (a back-edge cycle) while spec/hostenv CAN import
-// spec/exec (a forward edge) — and hostenv already reaches exec transitively
-// via container, so the direct spec/exec import this file adds bloats NOTHING.
-// Co-locating ReexecOverSSH with LoadRuntimeConfig is also conceptually sound:
-// the "where do I re-exec to" alias resolution is hostenv's domain; the
-// "how do I ssh there" is spec/exec. main.go inlines hostenv.ReexecOverSSH
-// (it already imports spec/hostenv) and drops its sdk/kit import (kit 3→2 in
-// charly/). The ONE thing that MUST stay in charly's own main.go is the
-// ~15-line "should I reexec" decision (shouldReexecForHost in host_exec.go) —
-// it must run before Kong dispatches to anything, mirroring
-// plugin_command_prescan.go's pre-parse hooks; that is not a new capability
-// class, it is the same decide-before-dispatch shape core owns. main.go
-// resolves the two charly-core-only inputs (the active controller binary path
-// via its own activeCharlyBinary(), and this binary's CharlyVersion()) and
-// passes them in — everything else (alias resolution, argv rewriting, the ssh
-// invocation itself) lives here.
-//
-// wantTTY (whether stdin is a terminal, deciding ssh's `-tt` pty-allocation
-// flag) is likewise threaded in as a plain bool rather than computed here via
-// golang.org/x/term: spec/hostenv is a shared fabric slice, so a NEW
-// dependency here ripples into every consumer's go.sum — a blast radius wildly
-// disproportionate to one flag decision. The caller (main.go, which already
-// links x/term) computes it.
+// It lives beside LoadRuntimeConfig, which holds the `hosts.<alias>` table resolveHostAlias reads. Whether to
+// re-exec at all is charly's own decision, taken before it parses its command line.
 
 import (
 	"context"
@@ -53,9 +21,8 @@ import (
 	"github.com/opencharly/spec/shellquote"
 )
 
-// ReexecOverSSH rewrites os.Args by stripping --host and the client-
-// local path flags (--dir/-C, --repo), resolves the remote charly
-// endpoint (the venue's own PATH charly when it is at least as new as
+// ReexecOverSSH runs this command on another machine: it takes the --host options out of os.Args and leaves the
+// rest as typed, resolves the remote charly endpoint (the venue's own PATH charly when it is at least as new as
 // the local controller; otherwise a version-gated replica of the local
 // binary delivered by execc.EnsureCharlyInDeployVenue), then invokes
 // `ssh <resolved-target> <endpoint> <rest of argv>`. Stdin/stdout/stderr
@@ -69,8 +36,7 @@ import (
 // active binary path (charly-core's activeCharlyBinary()); version is the
 // caller's OWN CalVer identity (charly-core's CharlyVersion()); wantTTY is
 // whether stdin is a terminal (charly-core's term.IsTerminal(stdin)) — all
-// charly-core-only concerns the caller resolves and threads in, so this
-// function stays pure stdlib+spec (shellquote/spec slices).
+// core-only concerns the caller resolves and hands in.
 func ReexecOverSSH(host, identityFile string, options []string, controllerBin, version string, wantTTY bool) int {
 	target, err := resolveHostAlias(host)
 	if err != nil {
@@ -154,38 +120,23 @@ func resolveHostAlias(h string) (string, error) {
 	return h, nil
 }
 
-// buildRemoteArgv strips client-only flags from argv before shipping
-// it to the remote host.
-//
-// Stripped:
-//   - --host X  /  --host=X
-//   - --dir / -C X  /  --dir=X
-//   - --repo X / --repo=X
-//
-// Everything else is passed through verbatim.
+// buildRemoteArgv is the command line the other machine gets: argv as it was typed, without the options that say
+// which machine that is and how to reach it. What follows `--` is the command's own.
 func buildRemoteArgv(argv []string) []string {
 	out := make([]string, 0, len(argv))
-	skipNext := false
-	for i := range argv {
-		a := argv[i]
-		if skipNext {
-			skipNext = false
-			continue
+	for i := 0; i < len(argv); i++ {
+		if argv[i] == "--" {
+			return append(out, argv[i:]...)
 		}
-		if a == "--host" || a == "--host-identity-file" || a == "--host-option" || a == "--dir" || a == "-C" || a == "--repo" {
-			skipNext = true
-			continue
+		name, _, joined := strings.Cut(argv[i], "=")
+		switch name {
+		case "--host", "--host-identity-file", "--host-option":
+			if !joined {
+				i++ // its value
+			}
+		default:
+			out = append(out, argv[i])
 		}
-		if strings.HasPrefix(a, "--host=") ||
-			strings.HasPrefix(a, "--host-identity-file=") ||
-			strings.HasPrefix(a, "--host-option=") ||
-			strings.HasPrefix(a, "--dir=") ||
-			strings.HasPrefix(a, "-C=") ||
-			strings.HasPrefix(a, "--repo=") {
-			continue
-		}
-		_ = i
-		out = append(out, a)
 	}
 	return out
 }
