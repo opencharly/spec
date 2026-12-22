@@ -3,6 +3,7 @@ package exec
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"fmt"
 	"os"
 	"os/exec"
@@ -199,14 +200,19 @@ func TestNestedFileInAContainer(t *testing.T) {
 	}
 	podman := func(args ...string) string {
 		t.Helper()
-		out, err := exec.Command("podman", args...).CombinedOutput()
+		// podman may print warnings of the host on its error output beside a good answer.
+		var errs strings.Builder
+		cmd := exec.Command("podman", args...)
+		cmd.Stderr = &errs
+		out, err := cmd.Output()
 		if err != nil {
-			t.Fatalf("podman %v: %v %s", args, err, out)
+			t.Fatalf("podman %v: %v %s", args, err, errs.String())
 		}
 		return strings.TrimSpace(string(out))
 	}
-	id := podman("run", "-d", "--rm", "--network=none", image, "sleep", "infinity")
-	t.Cleanup(func() { podman("rm", "-f", "-t0", id) })
+	id := "charly-spec-file-" + rand.Text()
+	t.Cleanup(func() { podman("rm", "-f", "-i", "-t0", id) })
+	podman("run", "-d", "--rm", "--name", id, "--network=none", image, "sleep", "infinity")
 	podman("exec", id, "install", "-d", "-o", "1000", "/home/user")
 	ex := &NestedExecutor{Parent: ShellExecutor{}, Jump: NestedJump{Kind: JumpContainerExec, Target: id, User: "1000"}}
 	for _, tc := range []struct {
