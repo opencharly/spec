@@ -5,16 +5,16 @@ A candy directory can contain any combination of these:
 | Artifact | Runs as | Purpose |
 |---|---|---|
 | `charly.yml` `package:`, `package_repo:`, and `os_override:` | declared package manager | Signed system/manager package and repository shape; validate runtime support on the installed release (see `references/fields-and-package.md`). |
-| `charly.yml` `file:` | per-entry `owner:` | Files, directories, links and pinned downloads (see `references/plan-verbs.md`) |
-| `charly.yml` `step:` `run:` | per-step `run_as:` | Commands and rendered documents, in order |
+| `charly.yml` `file:` | root, or per-entry `scope: user` or `owner:` | Files, directories, links and pinned downloads (see `references/plan-verbs.md`) |
+| `charly.yml` `step:` `run:` | root, or per-step `scope: user` or `run_as:` | Commands and rendered documents, in order |
 | `pixi.toml` / `pyproject.toml` / `environment.yml` | user (builder stage) | Python/conda packages. Multi-stage build. Only one per candy |
 | `package.json` | user (builder stage) | npm packages — installed globally via `npm install -g` |
 | `Cargo.toml` + `src/` | user (builder stage) | Rust crate — built via `cargo install --path` |
 | `build.sh` | user (builder stage) | Optional post-install script for pixi candies. Runs in the pixi builder after `pixi install`. For build-time logic that can't be expressed in pixi.toml (C extension compilation, npm builds, binary patching). |
 
-**Auto-detection:** The build system scans each candy directory for these files. `pixi.toml`, `pyproject.toml`, `environment.yml`, `package.json`, and `Cargo.toml` trigger automatic multi-stage builds — no manual install commands needed. Use `run:` steps only for things those manifests can't express (binary downloads, file copies from `/ctx`, inline config writes, post-install configuration, `go install`, etc.).
+**Auto-detection:** The build system scans each candy directory for these files. `pixi.toml`, `pyproject.toml`, `environment.yml`, `package.json`, and `Cargo.toml` trigger automatic multi-stage builds — no manual install commands needed. Place files, links and pinned downloads with `file:`. Use `run:` steps only for what neither can express (post-install configuration, `go install`, etc.).
 
-**Root vs user rule:** Pixi/npm/cargo builders always run as user — never as root. For `run:` steps, the `run_as:` field per step is explicit: `run_as: root` for system-wide changes, `run_as: ${USER}` for anything under `${HOME}`, or a literal username for custom users (must be created earlier in the same candy via a `command:` step).
+**Root vs user rule:** Pixi/npm/cargo builders always run as user — never as root. A `run:` step runs as root unless it says otherwise: `scope: user` for anything under `${HOME}`, or `run_as: <name>` for another user (which the base has or an earlier `run:` step creates).
 
 ---
 

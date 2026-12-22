@@ -9,7 +9,7 @@ the auto-exports below.
 
 | Name | Value |
 |---|---|
-| `USER`, `UID`, `GID`, `HOME` | the image's configured user |
+| `USER`, `UID`, `GID`, `HOME` | the box's user; on a host, the user charly runs or connects as |
 | `ARCH` | BuildKit form: `amd64`, `arm64`, … |
 | `BUILD_ARCH` | uname form: `x86_64`, `aarch64`, … |
 
@@ -28,7 +28,7 @@ there. A shell does not export `$USER`; use `getent passwd <uid>` inside a comma
 
 ## Style: explicit steps, no YAML anchors
 
-Write every step and file entry out in full. A YAML anchor that shares `run_as:` or `mode:`
+Write every step and file entry out in full. A YAML anchor that shares `scope:` or `mode:`
 makes a reader jump to its definition to understand a step.
 
 ## Order
@@ -36,12 +36,17 @@ makes a reader jump to its definition to understand a step.
 `step:` entries run in the order written. State that one step needs another by writing it
 later, and guard each `run:` so a second apply does nothing.
 
-## `run_as:`
+## Who runs a step
 
-| Value | The step runs as |
+| A `run:` step writes | It runs as |
 |---|---|
-| omitted, `root` | root |
-| `${USER}` | the image's user |
-| a user name | that user |
+| neither key, or `scope: system` | root |
+| `scope: user` | the box's user; on a host, the user charly runs or connects as |
+| `run_as: <name>` | that user |
 
-A named user exists before the step that runs as it: an earlier `run:` creates it.
+A step never writes both keys (D-VAL-33). `run_as:` takes a plain name, so
+`run_as: "${USER}"` does not load. A check takes no `scope:`: without `run_as:` it runs as the
+box's user (D-IR-8).
+
+A named user exists before the step that runs as it: the base has it, or an earlier `run:` step
+creates it.
