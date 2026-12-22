@@ -82,11 +82,11 @@ _targetStateWord: [for w, r in _state if r.target {w}]
 	publish?:  {[#Name]: #Publication} @covers(provide=endpoint) // D-DEF-6: its entry default covers the provided endpoints
 	mount:     *{default: {}} | {[#Name]: #Mount} @go(Mount,type=map[string]Mount) @covers(declare=mount) // D-VOL-2, D-DEF-6: covers the candies' declared mount points; the schema default mounts every one
 	placement?: #Placement             // D-DEP-1: where a cluster it is a guest of places it
-	config?:  #Opaque // D-HW-5: what the BOUND driver's plugin understands, which this document never types
+	config?:  #Opaque // S10, D-HW-5: what the BOUND driver's plugin understands, which this document never types
 } @owner(core)
 #AgentFields: {
 	from!:   #Ref @ref(box, source) // the agent is deployed from a box, like any machine
-	config?: #Opaque                // the agent runtime's own configuration (D-PAT-1)
+	config?: #Opaque                // S10: the agent runtime's own configuration (D-PAT-1)
 } @owner(core)
 
 // The row of one deployment kind (D-DEP-1, D-NEST-2), written by the plugin that serves it (D-PAT-2).

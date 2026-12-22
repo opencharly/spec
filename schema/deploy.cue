@@ -552,11 +552,15 @@ package schema
 
 // #EphemeralLifetime — the `ephemeral:` of a #Deploy body only. A deployment kind's body takes
 // #DeploymentFields, whose #Ephemeral requires a time to live (D-DEP-3).
-#EphemeralLifetime: (true | {
+#EphemeralLifetime: or([for _, a in #EphemeralLifetimeAlt {a}]) @go(-) // gengotypes: hand EphemeralLifetime (spec/union_types.go)
+#EphemeralLifetimeAlt: {
+	flag: true
+	lifetime: {
 		ttl?:             #Duration
 		keep_on_failure?: bool
 		naming_pattern?:  string & !=""
-}) @go(-) // gengotypes: hand EphemeralLifetime (spec/union_types.go)
+	}
+} @go(-)
 
 #Preemptible: ([...(string & !="")] | {
 	holds?: [...(string & !="")]

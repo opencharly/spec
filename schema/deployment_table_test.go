@@ -35,6 +35,7 @@ func TestCreateFields(t *testing.T) {
 		{"#MachineFields", `{from: "web-box", install_opt: verify: true}`, false},
 		{"#MachineFields", `{publish: http: port: 8080}`, false},
 		{"#AgentFields", `{from: "web-box"}`, true},
+		{"#AgentFields", `{}`, false},
 		{"#AgentFields", `{from: "web-box", publish: http: port: 8080}`, false},
 	} {
 		err := root.LookupPath(cue.ParsePath(c.def)).Unify(cuecontext.New().CompileString(c.body)).Validate(cue.Concrete(true))
@@ -61,11 +62,35 @@ func TestDeploymentFields(t *testing.T) {
 		`{description: "a web server", update_gate: "restart_only"}`:          true,
 		`{description: "a web server", update_gate: "restart-only"}`:          false,
 		`{description: "a web server", driver: "podman"}`:                     false,
-		`{disposable: true}`: false,
+		`{disposable: true}`:                            false,
+		`{description: "a web server", concurrency: 0}`: false,
 	} {
 		err := fields.Unify(cuecontext.New().CompileString(body)).Validate(cue.Concrete(true))
 		if (err == nil) != ok {
 			t.Errorf("%s: accepted=%v, want %v: %v", body, err == nil, ok, err)
+		}
+	}
+}
+
+// TestDeploymentDefaults holds what a body that leaves a field out means, and that the legacy
+// `ephemeral:` takes its two written forms (D-DEF-3, D-PUB-1, D-VOL-2).
+func TestDeploymentDefaults(t *testing.T) {
+	root := compiled(t, "")
+	if err := root.Err(); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ def, body, want string }{
+		{"#DeploymentFields", `{description: "d"}`, `{"description":"d","disposable":false,"preemptible":false,"resume":"always","update_gate":"full","concurrency":1}`},
+		{"#MachineFields", `{from: "web-box"}`, `{"from":"web-box","mount":{"default":{}}}`},
+		{"#DeploymentKindRow", `{create: {}}`, `{"create":{},"connect":[],"top":[],"admit":[],"beside":[],"content":false,"connect_create":false}`},
+		{"#Publication", `{}`, `{"address":"127.0.0.1"}`},
+		{"#EphemeralLifetime", `true`, `true`},
+		{"#EphemeralLifetime", `{ttl: "1h"}`, `{"ttl":"1h"}`},
+		{"#EphemeralLifetime", `false`, ""},
+	} {
+		got, err := root.LookupPath(cue.ParsePath(c.def)).Unify(cuecontext.New().CompileString(c.body)).MarshalJSON()
+		if (err == nil) != (c.want != "") || err == nil && string(got) != c.want {
+			t.Errorf("%s %s: got %s (%v), want %q", c.def, c.body, got, err, c.want)
 		}
 	}
 }
@@ -76,10 +101,11 @@ func TestDeploymentKindRowIsClosed(t *testing.T) {
 	for row, ok := range map[string]bool{
 		`{create: {}}`: true,
 		`{create: {}, connect: ["shell", "ssh", "kvm"], top: ["connect"], admit: ["candy", "kubernetes"], content: true, connect_create: true}`: true,
-		`{create: {}, top: ["floating"]}`:   false,
-		`{create: {}, connect: ["telnet"]}`: false,
-		`{create: {}, inside: ["pod"]}`:     false,
-		`{top: ["create"]}`:                 false,
+		`{create: {}, top: ["floating"]}`:         false,
+		`{create: {}, top: ["create", "create"]}`: false,
+		`{create: {}, connect: ["telnet"]}`:       false,
+		`{create: {}, inside: ["pod"]}`:           false,
+		`{top: ["create"]}`:                       false,
 	} {
 		err := compiled(t, "\n#TestRow: #DeploymentKindRow & "+row+"\n").LookupPath(cue.ParsePath("#TestRow")).Validate(cue.Concrete(true))
 		if (err == nil) != ok {
