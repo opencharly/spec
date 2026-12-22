@@ -169,7 +169,7 @@ func AppendHopForFlatPath(chain spec.DeployExecutor, node *spec.DeployNode, flat
 		// The engine is DATA on the jump (node.Engine is #EngineName); an empty
 		// engine defaults to podman in engineBinary(). No engine switch.
 		jump := NestedJump{Kind: JumpContainerExec, Engine: string(node.Engine), Target: name}
-		// Deterministic exec user/HOME (issue #149): read the running
+		// Deterministic exec user/HOME: read the running
 		// container's OCI-spec User + HOME once at chain construction so every
 		// exec hop passes them explicitly, immune to the engine's exec
 		// user/HOME resolution race for containers created during a
@@ -222,7 +222,7 @@ func AppendHopForFlatPath(chain spec.DeployExecutor, node *spec.DeployNode, flat
 //
 // The returned ShellExecutor is a MACHINE venue (MachineVenue: true): its
 // non-interactive commands source the venue user's candy env.d first, so a deploy
-// `run:`/`check:` sees the same `env:` an interactive shell would (charly#814). The
+// `run:`/`check:` sees the same `env:` an interactive shell would. The
 // throwaway ShellExecutor{} a container-jump NestedExecutor uses as a local host
 // transport is deliberately NOT marked (see ShellExecutor.MachineVenue).
 func RootExecutorForDeployNode(node *spec.DeployNode) (spec.DeployExecutor, error) {

@@ -71,15 +71,17 @@ func TestUnregisterRemovesFromRegistry(t *testing.T) {
 	}
 }
 
-// makeStaleTemp creates a /tmp/<prefix><suffix> file whose mtime is set
-// to age ago. Returns the path. Test cleans up via t.Cleanup.
+// makeStaleTemp creates a <prefix><suffix> file whose mtime is set to age ago and returns its path.
+// The file lies in a temp root of this test alone, which the sweep under test scans: another
+// process, such as a second run of this suite, neither sweeps it nor writes the same file.
 func makeStaleTemp(t *testing.T, prefix, suffix string, age time.Duration) string {
 	t.Helper()
-	p := filepath.Join("/tmp", prefix+suffix)
+	root := t.TempDir()
+	t.Setenv("TMPDIR", root)
+	p := filepath.Join(root, prefix+suffix)
 	if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
 		t.Fatalf("create %s: %v", p, err)
 	}
-	t.Cleanup(func() { _ = os.Remove(p) })
 	old := time.Now().Add(-age)
 	if err := os.Chtimes(p, old, old); err != nil {
 		t.Fatalf("chtimes %s: %v", p, err)

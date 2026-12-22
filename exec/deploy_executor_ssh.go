@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -83,7 +82,7 @@ func (e *SSHExecutor) Venue() string {
 // An SSH venue is ALWAYS a machine venue, so the UNPRIVILEGED leg is prefixed with the
 // env.d preamble: `ssh vm bash -s` is non-interactive and never reads the guest's
 // ~/.bashrc, so a candy's `env:` would otherwise be invisible to every deploy
-// `run:`/`check:` on a VM (charly#814). `$HOME` expands on the guest, so the guest
+// `run:`/`check:` on a VM. `$HOME` expands on the guest, so the guest
 // user's own env.d is the source. The `sudo` (root) leg is deliberately NOT prefixed:
 // a candy's `env:` is the guest USER's, while `sudo` resets HOME to root's.
 func (e *SSHExecutor) run(ctx context.Context, script string, asRoot bool, opts spec.EmitOpts) error {
@@ -153,10 +152,8 @@ func (e *SSHExecutor) PutFile(ctx context.Context, localPath, remotePath string,
 		return nil
 	}
 
-	// Stage to a tmp path in the guest's home. The guest user always
-	// has write access to its own /tmp/charly-staging/ directory.
-	tmpName := "charly-staging-" + filepath.Base(remotePath) + "-" + strconv.FormatInt(randSeed(), 36)
-	tmpRemote := "/tmp/" + tmpName
+	// Stage to a path of this call alone; every guest user can write to /tmp.
+	tmpRemote := stagePath()
 
 	// scp <local> <user>@<host>:<tmpRemote>
 	scpArgs := e.scpBaseArgs()
@@ -192,11 +189,11 @@ func (e *SSHExecutor) PutFile(ctx context.Context, localPath, remotePath string,
 func sshInstallScript(tmpRemote, remotePath, modeOctal string, ownerRoot bool) (script string, asRoot bool) {
 	q := deployShellQuote
 	if ownerRoot {
-		return fmt.Sprintf("set -e\nsudo install -D -m %s -o root -g root %s %s\nrm -f %s\n",
-			modeOctal, q(tmpRemote), q(remotePath), q(tmpRemote)), true
+		return fmt.Sprintf("set -e\ntrap \"rm -f %s\" EXIT\nsudo install -D -m %s -o root -g root %s %s\n",
+			q(tmpRemote), modeOctal, q(tmpRemote), q(remotePath)), true
 	}
-	return fmt.Sprintf("set -e\ninstall -D -m %s %s %s\nrm -f %s\n",
-		modeOctal, q(tmpRemote), q(remotePath), q(tmpRemote)), false
+	return fmt.Sprintf("set -e\ntrap \"rm -f %s\" EXIT\ninstall -D -m %s %s %s\n",
+		q(tmpRemote), modeOctal, q(tmpRemote), q(remotePath)), false
 }
 
 // GetFile retrieves the contents of a file from the guest via
@@ -215,11 +212,12 @@ func (e *SSHExecutor) GetFile(ctx context.Context, remotePath string, asRoot boo
 		return nil, nil
 	}
 	args := e.SSHBaseArgs()
+	// ssh joins its arguments into one line that the guest's shell parses again.
+	read := "cat " + deployShellQuote(remotePath)
 	if asRoot {
-		args = append(args, "sudo", "cat", remotePath)
-	} else {
-		args = append(args, "cat", remotePath)
+		read = "sudo " + read
 	}
+	args = append(args, read)
 	cmd := exec.CommandContext(ctx, "ssh", args...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
@@ -235,7 +233,7 @@ func (e *SSHExecutor) GetFile(ctx context.Context, remotePath string, asRoot boo
 // no automatic root escalation (callers that need root prefix sudo).
 //
 // The env.d preamble is prefixed here too: the check engine's `command:` probe
-// reaches a VM venue through this leg (charly#814).
+// reaches a VM venue through this leg.
 func (e *SSHExecutor) RunCapture(ctx context.Context, script string) (string, string, int, error) {
 	args := e.SSHBaseArgs()
 	args = append(args, "bash", "-s")
@@ -405,11 +403,4 @@ func (e *SSHExecutor) scpBaseArgs() []string {
 	}
 	args = append(args, e.Args...)
 	return args
-}
-
-// randSeed returns a fast-enough unique number for staging filename
-// suffixes. Not cryptographically strong — it only needs to avoid
-// collisions between concurrent PutFile calls for the same remotePath.
-func randSeed() int64 {
-	return int64(os.Getpid())<<16 | int64(os.Getppid()&0xffff)
 }
