@@ -18,6 +18,11 @@ func TestValidateInputIsDesigns(t *testing.T) {
 			t.Fatalf("a valid validate input is refused: %v", err)
 		}
 	})
+	t.Run("a repository whose directory has a dollar sign in its name is accepted", func(t *testing.T) {
+		if err := inputDoc(t, "#ValidateInput", node+`, repo_root: "/srv/a$b", kind_node: {"o": {body: {}, repo_root: "/srv/c$d"}}, stack: {}}`); err != nil {
+			t.Fatalf("a literal repository root is refused: %v", err)
+		}
+	})
 	t.Run("a load with no other node of the kind and no stack names them, as none", func(t *testing.T) {
 		if err := inputDoc(t, "#ValidateInput", node+`, repo_root: "/srv/demo", kind_node: {}, stack: {}}`); err != nil {
 			t.Fatalf("an input with no other nodes is refused: %v", err)
