@@ -54,3 +54,55 @@ func TestRefusedMatchers(t *testing.T) {
 		}
 	}
 }
+
+// TestABrokenComparisonIsNeverMet: a comparison that cannot be made is met neither as it is nor negated.
+func TestABrokenComparisonIsNeverMet(t *testing.T) {
+	pattern := spec.Matcher{Op: "matches", Text: "("}
+	for name, m := range map[string]spec.Matcher{
+		"a broken pattern":          pattern,
+		"its place in a document":   {Op: "json", Path: &spec.JSONMatch{Path: "a", Match: &pattern}},
+		"a document without a path": {Op: "json"},
+		"a comparison nobody knows": {Op: "nonsense"},
+		"a negation of nothing":     {Op: "not"},
+	} {
+		for range 3 {
+			if Match("x", m) == nil || MatchEach([]string{"x"}, []spec.Matcher{m}) == nil {
+				t.Errorf("%s is met: %+v", name, m)
+			}
+			inner := m
+			m = spec.Matcher{Op: "not", Not: &inner}
+		}
+	}
+}
+
+func TestMatchEach(t *testing.T) {
+	addresses := []string{"127.0.0.1", "::1"}
+	for checks, met := range map[string]bool{
+		`{"equals":"::1"}`:                      true,
+		`{"equals":"::2"}`:                      false,
+		`[{"equals":"::1"},{"matches":"^127"}]`: true,
+		`[{"equals":"::1"},{"equals":"::2"}]`:   false,
+		`{"not":{"equals":"::1"}}`:              false, // one of them has it
+		`{"not":{"equals":"::2"}}`:              true,
+		`{"not":{"not":{"equals":"::1"}}}`:      true,
+		`[]`:                                    true,
+		`null`:                                  true,
+	} {
+		var c spec.AddressChecks
+		if err := json.Unmarshal([]byte(checks), &c); err != nil {
+			t.Fatalf("%s: %v", checks, err)
+		}
+		if err := MatchEach(addresses, c); (err == nil) != met {
+			t.Errorf("%s: %v, want met=%v", checks, err, met)
+		}
+	}
+	if MatchEach(nil, []spec.Matcher{{Op: "contains"}}) == nil {
+		t.Error("no value at all satisfies a comparison")
+	}
+	var c spec.AddressChecks
+	for _, refused := range []string{`"::1"`, `[["::1"]]`, `{"equals":"a","contains":"b"}`, `5`} {
+		if err := json.Unmarshal([]byte(refused), &c); err == nil {
+			t.Errorf("%s was read as %+v", refused, c)
+		}
+	}
+}

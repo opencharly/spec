@@ -12265,7 +12265,7 @@ type DnsCheck struct {
 	Server Text `yaml:"server,omitempty" json:"server,omitempty"`
 }
 
-type AddressChecks any /* CUE disjunction: (list|struct) */
+type AddressChecks []Matcher
 
 type InterfaceCheck struct {
 	Present bool `yaml:"present,omitempty" json:"present"`
