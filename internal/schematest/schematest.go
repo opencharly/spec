@@ -13,7 +13,7 @@ import (
 	"github.com/opencharly/spec/schemaconcat"
 )
 
-// Shapes is the composed form of each placeholder. #InnerCandyName stays a #Name: the words it
+// Shapes is the composed form of each placeholder. #InnerCandyName is any #Name here: the words core
 // excludes are the kinds and the fields of a candy, which their plugins declare.
 const Shapes = `
 #Need: {for t, c in _capability if c.need != _|_ {

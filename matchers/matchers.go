@@ -7,11 +7,66 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/opencharly/spec/spec"
 )
+
+// MatchEach checks a list of observed values, such as the addresses of a name. Every comparison must hold
+// for at least one of them, and a negated one for all of them: `not` says what the list does not have.
+func MatchEach(values []string, checks []spec.Matcher) error {
+	for _, m := range checks {
+		if err := matchOne(values, m); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func matchOne(values []string, m spec.Matcher) error {
+	if err := usable(m); err != nil {
+		return err
+	}
+	if m.Op == "not" {
+		if matchOne(values, *m.Not) == nil {
+			return fmt.Errorf("%q must not satisfy %s", values, describe(*m.Not))
+		}
+		return nil
+	}
+	if !slices.ContainsFunc(values, func(value string) bool { return Match(value, m) == nil }) {
+		return fmt.Errorf("none of %q satisfies %s", values, describe(m))
+	}
+	return nil
+}
+
+// usable refuses a comparison that no value can decide, which its negation would otherwise accept for
+// every value.
+func usable(m spec.Matcher) error {
+	switch m.Op {
+	case "matches":
+		if _, err := regexp.Compile(m.Text); err != nil {
+			return fmt.Errorf("bad regex %q: %w", m.Text, err)
+		}
+	case "not":
+		if m.Not == nil || m.Not.Op == "" {
+			return fmt.Errorf("not: no matcher to negate")
+		}
+		return usable(*m.Not)
+	case "json":
+		if m.Path == nil {
+			return fmt.Errorf("json: no path")
+		}
+		if m.Path.Match != nil {
+			return usable(*m.Path.Match)
+		}
+	case "", "equals", "contains", "lt", "le", "gt", "ge":
+	default:
+		return fmt.Errorf("unsupported matcher %q", m.Op)
+	}
+	return nil
+}
 
 // Match returns nil when value satisfies the matcher, and otherwise the unmet
 // expectation. The zero matcher is absent and matches every value.
@@ -37,8 +92,8 @@ func Match(value string, m spec.Matcher) error {
 			return fmt.Errorf("expected to match /%s/", re.String())
 		}
 	case "not":
-		if m.Not == nil || m.Not.Op == "" {
-			return fmt.Errorf("not: no matcher to negate")
+		if err := usable(m); err != nil {
+			return err
 		}
 		if Match(value, *m.Not) == nil {
 			return fmt.Errorf("expected NOT to satisfy %s", describe(*m.Not))

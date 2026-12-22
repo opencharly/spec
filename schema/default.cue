@@ -27,7 +27,7 @@ package schema
 	path?:     #GuestPath
 	name?:     #Name | null // null clears an inherited name (§14.5, D-DEF-5)
 	writable?: bool @go(,type=*bool) // tri-state: an unnamed value is absent, so a less specific step can supply it
-	type?:     or(_deployVolumeTypeWord)
+	type?:     or(_volumeBackingWord)
 	host?:     #HostPath
 }
 
@@ -37,7 +37,7 @@ package schema
 // says how the volume is used.
 #VolumeFields: { // D-VOL-5
 	from?:    #Ref @ref(source, box, volume) // optional — without it the volume starts empty (D-VOL-7)
-	type:     *"bind" | or(_deployVolumeTypeWord) // D-VOL-3: a directory under the data root unless placed otherwise
+	type:     *"bind" | or(_volumeBackingWord) // D-VOL-3: a directory under the data root unless placed otherwise
 	host?:    #HostPath
 	config?:  #Opaque // S10: the backing's own options
 	lease?:   or(_leaseModeWord) // D-VOL-6: only `exclusive` takes effect; `shared` against an exclusive mount point is refused (D-VAL-18)

@@ -26,7 +26,7 @@ _managerWord: [for w, _ in _manager {w}]
 #PackageAlt: {os: #OsPackage, locator: #ManagerLocator} @owner(candy) @go(-)
 #Package: or([for _, a in #PackageAlt {a}])
 #PackageEntryAlt: {name: #Package, managed: #ManagedPackage} @owner(candy) @go(-)
-#PackageSet: [...or([for _, a in #PackageEntryAlt {a}])] & packageList.UniqueItems() @go(-)
+#PackageSet: [...or([for _, a in #PackageEntryAlt {a}])] & packageList.UniqueItems() @go(,type=[]PackageEntry)
 #ManagedPackage: {name!: #ManagerLocator @go(Name,type=string), #ManagerPackage...} @owner(candy)
 #ManagerPackage: {config?: #Opaque @go(Config,type=*map[string]any)} @owner(candy) // S10
 #PackageRepo: {url!: #Url, gpgkey?: #Url} @owner(candy)

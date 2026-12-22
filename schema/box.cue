@@ -68,10 +68,13 @@ package schema
 	// (`provide: endpoint`), and a deployment publishes them by name (D-PUB-1). A
 	// residual box `port:` is rejected by CUE closedness (an unknown field).
 
-	user?:        string & !=""
-	uid?:         int & >=0 @go(UID,type=*int)
-	gid?:         int & >=0 @go(GID,type=*int)
-	user_policy?: *"auto" | or(_userPolicyWord) @go(UserPolicy)
+	// What a box writes itself, as a candy does: it is the last part of the box's stack (D-CANDY-2).
+	// Its account is not among it: the `os` decides who a box runs as (D-SCH-7).
+	#Content...
+	os_override?: {[#Name]: #Content} @go(OSOverride,type=map[string]Content)
+	need?:    #CandyNeed @go(Need)
+	use?:     #CandyUse @go(Use)
+	provide?: #Provide @go(Provide)
 
 
 	env?: {PATH?: _|_, [string]: #StrVal} @go(Env,type=map[string]string)
@@ -127,9 +130,6 @@ package schema
 // #BuildFormat
 _buildFormat: {rpm: {}, deb: {}, pac: {}} @vocab(spec)
 _buildFormatWord: [for w, _ in _buildFormat {w}]
-// #Box.user_policy
-_userPolicy: {auto: {}, adopt: {}, create: {}} @vocab(spec)
-_userPolicyWord: [for w, _ in _userPolicy {w}]
 // #Box.init
 _boxInit: {supervisord: {}, systemd: {}, "systemd-container": {}} @vocab(spec)
 _boxInitWord: [for w, _ in _boxInit {w}]

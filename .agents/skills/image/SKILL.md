@@ -15,7 +15,7 @@ description: Writing or changing a box in charly.yml, choosing what it starts fr
 A **box** is a candy with `from:`. It is a recipe for an artifact that a `pod` runs as a container
 or a `vm` boots as a machine; the deployment picks the form, never the box.
 
-## Rules that never bend
+## Rules
 
 1. **`from:` makes a candy a box, and nothing else does** (D-CANDY-1). It names one node: a source
    or another box. There is no `box:` or `candy:` wrapper around the body.
@@ -137,7 +137,7 @@ if it were started in that directory. `--dir` and `CHARLY_PROJECT_DIR` do the sa
 | `field not allowed` on a box | DESIGN §16.1 has no such field, or charly does not take it yet | look the field up in the table of DESIGN §16.1. Not there: remove it. There: it is a bug in charly; find its issue in `opencharly/spec`, or file one |
 | `names neither a box nor a source of the project` | the name needs its namespace, or the import is missing | write `<namespace>.<node>`, and import its repository |
 | a file in the home directory belongs to root | the step, or the `file:` entry of the candy, has no `scope:` | add `scope: user` |
-| the box's user is not the one you expected | the operating system decides it | `references/schema-and-design.md`, "user_policy and the user of a box" |
+| the box's user is not the one you expected | the operating system decides it | `references/schema-and-design.md`, "The user of a box" |
 | a deployment command says the image is not available locally | it reads the image, never the project | build it, or `charly box pull <box>` |
 
 ## References

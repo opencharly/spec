@@ -12,7 +12,7 @@ _phase: {artifact: {}, ready: {}, deployment: {}} @vocab(spec)
 _phaseWord: [for w, _ in _phase {w}]
 _scope: {system: {}, user: {}} @vocab(spec)
 _scopeWord: [for w, _ in _scope {w}]
-#ScopeWord: or(_scopeWord) @go(-)
+#ScopeWord: or(_scopeWord)
 // a file observation's node type: the artifact phase can see the files an image carries
 _fileType: {file: {}, directory: {}, symlink: {}} @vocab(spec)
 _displayButton: {left: {}, right: {}, middle: {}} @vocab(spec)
@@ -60,7 +60,7 @@ _busWord: [for w, _ in _bus {w}]
 #VerbAlt: {#FactVerbAlt..., #ProtocolVerbAlt...} // D-VERB-6: a verb is a fact or a protocol, nothing else
 #Verb: or([for _, a in #VerbAlt {a}])
 #AddressAlt:    {one: #Matcher, list: [...#Matcher]} @go(-)
-#AddressChecks: or([for _, a in #AddressAlt {a}]) // one comparison or a list of required addresses
+#AddressChecks: or([for _, a in #AddressAlt {a}]) @go(,type=[]Matcher) // one comparison or a list of required addresses; both read into a list (spec/union_types.go)
 // The verb inputs (S1), one definition per verb, named #<Verb>Check; an operation table is
 // #<Verb>CheckAlt (D-VERB-4). A fact verb's input is the thing it identifies, whether that thing is
 // `present` (exists and is active: installed, running, mounted, resolvable, up, listening), and a

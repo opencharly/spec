@@ -383,6 +383,96 @@ type ActionFields struct {
 
 type Action map[string]any
 
+type FileEffectAlt struct {
+	Content struct {
+		Content string `yaml:"content,omitempty" json:"content"`
+
+		Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
+	} `yaml:"content,omitempty" json:"content"`
+
+	Copy struct {
+		Copy Digest `yaml:"copy,omitempty" json:"copy"`
+
+		Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
+	} `yaml:"copy,omitempty" json:"copy"`
+
+	Dir struct {
+		Dir bool `yaml:"dir,omitempty" json:"dir"`
+
+		Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
+	} `yaml:"dir,omitempty" json:"dir"`
+
+	Link struct {
+		Link AbsPath `yaml:"link,omitempty" json:"link"`
+
+		Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
+	} `yaml:"link,omitempty" json:"link"`
+
+	Download struct {
+		Download Download `yaml:"download,omitempty" json:"download"`
+
+		Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
+	} `yaml:"download,omitempty" json:"download"`
+
+	Extract struct {
+		Extract Download `yaml:"extract,omitempty" json:"extract"`
+
+		Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
+	} `yaml:"extract,omitempty" json:"extract"`
+}
+
+type FileMode string
+
+type ScopeWord string
+
+type Digest string
+
+type Download struct {
+	Url Url `yaml:"url,omitempty" json:"url"`
+
+	Sha256 Sha256 `yaml:"sha256,omitempty" json:"sha256,omitempty"`
+}
+
+type Sha256 string
+
+type FileEffect map[string]any
+
 type UUIDv7 string
 
 type TargetHop struct {
@@ -862,9 +952,11 @@ type ArbiterInvokeReply struct {
 // #Namespace rule in document_name.cue so audit and document names have the same exclusions.
 type Word string
 
-type Digest string
-
 type Timestamp string
+
+type AuditEventWord string
+
+type AuditOutcomeWord string
 
 // A record says a value was there WITHOUT holding it (D-AUDIT-3): "an audit that holds a secret is a
 // leak with a timestamp". The shape is a bare marker — there is no field a value could occupy, which
@@ -1012,6 +1104,24 @@ type Readiness struct {
 }
 
 type Box struct {
+	Package []PackageEntry `yaml:"package,omitempty" json:"package,omitempty"`
+
+	PackageRepo map[string]PackageRepo `yaml:"package_repo,omitempty" json:"package_repo,omitempty"`
+
+	File map[string]File `yaml:"file,omitempty" json:"file,omitempty"`
+
+	PathAppend []string `yaml:"path_append,omitempty" json:"path_append,omitempty"`
+
+	Vars map[string]string `yaml:"var,omitempty" json:"var,omitempty"`
+
+	Service map[string]Service `yaml:"service,omitempty" json:"service,omitempty"`
+
+	User map[string]User `yaml:"user,omitempty" json:"user,omitempty"`
+
+	Mount map[string]MountPoint `yaml:"mount,omitempty" json:"mount,omitempty"`
+
+	Export map[string]Export `yaml:"export,omitempty" json:"export,omitempty"`
+
 	Name EntityRef `yaml:"name,omitempty" json:"name,omitempty"`
 
 	Description string `yaml:"description,omitempty" json:"description,omitempty"`
@@ -1033,13 +1143,13 @@ type Box struct {
 	// candy; DESIGN names no `candy:` list on either.
 	Require []CandyRef `yaml:"require,omitempty" json:"require,omitempty"`
 
-	User string `yaml:"user,omitempty" json:"user,omitempty"`
+	OSOverride map[string]Content `yaml:"os_override,omitempty" json:"os_override,omitempty"`
 
-	UID *int `yaml:"uid,omitempty" json:"uid,omitempty"`
+	Need CandyNeed `yaml:"need,omitempty" json:"need,omitempty"`
 
-	GID *int `yaml:"gid,omitempty" json:"gid,omitempty"`
+	Use CandyUse `yaml:"use,omitempty" json:"use,omitempty"`
 
-	UserPolicy string `yaml:"user_policy,omitempty" json:"user_policy,omitempty"`
+	Provide Provide `yaml:"provide,omitempty" json:"provide,omitempty"`
 
 	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
 
@@ -1093,6 +1203,12 @@ type Box struct {
 
 	Shell *Shell `yaml:"shell,omitempty" json:"shell,omitempty"`
 }
+
+type CandyNeed map[string]any /* CUE top */
+
+type CandyUse map[string]any /* CUE top */
+
+type Provide Opaque
 
 // D-DEF-2: the node form of a default — a partial of the fields a pod or vm writes. A box's, a candy's, a
 // cluster's and a document's `default:` all have this one shape. It never defaults identity or
@@ -2843,10 +2959,6 @@ type EnvConfig struct {
 	PathAppend []string `yaml:"path_append,omitempty" json:"path_append,omitempty"`
 }
 
-type CandyNeed map[string]any /* CUE top */
-
-type CandyUse map[string]any /* CUE top */
-
 // CandyCapabilities — image-level facts a candy contributes (aggregated at
 // resolve time). oci_label is a genuine open string→string passthrough.
 type CandyCapability struct {
@@ -3743,8 +3855,6 @@ type Candy struct {
 // former `engine: nerdctl` spelling is deleted (R5, no alias, no dual path).
 type EngineName string
 
-type Provide Opaque
-
 // #Plugin — the candy's plugin declaration. Its presence makes the candy a
 // plugin (Go: charly/checkspec.go via the generated Candy.Plugin field, consumed
 // by plugin_loader.go). CLOSED.
@@ -4070,6 +4180,12 @@ type RepositoryTag string
 type NativeRow struct {
 	Native Text `yaml:"native,omitempty" json:"native,omitempty"`
 }
+
+type CaptureWord string
+
+type LeaseModeWord string
+
+type ProtocolWord string
 
 // Every pluggable subsystem whose driver the user configuration chooses (D-DRV-1).
 // D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of D-DEF-1).
@@ -4838,8 +4954,6 @@ type PullAlt struct {
 		To RelPath `yaml:"to,omitempty" json:"to,omitempty"`
 	} `yaml:"source,omitempty" json:"source"`
 }
-
-type Sha256 string
 
 type ImageRegistry string
 
@@ -5756,6 +5870,8 @@ type SaveDeployStateInput struct {
 
 	RequiresShared []string `yaml:"requires_shared,omitempty" json:"requires_shared,omitempty"`
 }
+
+type VolumeBackingWord string
 
 // #DeployConfig is the persisted per-host deployment document
 // ($XDG_CONFIG_HOME/charly/charly.yml): only runtime/deployment fields, never build-time ones.
@@ -6882,14 +6998,6 @@ type FeatureEntity struct {
 	Step []Step `yaml:"step,omitempty" json:"step,omitempty"`
 }
 
-type FileMode string
-
-type Download struct {
-	Url Url `yaml:"url,omitempty" json:"url"`
-
-	Sha256 Sha256 `yaml:"sha256,omitempty" json:"sha256,omitempty"`
-}
-
 // #VFIOPCIDevice is a single PCI function discovered under sysfs.
 type VFIOPCIDevice struct {
 	Addr string `yaml:"addr,omitempty" json:"addr"`
@@ -7019,6 +7127,8 @@ type GpuSwitchReply struct {
 
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
 }
+
+type PermissionWord string
 
 type Harness struct {
 	Description Text `yaml:"description,omitempty" json:"description"`
@@ -8625,6 +8735,8 @@ type ManagedPackage struct {
 	Config *map[string]any `yaml:"config,omitempty" json:"config,omitempty"`
 }
 
+type PackageSet []PackageEntry
+
 type ManagerPackage struct {
 	Config *map[string]any `yaml:"config,omitempty" json:"config,omitempty"`
 }
@@ -8670,7 +8782,8 @@ type Alias struct {
 // #DriverWord is the word of a driver.
 type DriverWord Word
 
-// #InnerCandyName is the name of a candy inside a candy.
+// #InnerCandyName is the name of a candy inside a candy. It stands beside the fields of a candy, so it
+// matches no name: one that matched every name would demand a candy in each of those fields.
 type InnerCandyName Name
 
 // #PodSidecar mirrors Go SidecarConfig: a single-key wrapper around a map of
@@ -12165,7 +12278,7 @@ type DnsCheck struct {
 	Server Text `yaml:"server,omitempty" json:"server,omitempty"`
 }
 
-type AddressChecks any /* CUE disjunction: (list|struct) */
+type AddressChecks []Matcher
 
 type InterfaceCheck struct {
 	Present bool `yaml:"present,omitempty" json:"present"`

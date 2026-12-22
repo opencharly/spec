@@ -91,12 +91,15 @@ _form: {image: {}, disk: {}, volume: {}} @vocab(spec)
 _formWord: [for w, _ in _form {w}]
 _capture: {filesystem: {}, process: {}} @vocab(spec)
 _captureWord: [for w, _ in _capture {w}]
+#CaptureWord: or(_captureWord)
 _leaseMode: {shared: {}, exclusive: {}} @vocab(spec)
 _leaseModeWord: [for w, _ in _leaseMode {w}]
+#LeaseModeWord: or(_leaseModeWord)
 _transport: {tcp: {}, udp: {}} @vocab(spec)
 _transportWord: [for w, _ in _transport {w}]
 _protocol: {http: {}, mcp: {}, grpc: {}} @vocab(spec)
 _protocolWord: [for w, _ in _protocol {w}]
+#ProtocolWord: or(_protocolWord)
 _access: {exec: {}, copy: {}, log: {}, console: {}, display: {}, forward: {}, power: {}} @vocab(spec)
 _accessWord: [for w, _ in _access {w}]
 // Every pluggable subsystem whose driver the user configuration chooses (D-DRV-1).

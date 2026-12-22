@@ -150,6 +150,15 @@ func (m *Matcher) UnmarshalYAML(value *yaml.Node) error {
 	return m.UnmarshalJSON(data)
 }
 
+// UnmarshalJSON reads both forms of #AddressChecks, one comparison and a list of them, into a list.
+func (c *AddressChecks) UnmarshalJSON(data []byte) error {
+	if !bytes.HasPrefix(bytes.TrimSpace(data), []byte("{")) {
+		return json.Unmarshal(data, (*[]Matcher)(c))
+	}
+	*c = make(AddressChecks, 1)
+	return json.Unmarshal(data, &(*c)[0])
+}
+
 // ---------------------------------------------------------------------------
 // VmSource / VmSsh — #VmSource / #VmSsh. VmSource is the flat
 // discriminated-union source; VmSsh references the generated VmKeyInjection.
