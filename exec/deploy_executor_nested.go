@@ -3,11 +3,14 @@ package exec
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
+	"path"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/opencharly/spec/spec"
@@ -35,7 +38,7 @@ import (
 // When the child calls RunSystem("pacman -Sy"), NestedExecutor passes
 // it to the parent as one `podman exec -i mychild sudo <shell-probe>`
 // line with "pacman -Sy" fed on stdin (the probe picks the child's
-// interpreter at run time — see jumpShell). The parent's SSHExecutor
+// interpreter at run time — see jumpCommand). The parent's SSHExecutor
 // ships that one line through ssh, and the in-guest podman lands it
 // inside the child container.
 //
@@ -43,16 +46,12 @@ import (
 // NestedExecutor{Parent: NestedExecutor{Parent: localExec, Jump: …},
 // Jump: …}. Each level adds one more shell jump.
 //
-// File transfer (PutFile) is the subtle part. Rather than try to
-// stream files through stacked ssh/podman pipelines, NestedExecutor
-// picks a FileTransport that knows the protocol of the outermost
-// jump: podman-cp for containers, scp for SSH hops, virt-copy-in for
-// libvirt guests where SSH isn't available. The transport delegates
-// intermediate hops back to the parent executor.
+// A file (PutFile, GetFile) is one command of the same kind whose stdin or stdout is the file's
+// content: the parent holds a private copy on its own venue and streams it through its jump, and
+// the parent's executor carries that copy over the hops before it.
 
 // JumpKind classifies how NestedExecutor enters the child environment.
-// This determines both the shell-wrapper syntax for RunSystem/RunUser
-// and the file-transport strategy for PutFile.
+// It determines the command that runs a script or carries a file across.
 type JumpKind int
 
 const (
@@ -91,19 +90,18 @@ type NestedJump struct {
 
 	// Engine is the container-engine CLI for a JumpContainerExec hop — one of
 	// the CUE-owned engine words (podman / docker / containerd). Empty defaults to
-	// podman (the historical default). The engine is DATA here so
+	// podman. The engine is DATA here so
 	// the exec argv is built from the engine vocabulary, never an enum arm.
 	Engine string
 
 	// User is the explicit `--user` value (e.g. "1000:1000") passed to a
 	// container exec hop. When set, the exec argv carries `--user <User>`
 	// so the session user is deterministic instead of whatever the engine's
-	// exec user/HOME resolution derives at that moment (issue #149: a
+	// exec user/HOME resolution derives at that moment (a
 	// container created during a concurrent bed window resolves uid=1000
 	// gid=0 with an empty HOME even though the OCI spec carries 1000:1000
 	// and HOME=/home/user). Filled from the running container's .Config.User
-	// at chain construction; empty means "let the engine resolve" (the
-	// pre-fix behavior).
+	// at chain construction; empty means "let the engine resolve".
 	User string
 
 	// Home is the explicit HOME value (e.g. "/home/user") passed to a
@@ -125,38 +123,80 @@ const nestedSSHLogLevel = "LogLevel=ERROR"
 // busybox bases before the script is read.
 const nestedShellProbe = `sh -c 'if command -v bash >/dev/null 2>&1; then exec bash; else exec sh; fi'`
 
-// jumpShell returns the far-side interpreter for one jump, at the quoting depth
-// that jump's TRANSPORT requires. The two depths are deliberately different and
-// are NOT interchangeable — collapsing them back into one string reintroduces a
-// real, live-reproduced breakage:
+// jumpCommand is the parent-shell command that runs command on the far side of jump, with the
+// caller's stdin. command is one POSIX shell command line; asRoot puts sudo in front of it.
 //
-//   - podman/docker exec — the emitted line is parsed ONCE, by the parent shell,
-//     and the resulting argv reaches the engine verbatim (`sh`, `-c`,
-//     `if command -v bash …`). exec(2) never re-parses, so the probe is written
-//     exactly as the target must receive it.
+// The two transports take it at different quoting depths, and the depths are not interchangeable:
 //
-//   - ssh — the emitted line is parsed by the parent shell AND THEN AGAIN on the
-//     far side. ssh(1) does not forward its remote-command arguments as argv: it
-//     JOINS them with single spaces into one string and hands that string to the
-//     remote login shell. By then the parent shell has already consumed the
-//     probe's quotes, so a bare probe arrives as the unprotected text
-//     `sh -c if command -v bash …; then exec bash; else exec sh; fi` and the
-//     remote shell dies with `syntax error near unexpected token 'then'` (exit 2)
-//     before the script is read. ONE extra quoting layer survives the parent's
-//     parse and re-materializes the probe for the remote one.
+//   - podman/docker exec: the parent shell parses the line once and the resulting argv reaches the
+//     engine verbatim, so command stands in the line as it is.
 //
-// TestWrapWithJump_SurvivesTransportReparse pins both depths by running the
-// emitted line through transport stubs that model each hand-off, so a
-// "simplification" back to a single form fails the suite rather than the deploy.
-func jumpShell(kind JumpKind, asRoot bool) string {
-	shell := nestedShellProbe
+//   - ssh: ssh(1) joins its remote-command arguments with single spaces into one string, which the
+//     remote login shell parses again. One extra quoting layer survives the parent's parse and
+//     re-materializes command for the remote one; without it the probe dies on the far side with
+//     `syntax error near unexpected token 'then'`.
+//
+// TestWrapWithJump_SurvivesTransportReparse pins both depths by running the emitted line through
+// transport stubs that model each hand-off.
+func jumpCommand(jump NestedJump, command string, asRoot bool) (string, error) {
 	if asRoot {
-		shell = "sudo " + nestedShellProbe
+		command = "sudo " + command
 	}
-	if kind == JumpSSH {
-		return deployShellQuote(shell)
+	extras := escapeTokens(jump.ExtraArgs)
+	switch jump.Kind {
+	case JumpContainerExec:
+		// stdin-attached, so the caller's stdin reaches the far side.
+		// Layout: `<engine> exec -i [--user U] [--env HOME=H] [--env KEY=VALUE …] [extras] <target> <command>`
+		parts := []string{jump.engineBinary(), "exec", "-i"}
+		// Deterministic session user/HOME: the engine's exec
+		// user/HOME resolution can race for containers created during a
+		// concurrent bed window, yielding uid=1000 gid=0 with an empty HOME
+		// even though the OCI spec carries 1000:1000 + HOME=/home/user.
+		// Passing the container's own configured values explicitly makes the
+		// session env independent of that resolution.
+		if jump.User != "" {
+			parts = append(parts, "--user", deployShellQuote(jump.User))
+		}
+		if jump.Home != "" {
+			parts = append(parts, "--env", deployShellQuote("HOME="+jump.Home))
+		}
+		// Session-related env vars cross the container hop so verbs that need
+		// them (libvirt session-socket lookup, wayland/X11 display, dbus
+		// session bus) work the same as the AI's manually-exported equivalent.
+		if envFlags := buildContainerEnvFlags(); envFlags != "" {
+			parts = append(parts, envFlags)
+		}
+		parts = append(parts, extras...)
+		return strings.Join(append(parts, deployShellQuote(jump.Target), command), " "), nil
+
+	case JumpSSH:
+		user, host, port := parseSSHTarget(jump.Target)
+		if host == "" {
+			return "", fmt.Errorf("NestedJump{JumpSSH}: target %q missing host", jump.Target)
+		}
+		// ssh(1) reads ~/.ssh/config + agent for identity and host-key
+		// policy. LogLevel is fixed per call so local diagnostics cannot
+		// contaminate the nested process stderr contract. The Target is either an ssh-config alias (managed
+		// charly-<vmname> stanza) or "[user@]host[:port]".
+		parts := append([]string{"ssh"}, escapeTokens(nestedSSHLogArgs())...)
+		if port > 0 {
+			parts = append(parts, "-p", strconv.Itoa(port))
+		}
+		parts = append(parts, extras...)
+		if user != "" {
+			host = user + "@" + host
+		}
+		return strings.Join(append(parts, host, deployShellQuote(command)), " "), nil
+
+	case JumpVirshConsole:
+		// virsh console is interactive and does not cleanly accept
+		// scripted stdin. Reject with a clear error so callers know
+		// to pick JumpSSH instead. Kept as a type so future work
+		// (expect-scripted console) has a placeholder.
+		return "", fmt.Errorf("JumpVirshConsole does not carry a scripted command or a file — use JumpSSH or wire the guest for SSH")
 	}
-	return shell
+
+	return "", fmt.Errorf("NestedJump: unknown JumpKind %d", jump.Kind)
 }
 
 // defaultContainerEngine is the engine a container-exec jump uses when
@@ -187,8 +227,6 @@ func isContainerKind(kind JumpKind) bool {
 }
 
 func nestedSSHLogArgs() []string { return []string{"-o", nestedSSHLogLevel} }
-
-func nestedSSHLogFlags() string { return strings.Join(escapeTokens(nestedSSHLogArgs()), " ") + " " }
 
 // String renders a jump as a human-readable venue segment. Used as a
 // component of NestedExecutor.Venue().
@@ -226,7 +264,7 @@ func (n *NestedExecutor) Venue() string {
 
 // run is the shared body of RunSystem/RunUser: it wraps the script for this
 // executor's jump (asRoot bakes `sudo` in front of the far-side shell probe —
-// see jumpShell), then hands the single wrapped shell line to the parent's
+// see jumpCommand), then hands the single wrapped shell line to the parent's
 // RunUser — NOT RunSystem — because entering a container or ssh session already
 // carries its own root-escalation semantics; we don't want a
 // `sudo ssh … sudo …` triple-escalation.
@@ -243,7 +281,7 @@ func (n *NestedExecutor) run(ctx context.Context, script string, asRoot bool, op
 
 // RunSystem routes a POSIX-shell script through the jump as root. The far-side
 // interpreter is bash wherever bash exists and sh on a busybox base — the script
-// body must not assume bashisms (see jumpShell / nestedShellProbe).
+// body must not assume bashisms (see jumpCommand / nestedShellProbe).
 func (n *NestedExecutor) RunSystem(ctx context.Context, script string, opts spec.EmitOpts) error {
 	return n.run(ctx, script, true /*root*/, opts)
 }
@@ -305,7 +343,7 @@ func (n *NestedExecutor) RunCapture(ctx context.Context, script string) (string,
 //
 // A jump INTO a guest over SSH reaches a MACHINE venue whose non-interactive shell
 // never reads ~/.bashrc, so the env.d preamble is prepended BEFORE the wrap — it
-// lands inside the guest, where the guest user's own env.d lives (charly#814). A
+// lands inside the guest, where the guest user's own env.d lives. A
 // container-exec jump is NOT prefixed: its payload runs inside a container whose env
 // already comes from the image's ENV directives, and the container has no candy
 // env.d of its own to source.
@@ -356,89 +394,70 @@ func (n *NestedExecutor) Kind() string {
 	return "unknown"
 }
 
-// PutFile transfers a file from the invoking host into the nested
-// venue. Implementation picks a FileTransport based on Jump.Kind:
-// podman/docker containers use `<engine> cp`, SSH hops use scp,
-// libvirt console uses virt-copy-in (best effort).
-//
-// For stacked jumps, the transfer is multi-stage: first land the
-// file at a tmp path on the parent venue (via Parent.PutFile),
-// then issue a one-shot move-into-child command via RunSystem. This
-// preserves the "every executor only knows its own hop" invariant
-// and keeps the FileTransport implementation simple.
+// PutFile places a file on the nested venue. The parent holds a copy only its own user can read,
+// under a name no other call uses, and streams it through the jump. The script on the far side makes
+// the folder, writes a temporary file beside the target and moves it into place, so a reader sees the
+// old content or the new one. Its exit status is the result.
 func (n *NestedExecutor) PutFile(ctx context.Context, localPath, remotePath string, mode uint32, ownerRoot bool, opts spec.EmitOpts) error {
 	if n.Parent == nil {
 		return fmt.Errorf("NestedExecutor: nil Parent")
 	}
-
-	// Stage the file on the parent venue first.
-	base := filepath.Base(remotePath)
-	stagePath := "/tmp/charly-nested-" + base
-	if err := n.Parent.PutFile(ctx, localPath, stagePath, mode, false /*not root yet*/, opts); err != nil {
-		return fmt.Errorf("staging %s on parent: %w", localPath, err)
-	}
-
-	// Compute the copy-in command for the jump kind.
-	copyIn, err := copyIntoJumpCommand(n.Jump, stagePath, remotePath, mode, ownerRoot)
+	target := deployShellQuote(remotePath)
+	cmd, err := n.fileCommand(`set -e
+if [ -d `+target+` ]; then echo "the target is a directory" >&2; exit 1; fi
+dir=`+deployShellQuote(path.Dir(remotePath))+`
+mkdir -p "$dir"
+umask 077
+tmp=$(mktemp "$dir/.charly.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+cat > "$tmp"
+chmod `+permOctal(mode)+` "$tmp"
+mv -f "$tmp" `+target, ownerRoot)
 	if err != nil {
 		return err
 	}
-
-	// Execute the copy-in via the parent's RunUser (no root needed
-	// on the parent — the container/ssh tool handles the copy).
-	cleanup := "rm -f " + deployShellQuote(stagePath)
-	combined := copyIn + "\n" + cleanup
-	return n.Parent.RunUser(ctx, combined, opts)
+	stage := stagePath()
+	if err := n.Parent.PutFile(ctx, localPath, stage, 0o600, false, opts); err != nil {
+		return fmt.Errorf("staging %s on parent: %w", localPath, err)
+	}
+	if err := n.Parent.RunUser(ctx, "trap 'rm -f "+stage+"' EXIT\n"+cmd+" < "+stage+"\n", opts); err != nil {
+		return fmt.Errorf("placing %s on %s: %w", remotePath, n.Venue(), err)
+	}
+	return nil
 }
 
-// GetFile retrieves a file from the nested environment. Current
-// implementation is a minimal read-then-retrieve: the parent shell runs
-// `<jump> cat <path>` and the output is captured via a staged tmp file
-// on the parent venue, then Parent.GetFile pulls it back. Jumps without
-// an obvious cat+stdout path (libvirt-console) return an explicit
-// "not supported" error rather than silently producing empty bytes.
-func (n *NestedExecutor) GetFile(ctx context.Context, remotePath string, asRoot bool, opts spec.EmitOpts) ([]byte, error) {
+// GetFile reads a file of the nested venue. The jump runs only `cat`, and the parent's shell
+// redirects it into a copy only its own user can read, under a name no other call uses, which
+// Parent.GetFile then reads. The redirect is byte-level, so binary content survives.
+func (n *NestedExecutor) GetFile(ctx context.Context, remotePath string, asRoot bool, opts spec.EmitOpts) (content []byte, err error) {
 	if n.Parent == nil {
 		return nil, fmt.Errorf("NestedExecutor: nil Parent")
 	}
-	// Only container/ssh jumps support the stdout-cat approach.
-	switch n.Jump.Kind {
-	case JumpContainerExec, JumpSSH:
-		// ok
-	default:
-		return nil, fmt.Errorf("NestedExecutor.GetFile: jump kind %d does not support file retricheck (add explicit support if needed)", int(n.Jump.Kind))
-	}
-	// Stage the file on the PARENT venue: run ONLY `cat <path>` through the
-	// jump so the leaf's byte-clean stdout exits the jump verbatim, then apply
-	// the staging `>` redirect on the PARENT shell (the `{ … }` group's
-	// redirect lands parent-side). The old code baked the redirect INSIDE
-	// wrapWithJump, so the stage file was written in the LEAF container while
-	// Parent.GetFile read the parent's separate filesystem → a "no such file"
-	// failure on every container→host (or VM→host) reverse-channel pull
-	// (the first consumer to hit it green: the wl-screenshot PNG). The parent
-	// `>` redirect is byte-level, so binary payloads survive intact — unlike
-	// RunCapture's protobuf-string channel. Recurses for multi-hop: each level
-	// stages on its own parent and Parent.GetFile pulls one hop closer.
-	stage := "/tmp/charly-nested-get-" + filepath.Base(remotePath)
-	cat := "cat " + deployShellQuote(remotePath)
-	if asRoot {
-		cat = "sudo " + cat
-	}
-	leafCat, err := wrapWithJump(n.Jump, cat, false /*staging writes are user-scope on parent*/)
+	cmd, err := n.fileCommand("cat "+deployShellQuote(remotePath), asRoot)
 	if err != nil {
 		return nil, err
 	}
-	// leafCat ends with the heredoc terminator on its own line + a trailing
-	// newline, so close the group with `}` after that newline — NOT `; }`,
-	// which would place `;` illegally right after the terminator line.
-	stageQ := deployShellQuote(stage)
-	stageScript := "{ " + leafCat + "} > " + stageQ + ".tmp 2>/dev/null && mv " + stageQ + ".tmp " + stageQ
-	if err := n.Parent.RunUser(ctx, stageScript, opts); err != nil {
-		return nil, fmt.Errorf("nested GetFile stage: %w", err)
+	stage := stagePath()
+	defer func() { err = errors.Join(err, n.Parent.RunUser(ctx, "rm -f "+stage, opts)) }()
+	if err := n.Parent.RunUser(ctx, "umask 077\n"+cmd+" < /dev/null > "+stage+"\n", opts); err != nil {
+		return nil, fmt.Errorf("reading %s on %s: %w", remotePath, n.Venue(), err)
 	}
-	defer n.Parent.RunUser(ctx, "rm -f "+stageQ, opts) //nolint:errcheck
 	return n.Parent.GetFile(ctx, stage, false, opts)
 }
+
+// fileCommand is the parent-shell command that runs a file script on the far side with the caller's
+// stdin. A container's engine enters as root itself, so the image needs no sudo.
+func (n *NestedExecutor) fileCommand(script string, asRoot bool) (string, error) {
+	jump := n.Jump
+	if asRoot && isContainerKind(jump.Kind) {
+		jump.User, jump.Home, asRoot = "0", "", false
+	}
+	return jumpCommand(jump, "sh -c "+deployShellQuote(script), asRoot)
+}
+
+// stagePath is a new path for a file on its way through a venue. Its name is random, so calls that
+// carry files of one name never share it, and it needs no quoting.
+func stagePath() string { return "/tmp/charly-stage-" + rand.Text() }
 
 // wrapWithJump rewrites a script so it executes inside the nested
 // environment when run by the parent executor. The return value is a
@@ -486,11 +505,13 @@ func (n *NestedExecutor) GetFile(ctx context.Context, remotePath string, asRoot 
 //
 // The probe is emitted at a DIFFERENT quoting depth per jump kind, because the
 // container engines deliver real argv while ssh(1) joins its remote-command
-// arguments into one string that the remote login shell re-parses. jumpShell owns
+// arguments into one string that the remote login shell re-parses. jumpCommand owns
 // that asymmetry and documents why it cannot be collapsed.
 func wrapWithJump(jump NestedJump, script string, asRoot bool) (string, error) {
-	// Quoting depth is transport-specific — see jumpShell.
-	shell := jumpShell(jump.Kind, asRoot)
+	cmd, err := jumpCommand(jump, nestedShellProbe, asRoot)
+	if err != nil {
+		return "", err
+	}
 
 	// Choose a heredoc delimiter that does NOT already appear in the
 	// inner script. For a non-nested call (script has zero inner
@@ -503,130 +524,7 @@ func wrapWithJump(jump NestedJump, script string, asRoot bool) (string, error) {
 	if n := strings.Count(script, baseDelim); n > 0 {
 		delim = fmt.Sprintf("%s_%d", baseDelim, n)
 	}
-
-	switch jump.Kind {
-	case JumpContainerExec:
-		engine := jump.engineBinary()
-		// Propagate session-related env vars across the container hop
-		// so verbs that need them (libvirt session-socket lookup,
-		// wayland/X11 display, dbus session bus) work the same as the
-		// AI's manually-exported equivalent. Empty values are skipped.
-		envFlags := buildContainerEnvFlags()
-		extras := strings.Join(escapeTokens(jump.ExtraArgs), " ")
-		// stdin-attached exec so the heredoc reaches the nested shell.
-		// Layout: `<engine> exec -i [--user U] [--env HOME=H] [--env KEY=VALUE …] [extras] <target> <shell>`
-		var execParts []string
-		execParts = append(execParts, engine, "exec", "-i")
-		// Deterministic session user/HOME (issue #149): the engine's exec
-		// user/HOME resolution can race for containers created during a
-		// concurrent bed window, yielding uid=1000 gid=0 with an empty HOME
-		// even though the OCI spec carries 1000:1000 + HOME=/home/user.
-		// Passing the container's own configured values explicitly makes the
-		// session env independent of that resolution.
-		if jump.User != "" {
-			execParts = append(execParts, "--user", deployShellQuote(jump.User))
-		}
-		if jump.Home != "" {
-			execParts = append(execParts, "--env", deployShellQuote("HOME="+jump.Home))
-		}
-		if envFlags != "" {
-			execParts = append(execParts, envFlags)
-		}
-		if extras != "" {
-			execParts = append(execParts, extras)
-		}
-		execParts = append(execParts, deployShellQuote(jump.Target), shell)
-		cmd := strings.Join(execParts, " ")
-		return fmt.Sprintf("%s <<'%s'\n%s\n%s\n", cmd, delim, script, delim), nil
-
-	case JumpSSH:
-		user, host, port := parseSSHTarget(jump.Target)
-		if host == "" {
-			return "", fmt.Errorf("NestedJump{JumpSSH}: target %q missing host", jump.Target)
-		}
-		portArg := ""
-		if port > 0 {
-			portArg = fmt.Sprintf("-p %d ", port)
-		}
-		userPrefix := ""
-		if user != "" {
-			userPrefix = user + "@"
-		}
-		extras := strings.Join(escapeTokens(jump.ExtraArgs), " ")
-		// ssh(1) reads ~/.ssh/config + agent for identity and host-key
-		// policy. LogLevel is fixed per call so local diagnostics cannot
-		// contaminate the nested process stderr contract. The Target is either an ssh-config alias (managed
-		// charly-<vmname> stanza) or "[user@]host[:port]".
-		cmd := fmt.Sprintf("ssh %s%s%s %s%s %s",
-			nestedSSHLogFlags(), portArg, extras, userPrefix, host, shell)
-		return fmt.Sprintf("%s <<'%s'\n%s\n%s\n", cmd, delim, script, delim), nil
-
-	case JumpVirshConsole:
-		// virsh console is interactive and does not cleanly accept
-		// scripted stdin. Reject with a clear error so callers know
-		// to pick JumpSSH instead. Kept as a type so future work
-		// (expect-scripted console) has a placeholder.
-		return "", fmt.Errorf("JumpVirshConsole does not support scripted RunSystem/RunUser — use JumpSSH or wire the guest for SSH")
-	}
-
-	return "", fmt.Errorf("NestedJump: unknown JumpKind %d", jump.Kind)
-}
-
-// copyIntoJumpCommand emits the shell command that moves stagePath
-// (already present on the parent venue) into remotePath inside the
-// nested venue, with the requested mode and ownership.
-func copyIntoJumpCommand(jump NestedJump, stagePath, remotePath string, mode uint32, ownerRoot bool) (string, error) {
-	quote := deployShellQuote
-	modeStr := permOctal(mode)
-
-	switch jump.Kind {
-	case JumpContainerExec:
-		engine := jump.engineBinary()
-		// `<engine> cp <stage> <container>:<remote>` then chown/chmod
-		// via exec. Root ownership inside the container is cheap
-		// (containers usually run as root by default) but we issue
-		// chown explicitly so non-root containers behave correctly.
-		chown := ""
-		if ownerRoot {
-			chown = fmt.Sprintf(" && %s exec %s chown root:root %s",
-				engine, quote(jump.Target), quote(remotePath))
-		}
-		chmod := fmt.Sprintf(" && %s exec %s chmod %s %s",
-			engine, quote(jump.Target), modeStr, quote(remotePath))
-		return fmt.Sprintf("%s cp %s %s:%s%s%s",
-			engine, quote(stagePath), quote(jump.Target), remotePath, chown, chmod), nil
-
-	case JumpSSH:
-		user, host, port := parseSSHTarget(jump.Target)
-		portArg := ""
-		if port > 0 {
-			portArg = fmt.Sprintf("-P %d ", port)
-		}
-		userPrefix := ""
-		if user != "" {
-			userPrefix = user + "@"
-		}
-		target := fmt.Sprintf("%s%s:%s", userPrefix, host, remotePath)
-		// ssh(1)/scp(1) read ~/.ssh/config + agent for identity and
-		// host-key policy. LogLevel is fixed per call so local diagnostics
-		// cannot contaminate command stderr. Target may be an ssh-config alias.
-		installCmd := ""
-		sshPort := ""
-		if port > 0 {
-			sshPort = fmt.Sprintf("-p %d ", port)
-		}
-		if ownerRoot {
-			installCmd = fmt.Sprintf(" && ssh %s%s%s%s 'sudo chown root:root %s && sudo chmod %s %s'",
-				nestedSSHLogFlags(), sshPort, userPrefix, host, quote(remotePath), modeStr, quote(remotePath))
-		} else {
-			installCmd = fmt.Sprintf(" && ssh %s%s%s%s 'chmod %s %s'",
-				nestedSSHLogFlags(), sshPort, userPrefix, host, modeStr, quote(remotePath))
-		}
-		return fmt.Sprintf("scp %s%s%s %s%s",
-			nestedSSHLogFlags(), portArg, quote(stagePath), target, installCmd), nil
-	}
-
-	return "", fmt.Errorf("NestedJump: PutFile not supported for JumpKind %d", jump.Kind)
+	return fmt.Sprintf("%s <<'%s'\n%s\n%s\n", cmd, delim, script, delim), nil
 }
 
 // parseSSHTarget splits a "user@host:port" target string into its
@@ -753,7 +651,7 @@ func buildContainerEnvFlags() string {
 // NestedJump.engineBinary(), which resolves containerd → nerdctl.
 //
 // The values come from the container's own runtime config (.Config.User /
-// .Config.Env), which is authoritative: the exec-resolution race (issue #149)
+// .Config.Env), which is authoritative: the exec-resolution race
 // breaks the DERIVED session env (uid=1000 gid=0, empty HOME) for containers
 // created during a concurrent bed window, NOT the spec. Reading the spec and
 // passing it back explicitly makes the session env deterministic.

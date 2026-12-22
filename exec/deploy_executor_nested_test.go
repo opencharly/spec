@@ -1,14 +1,11 @@
 package exec
 
 import (
-	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/opencharly/spec/spec"
 )
 
 // deploy_executor_nested_test.go — tests for NestedExecutor
@@ -166,24 +163,6 @@ func TestParseSSHTarget(t *testing.T) {
 			t.Errorf("parseSSHTarget(%q) = (%q,%q,%d), want (%q,%q,%d)",
 				tc.in, u, h, p, tc.user, tc.host, tc.port)
 		}
-	}
-}
-
-func TestCopyIntoJumpCommand_PodmanChownChmod(t *testing.T) {
-	j := NestedJump{Kind: JumpContainerExec, Engine: "podman", Target: "box"}
-	cmd, err := copyIntoJumpCommand(j, "/tmp/stage", "/usr/local/bin/foo", 0o755, true)
-	if err != nil {
-		t.Fatalf("copyIntoJumpCommand: %v", err)
-	}
-	if !strings.Contains(cmd, "podman cp") {
-		t.Errorf("missing podman cp: %s", cmd)
-	}
-	if !strings.Contains(cmd, "chown root:root") {
-		t.Errorf("root ownership requested but chown missing: %s", cmd)
-	}
-	// fmtOctal renders modes as 0NNN (4-digit) octal — 0755 → "00755".
-	if !strings.Contains(cmd, "chmod 00755") {
-		t.Errorf("mode 0755 requested but chmod missing: %s", cmd)
 	}
 }
 
@@ -358,91 +337,6 @@ func TestBuildContainerEnvFlags_PropagatesPinnedRuntimeDir(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// 2026-06-29 cutover: NestedExecutor.GetFile stages on the PARENT, not the leaf
-// ---------------------------------------------------------------------------
-
-// recordingParentExecutor is a DeployExecutor (via embedded ShellExecutor) that
-// records the scripts passed to RunUser and the paths passed to GetFile and
-// returns canned bytes from GetFile — running nothing. It lets the
-// NestedExecutor.GetFile staging composition be asserted without a real
-// container or VM.
-type recordingParentExecutor struct {
-	ShellExecutor
-	runUserScripts []string
-	getFilePaths   []string
-	getFileData    []byte
-}
-
-func (r *recordingParentExecutor) RunUser(_ context.Context, script string, _ spec.EmitOpts) error {
-	r.runUserScripts = append(r.runUserScripts, script)
-	return nil
-}
-
-func (r *recordingParentExecutor) GetFile(_ context.Context, path string, _ bool, _ spec.EmitOpts) ([]byte, error) {
-	r.getFilePaths = append(r.getFilePaths, path)
-	return r.getFileData, nil
-}
-
-// TestNestedExecutorGetFile_StagesRedirectOnParent guards the reverse-channel
-// fix: NestedExecutor.GetFile must run ONLY `cat <remote>` through the jump and
-// apply the staging `>` redirect on the PARENT shell (after the `}` closing the
-// jump group), so the stage file lands parent-side where Parent.GetFile reads
-// it. The original bug baked the redirect INSIDE wrapWithJump, so the stage was
-// written in the leaf container while Parent.GetFile read the parent's separate
-// filesystem → "no such file" on every container→host (or VM→host) pull (first
-// hit green by the wl-screenshot PNG in a desktop check bed). This test
-// FAILS against the pre-fix code (the stage path appears inside the leaf
-// heredoc body and `} > ` is absent) and PASSES with the fix, and confirms
-// binary content round-trips verbatim.
-func TestNestedExecutorGetFile_StagesRedirectOnParent(t *testing.T) {
-	png := "\x89PNG\r\n\x1a\n\x00\x01\x02\xde\xad\xbe\xef"
-	rec := &recordingParentExecutor{getFileData: []byte(png)}
-	n := &NestedExecutor{Parent: rec, Jump: NestedJump{Kind: JumpContainerExec, Engine: "podman", Target: "charly-test-pod"}}
-
-	data, err := n.GetFile(context.Background(), "/tmp/charly-wl-screenshot.png", false, spec.EmitOpts{})
-	if err != nil {
-		t.Fatalf("GetFile: %v", err)
-	}
-	if string(data) != png {
-		t.Fatalf("bytes not round-tripped verbatim from the parent stage:\n got %q\nwant %q", data, png)
-	}
-
-	// The stage RunUser is the one carrying `cat` + the stage path (the other
-	// recorded RunUser is the deferred `rm` cleanup).
-	var stage string
-	for _, s := range rec.runUserScripts {
-		if strings.Contains(s, "cat ") && strings.Contains(s, "charly-nested-get-") {
-			stage = s
-		}
-	}
-	if stage == "" {
-		t.Fatalf("no stage RunUser recorded; got %v", rec.runUserScripts)
-	}
-
-	// Fix signature: the jump-group close + redirect (`} > `) appears right
-	// after the heredoc terminator, i.e. the redirect runs on the PARENT.
-	if !strings.Contains(stage, "CHARLY_NESTED_SCRIPT_EOF\n} > ") {
-		t.Errorf("stage redirect not applied parent-side (expected `} > ` after the heredoc terminator):\n%s", stage)
-	}
-	// Regression guard: the stage path must NOT appear inside the leaf heredoc
-	// body (everything before the closing terminator) — that placement is the
-	// pre-fix bug (the redirect wrapped into the leaf, so the file never
-	// reached the parent).
-	leaf := stage
-	if i := strings.Index(stage, "CHARLY_NESTED_SCRIPT_EOF\n}"); i >= 0 {
-		leaf = stage[:i]
-	}
-	if strings.Contains(leaf, "charly-nested-get-") {
-		t.Errorf("stage path leaked INSIDE the leaf heredoc (the pre-fix bug):\n%s", stage)
-	}
-
-	// Parent.GetFile must pull exactly the parent-side stage path once.
-	if len(rec.getFilePaths) != 1 || !strings.HasPrefix(rec.getFilePaths[0], "/tmp/charly-nested-get-") {
-		t.Errorf("Parent.GetFile not called once with the parent stage path; got %v", rec.getFilePaths)
-	}
-}
-
-// ---------------------------------------------------------------------------
 // Transport fidelity: the emitted line must survive the hand-off that carries it
 // ---------------------------------------------------------------------------
 
@@ -603,7 +497,7 @@ exec "$@"
 	}
 }
 
-// TestWrapWithJump_PodmanExplicitUserHome pins the issue #149 fix: when a
+// TestWrapWithJump_PodmanExplicitUserHome pins the session env: when a
 // NestedJump carries an explicit User/Home, the emitted podman exec line must
 // pass them as `--user` and `--env HOME=` so the session env is deterministic
 // (immune to the engine's exec user/HOME resolution race for containers
@@ -617,14 +511,14 @@ func TestWrapWithJump_PodmanExplicitUserHome(t *testing.T) {
 	if !strings.Contains(out, "podman exec -i --user '1000:1000' --env 'HOME=/home/user'") {
 		t.Errorf("wrapped missing explicit --user/--env HOME: %s", out)
 	}
-	// The pre-fix shape (no explicit user/HOME) must still work unchanged.
+	// A jump without an explicit user/HOME carries neither flag.
 	plain := NestedJump{Kind: JumpContainerExec, Engine: "podman", Target: "mybox"}
 	out2, err := wrapWithJump(plain, "echo hi", false)
 	if err != nil {
 		t.Fatalf("wrap plain: %v", err)
 	}
-	if strings.Contains(out2, "--user") {
-		t.Errorf("plain jump must not carry --user: %s", out2)
+	if strings.Contains(out2, "--user") || strings.Contains(out2, "HOME=") {
+		t.Errorf("a plain jump carries --user or HOME: %s", out2)
 	}
 }
 
@@ -707,17 +601,5 @@ func TestJumpEngineBinary(t *testing.T) {
 		if got := tc.jump.engineBinary(); got != tc.want {
 			t.Errorf("engineBinary(%+v) = %q, want %q", tc.jump, got, tc.want)
 		}
-	}
-}
-
-// TestCopyIntoJumpCommand_Containerd is the cp-side twin of the wrap test.
-func TestCopyIntoJumpCommand_Containerd(t *testing.T) {
-	j := NestedJump{Kind: JumpContainerExec, Engine: "containerd", Target: "mybox"}
-	out, err := copyIntoJumpCommand(j, "/stage/f", "/remote/f", 0o644, false)
-	if err != nil {
-		t.Fatalf("copy: %v", err)
-	}
-	if !strings.Contains(out, "nerdctl cp") || strings.Contains(out, "podman") {
-		t.Errorf("containerd copy jump wrong: %s", out)
 	}
 }
