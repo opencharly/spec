@@ -8992,6 +8992,15 @@ type Alias struct {
 	Command Name `yaml:"command,omitempty" json:"command,omitempty"`
 }
 
+// #PackageManager is the word of a plugin that serves the role `package`.
+type PackageManager Word
+
+// #DriverWord is the word of a driver.
+type DriverWord Word
+
+// #InnerCandyName is the name of a candy inside a candy, which is no field of a candy and no kind.
+type InnerCandyName Name
+
 // #PodSidecar mirrors Go SidecarConfig: a single-key wrapper around a map of
 // named sidecar templates. CLOSED (the struct has exactly one field).
 type PodSidecar struct {
