@@ -45,7 +45,7 @@ func TestCreateFields(t *testing.T) {
 }
 
 // TestDeploymentFields holds the fields every deployment shares: an ephemeral deployment names its time
-// to live, and no field picks a driver (D-DEP-3, D-DRV-2).
+// to live, no field picks a driver, and a word is snake_case (D-DEP-3, D-DRV-2, D-NAME-2).
 func TestDeploymentFields(t *testing.T) {
 	root := compiled(t, "")
 	if err := root.Err(); err != nil {
@@ -58,8 +58,10 @@ func TestDeploymentFields(t *testing.T) {
 		`{description: "a web server", ephemeral: true}`:                      false,
 		`{description: "a web server", ephemeral: {}}`:                        false,
 		`{description: "a web server", resume: "never"}`:                      false,
+		`{description: "a web server", update_gate: "restart_only"}`:          true,
+		`{description: "a web server", update_gate: "restart-only"}`:          false,
 		`{description: "a web server", driver: "podman"}`:                     false,
-		`{disposable: true}`:                                                  false,
+		`{disposable: true}`: false,
 	} {
 		err := fields.Unify(cuecontext.New().CompileString(body)).Validate(cue.Concrete(true))
 		if (err == nil) != ok {

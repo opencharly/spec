@@ -153,7 +153,7 @@ _ipcModeWord: [for w, _ in _ipcMode {w}]
 // and nil is the derived form, so an absent port stays absent when the node is written back.
 #Publication: {
 	port?:   #Port | "auto" @go(Port,type=*PublicationPort)
-	address: *"127.0.0.1" | (string & !="")
+	address: *"127.0.0.1" | #Hostname @go(,type=string)
 }
 
 // The host ports derived and `auto` publications are leased from (D-PUB-3): the local

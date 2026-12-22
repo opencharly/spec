@@ -5616,7 +5616,7 @@ type Deploy struct {
 	//	                         update` rebuilds the venue from scratch (a VM
 	//	                         domain is destroyed + recreated, a pod image
 	//	                         rebuilt + container recreated) and re-checks it.
-	//	restart-only           — replace the destroy/recreate with a plain venue
+	//	restart_only           — replace the destroy/recreate with a plain venue
 	//	                         RESTART (a VM BOOTs its existing clone again, a
 	//	                         pod restarts its container) and re-runs
 	//	                         the check-live pass against the restarted
@@ -5629,7 +5629,7 @@ type Deploy struct {
 	//	                         declarative twin of --no-rebuild). --no-rebuild
 	//	                         / --anchor still force skip structurally.
 	//
-	// In-place (local/external) beds have no restartable venue: restart-only
+	// In-place (local/external) beds have no restartable venue: restart_only
 	// leaves the gate step unchanged there (the in-place re-apply), same as full.
 	UpdateGate string `yaml:"update_gate,omitempty" json:"update_gate,omitempty"`
 

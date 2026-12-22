@@ -40,7 +40,8 @@ func TestDeployUpdateGate(t *testing.T) {
 	}{
 		{"update_gate default is full", `{}`, false},
 		{"update_gate full accepted", `{update_gate: "full"}`, false},
-		{"update_gate restart-only accepted", `{update_gate: "restart-only"}`, false},
+		{"update_gate restart_only accepted", `{update_gate: "restart_only"}`, false},
+		{"update_gate restart-only rejected", `{update_gate: "restart-only"}`, true},
 		{"update_gate skip accepted", `{update_gate: "skip"}`, false},
 		{"update_gate unknown value rejected", `{update_gate: "rebuild"}`, true},
 	} {

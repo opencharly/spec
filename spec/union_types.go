@@ -397,7 +397,7 @@ type TunnelYAML struct {
 }
 
 // ---------------------------------------------------------------------------
-// EphemeralLifetime / PreemptibleConfig — #Ephemeral / #Preemptible (deploy.go).
+// EphemeralLifetime / PreemptibleConfig — #EphemeralLifetime / #Preemptible (schema/deploy.cue).
 // EphemeralLifetime self-decodes the boolean-shorthand (`ephemeral: true`).
 // ---------------------------------------------------------------------------
 

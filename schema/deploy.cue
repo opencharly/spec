@@ -275,7 +275,7 @@ package schema
 	//                            update` rebuilds the venue from scratch (a VM
 	//                            domain is destroyed + recreated, a pod image
 	//                            rebuilt + container recreated) and re-checks it.
-	//   restart-only           — replace the destroy/recreate with a plain venue
+	//   restart_only           — replace the destroy/recreate with a plain venue
 	//                            RESTART (a VM BOOTs its existing clone again, a
 	//                            pod restarts its container) and re-runs
 	//                            the check-live pass against the restarted
@@ -287,7 +287,7 @@ package schema
 	//   skip                   — no update phase and no post-update pass (the
 	//                            declarative twin of --no-rebuild). --no-rebuild
 	//                            / --anchor still force skip structurally.
-	// In-place (local/external) beds have no restartable venue: restart-only
+	// In-place (local/external) beds have no restartable venue: restart_only
 	// leaves the gate step unchanged there (the in-place re-apply), same as full.
 	update_gate?: *"full" | or(_updateGateWord) @go(UpdateGate)
 
@@ -1012,7 +1012,7 @@ _deployKindWord: [for w, _ in _deployKind {w}]
 _deployRestart: {always: {}, "on-failure": {}, never: {}} @vocab(spec)
 _deployRestartWord: [for w, _ in _deployRestart {w}]
 // #Deploy.update_gate
-_updateGate: {full: {}, "restart-only": {}, skip: {}} @vocab(spec)
+_updateGate: {full: {}, restart_only: {}, skip: {}} @vocab(spec)
 _updateGateWord: [for w, _ in _updateGate {w}]
 // #Deploy.lifecycle
 _lifecycle: {
