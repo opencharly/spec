@@ -64,9 +64,8 @@ authority rule and C3 decide every disagreement, and this file only adds what `s
   enforces it.
 - `charly task wire-gen` (alias `proto-gen`) — regenerate `proto/` from
   `protocol/schema/*.cue`.
-- `GOWORK=off go test ./...` / `go build ./...` — the module's Go gates. CI
-  (`.github/workflows/ci.yml`) calls the shared Go gate and lint workflows, which run build, vet,
-  test, gofmt and golangci-lint.
+- `GOWORK=off go test ./...` / `go build ./...` — the module's Go gates. The required review runs
+  build, vet, test, gofmt and golangci-lint on every pull request before its verdict.
   Run the lint under the toolchain `go.mod` declares, with the `golangci-lint` release the
   umbrella's `toolchain.cue` names: an older linter cannot read a newer toolchain's export data.
 - A test that bounds a subprocess with a deadline derives the window from the host: the slowest of
