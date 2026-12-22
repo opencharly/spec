@@ -8694,7 +8694,8 @@ type Alias struct {
 // #DriverWord is the word of a driver.
 type DriverWord Word
 
-// #InnerCandyName is the name of a candy inside a candy.
+// #InnerCandyName is the name of a candy inside a candy. It stands beside the fields of a candy, so it
+// matches no name: one that matched every name would demand a candy in each of those fields.
 type InnerCandyName Name
 
 // #PodSidecar mirrors Go SidecarConfig: a single-key wrapper around a map of

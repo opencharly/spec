@@ -10,8 +10,9 @@ package schema
 // #DriverWord is the word of a driver.
 #DriverWord: #Word
 
-// #InnerCandyName is the name of a candy inside a candy.
-#InnerCandyName: #Name
+// #InnerCandyName is the name of a candy inside a candy. It stands beside the fields of a candy, so it
+// matches no name: one that matched every name would demand a candy in each of those fields.
+#InnerCandyName: #Name & =~"^$"
 
 // #Need, #Use and #Provide are what a node needs, can use and gives, one entry per capability type.
 #Need:    #Opaque
