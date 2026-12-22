@@ -1,6 +1,9 @@
 package exec
 
 import (
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -35,5 +38,24 @@ func TestSSHInstallScript_PrivilegeByOwnerRoot(t *testing.T) {
 	}
 	if !strings.Contains(sysScript, "sudo install") || !strings.Contains(sysScript, "-o root -g root") {
 		t.Errorf("system-scoped script must sudo-install root-owned:\n%s", sysScript)
+	}
+}
+
+// The staged copy is gone when the install worked, and when it failed.
+func TestSSHInstallScript_RemovesTheStagedCopy(t *testing.T) {
+	for name, target := range map[string]string{"placed": "new/file", "refused": "stage/file"} {
+		dir := t.TempDir()
+		stage := filepath.Join(dir, "stage")
+		if err := os.WriteFile(stage, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		script, _ := sshInstallScript(stage, filepath.Join(dir, target), "0600", false)
+		out, err := exec.Command("bash", "-c", script).CombinedOutput()
+		if (err == nil) != (name == "placed") {
+			t.Errorf("%s: the script ended with %v: %s", name, err, out)
+		}
+		if _, err := os.Stat(stage); !os.IsNotExist(err) {
+			t.Errorf("%s: the staged copy is still there: %v", name, err)
+		}
 	}
 }
