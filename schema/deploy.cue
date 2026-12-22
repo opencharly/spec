@@ -26,7 +26,7 @@ package schema
 	//               VirtualMachine), whose lifecycle an out-of-process plugin owns (NOT `charly vm`);
 	//               distinct from `ssh` so a venue test names the host-libvirt vm unambiguously.
 	//   none      — external-in-place (zero value).
-	venue?: or(_venueWord) @go(Venue, type=string)
+	venue?: or(_traitVenueWord) @go(Venue, type=string)
 	// image_backed: the substrate runs a baked OCI image (pod).
 	image_backed?: bool @go(ImageBacked)
 	// image_context: the substrate composes over an image build context (pod overlay, kubernetes manifests).
@@ -977,8 +977,8 @@ package schema
 // `<definition><Field>` when it is not; the comment above it names its site.
 
 // #DeployTraits.venue
-_venue: {container: {}, ssh: {}, shell: {}, parent: {}, kubevirt: {}, none: {}} @vocab(spec)
-_venueWord: [for w, _ in _venue {w}]
+_traitVenue: {container: {}, ssh: {}, shell: {}, parent: {}, kubevirt: {}, none: {}} @vocab(spec)
+_traitVenueWord: [for w, _ in _traitVenue {w}]
 // #DeployTraits.selectors
 _selectors: {engine: {}, backend: {}, rootful: {}} @vocab(spec)
 _selectorsWord: [for w, _ in _selectors {w}]

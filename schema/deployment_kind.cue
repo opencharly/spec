@@ -100,7 +100,7 @@ _placement: {create: {}, connect: {}} @vocab(spec)
 _placementWord: [for w, _ in _placement {w}]
 #DeploymentKindRow: {
 	create!:  _
-	connect:  [...or([for w, _ in #VenueAlt {w}])]
+	connect:  [...or(_venueWord)]
 	top:      [...or(_placementWord)] & list.UniqueItems()
 	admit:    [...string]
 	beside:   [...string]
