@@ -91,8 +91,10 @@ _form: {image: {}, disk: {}, volume: {}} @vocab(spec)
 _formWord: [for w, _ in _form {w}]
 _capture: {filesystem: {}, process: {}} @vocab(spec)
 _captureWord: [for w, _ in _capture {w}]
+#CaptureWord: or(_captureWord)
 _leaseMode: {shared: {}, exclusive: {}} @vocab(spec)
 _leaseModeWord: [for w, _ in _leaseMode {w}]
+#LeaseModeWord: or(_leaseModeWord)
 _transport: {tcp: {}, udp: {}} @vocab(spec)
 _transportWord: [for w, _ in _transport {w}]
 _protocol: {http: {}, mcp: {}, grpc: {}} @vocab(spec)
