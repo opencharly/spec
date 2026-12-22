@@ -1,21 +1,14 @@
 // Package retired publishes the contract's canonical inventory of WITHDRAWN
-// identifiers — the names the contract has retired — and the instruments that
-// assert they stay withdrawn.
+// identifiers — the names the contract has retired — and the scan that this
+// package's guard uses to assert they stay withdrawn.
 //
-// WHY one shared list and not scattered literals: a withdrawn name that lives
-// only inside the assertion that guards it is a name no other control can
-// read. The next claim class — the same name re-added somewhere else in the
-// org — is then missed the same way, by the same mechanism, because the only
-// copy of the name is inside the guard that already passed. The list is the
-// one place the names live, so every control reads the same names: this
-// package's own guard, and the org's other controls.
+// WHY one list and not scattered literals: a withdrawal is one row, and the
+// guard then checks it on every surface of the contract.
 //
-// The list is DATA, published as JSON beside this file. It is a control's key
-// set, not an authored configuration and not a wire shape: nothing loads it as
-// a project, nothing carries it over the wire, and no schema-shaped struct is
-// transcribed from it. It is also machine-readable by every reader — the Go
-// guard below, and the org's non-Go controls — so one file serves them all
-// with no projection and no regeneration step.
+// The list is DATA, kept as JSON beside this file. It is a guard's key set, not
+// an authored configuration and not a wire shape: nothing loads it as a
+// project, nothing carries it over the wire, and no schema-shaped struct is
+// transcribed from it.
 //
 // A name is withdrawn ON A SURFACE, and the surfaces are withdrawn
 // independently: a Go field can be renamed while its yaml key stays, and a
