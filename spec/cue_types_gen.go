@@ -383,6 +383,80 @@ type ActionFields struct {
 
 type Action map[string]any
 
+type FileEffectAlt struct {
+	Content struct {
+		Content string `yaml:"content,omitempty" json:"content"`
+
+		Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
+	} `yaml:"content,omitempty" json:"content"`
+
+	Copy struct {
+		Copy Digest `yaml:"copy,omitempty" json:"copy"`
+
+		Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
+	} `yaml:"copy,omitempty" json:"copy"`
+
+	Dir struct {
+		Dir bool `yaml:"dir,omitempty" json:"dir"`
+
+		Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
+	} `yaml:"dir,omitempty" json:"dir"`
+
+	Link struct {
+		Link AbsPath `yaml:"link,omitempty" json:"link"`
+
+		Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
+	} `yaml:"link,omitempty" json:"link"`
+
+	Download struct {
+		Download Download `yaml:"download,omitempty" json:"download"`
+
+		Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
+	} `yaml:"download,omitempty" json:"download"`
+
+	Extract struct {
+		Extract Download `yaml:"extract,omitempty" json:"extract"`
+
+		Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
+
+		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+
+		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
+	} `yaml:"extract,omitempty" json:"extract"`
+}
+
 type FileMode string
 
 type ScopeWord string
@@ -396,6 +470,8 @@ type Download struct {
 }
 
 type Sha256 string
+
+type FileEffect map[string]any
 
 type UUIDv7 string
 

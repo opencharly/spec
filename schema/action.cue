@@ -23,8 +23,8 @@ package schema
 	link:     #FileAlt.link
 	download: #FileAlt.download
 	extract:  #FileAlt.extract
-} @owner(spec) @go(-)
-#FileEffect: or([for _, a in #FileEffectAlt {a}]) @go(-)
+} @owner(spec)
+#FileEffect: or([for _, a in #FileEffectAlt {a}])
 // Keep the full embedded file union in the Go projection. The CUE constraint is unchanged.
 #ActionFile:        {path!: #AbsPath, #FileEffect...} @owner(spec) @go(ActionFile,type=map[string]any)
 #ActionService:     {name!: #Name, #Service...} @owner(spec)
