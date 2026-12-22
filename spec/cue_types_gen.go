@@ -4071,6 +4071,10 @@ type NativeRow struct {
 	Native Text `yaml:"native,omitempty" json:"native,omitempty"`
 }
 
+type CaptureWord string
+
+type LeaseModeWord string
+
 // Every pluggable subsystem whose driver the user configuration chooses (D-DRV-1).
 // D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of D-DEF-1).
 type SubsystemRow struct {
@@ -6883,6 +6887,8 @@ type FeatureEntity struct {
 }
 
 type FileMode string
+
+type ScopeWord string
 
 type Download struct {
 	Url Url `yaml:"url,omitempty" json:"url"`
