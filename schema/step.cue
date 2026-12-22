@@ -23,7 +23,8 @@ import "list"
 } @go(-)
 
 // A run step does one thing: it runs a command, or it renders a document. Exactly one, never both.
-#RunFields: {guard!: #Guard, background?: bool, #StepFields...} @go(-)
+// D-IR-8: who runs it: `scope`, or a `run_as` by name, never both (D-VAL-33). A check takes no `scope`.
+#RunFields: {guard!: #Guard, background?: bool, scope?: #ScopeWord, #StepFields...} @go(-)
 
 // D-VERB-5: a run step either runs a command or renders a document, and the arms below enumerate the
 // choice so it is enforced rather than described.

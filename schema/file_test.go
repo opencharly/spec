@@ -25,6 +25,8 @@ func TestCandyFile(t *testing.T) {
 		`{"/etc/a": {content: "x", mode: "0644"}}`,
 		`{"/etc/a": {copy: "a.conf", owner: "user"}}`,
 		`{"/opt/a": {dir: true}}`,
+		`{"/etc/b": {content: "x", scope: "user"}}`,
+		`{"/etc/a": {copy: "a.conf", scope: "system"}}`,
 		`{"/usr/bin/a": {link: "/opt/a/bin"}}`,
 		`{"/usr/bin/a": {download: {url: "https://x/a", sha256: "0000000000000000000000000000000000000000000000000000000000000000"}}}`,
 		`{"/usr/bin/a": {download: {url: "https://x/a"}}}`,
@@ -37,6 +39,7 @@ func TestCandyFile(t *testing.T) {
 		`{"etc/a": {content: "x"}}`,
 		`{"/etc/a": {}}`,
 		`{"/etc/a": {content: "x", copy: "a"}}`,
+		`{"/etc/a": {content: "x", scope: "root"}}`,
 	} {
 		if accepted(file) == nil {
 			t.Errorf("%s: accepted", file)

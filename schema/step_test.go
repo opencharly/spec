@@ -57,6 +57,8 @@ func TestStepArms(t *testing.T) {
 	}
 	for _, src := range []string{
 		`{run: "a", command: "touch /a", guard: {creates: "/a"}}`,
+		`{run: "a", command: "touch /a", guard: {creates: "/a"}, scope: "user"}`,
+		`{run: "a", render: {schema: "x", config: {a: 1}, out: "/etc/a"}, guard: {creates: "/a"}, scope: "system"}`,
 		`{check: "a", command: "true"}`,
 		`{harness_check: "a"}`,
 		`{harness_run: "a"}`,
@@ -70,6 +72,9 @@ func TestStepArms(t *testing.T) {
 		`{run: "a", mkdir: "/a", guard: {unless: "true"}}`,
 		`{"agent-check": "a"}`,
 		`{include: "a"}`,
+		`{run: "a", command: "touch /a", guard: {creates: "/a"}, scope: "root"}`,
+		`{check: "a", command: "true", scope: "user"}`,
+		`{harness_run: "a", scope: "user"}`,
 	} {
 		if accepted(src) == nil {
 			t.Errorf("%s: accepted", src)
