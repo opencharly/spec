@@ -204,8 +204,8 @@ _publicationModeWord: [for w, _ in _publicationMode {w}]
 
 #StrMap: ({[string]: #StrVal}) @go(-) // gengotypes: hand StrMap = map[string]string (spec/union_types.go)
 
-// Go time.ParseDuration string (units ns/us/µs/ms/s/m/h), e.g. "30m", "1h30m".
-#Duration: string & =~"^[0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h)([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))*$" @go(-)
+// A length of time: one whole number and one unit, e.g. "500ms", "90s", "30m", "2h".
+#Duration: string & =~"^[0-9]+(ms|s|m|h)$" @go(-)
 
 // ---------------------------------------------------------------------------
 // Container security (SecurityConfig) — shared by box / candy / deploy / sidecar.
