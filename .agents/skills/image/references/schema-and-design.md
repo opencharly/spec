@@ -18,7 +18,7 @@ A box that has one of them keeps it. Never add one, neither to that box nor to a
 no such field on a box. When you copy an old box, leave these fields out. If the new box cannot
 work without one, stop and file an issue in `opencharly/spec` that names the need.
 
-## Which user a box has
+## user_policy and the user of a box
 
 This is the account `scope: user` means. The first line that fits decides:
 

@@ -132,7 +132,7 @@ if it were started in that directory. `--dir` and `CHARLY_PROJECT_DIR` do the sa
 | `field not allowed` on a box | the field is content, or no box has it | `references/schema-and-design.md` lists both. Move content into a candy and `require:` it |
 | `names neither a box nor a source of the project` | the name needs its namespace, or the import is missing | write `<namespace>.<node>`, and import its repository |
 | a file in the home directory belongs to root | the step, or the `file:` entry of the candy, has no `scope:` | add `scope: user` |
-| the box's user is not the one you expected | a box it starts from writes `user`, or the `os` declares an account to adopt | `references/schema-and-design.md`, "Which user a box has" |
+| the box's user is not the one you expected | a box it starts from writes `user`, or the `os` declares an account to adopt | `references/schema-and-design.md`, "user_policy and the user of a box" |
 | a deployment command says the image is not available locally | it reads the image, never the project | build it, or `charly box pull <box>` |
 
 ## References
