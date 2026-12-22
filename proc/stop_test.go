@@ -23,65 +23,94 @@ func boundShell(ctx context.Context, script string, grace time.Duration) (*exec.
 	return cmd, Bind(cmd, grace)
 }
 
-// D-PROTO-8: a child with a deadline is ended at that deadline — its whole process group, so a
-// grandchild cannot keep the caller waiting. The grandchild ignores SIGTERM and holds none of the
-// child's streams, so the child exits at once and only the SIGKILL at the end of the grace ends
-// the grandchild.
-func TestStopEndsTheGroupAtTheDeadline(t *testing.T) {
-	marker := filepath.Join(t.TempDir(), "grandchild-alive")
-	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
-	defer cancel()
-	_, s := boundShell(ctx, fmt.Sprintf("(trap '' TERM; sleep 3; touch %q) >/dev/null 2>&1 & sleep 30", marker), time.Second)
-
-	start := time.Now()
-	_ = s.Run()
-	if took := time.Since(start); took > 5*time.Second {
-		t.Fatalf("Run returned after %s; the child outlived its 500ms deadline", took)
+// startReady starts s's child, whose processes hold the write end of a pipe as descriptor 3, and
+// returns once they have written n ready lines there. So a test ends the context when the
+// processes it is about are in place, however long the host took to start them. The returned
+// end reads EOF when the last process that holds descriptor 3 has ended.
+func startReady(t *testing.T, cmd *exec.Cmd, n int) *os.File {
+	t.Helper()
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
 	}
-	// The grandchild is in the child's process group, so the SIGKILL after the grace ends it too.
-	time.Sleep(4 * time.Second)
+	t.Cleanup(func() { _ = r.Close() })
+	cmd.ExtraFiles = []*os.File{w}
+	err = cmd.Start()
+	_ = w.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Repeat("ready\n", n)
+	got := make([]byte, len(want))
+	if _, err := io.ReadFull(r, got); err != nil || string(got) != want {
+		t.Fatalf("child readiness = %q, %v, want %q", got, err, want)
+	}
+	return r
+}
+
+// D-PROTO-8: a cancelled child is ended with its whole process group, so nothing it started
+// outlives the grace. The grandchild ignores SIGTERM and holds none of the child's streams, so the
+// child exits at once and only the SIGKILL at the end of the grace ends the grandchild.
+func TestStopEndsTheGroupAfterTheGrace(t *testing.T) {
+	marker := filepath.Join(t.TempDir(), "grandchild-ran-to-its-end")
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	cmd, s := boundShell(ctx, fmt.Sprintf("(trap '' TERM; echo ready >&3; sleep 30; touch %q) >/dev/null 2>&1 & sleep 30", marker), time.Second)
+	alive := startReady(t, cmd, 1)
+
+	cancel()
+	_ = s.Wait()
+	if _, err := io.Copy(io.Discard, alive); err != nil {
+		t.Fatalf("wait for the group to end: %v", err)
+	}
 	if _, err := os.Stat(marker); err == nil {
-		t.Fatal("a grandchild outlived the deadline and the grace")
+		t.Fatal("a grandchild outlived the grace and ran to its end")
 	}
 }
 
 // D-PROTO-8, sudo's shape: the child relays SIGTERM to a command it runs in a session of its own.
 // The sequence asks the child to stop before it ends it, so the relayed SIGTERM stops the command
-// and the call returns well inside its deadline plus its grace. An immediate SIGKILL would end
-// the relay before it relayed anything, and the command would hold the output pipes.
+// and the sequence sends no SIGKILL. An immediate SIGKILL would end the relay before it relayed
+// anything, and the command would hold the output pipes.
 func TestStopAsksAnEscapedCommandToStop(t *testing.T) {
 	stopped := filepath.Join(t.TempDir(), "command-stopped")
-	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	sent := countGroupSignals(t)
+	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	cmd, s := boundShell(ctx, fmt.Sprintf(`setsid sh -c 'trap "kill \$s; touch %s; exit 0" TERM; sleep 20 & s=$!; wait' &
+	cmd, s := boundShell(ctx, fmt.Sprintf(`setsid sh -c 'trap "kill \$s; touch %s; exit 0" TERM; sleep 30 & s=$!; echo ready >&3; wait' &
 kid=$!
 trap 'kill -TERM $kid; wait $kid; exit 143' TERM
-wait $kid`, stopped), 2*time.Second)
+echo ready >&3
+wait $kid`, stopped), time.Minute)
 	cmd.Stdout = new(strings.Builder)
+	startReady(t, cmd, 2)
 
-	start := time.Now()
-	_ = s.Run()
-	if took := time.Since(start); took > 2500*time.Millisecond {
-		t.Fatalf("Run returned after %s, past its 500ms deadline plus its 2s grace", took)
+	cancel()
+	_ = s.Wait()
+	if got := sent(); len(got) != 1 || got[0] != syscall.SIGTERM {
+		t.Fatalf("signals sent = %v, want one SIGTERM", got)
 	}
 	if _, err := os.Stat(stopped); err != nil {
 		t.Fatalf("the escaped command was never asked to stop: %v", err)
 	}
 }
 
-// D-PROTO-8: nothing the work leaves behind holds the caller past the deadline plus the grace.
-// The escaped command ignores SIGTERM and holds the output pipe; Run still returns once the
-// grace has passed, because the pipes are closed then.
-func TestStopReturnsByTheDeadlinePlusTheGrace(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+// D-PROTO-8: nothing the work leaves behind holds the caller past the grace. The escaped command
+// ignores SIGTERM and holds the output pipe for its whole life; Wait still returns once the grace
+// has passed, because the pipes are closed then.
+func TestStopReturnsAfterTheGrace(t *testing.T) {
+	const grace, life = time.Second, 30 * time.Second
+	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	cmd, s := boundShell(ctx, "setsid sh -c \"trap '' TERM; sleep 8\" & sleep 30", time.Second)
+	cmd, s := boundShell(ctx, fmt.Sprintf(`setsid sh -c "trap '' TERM; echo ready >&3; sleep %.0f" & sleep %[1]f`, life.Seconds()), grace)
 	cmd.Stdout = new(strings.Builder)
+	startReady(t, cmd, 1)
 
 	start := time.Now()
-	_ = s.Run()
-	if took := time.Since(start); took < time.Second || took > 2500*time.Millisecond {
-		t.Fatalf("Run returned after %s, want its 500ms deadline plus its 1s grace", took)
+	cancel()
+	_ = s.Wait()
+	if took := time.Since(start); took < grace || took >= life {
+		t.Fatalf("Wait returned %s after the cancellation, want the %s grace and not the escaped command's %s life", took, grace, life)
 	}
 }
 

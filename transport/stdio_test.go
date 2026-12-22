@@ -10,7 +10,6 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-	"time"
 
 	"google.golang.org/grpc"
 
@@ -112,8 +111,7 @@ func TestGRPCOverProcessTransports(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			defer cancel()
+			ctx := t.Context()
 			var launched *exec.Cmd
 			conn, client, err := DialProvider(ctx, tc.target, DialOptions{
 				Command: func(ctx context.Context, name string, args ...string) *exec.Cmd {
@@ -204,8 +202,7 @@ func TestGRPCOverRealOpenSSH(t *testing.T) {
 		}},
 		{Transport: "grpc"},
 	}}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+	ctx := t.Context()
 	var launched *exec.Cmd
 	conn, client, err := DialProvider(ctx, target, DialOptions{
 		RemoteCharlyBinary: remoteCharly,
