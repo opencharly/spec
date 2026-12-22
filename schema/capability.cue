@@ -101,7 +101,7 @@ _access: {exec: {}, copy: {}, log: {}, console: {}, display: {}, forward: {}, po
 _accessWord: [for w, _ in _access {w}]
 // Every pluggable subsystem whose driver the user configuration chooses (D-DRV-1).
 // D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of D-DEF-1).
-#SubsystemRow: {default!: #DriverWord}
+#SubsystemRow: {default!: or(_driverWord)}
 _subsystem: [#Word]: #SubsystemRow
 _subsystem: {pod: {default: "podman"}, vm: {default: "libvirt"}, kubernetes: {default: "kind"}, agent: {default: "pi"}, secret: {default: "secret_service"}} @vocab(spec)
 _subsystemWord: [for w, _ in _subsystem {w}]

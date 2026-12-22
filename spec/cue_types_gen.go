@@ -4074,11 +4074,8 @@ type NativeRow struct {
 // Every pluggable subsystem whose driver the user configuration chooses (D-DRV-1).
 // D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of D-DEF-1).
 type SubsystemRow struct {
-	Default DriverWord `yaml:"default,omitempty" json:"default"`
+	Default string `yaml:"default,omitempty" json:"default"`
 }
-
-// #DriverWord is the word of a driver.
-type DriverWord Word
 
 type DriverRow struct {
 	Subsystem string `yaml:"subsystem,omitempty" json:"subsystem"`
@@ -8659,6 +8656,9 @@ type Export struct {
 type Alias struct {
 	Command Name `yaml:"command,omitempty" json:"command,omitempty"`
 }
+
+// #DriverWord is the word of a driver.
+type DriverWord Word
 
 // #InnerCandyName is the name of a candy inside a candy.
 type InnerCandyName Name

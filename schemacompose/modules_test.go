@@ -37,7 +37,7 @@ import (
 #Step: {...}
 #DeploymentStep: {...}
 #BuildManager: string
-_drivers: list.Concat([schema._driverWord, ["crun"]])
+_drivers: list.Concat([["podman"], ["crun"]])
 `
 )
 
@@ -93,7 +93,7 @@ func TestComposeDocumentLinksEveryPackage(t *testing.T) {
 		{"beta", `{beta: {wait: "soon"}}`, false},
 		{"beta", `{beta: {wait: "5s", item: {label: "x", deep: {manager: [{word: "dnf"}], driver: "crun"}}}}`, true},
 		{"beta", `{beta: {wait: "5s", item: {label: "x", deep: manager: [{word: "apt"}]}}}`, false},
-		{"beta", `{beta: {wait: "5s", item: {label: "x", deep: driver: "torch"}}}`, false},
+		{"beta", `{beta: {wait: "5s", item: {label: "x", deep: driver: "docker"}}}`, false},
 	} {
 		if err := validate(c.kind, c.node); (err == nil) != c.ok {
 			t.Errorf("%s: accepted=%v, want %v: %v", c.node, err == nil, c.ok, err)
@@ -128,7 +128,7 @@ _check: {check!: schema.#Text, lamp!: _lamp.#LampCheck}
 #DeploymentStep: or([_run, {_check..., phase?: "deployment"}])
 #BuildManager: or(["pixi"])
 #PackageManager: or(["dnf"])
-#DriverWord: or(schema._driverWord)
+#DriverWord: or(["podman"])
 #InnerCandyName: schema.#Name
 `, map[string]fs.FS{lampPath: pluginTree(lampPath, "v0.0.0", `#LampType: {key: schema.#Name, need: {watt?: int}, use: {watt?: int, default?: int}, provide: {watt!: int}, lease: true}
 #LampCheck: {lit!: bool}
@@ -350,8 +350,8 @@ func TestTheTargetOfACheckIsAReference(t *testing.T) {
 	}
 }
 
-// TestTheShapesOfSpecTakeTheWordsOfTheScope: a shape spec keeps takes a driver and a package manager that
-// only the scope has, and refuses one that nothing serves (D-SCH-12).
+// TestTheShapesOfSpecTakeTheWordsOfTheScope: a shape spec keeps takes a package manager that only the
+// scope has, and refuses one that nothing serves (D-SCH-12).
 func TestTheShapesOfSpecTakeTheWordsOfTheScope(t *testing.T) {
 	instance, err := ComposeDocument(nil, strings.Replace(document, `"pacman"`, `"xbps"`, 1), pluginTrees())
 	if err != nil {
@@ -361,8 +361,6 @@ func TestTheShapesOfSpecTakeTheWordsOfTheScope(t *testing.T) {
 		shape, value string
 		ok           bool
 	}{
-		{"#SubsystemRow", `{default: "crun"}`, true},
-		{"#SubsystemRow", `{default: "torch"}`, false},
 		{"#Os", `{package_manager: "xbps"}`, true},
 		{"#Os", `{package_manager: "apt"}`, false},
 		{"#Os", `{format: xbps: {}}`, true},
