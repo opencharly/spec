@@ -550,6 +550,8 @@ package schema
 	patch: string & !=""
 }
 
+// #EphemeralLifetime — the `ephemeral:` of a #Deploy body only. A deployment kind's body takes
+// #DeploymentFields, whose #Ephemeral requires a time to live (D-DEP-3).
 #EphemeralLifetime: (true | {
 		ttl?:             #Duration
 		keep_on_failure?: bool
