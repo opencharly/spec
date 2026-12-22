@@ -56,7 +56,10 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 	"testing/fstest"
 
@@ -73,10 +76,9 @@ import (
 )
 
 const (
-	// specModulePath is the ONE module a plugin's schema may import offline: the contract
-	// module. The registry serves exactly this path and refuses every other, so a plugin
-	// that declares a dependency nobody can resolve fails loudly here instead of silently
-	// resolving against a toolchain default.
+	// specModulePath is the ONE module a plugin's schema may import (D-SCH-2, D-MOD-1): the contract
+	// module. A plugin that declares a dependency nobody can resolve fails loudly instead of
+	// silently resolving against a toolchain default.
 	specModulePath = "github.com/opencharly/spec"
 
 	// pluginModuleRoot is the VIRTUAL module root a plugin schema is composed at. Nothing is
@@ -194,17 +196,25 @@ func composeServedBody(ctx *cue.Context, body, pkg string, decl []byte) (*Instan
 	if pkg == "" {
 		return nil, fmt.Errorf("compose: the synthesized package name is empty")
 	}
+	return composeInstance(ctx, decl, "package "+pkg+"\n\n"+body, moduleRegistry{specModulePath: spec})
+}
+
+// composeInstance loads one schema file under its module declaration, with every import resolved by
+// registry, and builds it in ctx.
+func composeInstance(ctx *cue.Context, decl []byte, source string, registry moduleRegistry) (*Instance, error) {
 	overlay := map[string]load.Source{
 		filepath.Join(pluginModuleRoot, filepath.FromSlash(pluginModuleFile)): load.FromBytes(decl),
-		filepath.Join(pluginModuleRoot, pluginSchemaDir, "plugin.cue"):        load.FromBytes([]byte("package " + pkg + "\n\n" + body)),
+		filepath.Join(pluginModuleRoot, pluginSchemaDir, "plugin.cue"):        load.FromBytes([]byte(source)),
 	}
-	for rel, data := range spec.files {
-		overlay[filepath.Join(specModuleRoot, rel)] = load.FromBytes(data)
+	for _, m := range registry {
+		for rel, data := range m.files {
+			overlay[filepath.Join(m.root, rel)] = load.FromBytes(data)
+		}
 	}
 	instances := load.Instances([]string{"./" + pluginSchemaDir}, &load.Config{
 		Dir:      pluginModuleRoot,
 		Overlay:  overlay,
-		Registry: specRegistry{loc: spec.loc, decl: spec.files["cue.mod/module.cue"]},
+		Registry: registry,
 	})
 	if len(instances) != 1 {
 		return nil, fmt.Errorf("composing ./%s from a plugin module produced %d instances, want 1", pluginSchemaDir, len(instances))
@@ -297,70 +307,71 @@ var specModuleFile = sync.OnceValues(func() (*modfile.File, error) {
 	return mf, nil
 })
 
-// specRegistry is the OFFLINE module registry a plugin compose sees: it serves the spec
-// module — the module the Go binary already links — and nothing else. There is no network
-// call and no module-cache lookup; the whole dependency graph is the spec module, whose own
-// declaration carries no deps.
-type specRegistry struct {
-	loc  module.SourceLoc
-	decl []byte // spec's own cue.mod/module.cue
-}
+// moduleRegistry is the offline registry of one compose, by module path. There is no network call
+// and no module-cache lookup, and the version an importer declares selects nothing: a compose holds
+// one copy of a module, the one its caller resolved (D-SCH-8).
+type moduleRegistry map[string]cueModule
 
-// Fetch returns spec's in-memory source. It matches on the BASE path because the loader
-// asks with the major-suffixed path (`github.com/opencharly/spec@v0`).
-func (r specRegistry) Fetch(_ context.Context, m module.Version) (module.SourceLoc, error) {
-	if m.BasePath() != specModulePath {
-		return module.SourceLoc{}, fmt.Errorf("no offline CUE module registry entry for %s: the compose serves %s only", m.Path(), specModulePath)
+func (r moduleRegistry) module(m module.Version) (cueModule, error) {
+	c, ok := r[m.BasePath()]
+	if !ok {
+		return cueModule{}, fmt.Errorf("no offline CUE module registry entry for %s: the compose serves %s only", m.Path(), strings.Join(slices.Sorted(maps.Keys(r)), ", "))
 	}
-	return r.loc, nil
+	return c, nil
 }
 
-// ModFile is the served module's declaration: spec's own cue.mod/module.cue, which declares
-// no deps, so the module graph below it is empty.
-func (r specRegistry) ModFile(_ context.Context, m module.Version) (*modfile.File, error) {
-	if m.BasePath() != specModulePath {
-		return nil, fmt.Errorf("no offline CUE module registry entry for %s", m.Path())
+// Fetch returns a module's in-memory source. The loader asks with the major-suffixed path
+// (`github.com/opencharly/spec@v0`), so the registry matches on the base path.
+func (r moduleRegistry) Fetch(_ context.Context, m module.Version) (module.SourceLoc, error) {
+	c, err := r.module(m)
+	return c.loc, err
+}
+
+// ModFile is the served module's own declaration.
+func (r moduleRegistry) ModFile(_ context.Context, m module.Version) (*modfile.File, error) {
+	c, err := r.module(m)
+	if err != nil {
+		return nil, err
 	}
-	return modfile.Parse(r.decl, "cue.mod/module.cue")
+	return modfile.ParseNonStrict(c.files[pluginModuleFile], pluginModuleFile)
 }
 
-// ModuleVersions refuses every query: a compose inside a build resolves one version — the
-// one the binary links — and there is no index to list.
-func (r specRegistry) ModuleVersions(_ context.Context, mpath string) ([]string, error) {
-	return nil, fmt.Errorf("no version index for CUE module %q: the compose serves exactly one version of %s", mpath, specModulePath)
+// ModuleVersions refuses every query: a compose holds one copy of a module, so there is no index.
+func (r moduleRegistry) ModuleVersions(_ context.Context, mpath string) ([]string, error) {
+	return nil, fmt.Errorf("no version index for CUE module %q: the compose holds one copy of a module", mpath)
 }
 
-// specModule is the spec CUE module as the loader sees it: its files (paths relative to the
-// module root), and the source location the offline registry returns for it.
-type specModule struct {
+// cueModule is a CUE module as the loader sees it: its files (paths relative to the module root), the
+// virtual root they are served at, and the source location the registry returns for it.
+type cueModule struct {
 	files map[string][]byte
+	root  string
 	loc   module.SourceLoc
 }
 
-// specModuleSource is the spec CUE module, assembled at most once per process and shared by
-// every compose.
-var specModuleSource = sync.OnceValues(newSpecModule)
-
-// newSpecModule assembles the spec CUE module — the `schema` package source and the
-// `cue.mod/module.cue` declaration — from the two embedded trees the spec Go module ships,
-// never from any host checkout, and serves it at the virtual specModuleRoot.
-//
-// The loader maps an imported package to an absolute directory, so the module FS implements
-// `module.OSRootFS`; it names specModuleRoot, and the files under that root are put into the
-// compose's overlay, which the loader consults before the disk. Nothing touches the host
-// filesystem: there is no shared directory, no permission or ownership to collide on, no
-// leftover tree, and every path in a diagnostic is the same fixed root on every machine.
-func newSpecModule() (specModule, error) {
-	files, err := specModuleFiles()
-	if err != nil {
-		return specModule{}, err
-	}
+// newCueModule serves files at a virtual root. The loader maps an imported package to an absolute
+// directory, so the module FS implements `module.OSRootFS`; the files under that root are put into the
+// compose's overlay, which the loader consults before the disk. Nothing touches the host filesystem:
+// there is no shared directory, no permission or ownership to collide on, no leftover tree, and every
+// path in a diagnostic is the same fixed root on every machine.
+func newCueModule(files map[string][]byte, root string) cueModule {
 	mapFS := fstest.MapFS{}
 	for rel, data := range files {
 		mapFS[filepath.ToSlash(rel)] = &fstest.MapFile{Data: data, Mode: 0o444}
 	}
-	return specModule{files: files, loc: module.SourceLoc{FS: virtualRootFS{FS: mapFS, root: specModuleRoot}, Dir: "."}}, nil
+	return cueModule{files: files, root: root, loc: module.SourceLoc{FS: virtualRootFS{FS: mapFS, root: root}, Dir: "."}}
 }
+
+// specModuleSource is the spec CUE module, assembled at most once per process and shared by every
+// compose: the `schema` package source and the `cue.mod/module.cue` declaration, from the two embedded
+// trees the spec Go module ships and never from a host checkout.
+var specModuleSource = sync.OnceValues(func() (cueModule, error) {
+	files, err := specModuleFiles()
+	if err != nil {
+		return cueModule{}, err
+	}
+	return newCueModule(files, specModuleRoot), nil
+})
 
 // virtualRootFS is an in-memory module FS that reports a fixed virtual OS root, so the
 // loader can name its packages; the bytes behind that root are served by the overlay.
