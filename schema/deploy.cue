@@ -494,7 +494,7 @@ package schema
 // backing and the host location. It carries no container path and no sharing; the box owns both.
 #DeployVolume: {
 	name:         string & !=""
-	type?:        or(_deployVolumeTypeWord)
+	type?:        or(_volumeBackingWord)
 	host?:        string & !=""
 	data_seeded?: bool          @go(DataSeeded)
 	data_source?: string & !="" @go(DataSource)
@@ -1024,9 +1024,11 @@ _providerWord: [for w, _ in _provider {w}]
 // #VmDeployState.charly_install_strategy
 _charlyInstallStrategy: {auto: {}, scp: {}, url: {}, skip: {}} @vocab(spec)
 _charlyInstallStrategyWord: [for w, _ in _charlyInstallStrategy {w}]
-// #DeployVolume.type
-_deployVolumeType: {volume: {}, bind: {}, encrypted: {}} @vocab(spec)
-_deployVolumeTypeWord: [for w, _ in _deployVolumeType {w}]
+// D-VOL-3: the backing a volume node is stored on — the engine's own volume, a host directory, or an
+// encrypted store.
+_volumeBacking: {volume: {}, bind: {}, encrypted: {}} @vocab(spec)
+_volumeBackingWord: [for w, _ in _volumeBacking {w}]
+#VolumeBackingWord: or(_volumeBackingWord)
 // #DeployStorage.access — the volume's ACCESS MODE (single-writer / many-readers / many-writers).
 // Named `_volumeAccessMode`, not `_access`: DESIGN.cue spends `_access` on the §17.7 VENUE accesses
 // (exec, copy, log, console, display, forward, power), and one name cannot mean two closed sets.

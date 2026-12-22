@@ -99,6 +99,7 @@ _transport: {tcp: {}, udp: {}} @vocab(spec)
 _transportWord: [for w, _ in _transport {w}]
 _protocol: {http: {}, mcp: {}, grpc: {}} @vocab(spec)
 _protocolWord: [for w, _ in _protocol {w}]
+#ProtocolWord: or(_protocolWord)
 _access: {exec: {}, copy: {}, log: {}, console: {}, display: {}, forward: {}, power: {}} @vocab(spec)
 _accessWord: [for w, _ in _access {w}]
 // Every pluggable subsystem whose driver the user configuration chooses (D-DRV-1).
