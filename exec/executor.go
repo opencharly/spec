@@ -322,7 +322,7 @@ func (e *Executor) Forward(ctx context.Context, host spec.Hostname, port spec.Po
 		return "", fmt.Errorf("encode #ForwardInput: %w", err)
 	}
 	r, err := e.client.Forward(ctx, &pb.ForwardInput{Forward: in, HeaderJson: callHeaderJSON(ctx)})
-	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
+	if err := callerror.Received(err, nil); err != nil {
 		return "", err
 	}
 	var out spec.ForwardOutput
@@ -339,7 +339,7 @@ func (e *Executor) Get(ctx context.Context, key spec.StoreKeyWire) (spec.StoreVa
 		return spec.StoreValueWire{}, fmt.Errorf("encode #StoreKey: %w", err)
 	}
 	r, err := e.client.Get(ctx, &pb.GetInput{Get: in, HeaderJson: callHeaderJSON(ctx)})
-	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
+	if err := callerror.Received(err, nil); err != nil {
 		return spec.StoreValueWire{}, err
 	}
 	var out spec.StoreValueWire
@@ -356,7 +356,7 @@ func (e *Executor) Put(ctx context.Context, input spec.PutInputWire) (spec.PutOu
 		return spec.PutOutput{}, fmt.Errorf("encode #PutInput: %w", err)
 	}
 	r, err := e.client.Put(ctx, &pb.PutInput{Put: in, HeaderJson: callHeaderJSON(ctx)})
-	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
+	if err := callerror.Received(err, nil); err != nil {
 		return spec.PutOutput{}, err
 	}
 	var out spec.PutOutput
@@ -372,9 +372,6 @@ func (e *Executor) Commit(ctx context.Context, input spec.CommitInput) error {
 	if err != nil {
 		return fmt.Errorf("encode #CommitInput: %w", err)
 	}
-	r, err := e.client.Commit(ctx, &pb.CommitInput{Commit: in, HeaderJson: callHeaderJSON(ctx)})
-	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
-		return err
-	}
-	return nil
+	_, err = e.client.Commit(ctx, &pb.CommitInput{Commit: in, HeaderJson: callHeaderJSON(ctx)})
+	return callerror.Received(err, nil)
 }
