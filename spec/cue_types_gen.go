@@ -954,6 +954,10 @@ type Word string
 
 type Timestamp string
 
+type AuditEventWord string
+
+type AuditOutcomeWord string
+
 // A record says a value was there WITHOUT holding it (D-AUDIT-3): "an audit that holds a secret is a
 // leak with a timestamp". The shape is a bare marker — there is no field a value could occupy, which
 // is a stronger guarantee than validating a string that is supposed to be a name.
@@ -4181,6 +4185,8 @@ type CaptureWord string
 
 type LeaseModeWord string
 
+type ProtocolWord string
+
 // Every pluggable subsystem whose driver the user configuration chooses (D-DRV-1).
 // D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of D-DEF-1).
 type SubsystemRow struct {
@@ -5865,6 +5871,8 @@ type SaveDeployStateInput struct {
 	RequiresShared []string `yaml:"requires_shared,omitempty" json:"requires_shared,omitempty"`
 }
 
+type VolumeBackingWord string
+
 // #DeployConfig is the persisted per-host deployment document
 // ($XDG_CONFIG_HOME/charly/charly.yml): only runtime/deployment fields, never build-time ones.
 // Every target kind lives under the flat `deploy:` map (D-DOC-2); `provides` carries the resolved
@@ -7119,6 +7127,8 @@ type GpuSwitchReply struct {
 
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
 }
+
+type PermissionWord string
 
 type Harness struct {
 	Description Text `yaml:"description,omitempty" json:"description"`
@@ -8724,6 +8734,8 @@ type ManagedPackage struct {
 
 	Config *map[string]any `yaml:"config,omitempty" json:"config,omitempty"`
 }
+
+type PackageSet []PackageEntry
 
 type ManagerPackage struct {
 	Config *map[string]any `yaml:"config,omitempty" json:"config,omitempty"`

@@ -7,6 +7,7 @@ package schema
 // default, observes only.
 _permission: {standard: {}, bounded: {}, unrestricted: {}} @vocab(spec)
 _permissionWord: [for w, _ in _permission {w}]
+#PermissionWord: or(_permissionWord)
 
 #Harness: {
 	description!: #Text

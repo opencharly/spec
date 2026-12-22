@@ -26,8 +26,10 @@ import "list"
 // here is a schema change rather than a payload choice.
 _auditEvent: {mutate: {}, authorize: {}, admit: {}, activate: {}, teardown: {}} @go(-) @vocab(spec)
 _auditEventWord: [for w, _ in _auditEvent {w}]
+#AuditEventWord: or(_auditEventWord)
 _auditOutcome: {ok: {}, refused: {}, failed: {}} @go(-) @vocab(spec)
 _auditOutcomeWord: [for w, _ in _auditOutcome {w}]
+#AuditOutcomeWord: or(_auditOutcomeWord)
 _detailCode: {reason: {}, path: {}, field: {}, ref: {}, count: {}, duration: {}} @go(-) @vocab(spec)
 _detailCodeWord: [for w, _ in _detailCode {w}]
 
