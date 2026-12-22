@@ -183,6 +183,26 @@ _check: {check!: schema.#Text, lamp!: _lamp.#LampCheck}
 	}
 }
 
+// TestComposeDocumentTakesTheTablesOfSpec: core composes its table from the rows spec holds and a
+// plugin's own (D-PAT-2).
+func TestComposeDocumentTakesTheTablesOfSpec(t *testing.T) {
+	source := strings.Replace(document, "#Need: {...}", `_type: {for t, r in schema._capability {(t): {r...}}}
+_type: lamp: {key: schema.#Name, need: {watt!: int}}
+#Need: {for t, c in _type if c.need != _|_ {(t)?: {[c.key]: {c.need...}}}}
+#NodeAlt: need: #Need`, 1)
+	validate := composed(t, source, pluginTrees())
+	for node, ok := range map[string]bool{
+		`{gpu: nvidia: memory: "8G"}`: true,
+		`{lamp: desk: watt: 5}`:       true,
+		`{gpu: nvidia: watt: 5}`:      false,
+		`{torch: desk: {}}`:           false,
+	} {
+		if err := validate("need", node); (err == nil) != ok {
+			t.Errorf("%s: accepted=%v, want %v: %v", node, err == nil, ok, err)
+		}
+	}
+}
+
 // TestComposeDocumentImportForms covers the two spellings of an import and the one thing a plugin may
 // use of another plugin, an api's messages (D-MOD-1).
 func TestComposeDocumentImportForms(t *testing.T) {
@@ -254,6 +274,7 @@ func TestComposeDocumentRefusals(t *testing.T) {
 		{"another module's tree", func(m map[string]fs.FS, _ *string) { m[betaPath] = m[alphaPath] }, []string{betaPath, alphaPath}},
 		{"a definition spec lacks", func(m map[string]fs.FS, _ *string) { body(m, "#Beta: {wait!: schema.#NoSuch}\n") }, []string{"#NoSuch", betaPath + "/schema/body.cue:5:16"}},
 		{"a hidden field of spec", func(m map[string]fs.FS, _ *string) { body(m, "#Beta: {wait!: or(schema._venueWord)}\n") }, []string{"_venueWord", "no definition", betaPath}},
+		{"a hidden field of a plugin", func(_ map[string]fs.FS, d *string) { *d += "#X: _alpha._plain\n" }, []string{"_plain", "no definition", "document.cue:25:5"}},
 		{"a plugin that uses another's definition", func(m map[string]fs.FS, _ *string) {
 			m[betaPath].(fstest.MapFS)["schema/body.cue"].Data = []byte("package schema\n\nimport alpha \"" + alphaPath + "/schema\"\n\n#Beta: alpha.#Alpha\n")
 		}, []string{"#Alpha", betaPath + "/schema/body.cue:5:8"}},
