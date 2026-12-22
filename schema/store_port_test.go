@@ -1,15 +1,11 @@
 package schema_test
 
-// store_port_test.go — the R7 half of the host-store port (store.cue) and the binding state
-// (state.cue), opencharly/spec#370 phase B1.
+// store_port_test.go — the host stores (store.cue) and the binding state (state.cue):
 //
-// WHAT THIS FILE PINS, and why each assertion can fail:
-//
-//   - the `_store` ROW SET is DESIGN.cue's (content, state, secret, config), checked through the
-//     contract's behaviour: #StoreKey accepts each row's key arm and refuses a foreign store word.
+//   - #StoreKey accepts the key of each row of DESIGN.cue's `_store` and refuses a foreign store word.
 //   - the HAND-WRITTEN Go wire structs (spec/union_types.go, the store section) carry exactly one field per row, so a row
 //     added to `_store` without its Go arm fails here rather than decoding to nothing.
-//   - #PutInput has NO `config` arm (D-STORE-2: a plugin never writes its configuration) and requires
+//   - #PutInput has no arm for a row a plugin never writes (`config`, `document`, `release`) and requires
 //     a `key` for the non-addressed stores only (content is addressed by its digest).
 //   - #StoreKey and #PutInput admit exactly ONE store per message — two arms at once is refused.
 //   - #BindingState is keyed type -> name -> {provided_by, binding}, and an entry without the owner's
@@ -30,19 +26,24 @@ const stateKeyDoc = `{identity: "comfyui", name: "binding"}`
 
 func TestStoreKeyAcceptsEveryDesignRowAndRefusesOthers(t *testing.T) {
 	for name, doc := range map[string]string{
-		"content": `{content: "sha256:` + strings.Repeat("a", 64) + `"}`,
-		"state":   `{state: ` + stateKeyDoc + `}`,
-		"secret":  `{secret: "comfy-api-token"}`,
-		"config":  `{config: {}}`,
+		"content":  `{content: "sha256:` + strings.Repeat("a", 64) + `"}`,
+		"state":    `{state: ` + stateKeyDoc + `}`,
+		"secret":   `{secret: "comfy-api-token"}`,
+		"config":   `{config: {}}`,
+		"record":   `{record: "cursor"}`,
+		"document": `{document: {}}`,
+		"release":  `{release: "opencharly/plugin-box"}`,
 	} {
 		if err := unifyConcrete(t, "#StoreKey", doc); err != nil {
 			t.Errorf("#StoreKey refused the %s arm %s: %v", name, doc, err)
 		}
 	}
 	for name, doc := range map[string]string{
-		"a foreign store word":         `{cache: "x"}`,
-		"two stores at once":           `{secret: "a", config: {}}`,
-		"a state key without its name": `{state: {identity: "comfyui"}}`,
+		"a foreign store word":             `{cache: "x"}`,
+		"two stores at once":               `{secret: "a", config: {}}`,
+		"a state key without its name":     `{state: {identity: "comfyui"}}`,
+		"a document key that names a file": `{document: "charly.yml"}`,
+		"a release of no repository name":  `{release: "plugin-box"}`,
 	} {
 		if err := unifyConcrete(t, "#StoreKey", doc); err == nil {
 			t.Errorf("#StoreKey accepted %s: %s", name, doc)
@@ -62,6 +63,8 @@ func TestPutInputArms(t *testing.T) {
 	}
 	for name, doc := range map[string]string{
 		"a config put (D-STORE-2)":          `{config: {a: 1}}`,
+		"a document put (D-PROTO-17)":       `{document: []}`,
+		"a release put (D-PROTO-18)":        `{release: "v2026.356.0723"}`,
 		"a state put without its key":       `{state: {port: 8189}}`,
 		"a secret put without its key":      `{secret: "aGVsbG8="}`,
 		"a content put carrying a key":      `{content: "aGVsbG8=", key: "x"}`,
@@ -129,7 +132,7 @@ func TestStoreWireCoversEveryStore(t *testing.T) {
 	}
 	sort.Strings(rows)
 	sort.Strings(putRows)
-	if want := []string{"config", "content", "record", "secret", "state"}; !reflect.DeepEqual(rows, want) {
+	if want := []string{"config", "content", "document", "record", "release", "secret", "state"}; !reflect.DeepEqual(rows, want) {
 		t.Fatalf("_store rows = %v, want DESIGN.cue's %v", rows, want)
 	}
 	for _, c := range []struct {

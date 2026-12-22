@@ -567,9 +567,13 @@ type StoreKeyWire struct {
 	Content Digest    `yaml:"content,omitempty" json:"content,omitempty"`
 	State   *StateKey `yaml:"state,omitempty" json:"state,omitempty"`
 	Secret  Name      `yaml:"secret,omitempty" json:"secret,omitempty"`
-	// Config is the caller's own configuration section; its key is the empty struct (DESIGN.cue:1423),
+	// Config is the caller's own configuration section; its key is the empty struct,
 	// so presence is the whole key.
 	Config *struct{} `yaml:"config,omitempty" json:"config,omitempty"`
+	// Document's key is the empty struct too: the store answers for the call's own project (D-PROTO-17).
+	Document *struct{} `yaml:"document,omitempty" json:"document,omitempty"`
+	// Release names the repository whose newest CalVer release is asked for (D-PROTO-18).
+	Release Repo `yaml:"release,omitempty" json:"release,omitempty"`
 }
 
 // StoreValueWire is the Go shape of #StoreValue: the `get` output, the entry keyed by its store.
@@ -581,6 +585,32 @@ type StoreValueWire struct {
 	State  *Opaque `yaml:"state,omitempty" json:"state,omitempty"`
 	Secret Base64  `yaml:"secret,omitempty" json:"secret,omitempty"`
 	Config *Opaque `yaml:"config,omitempty" json:"config,omitempty"`
+	// Document is a POINTER so an empty list is still a present arm.
+	Document *[]DocumentReport `yaml:"document,omitempty" json:"document,omitempty"`
+	Release  Release           `yaml:"release,omitempty" json:"release,omitempty"`
+}
+
+// DocumentReport is the Go shape of #DocumentReport (schema/document_report.cue, D-PROTO-17): one
+// document of the call's project. Exactly one of Reference and Error is set; a refused document has
+// Error, and Node holds the nodes read from it. Reference is a POINTER so a document that names no
+// repository still carries its arm.
+type DocumentReport struct {
+	File      RelPath           `yaml:"file" json:"file"`
+	Node      []NodePlace       `yaml:"node" json:"node"`
+	Reference *[]ReferencePlace `yaml:"reference,omitempty" json:"reference,omitempty"`
+	Error     *Error            `yaml:"error,omitempty" json:"error,omitempty"`
+}
+
+// ReferencePlace is the Go shape of #ReferencePlace: where a document writes a repository
+// reference. Exactly one of Tag and Rev is set, as the document writes it; Override is the path that
+// replaces the repository (D-REF-9). Line and Column count from 1.
+type ReferencePlace struct {
+	Repo     Repo          `yaml:"repo" json:"repo"`
+	Tag      RepositoryTag `yaml:"tag,omitempty" json:"tag,omitempty"`
+	Rev      Rev           `yaml:"rev,omitempty" json:"rev,omitempty"`
+	Override Directory     `yaml:"override,omitempty" json:"override,omitempty"`
+	Line     Line          `yaml:"line" json:"line"`
+	Column   Line          `yaml:"column" json:"column"`
 }
 
 // PutInputWire is the Go shape of #PutInput: a put names its store by the value it writes, and

@@ -395,11 +395,9 @@ func errorOf(encoded []byte) string {
 	if len(encoded) == 0 {
 		return ""
 	}
-	var e struct {
-		Message string `json:"message"`
-	}
+	var e spec.Error
 	if json.Unmarshal(encoded, &e) != nil {
 		return string(encoded)
 	}
-	return e.Message
+	return string(e.Message)
 }
