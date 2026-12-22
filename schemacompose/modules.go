@@ -47,6 +47,10 @@ const (
 // carries a suffix made from the module path. The names of spec and of source are kept, and source
 // declares each placeholder of spec, whose place it takes at every depth.
 //
+// source and spec are one package of the instance, so source may name the tables of spec as well, such as
+// `schema._capability`: core composes its own from them and from the plugins' rows (D-SCH-11). A plugin
+// is a package of its own and uses only definitions.
+//
 // A plugin imports spec, and of another plugin only an api's messages (D-MOD-1).
 func ComposeDocument(ctx *cue.Context, source string, modules map[string]fs.FS) (*Instance, error) {
 	if ctx == nil {
@@ -217,8 +221,8 @@ func parseFile(name string, source any) (*ast.File, error) {
 
 // link rewrites f, a file of p, for the composed instance: its own names take p's suffix, and a name
 // written through an import becomes the imported package's. kept is every name the instance has without a
-// suffix; a package that does not import one cannot use it. all admits every definition of a
-// package, which is core's right alone.
+// suffix; a package that does not import one cannot use it. all admits every definition of a package, and
+// the tables of spec, which core's file composes from (D-PAT-2). It is core's right alone.
 func (p *composedPackage) link(f *ast.File, packages map[string]*composedPackage, kept map[string]bool, all bool) error {
 	var errs []error
 	fail := func(n ast.Node, format string, args ...any) {
@@ -264,7 +268,7 @@ func (p *composedPackage) link(f *ast.File, packages map[string]*composedPackage
 			switch {
 			case !target.names[name]:
 				fail(n, "%s declares no %s", target.path, name)
-			case !strings.HasPrefix(name, "#"):
+			case !strings.HasPrefix(name, "#") && (!all || target.suffix != ""):
 				fail(n, "%s of %s is no definition; another package uses only definitions", name, target.path)
 			case !all && target.suffix != "" && !strings.HasSuffix(name, "Api"):
 				fail(n, "%s belongs to %s; a plugin uses only the messages of another plugin's api", name, target.path)
