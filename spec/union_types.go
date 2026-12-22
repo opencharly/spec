@@ -19,7 +19,6 @@ import (
 	"fmt"
 	"math"
 	"strconv"
-	"strings"
 
 	"go.yaml.in/yaml/v4"
 )
@@ -397,66 +396,8 @@ type TunnelYAML struct {
 }
 
 // ---------------------------------------------------------------------------
-// EphemeralLifetime / PreemptibleConfig — #Ephemeral / #Preemptible (deploy.go).
-// EphemeralLifetime self-decodes the boolean-shorthand (`ephemeral: true`).
+// PreemptibleConfig — #Preemptible (schema/deploy.cue).
 // ---------------------------------------------------------------------------
-
-// EphemeralLifetime parameterizes the auto-destruction lifecycle for a deploy.
-type EphemeralLifetime struct {
-	TTL           string `yaml:"ttl,omitempty" json:"ttl,omitempty"`
-	KeepOnFailure bool   `yaml:"keep_on_failure,omitempty" json:"keep_on_failure,omitempty"`
-	NamingPattern string `yaml:"naming_pattern,omitempty" json:"naming_pattern,omitempty"`
-
-	// boolForm captures whether YAML authored the field as a bare boolean
-	// (`ephemeral: true`) vs a block.
-	boolForm bool
-}
-
-// UnmarshalJSON accepts the boolean shorthand and the block form (the loader is
-// JSON-based via cue.Value.Decode). `ephemeral: false` is rejected.
-func (e *EphemeralLifetime) UnmarshalJSON(data []byte) error {
-	s := strings.TrimSpace(string(data))
-	if s == "" || s == "null" {
-		return nil
-	}
-	if s[0] == '{' {
-		var raw struct {
-			TTL           string `json:"ttl"`
-			KeepOnFailure bool   `json:"keep_on_failure"`
-			NamingPattern string `json:"naming_pattern"`
-		}
-		if err := json.Unmarshal(data, &raw); err != nil {
-			return fmt.Errorf("ephemeral block: %w", err)
-		}
-		e.TTL = raw.TTL
-		e.KeepOnFailure = raw.KeepOnFailure
-		e.NamingPattern = raw.NamingPattern
-		e.boolForm = false
-		return nil
-	}
-	var b bool
-	if err := json.Unmarshal(data, &b); err == nil {
-		if !b {
-			return fmt.Errorf("ephemeral: false is not supported — omit the field instead (or set ephemeral: true / ephemeral: {block})")
-		}
-		e.boolForm = true
-		return nil
-	}
-	var str string
-	if err := json.Unmarshal(data, &str); err == nil {
-		switch strings.ToLower(strings.TrimSpace(str)) {
-		case "true", "yes", "on":
-			e.boolForm = true
-			return nil
-		case "false", "no", "off", "":
-			return fmt.Errorf("ephemeral: false is not supported — omit the field instead")
-		}
-	}
-	return fmt.Errorf("ephemeral: value %s is not a boolean or block", s)
-}
-
-// IsBoolForm reports whether the field was authored as a bare boolean.
-func (e *EphemeralLifetime) IsBoolForm() bool { return e != nil && e.boolForm }
 
 // PreemptibleConfig is the HOLDER side of the resource-arbitration axis.
 type PreemptibleConfig struct {
