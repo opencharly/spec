@@ -13,7 +13,7 @@ package spec
 // field kept a plain int/string — Go owns the named type + behavior, CUE owns
 // the wire VALUE SHAPE only.
 
-// Scope classifies what kind of filesystem mutation a step makes. Steps are
+// Scope is the account a step makes its change as. Steps are
 // grouped by scope (and venue) when the host target batches into sudo vs user
 // heredocs — mixing scopes in one batch would need per-command sudo. It is the
 // integer-valued enum the ledger serializes (omitempty omits ScopeSystem=0),
@@ -21,15 +21,14 @@ package spec
 type Scope int
 
 const (
-	// ScopeSystem mutates global host state: /etc, /usr, /var, systemd system
-	// units, package DB. Requires sudo on host; emitted as USER root in the
-	// Containerfile.
+	// ScopeSystem is root: packages, system units, and every file whose entry
+	// does not say `scope: user`. Requires sudo on host; emitted as USER root
+	// in the Containerfile.
 	ScopeSystem Scope = iota
 
-	// ScopeUser mutates the invoking user's home or user-owned paths:
-	// $HOME/.pixi, $HOME/.cargo, $HOME/.npm-global, $HOME/.local, systemd
-	// user units, etc. No sudo needed on host; emitted as USER ${UID} in the
-	// Containerfile.
+	// ScopeUser is the venue's user: $HOME/.pixi, $HOME/.cargo, systemd user
+	// units, a file whose entry says `scope: user`. No sudo needed on host;
+	// emitted as USER ${UID} in the Containerfile.
 	ScopeUser
 
 	// ScopeUserProfile writes to the user's shell init surface:

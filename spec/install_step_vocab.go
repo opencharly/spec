@@ -281,11 +281,13 @@ type FileStep struct {
 
 func (s *FileStep) Kind() StepKind { return StepKindFile }
 
+// Scope is the entry's `scope:`, wherever the file lies: root's unless it says `user` (D-IR-8). An
+// `owner` by name is set by root.
 func (s *FileStep) Scope() Scope {
-	if PathIsSystemScoped(s.Dest) {
-		return ScopeSystem
+	if s.File.Scope == "user" {
+		return ScopeUser
 	}
-	return ScopeUser
+	return ScopeSystem
 }
 
 func (s *FileStep) Venue() Venue       { return VenueHostNative }
@@ -305,8 +307,7 @@ func (s *FileStep) Reverse() []ReverseOp {
 }
 
 // PathIsSystemScoped returns true for paths under /etc, /usr, /var, /opt,
-// /root, /boot and similar system locations. Used to classify FileStep
-// scope when the compiler hasn't explicitly tagged it.
+// /root, /boot and similar system locations: where a shell snippet's file is root's.
 func PathIsSystemScoped(p string) bool {
 	if p == "" {
 		return false
