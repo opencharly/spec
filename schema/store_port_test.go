@@ -2,7 +2,7 @@ package schema_test
 
 // store_port_test.go — the host stores (store.cue) and the binding state (state.cue):
 //
-//   - #StoreKey accepts the key of each row of DESIGN.cue's `_store` and refuses a foreign store word.
+//   - #StoreKey accepts the key of each row of spec's `_store` and refuses a foreign store word.
 //   - the HAND-WRITTEN Go wire structs (spec/union_types.go, the store section) carry exactly one field per row, so a row
 //     added to `_store` without its Go arm fails here rather than decoding to nothing.
 //   - #PutInput has no arm for a row a plugin never writes (`config`, `document`, `release`) and requires
@@ -24,7 +24,7 @@ import (
 
 const stateKeyDoc = `{identity: "comfyui", name: "binding"}`
 
-func TestStoreKeyAcceptsEveryDesignRowAndRefusesOthers(t *testing.T) {
+func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 	for name, doc := range map[string]string{
 		"content":  `{content: "sha256:` + strings.Repeat("a", 64) + `"}`,
 		"state":    `{state: ` + stateKeyDoc + `}`,
@@ -133,7 +133,7 @@ func TestStoreWireCoversEveryStore(t *testing.T) {
 	sort.Strings(rows)
 	sort.Strings(putRows)
 	if want := []string{"config", "content", "document", "record", "release", "secret", "state"}; !reflect.DeepEqual(rows, want) {
-		t.Fatalf("_store rows = %v, want DESIGN.cue's %v", rows, want)
+		t.Fatalf("_store rows = %v, want %v", rows, want)
 	}
 	for _, c := range []struct {
 		typ  any

@@ -1,7 +1,7 @@
 package schema
 
 // store.cue — the host service's stores and the state transaction (DESIGN.cue `_store`, D-PROTO-13).
-// The names, the rows and the fields are DESIGN.cue's.
+// Each row here has the name, the key and the value that DESIGN.cue gives it.
 //
 // M8: ONE `get` and ONE `put` reach every store a plugin may use. A store is a row: the key that
 // names an entry, the value it holds, whether its key is the digest of its value (`addressed`), and
