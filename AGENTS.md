@@ -48,8 +48,8 @@ authority rule and C3 decide every disagreement, and this file only adds what `s
 - `/charly-internals:plugin` — the per-plugin CUE-schema contract and the
   provider model the wire types serve.
 - `/charly-image:image` and `/charly-image:layer` — the image and candy
-  authoring shapes (`schema/box.cue`, `schema/candy.cue`): what a `candy:` node
-  carrying `base:`/`from:` means versus one that is a layer fragment.
+  authoring shapes (`schema/box.cue`, `schema/candy.cue`): a box is a
+  candy with `from:`.
 - `/charly-pod:pod`, `/charly-vm:vms-catalog`, `/charly-local:local-spec` — the
   `kind: pod` deploy node, the vm authoring surface, and the `kind: local`
   template, each owned by the CUE def it documents.

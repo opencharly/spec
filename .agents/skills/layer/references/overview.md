@@ -1,19 +1,11 @@
 ## Overview
 
-A **candy** is a directory under `candy/<name>/` that installs a single concern. Candies are the building blocks of container images in opencharly. Each candy is a **compact name-first node**: the top-level key is the candy NAME, under it a single `candy:` kind key holds the **FULL body** — the scalar fields (`version`, `description`, `status`, …), every collection (`package`, `env`, `service`, `volume`, …) inline, the files under `file:` and the steps as an ordered list under `step:` — all in a single `charly.yml` file.
+A **candy** is a directory under `candy/<name>/` that installs a single concern. Candies are the building blocks of container images in opencharly. Each candy is one name-first node in its `charly.yml`: the top-level key is the candy's name, and its body follows directly — `description:`, the collections (`package:`, `service:`, `mount:` and others), the files under `file:` and the ordered steps under `step:`.
 
 There is **one YAML file per candy** for install logic — no separate shell task files. Everything an author needs to install flows through `file:`, the packages, the `run:` steps and auto-detected package manifests (`pixi.toml`, `package.json`, `Cargo.toml`).
 
-**Layer vs image — ONE `candy:` kind (MUST).** There is exactly one entity kind,
-`candy:`; there is **no `box:` KIND**. A `candy:` node carrying neither `base:`
-nor `from:` is a **LAYER fragment** (this skill). A `candy:` node carrying `base:`
-(an external base distro / OCI ref) **or** `from:` (a builder ref) is a full
-**IMAGE** — author it per `/charly-image:image`. The loader routes a `candy:`
-node to `uf.Box` (image) or `uf.Candy` (layer) purely on `base:`/`from:` presence;
-`candy/<name>/` and `box/<name>/` remain the two discovery directories, and a
-layer-named and image-named entity may coexist (distinct `uf.Candy` vs `uf.Box`
-maps). The `charly box` COMMAND family is the command surface; a YAML `box:` KIND
-keyword does not exist in the schema.
+**A candy with `from:` is a box** (D-CANDY-1). Neither has a wrapper key or a kind word. A candy
+without `from:` is this skill; a box is `/charly-image:image`. A box takes a candy by naming it under `require:`.
 
 **`description:` and `step:` can be PROJECTED, not just stored.** They are not inert
 metadata: `charly docs generate` renders both into a per-candy reference page, so in a
