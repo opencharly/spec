@@ -47,8 +47,9 @@ const (
 // carries a suffix made from the module path. The names of spec and of source are kept, and source
 // declares each placeholder of spec, whose place it takes at every depth.
 //
-// source may name the tables of spec as well, such as `schema._capability`: core composes its own from
-// them and from the plugins' rows. A plugin uses only definitions.
+// source and spec are one package of the instance, so source may name the tables of spec as well, such as
+// `schema._capability`: core composes its own from them and from the plugins' rows (D-SCH-11). A plugin
+// is a package of its own and uses only definitions.
 //
 // A plugin imports spec, and of another plugin only an api's messages (D-MOD-1).
 func ComposeDocument(ctx *cue.Context, source string, modules map[string]fs.FS) (*Instance, error) {
