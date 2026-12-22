@@ -263,7 +263,7 @@ package schema
 
 // #DesktopWindow is the placement the session renderer turns into a window rule.
 #DesktopWindow: {
-	placement?: or(_placementWord) // absent: the compositor places the window (D-DEF-1)
+	placement?: or(_windowPlacementWord) // absent: the compositor places the window (D-DEF-1)
 	workspace?: string & !=""
 	size?:      string & =~"^[0-9]+x[0-9]+$"
 }
@@ -291,8 +291,8 @@ _desktopManagerWord: [for w, _ in _desktopManager {w}]
 _numlock: {none: {}, on: {}, off: {}} @vocab(spec)
 _numlockWord: [for w, _ in _numlock {w}]
 // #DesktopWindow.placement
-_placement: {"float": {}, tile: {}, fullscreen: {}, maximize: {}} @vocab(spec)
-_placementWord: [for w, _ in _placement {w}]
+_windowPlacement: {"float": {}, tile: {}, fullscreen: {}, maximize: {}} @vocab(spec)
+_windowPlacementWord: [for w, _ in _windowPlacement {w}]
 // #DesktopCategory
 _desktopCategory: {
 	"AudioVideo": {}

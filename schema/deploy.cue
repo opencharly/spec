@@ -48,8 +48,8 @@ package schema
 	// switching on the substrate word (the boundary-law incomplete-seam gate).
 	bed_target?: bool @go(BedTarget)
 	// supports_ephemeral: the substrate's Add/Del path wires the ephemeral register/teardown seam
-	// (TTL timer + charly.yml persistence) — vm only today; pod/kubernetes reject `ephemeral: true` until
-	// their Add/Del wire the same seam. validateEphemeral reads this instead of a substrate switch.
+	// (TTL timer + charly.yml persistence). A substrate without it refuses `ephemeral:`.
+	// validateEphemeral reads this instead of a substrate switch.
 	supports_ephemeral?: bool @go(SupportsEphemeral)
 	// supports_from_snapshot: the substrate has a backing chain `from_snapshot:` restores from — vm
 	// only (pod/kubernetes have no backing chains). validateEphemeral reads this instead of a word switch.
@@ -275,7 +275,7 @@ package schema
 	//                            update` rebuilds the venue from scratch (a VM
 	//                            domain is destroyed + recreated, a pod image
 	//                            rebuilt + container recreated) and re-checks it.
-	//   restart-only           — replace the destroy/recreate with a plain venue
+	//   restart_only           — replace the destroy/recreate with a plain venue
 	//                            RESTART (a VM BOOTs its existing clone again, a
 	//                            pod restarts its container) and re-runs
 	//                            the check-live pass against the restarted
@@ -287,7 +287,7 @@ package schema
 	//   skip                   — no update phase and no post-update pass (the
 	//                            declarative twin of --no-rebuild). --no-rebuild
 	//                            / --anchor still force skip structurally.
-	// In-place (local/external) beds have no restartable venue: restart-only
+	// In-place (local/external) beds have no restartable venue: restart_only
 	// leaves the gate step unchanged there (the in-place re-apply), same as full.
 	update_gate?: *"full" | or(_updateGateWord) @go(UpdateGate)
 
@@ -296,9 +296,7 @@ package schema
 	// debugging. DEFAULT false: a failed (or timed-out) bed tears its venue down on
 	// every exit path, so a stalled/failed lane never leaks a running VM/container
 	// that spins CPU. Set true to retain the venue after a failure (the operator
-	// then inspects it and destroys it explicitly). Distinct from the ephemeral
-	// lifetime's own keep_on_failure (that one governs the TTL reaper's disposition
-	// of an ephemeral deploy); this one governs the CHECK BED runner's failure tail.
+	// then inspects it and destroys it explicitly).
 	keep_on_failure?: bool @go(KeepOnFailure,type=bool)
 	// parallel — the SUBSTRATE scalar covering the deploy's MEMBERS (Cutover C
 	// task 3): when true, the check walk runs the deploy's whole-member plans as
@@ -310,7 +308,7 @@ package schema
 	// instrument — the recordings attached to the deployment's run, by name.
 	instrument?: {[#Name]: #Instrument} @go(Instrument,type=map[string]Instrument)
 	lifecycle?:   or(_lifecycleWord)
-	ephemeral?:   #Ephemeral   @go(Ephemeral,type=*EphemeralLifetime)
+	ephemeral?:   #Ephemeral   @go(Ephemeral,type=*Ephemeral)
 	preemptible?: #Preemptible @go(Preemptible,type=*PreemptibleConfig)
 	requires_exclusive?: [...(string & !="")] @go(RequiresExclusive)
 	requires_shared?: [...(string & !="")] @go(RequiresShared)
@@ -549,12 +547,6 @@ package schema
 	}
 	patch: string & !=""
 }
-
-#Ephemeral: (true | {
-		ttl?:             #Duration
-		keep_on_failure?: bool
-		naming_pattern?:  string & !=""
-}) @go(-) // gengotypes: hand EphemeralLifetime (spec/union_types.go)
 
 #Preemptible: ([...(string & !="")] | {
 	holds?: [...(string & !="")]
@@ -1010,7 +1002,7 @@ _deployKindWord: [for w, _ in _deployKind {w}]
 _deployRestart: {always: {}, "on-failure": {}, never: {}} @vocab(spec)
 _deployRestartWord: [for w, _ in _deployRestart {w}]
 // #Deploy.update_gate
-_updateGate: {full: {}, "restart-only": {}, skip: {}} @vocab(spec)
+_updateGate: {full: {}, restart_only: {}, skip: {}} @vocab(spec)
 _updateGateWord: [for w, _ in _updateGate {w}]
 // #Deploy.lifecycle
 _lifecycle: {

@@ -11,7 +11,8 @@ import (
 )
 
 // #PortRange (DESIGN D-PUB-3) is an inclusive range inside the port space whose upper bound is
-// never below its lower one; #Publication's port is a number of that space or `auto`.
+// never below its lower one; #Publication's port is a number of that space or `auto`, and its address
+// is a hostname (D-PUB-1).
 func TestPortRangeAndPublicationConstraints(t *testing.T) {
 	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
 	if err != nil {
@@ -39,12 +40,12 @@ func TestPortRangeAndPublicationConstraints(t *testing.T) {
 			t.Errorf("#PortRange {%s} accepted", bad)
 		}
 	}
-	for _, ok := range []string{"port: 41235", `port: "auto"`, ""} {
+	for _, ok := range []string{"port: 41235", `port: "auto"`, "", `address: "0.0.0.0"`} {
 		if err := check("#Publication", ok); err != nil {
 			t.Errorf("#Publication {%s} rejected: %v", ok, err)
 		}
 	}
-	for _, bad := range []string{"port: 0", "port: 70000", `port: "any"`} {
+	for _, bad := range []string{"port: 0", "port: 70000", `port: "any"`, `address: "not a host"`} {
 		if check("#Publication", bad) == nil {
 			t.Errorf("#Publication {%s} accepted", bad)
 		}
