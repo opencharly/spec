@@ -3,9 +3,11 @@ package proc
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -31,6 +33,23 @@ func commandRunning(t *testing.T, cmdline string) bool {
 	return false
 }
 
+// longSleep is a command that outlives any wait of a test, so only the stop sequence ends it in time.
+// Its command line is that of no other run of these tests on the host. A failed test ends it with
+// sudo's words before the kill.
+func longSleep(t *testing.T, seconds int, sudo ...string) string {
+	t.Helper()
+	command := fmt.Sprintf("sleep %d.%07d", seconds, os.Getpid())
+	t.Cleanup(func() {
+		if t.Failed() {
+			argv := slices.Concat(sudo, []string{"pkill", "-KILL", "-x", "-f", command})
+			if err := exec.Command(argv[0], argv[1:]...).Run(); err != nil {
+				t.Logf("%s: %v", argv, err)
+			}
+		}
+	})
+	return command
+}
+
 // The relay hands the script's exit status back as its own.
 func TestSudoScriptKeepsTheScriptsExitStatus(t *testing.T) {
 	argv := SudoScript(nil, "sh", "echo out; exit 7")
@@ -48,7 +67,8 @@ func TestSudoScriptKeepsTheScriptsExitStatus(t *testing.T) {
 // relay shell. The relay then ends its whole process group, so a process the script backgrounded
 // goes too. Run here without sudo: the SIGTERM goes to the relay shell alone, as sudo sends it.
 func TestSudoScriptEndsTheScriptsGroupWhenItsShellIsStopped(t *testing.T) {
-	argv := SudoScript(nil, "sh", "sleep 48 & echo started; sleep 300")
+	background := longSleep(t, 7200)
+	argv := SudoScript(nil, "sh", background+" & echo started; sleep 300")
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	stdout, err := cmd.StdoutPipe()
@@ -78,9 +98,8 @@ func TestSudoScriptEndsTheScriptsGroupWhenItsShellIsStopped(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("the relay shell did not stop on SIGTERM")
 	}
-	if commandRunning(t, "sleep 48") {
-		t.Fatal("a process the script backgrounded outlived the relay shell's SIGTERM")
-	}
+	// The signalled process may end a moment after the shell.
+	until(t, "a process the script backgrounded outlived the relay shell's SIGTERM", func() bool { return !commandRunning(t, background) })
 }
 
 // Live, through sudo: a root script bound by the stop sequence leaves no root descendant at the
@@ -91,16 +110,15 @@ func TestSudoScriptLeavesNoRootDescendantAtTheDeadline(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	argv := SudoScript([]string{"sudo", "-n"}, "sh", "sleep 49 & echo started; sleep 300")
+	background := longSleep(t, 7201, "sudo", "-n")
+	argv := SudoScript([]string{"sudo", "-n"}, "sh", background+" & echo started; sleep 300")
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 	start := time.Now()
 	_ = Bind(cmd, 2*time.Second).Run()
 	if took := time.Since(start); took > 10*time.Second {
 		t.Fatalf("the bound sudo script returned after %s", took)
 	}
-	if commandRunning(t, "sleep 49") {
-		t.Fatal("a root descendant of the sudo script outlived the deadline")
-	}
+	until(t, "a root descendant of the sudo script outlived the deadline", func() bool { return !commandRunning(t, background) })
 }
 
 // SudoScriptLine is the same argv as one shell line.
