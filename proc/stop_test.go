@@ -23,48 +23,47 @@ func boundShell(ctx context.Context, script string, grace time.Duration) (*exec.
 	return cmd, Bind(cmd, grace)
 }
 
-// startReady starts s's child, whose processes hold the write end of a pipe as descriptor 3, and
-// returns once they have written n ready lines there. So a test ends the context when the
-// processes it is about are in place, however long the host took to start them. The returned
-// end reads EOF when the last process that holds descriptor 3 has ended.
-func startReady(t *testing.T, cmd *exec.Cmd, n int) *os.File {
-	t.Helper()
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = r.Close() })
-	cmd.ExtraFiles = []*os.File{w}
-	err = cmd.Start()
-	_ = w.Close()
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := strings.Repeat("ready\n", n)
-	got := make([]byte, len(want))
-	if _, err := io.ReadFull(r, got); err != nil || string(got) != want {
-		t.Fatalf("child readiness = %q, %v, want %q", got, err, want)
-	}
-	return r
-}
-
-// D-PROTO-8: a cancelled child is ended with its whole process group, so nothing it started
-// outlives the grace. The grandchild ignores SIGTERM and holds none of the child's streams, so the
-// child exits at once and only the SIGKILL at the end of the grace ends the grandchild.
-func TestStopEndsTheGroupAfterTheGrace(t *testing.T) {
-	marker := filepath.Join(t.TempDir(), "grandchild-ran-to-its-end")
-	ctx, cancel := context.WithCancel(t.Context())
+// D-PROTO-8: a child with a deadline is ended at that deadline — its whole process group, so a
+// grandchild cannot keep the caller waiting. The grandchild ignores SIGTERM and holds none of the
+// child's streams, so the child exits at once and only the SIGKILL at the end of the grace ends
+// the grandchild. Neither ends by itself, so a return of Run and an empty group are the sequence's
+// work, however slow the host is.
+func TestStopEndsTheGroupAtTheDeadline(t *testing.T) {
+	ready := filepath.Join(t.TempDir(), "grandchild-ready")
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	cmd, s := boundShell(ctx, fmt.Sprintf("(trap '' TERM; echo ready >&3; sleep 30; touch %q) >/dev/null 2>&1 & sleep 30", marker), time.Second)
-	alive := startReady(t, cmd, 1)
+	cmd, s := boundShell(ctx, fmt.Sprintf("(trap '' TERM; touch %q; while :; do sleep 1; done) >/dev/null 2>&1 & while :; do sleep 1; done", ready), time.Second)
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	group := cmd.Process.Pid
+	defer func() {
+		if t.Failed() { // a member is left, so the id is still this group's
+			_ = syscall.Kill(-group, syscall.SIGKILL)
+		}
+	}()
+	until(t, "the grandchild never started", func() bool {
+		_, err := os.Stat(ready)
+		return err == nil
+	})
 
 	cancel()
 	_ = s.Wait()
-	if _, err := io.Copy(io.Discard, alive); err != nil {
-		t.Fatalf("wait for the group to end: %v", err)
-	}
-	if _, err := os.Stat(marker); err == nil {
-		t.Fatal("a grandchild outlived the grace and ran to its end")
+	// SIGKILL is sent before Wait returns; a killed process ends when it is next scheduled.
+	until(t, "a grandchild outlived the deadline and the grace", func() bool { return !groupHasOtherMembers(group) })
+}
+
+// until waits for a state that holds within moments, or never. No window decides the result: only a
+// test that failed reaches the limit, half of what is left of the run's own (`go test -timeout`), so
+// the rest is there to clean up.
+func until(t *testing.T, never string, holds func() bool) {
+	t.Helper()
+	end, limited := t.Deadline()
+	limit := time.Now().Add(time.Until(end) / 2)
+	for ; !holds(); time.Sleep(10 * time.Millisecond) {
+		if limited && time.Now().After(limit) {
+			t.Fatal(never)
+		}
 	}
 }
 
@@ -73,44 +72,62 @@ func TestStopEndsTheGroupAfterTheGrace(t *testing.T) {
 // and the sequence sends no SIGKILL. An immediate SIGKILL would end the relay before it relayed
 // anything, and the command would hold the output pipes.
 func TestStopAsksAnEscapedCommandToStop(t *testing.T) {
-	stopped := filepath.Join(t.TempDir(), "command-stopped")
 	sent := countGroupSignals(t)
-	ctx, cancel := context.WithCancel(t.Context())
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	cmd, s := boundShell(ctx, fmt.Sprintf(`setsid sh -c 'trap "kill \$s; touch %s; exit 0" TERM; sleep 30 & s=$!; echo ready >&3; wait' &
+	cmd, s := boundShell(ctx, `setsid sh -c 'trap "kill \$s; touch command-stopped; exit 0" TERM; sleep 30 & s=$!; touch command-ready; wait' &
 kid=$!
 trap 'kill -TERM $kid; wait $kid; exit 143' TERM
-echo ready >&3
-wait $kid`, stopped), time.Minute)
-	cmd.Stdout = new(strings.Builder)
-	startReady(t, cmd, 2)
+touch relay-ready
+wait $kid`, time.Minute)
+	made := startIn(t, cmd)
+	until(t, "the relay and its command never started", func() bool { return made("command-ready") && made("relay-ready") })
 
 	cancel()
 	_ = s.Wait()
 	if got := sent(); len(got) != 1 || got[0] != syscall.SIGTERM {
 		t.Fatalf("signals sent = %v, want one SIGTERM", got)
 	}
-	if _, err := os.Stat(stopped); err != nil {
-		t.Fatalf("the escaped command was never asked to stop: %v", err)
+	if !made("command-stopped") {
+		t.Fatal("the escaped command was never asked to stop")
 	}
 }
 
-// D-PROTO-8: nothing the work leaves behind holds the caller past the grace. The escaped command
-// ignores SIGTERM and holds the output pipe for its whole life; Wait still returns once the grace
-// has passed, because the pipes are closed then.
-func TestStopReturnsAfterTheGrace(t *testing.T) {
-	const grace, life = time.Second, 30 * time.Second
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	cmd, s := boundShell(ctx, fmt.Sprintf(`setsid sh -c "trap '' TERM; echo ready >&3; sleep %.0f" & sleep %[1]f`, life.Seconds()), grace)
+// startIn starts cmd in a directory of its own, with its output on a pipe, and returns a function
+// that reports whether the script has made the named file there.
+func startIn(t *testing.T, cmd *exec.Cmd) func(name string) bool {
+	t.Helper()
+	cmd.Dir = t.TempDir()
 	cmd.Stdout = new(strings.Builder)
-	startReady(t, cmd, 1)
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	return func(name string) bool {
+		_, err := os.Stat(filepath.Join(cmd.Dir, name))
+		return err == nil
+	}
+}
 
-	start := time.Now()
+// D-PROTO-8: nothing the work leaves behind holds the caller past the deadline plus the grace.
+// The escaped command ignores SIGTERM and holds the output pipe for its whole life; Wait still
+// returns once the grace has passed, because the pipes are closed then.
+func TestStopReturnsByTheDeadlinePlusTheGrace(t *testing.T) {
+	const grace, life = time.Second, 30 * time.Second
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	cmd, s := boundShell(ctx, fmt.Sprintf(`setsid sh -c "trap '' TERM; touch command-ready; sleep %.0f" & sleep %[1]f`, life.Seconds()), grace)
+	started := time.Now()
+	made := startIn(t, cmd)
+	until(t, "the escaped command never started", func() bool { return made("command-ready") })
+
+	cancelled := time.Now()
 	cancel()
 	_ = s.Wait()
-	if took := time.Since(start); took < grace || took >= life {
-		t.Fatalf("Wait returned %s after the cancellation, want the %s grace and not the escaped command's %s life", took, grace, life)
+	if took := time.Since(cancelled); took < grace {
+		t.Fatalf("Wait returned %s after the cancellation, before the %s grace", took, grace)
+	}
+	if took := time.Since(started); took >= life {
+		t.Fatalf("Wait returned %s after the start: it waited for the escaped command, which lives %s", took, life)
 	}
 }
 
