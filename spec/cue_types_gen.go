@@ -32,6 +32,20 @@ type Ref string
 // #CheckOnSet — a candy's `on:`: the entries its checks run on, none named twice (D-CHK-1).
 type CheckOnSet []CheckOn
 
+// Lists of references: unique items.
+type RefItemAlt struct {
+	Ref Ref `yaml:"ref,omitempty" json:"ref"`
+
+	Repository RepositoryRef `yaml:"repository,omitempty" json:"repository"`
+}
+
+// D-REF-3: the one written form of a repository reference, for every host and every document.
+type RepositoryRef string
+
+type RefSet []string
+
+type RefList []Ref
+
 // #NameSet — names, none twice (D-NEST-4). A pull command's `after:` is the services it waits for.
 type NameSet []Name
 
@@ -4440,9 +4454,6 @@ type Rev string
 
 type RepositoryTag string
 
-// D-REF-3: the one written form of a repository reference, for every host and every document.
-type RepositoryRef string
-
 type NativeRow struct {
 	Native Text `yaml:"native,omitempty" json:"native,omitempty"`
 }
@@ -5276,8 +5287,8 @@ type DeployTraits struct {
 	BedTarget bool `yaml:"bed_target,omitempty" json:"bed_target,omitempty"`
 
 	// supports_ephemeral: the substrate's Add/Del path wires the ephemeral register/teardown seam
-	// (TTL timer + charly.yml persistence) — vm only today; pod/kubernetes reject `ephemeral: true` until
-	// their Add/Del wire the same seam. validateEphemeral reads this instead of a substrate switch.
+	// (TTL timer + charly.yml persistence). A substrate without it refuses `ephemeral:`.
+	// validateEphemeral reads this instead of a substrate switch.
 	SupportsEphemeral bool `yaml:"supports_ephemeral,omitempty" json:"supports_ephemeral,omitempty"`
 
 	// supports_from_snapshot: the substrate has a backing chain `from_snapshot:` restores from — vm
@@ -5364,8 +5375,8 @@ type DescentDescriptor struct {
 	BedTarget bool `yaml:"bed_target,omitempty" json:"bed_target,omitempty"`
 
 	// supports_ephemeral: the substrate's Add/Del path wires the ephemeral register/teardown seam
-	// (TTL timer + charly.yml persistence) — vm only today; pod/kubernetes reject `ephemeral: true` until
-	// their Add/Del wire the same seam. validateEphemeral reads this instead of a substrate switch.
+	// (TTL timer + charly.yml persistence). A substrate without it refuses `ephemeral:`.
+	// validateEphemeral reads this instead of a substrate switch.
 	SupportsEphemeral bool `yaml:"supports_ephemeral,omitempty" json:"supports_ephemeral,omitempty"`
 
 	// supports_from_snapshot: the substrate has a backing chain `from_snapshot:` restores from — vm
@@ -5612,7 +5623,7 @@ type Deploy struct {
 	//	                         update` rebuilds the venue from scratch (a VM
 	//	                         domain is destroyed + recreated, a pod image
 	//	                         rebuilt + container recreated) and re-checks it.
-	//	restart-only           — replace the destroy/recreate with a plain venue
+	//	restart_only           — replace the destroy/recreate with a plain venue
 	//	                         RESTART (a VM BOOTs its existing clone again, a
 	//	                         pod restarts its container) and re-runs
 	//	                         the check-live pass against the restarted
@@ -5625,7 +5636,7 @@ type Deploy struct {
 	//	                         declarative twin of --no-rebuild). --no-rebuild
 	//	                         / --anchor still force skip structurally.
 	//
-	// In-place (local/external) beds have no restartable venue: restart-only
+	// In-place (local/external) beds have no restartable venue: restart_only
 	// leaves the gate step unchanged there (the in-place re-apply), same as full.
 	UpdateGate string `yaml:"update_gate,omitempty" json:"update_gate,omitempty"`
 
@@ -5635,9 +5646,7 @@ type Deploy struct {
 	// debugging. DEFAULT false: a failed (or timed-out) bed tears its venue down on
 	// every exit path, so a stalled/failed lane never leaks a running VM/container
 	// that spins CPU. Set true to retain the venue after a failure (the operator
-	// then inspects it and destroys it explicitly). Distinct from the ephemeral
-	// lifetime's own keep_on_failure (that one governs the TTL reaper's disposition
-	// of an ephemeral deploy); this one governs the CHECK BED runner's failure tail.
+	// then inspects it and destroys it explicitly).
 	KeepOnFailure bool `yaml:"keep_on_failure,omitempty" json:"keep_on_failure,omitempty"`
 
 	// parallel — the SUBSTRATE scalar covering the deploy's MEMBERS (Cutover C
@@ -5653,7 +5662,7 @@ type Deploy struct {
 
 	Lifecycle string `yaml:"lifecycle,omitempty" json:"lifecycle,omitempty"`
 
-	Ephemeral *EphemeralLifetime `yaml:"ephemeral,omitempty" json:"ephemeral,omitempty"`
+	Ephemeral *Ephemeral `yaml:"ephemeral,omitempty" json:"ephemeral,omitempty"`
 
 	Preemptible *PreemptibleConfig `yaml:"preemptible,omitempty" json:"preemptible,omitempty"`
 
@@ -6272,6 +6281,83 @@ type Lease struct {
 	Resource Name `yaml:"resource,omitempty" json:"resource"`
 
 	Mode string `yaml:"mode,omitempty" json:"mode"`
+}
+
+// The fields every deployment kind shares.
+type DeploymentFields struct {
+	Description Text `yaml:"description,omitempty" json:"description"`
+
+	Step []DeploymentStep `yaml:"step,omitempty" json:"step,omitempty"`
+
+	Disposable bool `yaml:"disposable,omitempty" json:"disposable"`
+
+	Preemptible bool `yaml:"preemptible,omitempty" json:"preemptible"`
+
+	Resume string `yaml:"resume,omitempty" json:"resume"`
+
+	Update_gate string `yaml:"update_gate,omitempty" json:"update_gate"`
+
+	Concurrency Count `yaml:"concurrency,omitempty" json:"concurrency"`
+
+	Instrument map[string]Instrument `yaml:"instrument,omitempty" json:"instrument,omitempty"`
+
+	Ephemeral *Ephemeral `yaml:"ephemeral,omitempty" json:"ephemeral,omitempty"`
+
+	Need Need `yaml:"need,omitempty" json:"need,omitempty"`
+
+	Use Use `yaml:"use,omitempty" json:"use,omitempty"`
+
+	Provide Provide `yaml:"provide,omitempty" json:"provide,omitempty"`
+}
+
+// #Instrument is one recording attached to a run: what it records.
+type Instrument struct {
+	Record string `yaml:"record,omitempty" json:"record"`
+}
+
+type Ephemeral struct {
+	TTL Duration `yaml:"ttl,omitempty" json:"ttl"`
+}
+
+// The fields that create a node where it is written (D-DEP-6), for the kinds core owns them of; the
+// others are in the module of the plugin that serves the kind (D-SCH-3). A pod and a vm are created
+// from a box or a source and publish the endpoints it provides (D-VAL-13).
+type MachineFields struct {
+	From Ref `yaml:"from,omitempty" json:"from"`
+
+	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
+
+	Mount map[string]Mount `yaml:"mount,omitempty" json:"mount"`
+
+	Placement Placement `yaml:"placement,omitempty" json:"placement,omitempty"`
+
+	Config Opaque `yaml:"config,omitempty" json:"config,omitempty"`
+}
+
+type AgentFields struct {
+	From Ref `yaml:"from,omitempty" json:"from"`
+
+	Config Opaque `yaml:"config,omitempty" json:"config,omitempty"`
+}
+
+type DeploymentKindRow struct {
+	Create any/* CUE top */ `yaml:"create,omitempty" json:"create"`
+
+	Connect []string `yaml:"connect,omitempty" json:"connect"`
+
+	Top []string `yaml:"top,omitempty" json:"top"`
+
+	Admit []string `yaml:"admit,omitempty" json:"admit"`
+
+	Beside []string `yaml:"beside,omitempty" json:"beside"`
+
+	Content bool `yaml:"content,omitempty" json:"content"`
+
+	Host Need `yaml:"host,omitempty" json:"host,omitempty"`
+
+	// A connected deployment that ALSO carries the fields its kind defines for creating it: a local
+	// deployment installs onto the host it reached, so its install gates are not a create-only matter.
+	Connect_create bool `yaml:"connect_create,omitempty" json:"connect_create"`
 }
 
 // #KeyWord — the word of one key of a role, the part of a registry key after its role.
@@ -7579,11 +7665,6 @@ type InitResolveRequest struct {
 	Config *InitResolveInput `yaml:"config,omitempty" json:"config,omitempty"`
 }
 
-// #Instrument is one recording attached to a run: what it records.
-type Instrument struct {
-	Record string `yaml:"record,omitempty" json:"record"`
-}
-
 // #EvidenceRow — ONE machine-written evidence-manifest row
 // (.check/<bed>/<calver>/evidence.yml), emitted by the bed runner + the
 // session providers through the shared evidence path. CLOSED: a misspelled
@@ -8462,12 +8543,16 @@ type ValidateInput struct {
 
 	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
 
-	Repo_root AbsPath `yaml:"repo_root,omitempty" json:"repo_root"`
+	Repo_root Directory `yaml:"repo_root,omitempty" json:"repo_root"`
 
 	Kind_node map[string]KindNode `yaml:"kind_node,omitempty" json:"kind_node"`
 
 	Stack map[string][]Ref `yaml:"stack,omitempty" json:"stack"`
 }
+
+// #Directory — a directory of the host as core found it: a literal absolute path, any `$` in it a
+// character of its name. #AbsPath is what an author writes (D-SCH-7).
+type Directory string
 
 // #KindNode — a node of the validated node's kind: its body as validation sees it (§12.1 step 4) and
 // the repository root of its document. S10: the body is the node's own kind's schema, which the
@@ -8475,7 +8560,7 @@ type ValidateInput struct {
 type KindNode struct {
 	Body Opaque `yaml:"body,omitempty" json:"body"`
 
-	Repo_root AbsPath `yaml:"repo_root,omitempty" json:"repo_root"`
+	Repo_root Directory `yaml:"repo_root,omitempty" json:"repo_root"`
 }
 
 // #ResolveOutput — what a kind method returns: the node's resolved value and its digest. S10: the
@@ -9157,10 +9242,14 @@ type ResourceResolveReply struct {
 	Resolved *ResolvedResource `yaml:"resolved,omitempty" json:"resolved,omitempty"`
 }
 
-// #RunInput — the configuration of a subcommand's existing run method (§4.2).
-// The owning plugin defines the configuration fields (S10).
+// #RunInput — the input of a subcommand's `run` method (D-PROTO-16): its arguments, and where the
+// command was typed. The owning plugin defines the fields of `config` (S10).
 type RunInput struct {
 	Config Opaque `yaml:"config,omitempty" json:"config"`
+
+	Directory Directory `yaml:"directory,omitempty" json:"directory"`
+
+	Repo_root Directory `yaml:"repo_root,omitempty" json:"repo_root,omitempty"`
 }
 
 // #PodDisposableRequest asks the host whether a per-host POD deploy overlay entry is disposable

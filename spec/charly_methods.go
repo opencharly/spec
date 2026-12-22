@@ -9,10 +9,6 @@
 // package main.
 package spec
 
-import (
-	"time"
-)
-
 // ---------------------------------------------------------------------------
 // Op — structural verb vocabulary (Kind / verbsSet / StringFields). The check
 // SEMANTICS (EffectiveDo / EffectiveContexts / InContext / ExpandVars) consult
@@ -67,33 +63,6 @@ func (d *Distro) LocalPkgFormat(primaryFormat string) (string, *LocalPkg) {
 		return "", nil
 	}
 	return localPkgFormat(d.Format, primaryFormat)
-}
-
-// ---------------------------------------------------------------------------
-// EphemeralLifetime
-// ---------------------------------------------------------------------------
-
-// EffectiveTTL returns the configured TTL, or the 1h default.
-func (e *EphemeralLifetime) EffectiveTTL() time.Duration {
-	if e == nil {
-		return 0
-	}
-	if e.TTL == "" {
-		return time.Hour
-	}
-	d, err := time.ParseDuration(e.TTL)
-	if err != nil || d <= 0 {
-		return time.Hour
-	}
-	return d
-}
-
-// EffectiveNamingPattern returns the configured naming pattern, or the default.
-func (e *EphemeralLifetime) EffectiveNamingPattern() string {
-	if e == nil || e.NamingPattern == "" {
-		return "{{.Source}}-eph-{{.UUID6}}"
-	}
-	return e.NamingPattern
 }
 
 // ---------------------------------------------------------------------------

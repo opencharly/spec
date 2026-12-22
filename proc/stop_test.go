@@ -26,22 +26,44 @@ func boundShell(ctx context.Context, script string, grace time.Duration) (*exec.
 // D-PROTO-8: a child with a deadline is ended at that deadline — its whole process group, so a
 // grandchild cannot keep the caller waiting. The grandchild ignores SIGTERM and holds none of the
 // child's streams, so the child exits at once and only the SIGKILL at the end of the grace ends
-// the grandchild.
+// the grandchild. Neither ends by itself, so a return of Run and an empty group are the sequence's
+// work, however slow the host is.
 func TestStopEndsTheGroupAtTheDeadline(t *testing.T) {
-	marker := filepath.Join(t.TempDir(), "grandchild-alive")
-	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	ready := filepath.Join(t.TempDir(), "grandchild-ready")
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	_, s := boundShell(ctx, fmt.Sprintf("(trap '' TERM; sleep 3; touch %q) >/dev/null 2>&1 & sleep 30", marker), time.Second)
-
-	start := time.Now()
-	_ = s.Run()
-	if took := time.Since(start); took > 5*time.Second {
-		t.Fatalf("Run returned after %s; the child outlived its 500ms deadline", took)
+	cmd, s := boundShell(ctx, fmt.Sprintf("(trap '' TERM; touch %q; while :; do sleep 1; done) >/dev/null 2>&1 & while :; do sleep 1; done", ready), time.Second)
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
 	}
-	// The grandchild is in the child's process group, so the SIGKILL after the grace ends it too.
-	time.Sleep(4 * time.Second)
-	if _, err := os.Stat(marker); err == nil {
-		t.Fatal("a grandchild outlived the deadline and the grace")
+	group := cmd.Process.Pid
+	defer func() {
+		if t.Failed() { // a member is left, so the id is still this group's
+			_ = syscall.Kill(-group, syscall.SIGKILL)
+		}
+	}()
+	until(t, "the grandchild never started", func() bool {
+		_, err := os.Stat(ready)
+		return err == nil
+	})
+
+	cancel()
+	_ = s.Wait()
+	// SIGKILL is sent before Wait returns; a killed process ends when it is next scheduled.
+	until(t, "a grandchild outlived the deadline and the grace", func() bool { return !groupHasOtherMembers(group) })
+}
+
+// until waits for a state that holds within moments, or never. No window decides the result: only a
+// test that failed reaches the limit, half of what is left of the run's own (`go test -timeout`), so
+// the rest is there to clean up.
+func until(t *testing.T, never string, holds func() bool) {
+	t.Helper()
+	end, limited := t.Deadline()
+	limit := time.Now().Add(time.Until(end) / 2)
+	for ; !holds(); time.Sleep(10 * time.Millisecond) {
+		if limited && time.Now().After(limit) {
+			t.Fatal(never)
+		}
 	}
 }
 

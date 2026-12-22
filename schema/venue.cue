@@ -17,6 +17,7 @@ import "list"
 #SshOption:      =~"^[A-Z][A-Za-z0-9]*$" @owner(core) // an ssh client option keyword (ssh_config(5)), passed as `-o <option>=<value>`
 #VenueKvm:       {address!: #Address, #SecretFields...} @owner(core)
 #VenueKube:      {context!: #Text, namespace: *"default" | #Label} @owner(core)
+_venueWord: [for w, _ in #VenueAlt {w}]
 // D-VENUE-5: a venue serving `display` carries its resolved display endpoint: the listener's
 // `address` or `socket`, and the name of the secret holding its ticket (`secret`), never the
 // value (D-SEC-1).
