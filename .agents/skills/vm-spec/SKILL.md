@@ -1,260 +1,85 @@
 ---
 name: vm-spec
 description: |-
-  Go type reference for VmSpec and the discriminated-union source types (cloud_image | bootc | clone | imported | bootstrap | iso | container_disk) — every field, validation rules, the adopt-user decision. Use before editing VmSpec Go code or authoring vm.yml entries.
+  Changing the schema or the Go types of a virtual machine: which repository owns which part, which types are written by hand, and the rules no schema holds. Load before you change a field of a `vm:` node or the code that reads it.
 ---
 
-# vm-spec
+# vm-spec — changing what a virtual machine can say
 
-Go type reference for the VM surface. `VmSpec` + `VmSource` + `VmChecksum` + `VmNetwork` + `VmSsh` + `VmKeyInjection` + `VmCloudInit` + `VmCharlyInstall` are the canonical types that drive `charly vm build`, `charly vm create`, and `charly deploy add vm:<name>`. This skill is the authoritative Go reference — field semantics, defaults, validation rules, migration history. The YAML-authoring companion is `/charly-vm:vms-catalog`.
+## When to load
 
-## Source files
+Before you add, change or remove a field of a `vm:` node, or change code that reads one. To write a
+machine, load `/charly-vm:vms-catalog`.
 
-| File | Contents |
+## Rules
+
+1. **Change the CUE, never the generated Go.** `spec/cue_types_gen.go` comes from `schema/*.cue` by
+   `charly task cue-gen` (`/charly-internals:go`).
+2. **A new field goes to the owner of its part**, by the table "Who owns what". The plugin cites the contract
+   as `schema.#VmSource` and never copies it.
+3. **A field a consumer reads stands in `#ResolvedVm` too.** The plugin resolves the authored node
+   into that envelope, and every other repository reads only the envelope. A field that is missing
+   there is dropped without an error.
+4. **A plain field added to `#ResolvedVm` is optional there, and has no default.** Defaults stand in
+   the authored `#Vm`. A required field, such as `firmware`, makes `charly vm create` fail when the node
+   does not write it.
+5. **An account name says nothing about a distro.** `base_user` selects the account. `distro` selects
+   the package manager, the SSH package and the SSH service. Code that finds no `distro` where one is
+   needed fails; it never guesses.
+
+## The procedure
+
+1. Find the owner in the table "Who owns what". Read the definition and the comments above it.
+2. Compare the change with DESIGN: a source is a node of its own there (D-SRC-1), and cores and memory
+   are a `need:` of the deployment (the example `deploy-vm`). When DESIGN has a place for the new
+   field, build that form instead of extending `#Vm` or `#VmSource` (`/charly-internals:design`).
+   When DESIGN has none, DESIGN comes first.
+3. Change the CUE at its owner: a top-level field in `#Vm` and in `#ResolvedVm`, a field of a part in
+   `spec` alone. Add a test that accepts the new form, and one that refuses a form that goes.
+   In `spec`, run `charly task cue-gen`, then `GOWORK=off go test ./...`.
+4. After the release of `spec`, move `plugin-substrate` and the readers in `sdk` to it.
+5. Prove it with a disposable machine (`/charly-check:check`).
+
+### Who owns what
+
+| Part | Its definition | Repository |
+|---|---|---|
+| the authored node: `#Vm`, with `machine`, `firmware`, and which fields go together | `candy/plugin-substrate/schema/vm.cue` | `plugin-substrate` |
+| the source, network, SSH, cloud-init, snapshot and libvirt parts: `#VmSource`, `#VmNetwork`, `#VmSsh`, `#VmCloudInit`, `#VmSnapshot`, `#LibvirtDomain` | `schema/vm.cue` | `spec` |
+| the resolved envelope: `#ResolvedVm` | `schema/vm.cue` | `spec` |
+| the distro words, with the package format and SSH service of each | `schema/distro_vocab.cue` | `spec` |
+| the check that a source names its `distro` | `candy/plugin-substrate/validate_vm.go` | `plugin-substrate` |
+| cloud-init, SSH keys, the domain and the command line of QEMU | `vmshared/` | `sdk` |
+
+`VmSource` and `VmSsh` are written by hand in `spec/union_types.go`: the generator cannot express
+their alternatives. A field added to `#VmSource` or `#VmSsh` is added there in the same change.
+
+### Behaviour no schema shows
+
+**Which account `charly vm ssh` uses**, first match: `ssh.user`; `source.base_user`; `root` for a
+`bootc` source. Every other source without the first two has no account, and the command fails.
+
+**How the SSH key gets in.** Both ways are on unless `ssh.key_injection` turns one off:
+
+| Source | `smbios` | `cloud_init` |
+|---|---|---|
+| `bootc` | on | off, because the guest may have no cloud-init |
+| every other | on | on |
+
+**What the first start of the guest contains** beside the authored `cloud_init`:
+`/charly-internals:cloud-init-renderer`. **How charly itself gets into the guest**
+(`charly_install`): `/charly-internals:vm-deploy-target`.
+
+## When it goes wrong
+
+| Symptom | Cause | The ONE action |
+|---|---|---|
+| `cannot convert non-concrete value` while a machine is created | a plain field of `#ResolvedVm` is required and the node does not write it | make the field optional there |
+| a field validates and has no effect | rule 3 | add it to `#ResolvedVm`: the resolver of `plugin-substrate` decodes the node straight into it |
+| the generated Go has no such field on `VmSource` | the type is written by hand | add it to `spec/union_types.go` |
+
+## References
+
+| Load when | File |
 |---|---|
-| `spec/spec/cue_types_gen.go` (generated; charly-name aliases in `spec/spec/charly_names.go`) | `VmSpec` (= `Vm`), `VmSource`, `VmChecksum`, `VmNetwork`, `VmSsh`, `VmKeyInjection` |
-| `spec/spec/cue_types_gen.go` (generated) | `VmCloudInit`, `VmCloudInitUser`, `VmCloudInitFile`, `VmCloudInitNetwork`, `VmCloudInitMirrors`, `VmCharlyInstall` |
-| `sdk/vmshared/libvirt_yaml.go` | stub — `LibvirtDomain` is the GENERATED struct in `spec/spec/cue_types_gen.go`, from `#LibvirtDomain` in `spec/schema/vm.cue` (see the CUE row below) |
-| `spec/schema/vm.cue` + `cue_kind_vm.go` | `#Vm` — the closed CUE schema validating `VmSpec` + the `#LibvirtDomain`/`#VmCloudInit` subtrees (registered in the per-kind CUE registry; the Go VM/libvirt validators were deleted) |
-
-## VmSpec (top-level shape)
-
-```go
-type VmSpec struct {
-    Source VmSource       // discriminated union: kind = cloud_image | bootc | clone | imported | bootstrap | iso | container_disk
-    DiskSize string       // "20G", "10 GiB", "1T" — virtual size; the qcow2 is lazily/sparsely allocated
-    Ram      string       // "4G", "8192M"
-    Cpus     int
-    Machine  string       // q35 | virt | i440fx — default: host-native
-    Firmware string       // bios | uefi-insecure | uefi-secure — default: bios
-    Backend  string       // auto | libvirt | qemu — pins the backend for this entity
-    Autostart bool        // libvirt domain autostart (libvirt backend only)
-    Network  *VmNetwork
-    SSH      *VmSsh
-    CloudInit *VmCloudInit
-    Libvirt  *LibvirtDomain
-    Snapshots []VmSnapshot // the entity's declarative snapshot: block (captured by
-                           // `charly vm snapshot capture-declared`; selectable as
-                           // from_snapshot by any clone)
-}
-```
-
-Every field except `Source`, `CloudInit`, and `Source`-branch-specific subfields applies equally to both source kinds — the parity guarantee. Anything configurable for cloud_image VMs is configurable for bootc VMs, and vice versa.
-
-### Autostart (boot-start)
-
-`autostart: true` sets libvirt's per-domain autostart flag (`DomainSetAutostart`, in `runVmSpecCreate` after define). Because VMs run under `qemu:///session`, that flag only fires at host boot once the session daemon is running — and there is no portable user-level `virtqemud.socket` to socket-activate it (Arch/CachyOS ships none). So `ensureBootAutostartPrereqs` (`candy/plugin-vm/vm.go`) (a) runs `loginctl enable-linger <user>` (idempotent) and (b) writes + enables a per-VM user systemd oneshot `charly-autostart-<domain>.service` that runs `virsh -c qemu:///session start <domain>` at boot (`WantedBy=default.target`); virsh spawns the session daemon on demand and starts the already-defined domain — deterministic and cross-distro. `charly vm destroy` removes the unit (`removeAutostartUserUnit`). The libvirt flag is a domain property (not XML), so it survives `DomainDefineXML` redefinitions; `runVmSpecCreate` re-asserts both on every create/rebuild. The `#Vm` CUE schema rejects `autostart: true` with `backend: qemu` (`if autostart { backend: "auto" | "libvirt" }`). Additive optional field — no schema-version bump.
-
-`DiskSize` is the **virtual** size: the bootstrap path's `truncate` + `qemu-img convert -O qcow2` (no `preallocation`) produces a sparse qcow2 that grows on demand, so `disk_size: 1T` costs only the bytes actually written.
-
-### virtiofs shares — guest-user idmap
-
-A `libvirt.devices.filesystems[]` entry with `driver: virtiofs` +
-`accessmode: passthrough` + a host-path `source` is auto-given a guest-user
-`<idmap>` at render time so the share is owned by the guest's interactive user
-(uid 1000), not guest-root. This is what makes `source: /home/<you>` →
-`target: workspace` usable as the SSH user inside the guest. Mechanism +
-the exact id partition live in `/charly-internals:libvirt-renderer` "virtiofs
-guest-user idmap"; shared-memory auto-pairing is in the same skill.
-
-## VmSource (discriminated union)
-
-```go
-type VmSource struct {
-    Kind string    // "cloud_image" | "bootc" | "clone" | "imported" | "bootstrap" | "iso" | "container_disk"
-
-    // cloud_image branch:
-    URL      string
-    Checksum VmChecksum
-    Cache    string
-    BaseUser string       // adopt-user pattern — see below
-    Distro   string       // REQUIRED on a cloud_image source — see below
-
-    // bootc branch:
-    Box        string     // WIRE KEY `box:` — the `candy:` image entry name
-                           // (carries base:/from: and `bootc: true`)
-    Transport  string     // registry | containers-storage | oci | oci-archive
-    Rootfs     string     // ext4 | xfs | btrfs
-    RootSize   string     // "10G" — caps root partition, rest unpartitioned
-    KernelArgs string
-
-    // clone branch (VM-on-VM layering):
-    FromVm         string // WIRE KEY `from_vm:` — the base kind:vm entity
-    FromSnapshot   string // WIRE KEY `from_snapshot:` — the EXACT snapshot of the base
-    CloudInitClean bool   // inject `cloud-init clean --machine-id --logs` on first boot
-}
-```
-
-`Kind` is the discriminator. The `#VmSource` CUE disjunction (`schema/vm.cue`)
-enforces that exactly one branch's required fields are populated and forbids
-cross-branch fields (each arm pins `kind` and marks the others `_|_`). The
-`clone` arm requires `from_vm` + `from_snapshot` (both non-empty); the
-build dispatch (`charly vm build`) validates them at resolve time and
-`BuildClone` (`candy/plugin-vm/vm_clone.go`) materializes a fresh qcow2
-overlay on the parent snapshot's frozen external disk, bumps the parent
-snapshot's refcount, and regenerates the seed ISO with a fresh instance-id.
-
-### Adopt-user decision (BaseUser)
-
-`BaseUser` is the account the cloud image ships, as the `base_user` of an `os` is the one its container image ships. When set:
-
-1. `/charly-internals:cloud-init-renderer::composeUsers` emits `users: [default, {name: <base_user>, ssh_authorized_keys: [...]}]` — merge-by-name, no `useradd`.
-2. `spec.ssh.user` defaults to `BaseUser`.
-3. cloud-init appends the pubkey to `~<base_user>/.ssh/authorized_keys` without touching sudoers/shell/home.
-
-Common values: `arch` (Arch cloud image), `ubuntu` (Ubuntu Cloud), `fedora` (Fedora Cloud), `debian` (Debian Cloud), `cloud-user` (CentOS Cloud).
-
-**`base_user:` does NOT steer rendering — `source.distro` does, and it is REQUIRED on a `cloud_image` source.** Nothing derives a distro from an account name, an image URL or a source kind: a guest whose account name differs from its distro resolves through the id the author wrote, never through the account, so it gets the right package names and sshd unit. `distro:` is a closed `#DistroID` (`spec/schema/distro_vocab.cue` is the single source for the id space and each id's package format and sshd unit), and the vm kind's own `OpValidate` rejects a `cloud_image` source that omits it. Authored as:
-
-```yaml
-my-vm:
-    vm:
-        source:
-            kind: cloud_image
-            base_user: myuser
-            distro: debian
-```
-
-**Why it is required rather than optional-with-a-default.** A Debian-family `cloud_image` that
-omitted `distro:` used to render Arch conventions and boot unreachable: `sshUnitForDistro` and
-`composePackages` read the EXPLICIT field, so `base_user: ubuntu` steered nothing. The render
-emitted the Arch package name `openssh` (apt: `Unable to locate package openssh`) and
-`systemctl enable --now sshd`, a unit Debian/Ubuntu do not have (theirs is `ssh`) — and because
-`composeBootCmd` masks `ssh.socket` until cloud-init finishes, a socket-activated sshd (Ubuntu
-24.04's default) was left MASKED and never restarted. The guest booted fully and served nothing.
-
-There is deliberately **no fallback** for either value. `spec.DistroSSHUnits[distro]` and
-`spec.DistroInits[distro]` are bare lookups into the generated tables: an id outside the
-vocabulary yields an EMPTY unit name rather than a guess, and there is no fallback to the other
-unit name — a fallback is what lets a wrong input survive long enough to fail somewhere
-else. Omitting the value is a VALIDATION ERROR at author time
-(`candy/plugin-substrate/validate_vm.go` `validateSourceDistro`, severity `error`); the
-unreachable-VM outcome is what the now-deleted `base_user` inference used to produce,
-not what omission costs today. Presence
-is enforced at author time instead, which is the only place the answer is actually known.
-
-**The symptom is worth memorising, because it names nothing:** the domain reports
-`running`, the libvirt portForward is correct (`passt --tcp-ports 127.0.0.1/<port>:22`),
-TCP is ACCEPTED and then reset — `kex_exchange_identification: read: Connection reset by
-peer` — and the serial console shows cloud-init completing every stage and reaching a
-login prompt. That signature is ALSO produced by an unrelated defect (pacman reinstalling
-openssh under a live sshd, documented in `sdk/vmshared/cloud_init_render.go`), so it
-cannot serve as a diagnosis on its own. **Read the rendered artifact, not the code path:**
-
-```bash
-osirrox -indev output/qcow2/<vm>/seed.iso -extract / /tmp/seed && cat /tmp/seed/user-data
-```
-
-The `packages:` and `runcmd:` lines state which convention was rendered, in plain text.
-Four structural theories (firmware, an image-cache race, an "unmaterialized" disk, a
-"corrupt" qcow2) preceded that one command on the run that found this.
-
-**And the limit of the validation, which is the part an author must not over-read:**
-`distro:` is closed to `#DistroID`, so a MISSPELLED id is a unification conflict —
-`distro: redhat` fails. A **wrong-but-valid** id is not: `distro: debian` on a Fedora cloud
-image validates cleanly, exit 0, and then selects apt, `openssh-server` and the `ssh` unit
-for a guest that has dnf, `openssh` and `sshd`. Closedness cannot express "matches the
-image this URL points at", and no gate in charly does.
-
-So the value is a HUMAN check against the image URL, every time. Verified against the live
-gate rather than assumed: a fresh validator ran exactly this mutation on a Fedora repo and
-got exit 0. Treating a green `charly box validate` as proof the distro is *correct* — rather
-than merely *spelled like a real distro* — is the one misreading this field invites.
-
-Do not confuse it with the `bootstrap` source kind, where `distro:` is also required but names the bootstrap TARGET rather than selecting the render conventions. Two further arms carry a required `distro:` — `container_disk`, whose consumption and `validateSourceDistro` enforcement are the `cloud_image` arm's own, and `iso`, whose schema arm declares it non-optional because the ANSWER-FILE FORMAT lives on the distro.
-
-`base_user:` remains the adopt-user selector and nothing more. Leave IT empty only when the image has no default account — then declare a custom user in `spec.cloud_init.users`.
-
-## VmSsh / VmKeyInjection
-
-```go
-type VmSsh struct {
-    User         string   // default: cloud_image → "charly" OR base_user; bootc → "root"
-    Port         int      // default: 2222
-    KeySource    string   // auto | generate | none | <abs-path>
-    KeyInjection *VmKeyInjection
-}
-
-type VmKeyInjection struct {
-    SMBIOS    string  // auto | enabled | disabled
-    CloudInit string  // auto | enabled | disabled
-}
-```
-
-**Dual-channel key injection is additive.** Per-source-kind auto-defaults when `KeyInjection` is nil:
-
-- `cloud_image` → `{smbios: enabled, cloud_init: enabled}` — belt + suspenders; cloud-init seed ISO is always emitted anyway.
-- `bootc` → `{smbios: enabled, cloud_init: disabled}` — cloud-init seed ISO only emits when the guest has the `cloud-init` layer.
-
-Having both channels on simultaneously is the safe default; there's no duplication cost at the guest (systemd-ssh-generator dedups entries in `authorized_keys`).
-
-## VmCloudInit (structured intent)
-
-The renderer combines structured fields with the renderer's own fallbacks:
-
-- `Packages`: prepended with `{openssh, curl, tar}`.
-- `RunCmd`: prepended with the D18 hardening drop-in, then an sshd start (`systemctl enable --now`, with the distro's sshd unit name) — so distro-specific setup can assume sshd is running and hardened. Step 1 is always the same self-testing `PerSourcePenalties no` sshd drop-in write+validate (plain shell into `sshd_config.d`, which OpenSSH Includes on every init); the start that follows is `systemctl unmask ssh.socket` then `systemctl enable --now sshd`. See `/charly-internals:cloud-init-renderer` "Guest SSH hardening (D18)" for the full mechanism + design trade-off.
-- `Users`: the `VmSsh.User` account is auto-injected unless already present; if present, the renderer appends the ssh pubkey to the user's existing entry.
-
-`Extra` is a raw-YAML escape hatch merged after structured fields. Prefer structured fields; `Extra` exists for long-tail cloud-init options the schema doesn't cover.
-
-## VmCharlyInstall strategies
-
-```go
-type VmCharlyInstall struct {
-    Strategy string  // auto | scp | skip
-}
-```
-
-| Strategy | Behavior |
-|---|---|
-| `auto` (default) | scp the local `charly` binary (`os.Executable()`) into the guest post-boot via the vm deploy plugin's `OpPrepareVenue` (`kit.EnsureCharlyInGuest`) |
-| `scp` | explicit form of auto |
-| `skip` | user manages charly install; the vm deploy plugin's `OpPrepareVenue` verifies presence only |
-
-## Validation (spec/schema/vm.cue)
-
-The closed `#Vm` CUE schema (registered via `cue_kind_vm.go`) enforces every VmSpec
-invariant — there is no Go VM validator. Key checks:
-
-- `source.kind` ∈ {`cloud_image`, `bootc`, `clone`, `imported`, `bootstrap`, `iso`,
-  `container_disk`}; the `#VmSource` disjunction requires each arm's fields and
-  forbids cross-arm fields.
-- `firmware:` ∈ {`bios` (default), `uefi-insecure`, `uefi-secure`}; `uefi-secure` ⇒
-  `machine ≠ i440fx` AND requires an explicit `libvirt.features.smm: true`.
-- `network.mode:` ∈ {`user` (default), `bridge`, `nat`, `network`}; `bridge` ⇒ `bridge:` set.
-- the host port a guest's ssh is reached on is the `ssh` endpoint's publication (`publish:` on the deploy, DESIGN D-PUB-1), recorded in the VM's deploy state `publication:`; `ssh.key_source:` ∈ {`auto`,
-  `generate`, `none`} or an absolute path; `ssh.key_injection.{smbios,cloud_init}` ∈
-  {`auto`, `enabled`, `disabled`}.
-- the `#LibvirtDomain` subtree is modeled + closed in the same schema (enums/ranges/
-  PCI-hex + `cpu.mode:custom ⇒ model`); see `/charly-internals:libvirt-renderer`.
-
-Failed validation → hard load-time error (the closed schema also rejects unknown
-keys/typos); `charly box validate` runs the full concrete check.
-
-## Migration from legacy VmConfig
-
-The legacy `VmConfig` type + `BoxConfig.Vm` + `BoxConfig.Libvirt` + `ResolvedBox.Vm` + `LabelVm` + `LabelLibvirt` were **all deleted** in the hard cutover. The current shape is a name-first `<name>: {vm: {…}}` node. Forensic field mapping (target column in the current node form):
-
-| Legacy location | Current location |
-|---|---|
-| `box.bootc: true` + `box.vm.disk_size` | `<name>.vm.source.kind: bootc` + `<name>.vm.disk_size` |
-| `box.vm.ssh_port` | `<name>.vm.ssh.port` |
-| `box.vm.ram`, `.cpus`, `.rootfs`, `.root_size`, `.kernel_args` | `<name>.vm.ram`, `.cpu` (yaml key now singular), `source.rootfs`, `source.root_size`, `source.kernel_args` |
-| `box.vm.firmware` | `<name>.vm.firmware` |
-| `box.vm.network` (string) | `<name>.vm.network.mode` |
-| `box.libvirt: ["<xml>", …]` (list of strings) | `<name>.vm.libvirt.snippets: […]` + structured `libvirt.devices.*` |
-
-`charly migrate` does **not** perform this mapping any more — the harvest lived in the migration chain removed at the `2026.186.2323` baseline reset, so a config still carrying the legacy fields predates the schema floor (`2026.174.1100`) and is unmigratable; re-author it by hand. See `/charly-build:migrate` for the floor/HEAD gate and `/charly-internals:cutover-policy` for the policy.
-
-## Cross-References
-
-- `/charly-vm:vms-catalog` — YAML-authoring companion (when to pick cloud_image vs bootc, adopt pattern, step-by-step recipes)
-- `/charly-internals:libvirt-renderer` — `LibvirtDomain` rendering + pure render functions
-- `/charly-internals:cloud-init-renderer` — `RenderCloudInit`, `composeUsers`, seed ISO
-- `/charly-internals:vm-deploy-target` — the external vm deploy + the vm deploy plugin consuming the resolved VmSpec via the host prepare hook
-- `/charly-internals:ovmf` — `ResolveOvmfForSpec` reads `spec.Firmware`
-- `/charly-internals:cutover-policy` — why the legacy surface was deleted in one PR
-- `/charly-vm:vm` — command-family skill; reads vm.yml through VmSpec
-- `/charly-build:migrate` — `charly migrate` command
-- `/charly-internals:go` — Go CLI development overview
+| you are cold-reading this skill | `cold-read.md` |

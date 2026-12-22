@@ -1684,11 +1684,11 @@ func (x *LeaseInput) GetHeaderJson() []byte {
 	return nil
 }
 
-// `validate`: its output as JSON, or the one error.
+// `validate`: its output as JSON.
 type ValidateOutput struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Validate []byte                 `protobuf:"bytes,1,opt,name=validate,proto3" json:"validate,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1746,11 +1746,11 @@ func (x *ValidateOutput) GetCallId() string {
 	return ""
 }
 
-// `resolve`: its output as JSON, or the one error.
+// `resolve`: its output as JSON.
 type ResolveOutput struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Resolve []byte                 `protobuf:"bytes,1,opt,name=resolve,proto3" json:"resolve,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1808,11 +1808,11 @@ func (x *ResolveOutput) GetCallId() string {
 	return ""
 }
 
-// `migrate`: its output as JSON, or the one error.
+// `migrate`: its output as JSON.
 type MigrateOutput struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Migrate []byte                 `protobuf:"bytes,1,opt,name=migrate,proto3" json:"migrate,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1870,11 +1870,11 @@ func (x *MigrateOutput) GetCallId() string {
 	return ""
 }
 
-// `build`: its output as JSON, or the one error.
+// `build`: its output as JSON.
 type BuildOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Build []byte                 `protobuf:"bytes,1,opt,name=build,proto3" json:"build,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1932,11 +1932,11 @@ func (x *BuildOutput) GetCallId() string {
 	return ""
 }
 
-// `transition`: its output as JSON, or the one error.
+// `transition`: its output as JSON.
 type TransitionOutput struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	Transition []byte                 `protobuf:"bytes,1,opt,name=transition,proto3" json:"transition,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1994,11 +1994,11 @@ func (x *TransitionOutput) GetCallId() string {
 	return ""
 }
 
-// `status`: its output as JSON, or the one error.
+// `status`: its output as JSON.
 type StatusOutput struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Status []byte                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2056,11 +2056,11 @@ func (x *StatusOutput) GetCallId() string {
 	return ""
 }
 
-// `admit`: its output as JSON, or the one error.
+// `admit`: its output as JSON.
 type AdmitOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Admit []byte                 `protobuf:"bytes,1,opt,name=admit,proto3" json:"admit,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2118,11 +2118,11 @@ func (x *AdmitOutput) GetCallId() string {
 	return ""
 }
 
-// `activate`: its output as JSON, or the one error.
+// `activate`: its output as JSON.
 type ActivateOutput struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Activate []byte                 `protobuf:"bytes,1,opt,name=activate,proto3" json:"activate,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2180,11 +2180,11 @@ func (x *ActivateOutput) GetCallId() string {
 	return ""
 }
 
-// `venue`: its output as JSON, or the one error.
+// `venue`: its output as JSON.
 type VenueOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Venue []byte                 `protobuf:"bytes,1,opt,name=venue,proto3" json:"venue,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2242,11 +2242,11 @@ func (x *VenueOutput) GetCallId() string {
 	return ""
 }
 
-// `grant`: its output as JSON, or the one error.
+// `grant`: its output as JSON.
 type GrantOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Grant []byte                 `protobuf:"bytes,1,opt,name=grant,proto3" json:"grant,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2304,11 +2304,11 @@ func (x *GrantOutput) GetCallId() string {
 	return ""
 }
 
-// `read`: its output as JSON, or the one error.
+// `read`: its output as JSON.
 type ReadOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Read  []byte                 `protobuf:"bytes,1,opt,name=read,proto3" json:"read,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2366,11 +2366,11 @@ func (x *ReadOutput) GetCallId() string {
 	return ""
 }
 
-// `write`: its output as JSON, or the one error.
+// `write`: its output as JSON.
 type WriteOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Write []byte                 `protobuf:"bytes,1,opt,name=write,proto3" json:"write,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2428,11 +2428,11 @@ func (x *WriteOutput) GetCallId() string {
 	return ""
 }
 
-// `check`: its output as JSON, or the one error.
+// `check`: its output as JSON.
 type CheckOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Check []byte                 `protobuf:"bytes,1,opt,name=check,proto3" json:"check,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2490,11 +2490,11 @@ func (x *CheckOutput) GetCallId() string {
 	return ""
 }
 
-// `bind`: its output as JSON, or the one error.
+// `bind`: its output as JSON.
 type BindOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Bind  []byte                 `protobuf:"bytes,1,opt,name=bind,proto3" json:"bind,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2552,11 +2552,11 @@ func (x *BindOutput) GetCallId() string {
 	return ""
 }
 
-// `unbind`: its output as JSON, or the one error.
+// `unbind`: its output as JSON.
 type UnbindOutput struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Unbind []byte                 `protobuf:"bytes,1,opt,name=unbind,proto3" json:"unbind,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2614,11 +2614,11 @@ func (x *UnbindOutput) GetCallId() string {
 	return ""
 }
 
-// `call`: its output as JSON, or the one error.
+// `call`: its output as JSON.
 type CallOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Call  []byte                 `protobuf:"bytes,1,opt,name=call,proto3" json:"call,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2676,11 +2676,11 @@ func (x *CallOutput) GetCallId() string {
 	return ""
 }
 
-// `forward`: its output as JSON, or the one error.
+// `forward`: its output as JSON.
 type ForwardOutput struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Forward []byte                 `protobuf:"bytes,1,opt,name=forward,proto3" json:"forward,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2738,11 +2738,11 @@ func (x *ForwardOutput) GetCallId() string {
 	return ""
 }
 
-// `get`: its output as JSON, or the one error.
+// `get`: its output as JSON.
 type GetOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Get   []byte                 `protobuf:"bytes,1,opt,name=get,proto3" json:"get,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2800,11 +2800,11 @@ func (x *GetOutput) GetCallId() string {
 	return ""
 }
 
-// `put`: its output as JSON, or the one error.
+// `put`: its output as JSON.
 type PutOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Put   []byte                 `protobuf:"bytes,1,opt,name=put,proto3" json:"put,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2862,11 +2862,11 @@ func (x *PutOutput) GetCallId() string {
 	return ""
 }
 
-// `project`: its output as JSON, or the one error.
+// `project`: its output as JSON.
 type ProjectOutput struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Project []byte                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2924,11 +2924,11 @@ func (x *ProjectOutput) GetCallId() string {
 	return ""
 }
 
-// `report`: its output as JSON, or the one error.
+// `report`: its output as JSON.
 type ReportOutput struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Report []byte                 `protobuf:"bytes,1,opt,name=report,proto3" json:"report,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2986,11 +2986,11 @@ func (x *ReportOutput) GetCallId() string {
 	return ""
 }
 
-// `commit`: its output as JSON, or the one error.
+// `commit`: its output as JSON.
 type CommitOutput struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Commit []byte                 `protobuf:"bytes,1,opt,name=commit,proto3" json:"commit,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -3048,11 +3048,11 @@ func (x *CommitOutput) GetCallId() string {
 	return ""
 }
 
-// `audit`: its output as JSON, or the one error.
+// `audit`: its output as JSON.
 type AuditOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Audit []byte                 `protobuf:"bytes,1,opt,name=audit,proto3" json:"audit,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -3110,11 +3110,11 @@ func (x *AuditOutput) GetCallId() string {
 	return ""
 }
 
-// `step`: its output as JSON, or the one error.
+// `step`: its output as JSON.
 type StepOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Step  []byte                 `protobuf:"bytes,1,opt,name=step,proto3" json:"step,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -3172,11 +3172,11 @@ func (x *StepOutput) GetCallId() string {
 	return ""
 }
 
-// `closure`: its output as JSON, or the one error.
+// `closure`: its output as JSON.
 type ClosureOutput struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Closure []byte                 `protobuf:"bytes,1,opt,name=closure,proto3" json:"closure,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -3234,11 +3234,11 @@ func (x *ClosureOutput) GetCallId() string {
 	return ""
 }
 
-// `lease`: its output as JSON, or the one error.
+// `lease`: its output as JSON.
 type LeaseOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Lease []byte                 `protobuf:"bytes,1,opt,name=lease,proto3" json:"lease,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -3368,11 +3368,11 @@ func (x *TerminalFrame) GetCallId() string {
 	return ""
 }
 
-// `describe`: the #DescribeOutput as JSON — the module and the methods per key — or the one error.
+// `describe`: the #DescribeOutput as JSON — the module and the methods per key.
 type DescribeOutput struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Describe []byte                 `protobuf:"bytes,1,opt,name=describe,proto3" json:"describe,omitempty"`
-	// #Error as JSON
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
 	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

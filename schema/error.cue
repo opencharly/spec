@@ -2,7 +2,7 @@ package schema
 
 import "list"
 
-// error.cue — the one error a reply carries (DESIGN.cue #Error, D-PROTO-7).
+// error.cue — the one error a failed call ends with (DESIGN.cue #Error, D-PROTO-7).
 
 _errorCode:     {invalid: {}, not_found: {}, unmet: {}, conflict: {}, unavailable: {}, denied: {}, cancelled: {}, deadline: {}, internal: {}} @vocab(spec)
 _errorCodeWord: [for w, _ in _errorCode {w}]

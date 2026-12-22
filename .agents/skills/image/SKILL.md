@@ -15,7 +15,7 @@ description: Writing or changing a box in charly.yml, choosing what it starts fr
 A **box** is a candy with `from:`. It is a recipe for an artifact that a `pod` runs as a container
 or a `vm` boots as a machine; the deployment picks the form, never the box.
 
-## Rules that never bend
+## Rules
 
 1. **`from:` makes a candy a box, and nothing else does** (D-CANDY-1). It names one node: a source
    or another box. There is no `box:` or `candy:` wrapper around the body.
