@@ -51,14 +51,16 @@ type Stop struct {
 	tty    *os.File      // the controlling terminal handed to the child, given back by Wait
 
 	mu     sync.Mutex
-	timer  *time.Timer // the grace, armed by the cancellation
+	timer  *time.Timer // the grace, armed by the cancellation or by a signal to this process
 	ended  bool        // no signal is sent once set
 	onStop func(pid int)
 }
 
 // Bind arms the stop sequence on cmd, which must be built with exec.CommandContext: the
-// context's end starts the sequence. Run (or Start and then Wait) the child through the
-// returned Stop, never through cmd itself, so the child stays unreaped until the sequence ends.
+// context's end starts the sequence, and so does a signal that ends this process
+// (InstallSignalHandler). Run (or Start and then Wait) the child through the returned Stop, never
+// through cmd itself: a signal stops the children Start recorded, and the child stays unreaped
+// until the sequence ends.
 func Bind(cmd *exec.Cmd, grace time.Duration) *Stop {
 	s := &Stop{cmd: cmd, grace: grace, killed: make(chan struct{})}
 	if cmd.SysProcAttr == nil {
@@ -83,12 +85,21 @@ func Bind(cmd *exec.Cmd, grace time.Duration) *Stop {
 // caller can still observe the child as the bound found it (for kill evidence).
 func (s *Stop) OnStop(fn func(pid int)) { s.onStop = fn }
 
-// Run starts the child and waits for it under the stop sequence.
+// Start starts the child. Once a signal is ending this process it starts nothing and never
+// returns.
+func (s *Stop) Start() error { return running.start(s) }
+
+// Run starts the child and waits for it under the stop sequence. Once a signal is ending this
+// process it never returns, so nothing the caller would do after the command happens.
 func (s *Stop) Run() error {
-	if err := s.cmd.Start(); err != nil {
+	if err := s.Start(); err != nil {
 		return err
 	}
-	return s.Wait()
+	err := s.Wait()
+	if running.ending() {
+		select {}
+	}
+	return err
 }
 
 // Output runs the child and returns its standard output, as exec.Cmd.Output does.
@@ -116,8 +127,15 @@ func (s *Stop) Output() ([]byte, error) {
 // Wait waits for a started child to exit without reaping it, so its pid — the group's id —
 // stays its own. A cancelled child whose group still has members waits out the grace for the
 // SIGKILL; otherwise the pending grace is dropped. The sequence then ends, and cmd.Wait reaps
-// the child and collects its output.
+// the child and collects its output. Once a signal is ending this process it returns when every
+// other child has ended too, so a caller that then exits leaves none behind.
 func (s *Stop) Wait() error {
+	err := s.wait()
+	running.remove(s)
+	return err
+}
+
+func (s *Stop) wait() error {
 	if err := waitExitedUnreaped(s.cmd.Process.Pid); err != nil {
 		return errors.Join(fmt.Errorf("wait for child %d: %w", s.cmd.Process.Pid, err), s.cmd.Wait())
 	}
@@ -141,7 +159,7 @@ func (s *Stop) Wait() error {
 // begin asks the child to stop and arms the grace, at whose end kill ends what is left.
 // Callers hold s.mu.
 func (s *Stop) begin() error {
-	if s.ended || s.cmd.Process == nil {
+	if s.ended || s.timer != nil || s.cmd.Process == nil {
 		return nil
 	}
 	if s.onStop != nil {
@@ -149,6 +167,83 @@ func (s *Stop) begin() error {
 	}
 	s.timer = time.AfterFunc(s.grace, s.kill)
 	return s.signal(syscall.SIGTERM)
+}
+
+// commands are the children this process started through a Stop and has not yet waited for.
+type commands struct {
+	mu       sync.Mutex
+	stops    map[*Stop]struct{}
+	none     *sync.Cond // stops became empty
+	stopping bool       // set for good by stopAll
+}
+
+var running = newCommands()
+
+func newCommands() *commands {
+	c := &commands{stops: map[*Stop]struct{}{}}
+	c.none = sync.NewCond(&c.mu)
+	return c
+}
+
+// start starts and records a child as one step, so stopAll never misses a child that runs.
+func (c *commands) start(s *Stop) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.stopping {
+		c.mu.Unlock()
+		select {}
+	}
+	if err := s.cmd.Start(); err != nil {
+		return err
+	}
+	c.stops[s] = struct{}{}
+	return nil
+}
+
+// remove forgets a child that has ended; once stopping, it returns when none is left.
+func (c *commands) remove(s *Stop) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	delete(c.stops, s)
+	if len(c.stops) == 0 {
+		c.none.Broadcast()
+	}
+	if c.stopping {
+		c.awaitNone()
+	}
+}
+
+// awaitNone returns when every recorded child has ended. Callers hold c.mu.
+func (c *commands) awaitNone() {
+	for len(c.stops) > 0 {
+		c.none.Wait()
+	}
+}
+
+func (c *commands) ending() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.stopping
+}
+
+// stopAll runs the stop sequence of every child at once and returns when all have ended.
+func (c *commands) stopAll() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.stopping = true
+	for s := range c.stops {
+		s.stop()
+	}
+	c.awaitNone()
+}
+
+// stop starts the sequence without a cancelled context.
+func (s *Stop) stop() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.begin(); err != nil && !errors.Is(err, syscall.ESRCH) {
+		fmt.Fprintf(os.Stderr, "stop the process group of child %d: %v\n", s.cmd.Process.Pid, err)
+	}
 }
 
 // kill is the end of the grace: it sends SIGKILL to whatever is left and ends the sequence.

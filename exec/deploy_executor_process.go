@@ -30,7 +30,7 @@ type commandProcess struct {
 
 func startCommandProcess(cmd *exec.Cmd) (spec.Process, error) {
 	stop := proc.Bind(cmd, captureGrace)
-	pipes, err := startProcessPipes(cmd)
+	pipes, err := startProcessPipes(cmd, stop.Start)
 	if err != nil {
 		return nil, err
 	}

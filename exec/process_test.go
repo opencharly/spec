@@ -26,7 +26,7 @@ func startTrapChild(t *testing.T, script string) (*exec.Cmd, processPipes, *bufi
 	t.Helper()
 	cmd := exec.Command("sh", "-c", script)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	pipes, err := startProcessPipes(cmd)
+	pipes, err := startProcessPipes(cmd, cmd.Start)
 	if err != nil {
 		t.Fatal(err)
 	}
