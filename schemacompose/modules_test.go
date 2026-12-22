@@ -336,3 +336,16 @@ func BenchmarkComposeDocument(b *testing.B) {
 		}
 	}
 }
+
+// TestTheTargetOfACheckIsAReference: core links the node a check runs on by the kinds its attribute lists
+// (S9, D-VAL-2), so the attribute reaches the composed instance.
+func TestTheTargetOfACheckIsAReference(t *testing.T) {
+	instance, err := ComposeDocument(nil, document, pluginTrees())
+	if err != nil {
+		t.Fatal(err)
+	}
+	arms := instance.Value.LookupPath(cue.ParsePath("#CheckOnAlt.node"))
+	if got := arms.LookupPath(cue.MakePath(cue.Str("node").Required())).Attribute("ref"); got.Contents() != "box, pod, vm, local, kubernetes" {
+		t.Errorf("@ref(%s): %v", got.Contents(), got.Err())
+	}
+}
