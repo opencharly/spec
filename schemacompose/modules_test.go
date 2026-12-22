@@ -31,6 +31,12 @@ import (
 #PackageManager: or(["dnf", "pacman"])
 #DriverWord:     or(_drivers)
 #InnerCandyName: schema.#Name & !~"^(alpha|beta)$"
+#Need: {...}
+#Use: {...}
+#Provide: {...}
+#Step: {...}
+#DeploymentStep: {...}
+#BuildManager: string
 _drivers: list.Concat([["podman"], ["crun"]])
 `
 )
@@ -91,6 +97,67 @@ func TestComposeDocumentLinksEveryPackage(t *testing.T) {
 	} {
 		if err := validate(c.kind, c.node); (err == nil) != c.ok {
 			t.Errorf("%s: accepted=%v, want %v: %v", c.node, err == nil, c.ok, err)
+		}
+	}
+}
+
+// TestComposeDocumentHoldsRegisteredWords gives a plugin its own capability type and verb. Its kind asks
+// for them through the placeholders, and only the words the registry composes are accepted.
+func TestComposeDocumentHoldsRegisteredWords(t *testing.T) {
+	const lampPath = "github.com/opencharly/plugin-lamp"
+	validate := composed(t, `package document
+
+import (
+	_lamp "github.com/opencharly/plugin-lamp/schema"
+	"github.com/opencharly/spec/schema"
+)
+
+#NodeAlt: lamp: {lamp!: _lamp.#Lamp}
+_type: lamp: _lamp.#LampType
+#Need: {for t, c in _type {(t)?: {[c.key]: {c.need..., if c.lease {schema.#LeaseFields...}}}}}
+#Use: {for t, c in _type {(t)?: {[c.key]: {c.use..., if c.lease {schema.#LeaseFields...}}}}}
+#Provide: {for t, c in _type {(t)?: {[c.key]: c.provide}}}
+_run: {run!: schema.#Text}
+_check: {check!: schema.#Text, lamp!: _lamp.#LampCheck}
+#Step: or([_run, _check])
+#DeploymentStep: or([_run, {_check..., phase?: "deployment"}])
+#BuildManager: or(["pixi"])
+#PackageManager: or(["dnf"])
+#DriverWord: or(["podman"])
+#InnerCandyName: schema.#Name
+`, map[string]fs.FS{lampPath: pluginTree(lampPath, "v0.0.0", `#LampType: {key: schema.#Name, need: {watt?: int}, use: {watt?: int, default?: int}, provide: {watt!: int}, lease: true}
+#LampCheck: {lit!: bool}
+#Lamp: {
+	need?: schema.#Need
+	use?: schema.#Use
+	provide?: schema.#Provide
+	step?: [...schema.#Step]
+	deploy?: [...schema.#DeploymentStep]
+	build_with?: {[schema.#BuildManager]: schema.#Name}
+}
+`)})
+	for node, ok := range map[string]bool{
+		`{lamp: need: lamp: desk: watt: 5}`:                                    true,
+		`{lamp: need: lamp: desk: {watt: 5, exclusive: true}}`:                 true,
+		`{lamp: need: lamp: desk: volt: 5}`:                                    false,
+		`{lamp: need: lamp: desk: default: 5}`:                                 false,
+		`{lamp: need: gpu: nvidia: {}}`:                                        false,
+		`{lamp: use: lamp: desk: default: 5}`:                                  true,
+		`{lamp: use: gpu: nvidia: {}}`:                                         false,
+		`{lamp: provide: lamp: desk: watt: 5}`:                                 true,
+		`{lamp: provide: lamp: desk: {}}`:                                      false,
+		`{lamp: provide: gpu: nvidia: {}}`:                                     false,
+		`{lamp: step: [{run: "a"}, {check: "b", lamp: lit: true}]}`:            true,
+		`{lamp: step: [{check: "b", lamp: lit: 3}]}`:                           false,
+		`{lamp: step: [{check: "b", http: "x"}]}`:                              false,
+		`{lamp: step: [{check: "b", lamp: lit: true, phase: "deployment"}]}`:   false,
+		`{lamp: deploy: [{check: "b", lamp: lit: true, phase: "deployment"}]}`: true,
+		`{lamp: deploy: [{check: "b", http: "x"}]}`:                            false,
+		`{lamp: build_with: pixi: "a"}`:                                        true,
+		`{lamp: build_with: dnf: "a"}`:                                         false,
+	} {
+		if err := validate("lamp", node); (err == nil) != ok {
+			t.Errorf("%s: accepted=%v, want %v: %v", node, err == nil, ok, err)
 		}
 	}
 }
@@ -185,7 +252,7 @@ func TestComposeDocumentRefusals(t *testing.T) {
 		{"a field of a package", func(m map[string]fs.FS, d *string) {
 			m[alphaPath].(fstest.MapFS)["schema/plain.cue"] = &fstest.MapFile{Data: []byte("package schema\n\n\"kept-apart\": 1\n")}
 			*d += "#X: _alpha.\"kept-apart\"\n"
-		}, []string{"kept-apart", "no definition", "document.cue:19:5"}},
+		}, []string{"kept-apart", "no definition", "document.cue:25:5"}},
 		{"another package of a module", func(_ map[string]fs.FS, d *string) {
 			*d = strings.Replace(*d, "plugin-beta/schema\"", "plugin-beta/schema:other\"", 1)
 		}, []string{"schema:other", "document.cue:7:2"}},
@@ -217,7 +284,7 @@ func BenchmarkComposeDocument(b *testing.B) {
 		imports += "\t_" + word + " \"" + name + "/schema\"\n"
 		nodes += "\t" + word + ": {" + word + "!: _" + word + ".#Body}\n"
 	}
-	source := "package document\n\nimport (\n" + imports + ")\n\n#NodeAlt: {\n" + nodes + "}\n#PackageManager: string\n#DriverWord: string\n#InnerCandyName: string\n"
+	source := "package document\n\nimport (\n" + imports + ")\n\n#NodeAlt: {\n" + nodes + "}\n#PackageManager: string\n#DriverWord: string\n#InnerCandyName: string\n#Need: {...}\n#Use: {...}\n#Provide: {...}\n#Step: {...}\n#DeploymentStep: {...}\n#BuildManager: string\n"
 	for b.Loop() {
 		if _, err := ComposeDocument(nil, source, trees); err != nil {
 			b.Fatal(err)

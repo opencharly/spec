@@ -1,10 +1,12 @@
 package spec
 
 import (
-	"reflect"
 	"slices"
-	"strings"
 	"testing"
+
+	"cuelang.org/go/cue"
+
+	"github.com/opencharly/spec/internal/schematest"
 )
 
 // TestCapabilityTypesAreTheKeysOfNeedUseProvide: a type word the loader records for a `need:`,
@@ -12,11 +14,14 @@ import (
 // those three maps accept are one set.
 func TestCapabilityTypesAreTheKeysOfNeedUseProvide(t *testing.T) {
 	keys := map[string]bool{}
-	for _, v := range []any{Need{}, Use{}, Provide{}} {
-		typ := reflect.TypeOf(v)
-		for i := range typ.NumField() {
-			key, _, _ := strings.Cut(typ.Field(i).Tag.Get("yaml"), ",")
-			keys[key] = true
+	composed := schematest.Compile(t)
+	for _, def := range []string{"#Need", "#Use", "#Provide"} {
+		fields, err := composed.LookupPath(cue.ParsePath(def)).Fields(cue.Optional(true))
+		if err != nil {
+			t.Fatalf("%s: %v", def, err)
+		}
+		for fields.Next() {
+			keys[fields.Selector().Unquoted()] = true
 		}
 	}
 	for key := range keys {

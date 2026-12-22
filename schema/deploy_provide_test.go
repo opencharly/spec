@@ -6,8 +6,7 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
 // A `vm:` node's body is a #Deploy (charly's node form: `<name>: {vm: {<#Deploy fields>}}`), and
@@ -15,10 +14,7 @@ import (
 // (D-PUB-1). So a vm deployment declares a guest endpoint and publishes it by name in its own
 // body, and the shipped schema accepts exactly that; an undeclared field stays refused.
 func TestDeployBodyProvidesAndPublishesAnEndpoint(t *testing.T) {
-	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	src := schematest.Source(t)
 	ctx := cuecontext.New()
 	v := ctx.CompileString(src)
 	if v.Err() != nil {

@@ -1135,178 +1135,10 @@ type Placement struct {
 	Preference Name `yaml:"preference,omitempty" json:"preference,omitempty"`
 }
 
-type Need struct {
-	Env map[string]struct {
-	} `yaml:"env,omitempty" json:"env,omitempty"`
+// #Need, #Use and #Provide are what a node needs, can use and gives, one entry per capability type.
+type Need Opaque
 
-	Parameter map[string]struct {
-		Description Text `yaml:"description,omitempty" json:"description,omitempty"`
-
-		One_of TextSet `yaml:"one_of,omitempty" json:"one_of,omitempty"`
-	} `yaml:"parameter,omitempty" json:"parameter,omitempty"`
-
-	Secret map[string]struct {
-	} `yaml:"secret,omitempty" json:"secret,omitempty"`
-
-	Endpoint map[string]struct {
-		Protocol string `yaml:"protocol,omitempty" json:"protocol"`
-	} `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
-
-	Network map[string]struct {
-	} `yaml:"network,omitempty" json:"network,omitempty"`
-
-	Harness map[string]struct {
-	} `yaml:"harness,omitempty" json:"harness,omitempty"`
-
-	Gpu map[string]struct {
-		Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"gpu,omitempty" json:"gpu,omitempty"`
-
-	Device map[string]struct {
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"device,omitempty" json:"device,omitempty"`
-
-	Cpu map[string]struct {
-		Count Count `yaml:"count,omitempty" json:"count"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"cpu,omitempty" json:"cpu,omitempty"`
-
-	Memory map[string]struct {
-		Size Size `yaml:"size,omitempty" json:"size"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"memory,omitempty" json:"memory,omitempty"`
-
-	Storage map[string]struct {
-		Size Size `yaml:"size,omitempty" json:"size"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"storage,omitempty" json:"storage,omitempty"`
-
-	Isolation map[string]struct {
-	} `yaml:"isolation,omitempty" json:"isolation,omitempty"`
-
-	Privilege map[string]struct {
-	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
-
-	Outbound map[string]struct {
-	} `yaml:"outbound,omitempty" json:"outbound,omitempty"`
-
-	Driver_api map[string]struct {
-	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
-
-	Kind map[string]struct {
-	} `yaml:"kind,omitempty" json:"kind,omitempty"`
-
-	Driver map[string]struct {
-	} `yaml:"driver,omitempty" json:"driver,omitempty"`
-
-	Verb map[string]struct {
-	} `yaml:"verb,omitempty" json:"verb,omitempty"`
-
-	Subcommand map[string]struct {
-	} `yaml:"subcommand,omitempty" json:"subcommand,omitempty"`
-
-	Type map[string]struct {
-	} `yaml:"type,omitempty" json:"type,omitempty"`
-
-	Api map[string]struct {
-	} `yaml:"api,omitempty" json:"api,omitempty"`
-}
-
-type TextSet []Text
-
-type Use struct {
-	Env map[string]struct {
-		Default InitNeutral `yaml:"default,omitempty" json:"default,omitempty"`
-	} `yaml:"env,omitempty" json:"env,omitempty"`
-
-	Parameter map[string]struct {
-		Default Text `yaml:"default,omitempty" json:"default,omitempty"`
-
-		Description Text `yaml:"description,omitempty" json:"description,omitempty"`
-
-		One_of TextSet `yaml:"one_of,omitempty" json:"one_of,omitempty"`
-	} `yaml:"parameter,omitempty" json:"parameter,omitempty"`
-
-	Secret map[string]struct {
-		Src HostPath `yaml:"src,omitempty" json:"src,omitempty"`
-	} `yaml:"secret,omitempty" json:"secret,omitempty"`
-
-	Endpoint map[string]struct {
-		Protocol string `yaml:"protocol,omitempty" json:"protocol"`
-	} `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
-
-	Network map[string]struct {
-	} `yaml:"network,omitempty" json:"network,omitempty"`
-
-	Harness map[string]struct {
-	} `yaml:"harness,omitempty" json:"harness,omitempty"`
-
-	Gpu map[string]struct {
-		Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"gpu,omitempty" json:"gpu,omitempty"`
-
-	Device map[string]struct {
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"device,omitempty" json:"device,omitempty"`
-
-	Cpu map[string]struct {
-		Count Count `yaml:"count,omitempty" json:"count"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"cpu,omitempty" json:"cpu,omitempty"`
-
-	Memory map[string]struct {
-		Size Size `yaml:"size,omitempty" json:"size"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"memory,omitempty" json:"memory,omitempty"`
-
-	Storage map[string]struct {
-		Size Size `yaml:"size,omitempty" json:"size"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"storage,omitempty" json:"storage,omitempty"`
-
-	Isolation map[string]struct {
-	} `yaml:"isolation,omitempty" json:"isolation,omitempty"`
-
-	Privilege map[string]struct {
-	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
-
-	Outbound map[string]struct {
-	} `yaml:"outbound,omitempty" json:"outbound,omitempty"`
-
-	Driver_api map[string]struct {
-	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
-
-	Kind map[string]struct {
-	} `yaml:"kind,omitempty" json:"kind,omitempty"`
-
-	Driver map[string]struct {
-	} `yaml:"driver,omitempty" json:"driver,omitempty"`
-
-	Verb map[string]struct {
-	} `yaml:"verb,omitempty" json:"verb,omitempty"`
-
-	Subcommand map[string]struct {
-	} `yaml:"subcommand,omitempty" json:"subcommand,omitempty"`
-
-	Type map[string]struct {
-	} `yaml:"type,omitempty" json:"type,omitempty"`
-
-	Api map[string]struct {
-	} `yaml:"api,omitempty" json:"api,omitempty"`
-}
-
-// A literal host path, or one relative to `~/` or to a root token (D-STORE-13).
-type HostPath string
+type Use Opaque
 
 // #VolumeMount — a resolved named-volume mount (charly-<deploy>-<name> → container path).
 // In-memory only (never marshaled) → tags wire-irrelevant. deploykit.VolumeMount aliases this.
@@ -2900,9 +2732,9 @@ type CandyModel struct {
 
 	// need/use mirror candy.cue's authored pair (M4; schema/capability.cue carries the shapes),
 	// projected onto the build model the same way every other candy field is.
-	Need *CandyNeed `yaml:"need,omitempty" json:"need,omitempty"`
+	Need CandyNeed `yaml:"need,omitempty" json:"need,omitempty"`
 
-	Use *CandyUse `yaml:"use,omitempty" json:"use,omitempty"`
+	Use CandyUse `yaml:"use,omitempty" json:"use,omitempty"`
 
 	Capability *CandyCapability `yaml:"capability,omitempty" json:"capability,omitempty"`
 
@@ -3011,178 +2843,9 @@ type EnvConfig struct {
 	PathAppend []string `yaml:"path_append,omitempty" json:"path_append,omitempty"`
 }
 
-type CandyNeed struct {
-	Parameter map[string]CandyParameterNeed `yaml:"parameter,omitempty" json:"parameter,omitempty"`
+type CandyNeed map[string]any /* CUE top */
 
-	Env map[string]struct {
-	} `yaml:"env,omitempty" json:"env,omitempty"`
-
-	Secret map[string]struct {
-	} `yaml:"secret,omitempty" json:"secret,omitempty"`
-
-	Endpoint map[string]struct {
-		Protocol string `yaml:"protocol,omitempty" json:"protocol"`
-	} `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
-
-	Network map[string]struct {
-	} `yaml:"network,omitempty" json:"network,omitempty"`
-
-	Harness map[string]struct {
-	} `yaml:"harness,omitempty" json:"harness,omitempty"`
-
-	Gpu map[string]struct {
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-
-		Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
-	} `yaml:"gpu,omitempty" json:"gpu,omitempty"`
-
-	Device map[string]struct {
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"device,omitempty" json:"device,omitempty"`
-
-	Cpu map[string]struct {
-		Count Count `yaml:"count,omitempty" json:"count"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"cpu,omitempty" json:"cpu,omitempty"`
-
-	Memory map[string]struct {
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-
-		Size Size `yaml:"size,omitempty" json:"size"`
-	} `yaml:"memory,omitempty" json:"memory,omitempty"`
-
-	Storage map[string]struct {
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-
-		Size Size `yaml:"size,omitempty" json:"size"`
-	} `yaml:"storage,omitempty" json:"storage,omitempty"`
-
-	Isolation map[string]struct {
-	} `yaml:"isolation,omitempty" json:"isolation,omitempty"`
-
-	Privilege map[string]struct {
-	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
-
-	Outbound map[string]struct {
-	} `yaml:"outbound,omitempty" json:"outbound,omitempty"`
-
-	Driver_api map[string]struct {
-	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
-
-	Kind map[string]struct {
-	} `yaml:"kind,omitempty" json:"kind,omitempty"`
-
-	Driver map[string]struct {
-	} `yaml:"driver,omitempty" json:"driver,omitempty"`
-
-	Verb map[string]struct {
-	} `yaml:"verb,omitempty" json:"verb,omitempty"`
-
-	Subcommand map[string]struct {
-	} `yaml:"subcommand,omitempty" json:"subcommand,omitempty"`
-
-	Type map[string]struct {
-	} `yaml:"type,omitempty" json:"type,omitempty"`
-
-	Api map[string]struct {
-	} `yaml:"api,omitempty" json:"api,omitempty"`
-}
-
-// D-SCH-7: a candy's parameter is a bounded choice, so its entry carries `one_of`.
-type CandyParameterNeed struct {
-	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
-
-	One_of TextSet `yaml:"one_of,omitempty" json:"one_of"`
-}
-
-type CandyUse struct {
-	Parameter map[string]CandyParameterUse `yaml:"parameter,omitempty" json:"parameter,omitempty"`
-
-	Env map[string]struct {
-		Default InitNeutral `yaml:"default,omitempty" json:"default,omitempty"`
-	} `yaml:"env,omitempty" json:"env,omitempty"`
-
-	Secret map[string]struct {
-		Src HostPath `yaml:"src,omitempty" json:"src,omitempty"`
-	} `yaml:"secret,omitempty" json:"secret,omitempty"`
-
-	Endpoint map[string]struct {
-		Protocol string `yaml:"protocol,omitempty" json:"protocol"`
-	} `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
-
-	Network map[string]struct {
-	} `yaml:"network,omitempty" json:"network,omitempty"`
-
-	Harness map[string]struct {
-	} `yaml:"harness,omitempty" json:"harness,omitempty"`
-
-	Gpu map[string]struct {
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-
-		Memory Size `yaml:"memory,omitempty" json:"memory,omitempty"`
-	} `yaml:"gpu,omitempty" json:"gpu,omitempty"`
-
-	Device map[string]struct {
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"device,omitempty" json:"device,omitempty"`
-
-	Cpu map[string]struct {
-		Count Count `yaml:"count,omitempty" json:"count"`
-
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-	} `yaml:"cpu,omitempty" json:"cpu,omitempty"`
-
-	Memory map[string]struct {
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-
-		Size Size `yaml:"size,omitempty" json:"size"`
-	} `yaml:"memory,omitempty" json:"memory,omitempty"`
-
-	Storage map[string]struct {
-		Exclusive bool `yaml:"exclusive,omitempty" json:"exclusive"`
-
-		Size Size `yaml:"size,omitempty" json:"size"`
-	} `yaml:"storage,omitempty" json:"storage,omitempty"`
-
-	Isolation map[string]struct {
-	} `yaml:"isolation,omitempty" json:"isolation,omitempty"`
-
-	Privilege map[string]struct {
-	} `yaml:"privilege,omitempty" json:"privilege,omitempty"`
-
-	Outbound map[string]struct {
-	} `yaml:"outbound,omitempty" json:"outbound,omitempty"`
-
-	Driver_api map[string]struct {
-	} `yaml:"driver_api,omitempty" json:"driver_api,omitempty"`
-
-	Kind map[string]struct {
-	} `yaml:"kind,omitempty" json:"kind,omitempty"`
-
-	Driver map[string]struct {
-	} `yaml:"driver,omitempty" json:"driver,omitempty"`
-
-	Verb map[string]struct {
-	} `yaml:"verb,omitempty" json:"verb,omitempty"`
-
-	Subcommand map[string]struct {
-	} `yaml:"subcommand,omitempty" json:"subcommand,omitempty"`
-
-	Type map[string]struct {
-	} `yaml:"type,omitempty" json:"type,omitempty"`
-
-	Api map[string]struct {
-	} `yaml:"api,omitempty" json:"api,omitempty"`
-}
-
-type CandyParameterUse struct {
-	Default Text `yaml:"default,omitempty" json:"default,omitempty"`
-
-	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
-
-	One_of TextSet `yaml:"one_of,omitempty" json:"one_of"`
-}
+type CandyUse map[string]any /* CUE top */
 
 // CandyCapabilities — image-level facts a candy contributes (aggregated at
 // resolve time). oci_label is a genuine open string→string passthrough.
@@ -3938,9 +3601,9 @@ type Candy struct {
 	// table's own shapes (schema/capability.cue, ported from DESIGN.cue:506-524); a candy's
 	// `parameter:` entry additionally carries `one_of` (D-SCH-7), which is why the candy shape is
 	// #CandyNeed rather than #Need.
-	Need *CandyNeed `yaml:"need,omitempty" json:"need,omitempty"`
+	Need CandyNeed `yaml:"need,omitempty" json:"need,omitempty"`
 
-	Use *CandyUse `yaml:"use,omitempty" json:"use,omitempty"`
+	Use CandyUse `yaml:"use,omitempty" json:"use,omitempty"`
 
 	// provide — the authored capability-SET surface (§8), the mirror of need/use: DESIGN.md:572
 	// spells the form as `provide: {<type>: {<name>: <attributes>}}` and :567 says "this node SETS
@@ -3952,7 +3615,7 @@ type Candy struct {
 	// spec#368 have migrated, and the guards below refuse any manifest that provides ONE capability
 	// through both, so the duplication cannot GROW while it shrinks. Delete the legacy keys when
 	// that count is 0.
-	Provide *Provide `yaml:"provide,omitempty" json:"provide,omitempty"`
+	Provide Provide `yaml:"provide,omitempty" json:"provide,omitempty"`
 
 	// bake_plugin — the OUT-OF-TREE plugin candies whose pre-built provider binary
 	// this candy BAKES into every composing image at /usr/lib/charly/plugins/, so a
@@ -4082,52 +3745,7 @@ type Candy struct {
 // former `engine: nerdctl` spelling is deleted (R5, no alias, no dual path).
 type EngineName string
 
-type Provide struct {
-	Env map[string]struct {
-		Value InitNeutral `yaml:"value,omitempty" json:"value"`
-	} `yaml:"env,omitempty" json:"env,omitempty"`
-
-	Parameter map[string]struct {
-		Value Text `yaml:"value,omitempty" json:"value"`
-	} `yaml:"parameter,omitempty" json:"parameter,omitempty"`
-
-	Endpoint map[string]struct {
-		Port Port `yaml:"port,omitempty" json:"port"`
-
-		Transport string `yaml:"transport,omitempty" json:"transport"`
-
-		Protocol string `yaml:"protocol,omitempty" json:"protocol,omitempty"`
-
-		Path AbsPath `yaml:"path,omitempty" json:"path,omitempty"`
-
-		Host Hostname `yaml:"host,omitempty" json:"host,omitempty"`
-	} `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
-
-	Network map[string]struct {
-	} `yaml:"network,omitempty" json:"network,omitempty"`
-
-	Kind map[string]struct {
-	} `yaml:"kind,omitempty" json:"kind,omitempty"`
-
-	Driver map[string]struct {
-	} `yaml:"driver,omitempty" json:"driver,omitempty"`
-
-	Verb map[string]struct {
-	} `yaml:"verb,omitempty" json:"verb,omitempty"`
-
-	Subcommand map[string]struct {
-	} `yaml:"subcommand,omitempty" json:"subcommand,omitempty"`
-
-	Type map[string]struct {
-	} `yaml:"type,omitempty" json:"type,omitempty"`
-
-	Api map[string]struct {
-	} `yaml:"api,omitempty" json:"api,omitempty"`
-}
-
-type Port int64
-
-type Hostname string
+type Provide Opaque
 
 // #Plugin — the candy's plugin declaration. Its presence makes the candy a
 // plugin (Go: charly/checkspec.go via the generated Candy.Plugin field, consumed
@@ -4433,6 +4051,12 @@ type ResolvedCandyMount struct {
 	Pull []Pull `yaml:"pull,omitempty" json:"pull,omitempty"`
 }
 
+type Port int64
+
+type Hostname string
+
+type TextSet []Text
+
 type Repo string
 
 type RepoSet []Repo
@@ -4536,6 +4160,21 @@ type ParameterUse struct {
 
 type ParameterProvide struct {
 	Value Text `yaml:"value,omitempty" json:"value"`
+}
+
+// D-SCH-7: a candy's parameter is a bounded choice, so its entry carries `one_of`.
+type CandyParameterNeed struct {
+	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
+
+	One_of TextSet `yaml:"one_of,omitempty" json:"one_of"`
+}
+
+type CandyParameterUse struct {
+	Default Text `yaml:"default,omitempty" json:"default,omitempty"`
+
+	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
+
+	One_of TextSet `yaml:"one_of,omitempty" json:"one_of"`
 }
 
 type EndpointNeed struct {
@@ -5124,6 +4763,9 @@ type ClosurePlugin struct {
 	Run string `yaml:"run,omitempty" json:"run"`
 }
 
+// A literal host path, or one relative to `~/` or to a root token (D-STORE-13).
+type HostPath string
+
 // A path under `to:`, relative to a root and never escaping it (D-PULL-1).
 type RelPath string
 
@@ -5288,7 +4930,7 @@ type DeployTraits struct {
 	// userns; local/agent/volume declare none. DESIGN.cue's `_deploymentKind` rows carry this
 	// (`_#EngineHost`/`_#HypervisorHost`); the runtime consults the STAMPED trait, never the
 	// substrate kind word (D-LAW-8, D-GEN-5).
-	Host *Need `yaml:"host,omitempty" json:"host,omitempty"`
+	Host Need `yaml:"host,omitempty" json:"host,omitempty"`
 
 	// selectors: the authored DEPLOY SELECTOR fields this substrate accepts.
 	//
@@ -5376,7 +5018,7 @@ type DescentDescriptor struct {
 	// userns; local/agent/volume declare none. DESIGN.cue's `_deploymentKind` rows carry this
 	// (`_#EngineHost`/`_#HypervisorHost`); the runtime consults the STAMPED trait, never the
 	// substrate kind word (D-LAW-8, D-GEN-5).
-	Host *Need `yaml:"host,omitempty" json:"host,omitempty"`
+	Host Need `yaml:"host,omitempty" json:"host,omitempty"`
 
 	// selectors: the authored DEPLOY SELECTOR fields this substrate accepts.
 	//
@@ -5455,7 +5097,7 @@ type Deploy struct {
 	// provide: what this deployment provides beyond its box (D-CAP-3, DESIGN #DeploymentFields) —
 	// a vm's endpoints among them, since a vm composes no candy chain to inherit them from. Its
 	// `endpoint` entries are published by name like the box's (D-PUB-1).
-	Provide *Provide `yaml:"provide,omitempty" json:"provide,omitempty"`
+	Provide Provide `yaml:"provide,omitempty" json:"provide,omitempty"`
 
 	// publish: the host side of each provided endpoint this deployment publishes (D-PUB-1). Its
 	// entry default covers the endpoints the composed stack provides (D-DEF-6).
@@ -8988,6 +8630,9 @@ type DriverWord Word
 
 // #InnerCandyName is the name of a candy inside a candy.
 type InnerCandyName Name
+
+// #BuildManager is the word of a manager that runs while a box is built, such as `pixi`.
+type BuildManager Word
 
 // #PodSidecar mirrors Go SidecarConfig: a single-key wrapper around a map of
 // named sidecar templates. CLOSED (the struct has exactly one field).

@@ -18,7 +18,6 @@ func TestCandyPluginModuleContract(t *testing.T) {
 		{"ordinary candy", `{"description":"Ordinary candy"}`, ""},
 		{"malformed module", `{"description":"Invalid","module":"not a Go module","provide":{"subcommand":{"hop":{}}}}`, "module"},
 		{"empty module", `{"description":"Invalid","module":""}`, "module"},
-		{"retired role", `{"description":"Invalid","module":"github.com/opencharly/plugin-hop","provide":{"command":{"hop":{}}}}`, "command"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var input map[string]any

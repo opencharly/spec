@@ -7,8 +7,7 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -16,10 +15,7 @@ import (
 // and `charly task cue-gen` use) and returns its root value.
 func shippedSchema(t *testing.T) cue.Value {
 	t.Helper()
-	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	src := schematest.Source(t)
 	ctx := cuecontext.New()
 	v := ctx.CompileString(src)
 	if v.Err() != nil {

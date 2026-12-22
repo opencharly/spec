@@ -6,8 +6,7 @@ import (
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -17,10 +16,7 @@ import (
 // schema/closure.cue, because spec.ClosureOutput is generated from it.
 func TestClosureReportShape(t *testing.T) {
 	ctx := cuecontext.New()
-	source, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	source := schematest.Source(t)
 	def := ctx.CompileString(source).LookupPath(cue.ParsePath("#ClosureOutput"))
 
 	const valid = `{plugin: [

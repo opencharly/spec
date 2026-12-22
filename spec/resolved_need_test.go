@@ -22,7 +22,5 @@ func TestResolvedBoxCarriesNeed(t *testing.T) {
 	if err := yaml.Unmarshal([]byte("name: x\nneed:\n  device:\n    kvm: {}\n"), &b); err != nil {
 		t.Fatalf("decode a resolved box's need: %v", err)
 	}
-	if _, ok := b.Need.Device["kvm"]; !ok {
-		t.Fatalf("resolved box need device kvm missing: %+v", b.Need.Device)
-	}
+	wantJSON(t, "resolved box need", b.Need, `{"device":{"kvm":{}}}`)
 }

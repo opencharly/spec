@@ -5,6 +5,7 @@ package container
 // grant from the need instead of from detection.
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/opencharly/spec/spec"
@@ -24,11 +25,9 @@ func TestExtractMetadata_NeedLabel(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ExtractMetadata must decode the need label: %v", err)
 	}
-	if got := meta.Need.Gpu["amd"].Memory; got != "8G" {
-		t.Fatalf("meta.Need.Gpu[amd].Memory = %q, want 8G", got)
-	}
-	if _, ok := meta.Need.Device["kvm"]; !ok {
-		t.Fatalf("meta.Need.Device[kvm] missing: %+v", meta.Need.Device)
+	want := spec.Need{"gpu": map[string]any{"amd": map[string]any{"memory": "8G"}}, "device": map[string]any{"kvm": map[string]any{}}}
+	if !reflect.DeepEqual(meta.Need, want) {
+		t.Fatalf("meta.Need = %v, want %v", meta.Need, want)
 	}
 }
 

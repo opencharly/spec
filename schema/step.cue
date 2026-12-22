@@ -96,8 +96,6 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	harness_run:   {harness_run!: #Text, #HarnessStepFields...}
 } @go(-)
 
-#Step: or([for _, a in #StepAlt {a}]) @go(-)
-
 // ── the OCI label contract (§16.6) ────────────────────────────────────────────
 // D-CANDY-8: an artifact carries one label per concern: each field below is the label
 // `ai.opencharly.<field>`, and its value is the JSON encoding of that concern's authoring definition,
@@ -143,5 +141,3 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	harness_check: #StepAlt.harness_check
 	harness_run:   #StepAlt.harness_run
 } @go(-)
-
-#DeploymentStep: or([for _, a in #DeploymentStepAlt {a}]) @go(-)

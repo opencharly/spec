@@ -16,12 +16,13 @@ package schema_test
 //     it. spec#354 and spec#356 gave each concept its own name, so the tables below are DESIGN's
 //     alone; this assertion is what keeps them that way, because a future file re-spending one of
 //     these words would merge just as quietly.
-//   - the TABLE-DERIVED shapes (#Need/#Use/#Provide type keys), so a hand-written list cannot stand
-//     in for the table.
+//   - the shapes composed from the table (#Need, #Use and #Provide), so a hand-written list cannot
+//     stand in for the table. spec ships them as placeholders (D-SCH-12); internal/schematest composes
+//     them for the tests.
 //   - the LEASE placement (D-HW-8: only a leasable type's entry carries `exclusive`).
 //   - #Candy's parameter entry carries `one_of` (D-SCH-7), which is the whole reason #CandyNeed
 //     exists beside #Need.
-//   - the Go wiring (#Candy/#CandyModel carry the pair as optional pointers).
+//   - the Go wiring (#Candy/#CandyModel carry the pair).
 
 import (
 	"reflect"
@@ -87,6 +88,9 @@ func TestTheCapabilityVocabulariesAreDesigns(t *testing.T) {
 	if err := unifiesWith(need, `{nosuchtype: {x: {}}}`); err == nil {
 		t.Error("#Need accepted a capability type that is not a row of _capability")
 	}
+	if err := unifiesWith(v.LookupPath(cue.ParsePath("#Candy")), `{description: "d", module: "github.com/opencharly/plugin-hop", provide: {command: {hop: {}}}}`); err == nil {
+		t.Error("#Candy provides a word under `command`, which is no role")
+	}
 	// A role row's KEY is a #Word — any schema word, which is what `<role>:<word>` means (D-ROLE-6) — so a
 	// non-#Word must still be refused.
 	if err := unifiesWith(need, `{kind: {"Not-A-Word": {}}}`); err == nil {
@@ -125,38 +129,53 @@ func unifiesWith(def cue.Value, expr string) error {
 	return def.Unify(probe).Validate(cue.Concrete(true))
 }
 
-// TestTheNeedUseProvideAreDerivedFromTheTable proves the three shapes are the TABLE's rows and not a
-// second hand-written list: every row appears as a type key in #Need and #Use, and the
-// ten rows that declare `provide:` appear in #Provide while the rest do not.
-//
-// The keys are read from the GENERATED types rather than from the CUE value: #Need's fields are
-// comprehension-generated and OPTIONAL, so CUE's Fields()/LookupPath see none of them (measured), while
-// the generated Go struct carries exactly the type keys.
+// TestTheNeedUseProvideAreDerivedFromTheTable holds the keys of the three composed shapes to the table:
+// every row is a key of #Need and #Use, and the rows that declare `provide:` are the keys of #Provide.
 func TestTheNeedUseProvideAreDerivedFromTheTable(t *testing.T) {
 	all := []string{"env", "parameter", "secret", "endpoint", "network", "harness", "gpu", "device",
 		"cpu", "memory", "storage", "isolation", "privilege", "outbound", "driver_api",
 		"kind", "driver", "verb", "subcommand", "type", "api"}
 	provided := []string{"env", "parameter", "network", "endpoint", "kind", "driver", "verb", "subcommand", "type", "api"}
 
-	for _, c := range []struct {
-		name string
-		typ  reflect.Type
-		want []string
-	}{
-		{"spec.Need", reflect.TypeOf(spec.Need{}), all},
-		{"spec.Use", reflect.TypeOf(spec.Use{}), all},
-		{"spec.Provide", reflect.TypeOf(spec.Provide{}), provided},
-	} {
-		got := jsonKeys(c.typ)
-		if !reflect.DeepEqual(got, sortedCopy(c.want)) {
-			t.Fatalf("%s carries %v, want exactly %v\n"+
-				"the keys are the rows of _capability, so a row added or dropped must appear or "+
-				"disappear here (a hand-written list would not move)", c.name, got, sortedCopy(c.want))
+	v := compileShipped(t)
+	for def, want := range map[string][]string{"#Need": all, "#Use": all, "#Provide": provided} {
+		fields, err := v.LookupPath(cue.ParsePath(def)).Fields(cue.Optional(true))
+		if err != nil {
+			t.Fatalf("%s: %v", def, err)
+		}
+		var got []string
+		for fields.Next() {
+			got = append(got, fields.Selector().Unquoted())
+		}
+		sort.Strings(got)
+		if !reflect.DeepEqual(got, sortedCopy(want)) {
+			t.Errorf("%s has the keys %v, want %v", def, got, sortedCopy(want))
 		}
 	}
-	// A row that declares no `provide:` must not be present.
-	if _, ok := jsonField(reflect.TypeOf(spec.Provide{}), "secret"); ok {
-		t.Error("spec.Provide carries `secret` — its _capability row declares no `provide:`")
+}
+
+// TestALeasableEntrySaysHowMuch: a cpu need counts and a memory or storage need has a size (D-HW-8).
+func TestALeasableEntrySaysHowMuch(t *testing.T) {
+	v := compileShipped(t)
+	for _, def := range []string{"#Need", "#Use", "#CandyNeed", "#CandyUse"} {
+		shape := v.LookupPath(cue.ParsePath(def))
+		for _, c := range []struct {
+			entry string
+			ok    bool
+		}{
+			{`{cpu: core: {count: 2, exclusive: true}}`, true},
+			{`{memory: ram: {size: "1G", exclusive: true}}`, true},
+			{`{storage: root: {size: "10G", exclusive: true}}`, true},
+			{`{cpu: core: {}}`, false},
+			{`{memory: ram: {}}`, false},
+			{`{storage: root: {}}`, false},
+			{`{cpu: core: size: "1G"}`, false},
+			{`{env: FOO: exclusive: true}`, false},
+		} {
+			if err := unifiesWith(shape, c.entry); (err == nil) != c.ok {
+				t.Errorf("%s %s: accepted=%v, want %v: %v", def, c.entry, err == nil, c.ok, err)
+			}
+		}
 	}
 }
 
@@ -230,40 +249,25 @@ func TestACandyHasNoPortRelayField(t *testing.T) {
 }
 
 // TestCandyAndCandyModelCarryTheAskPair pins the wiring itself: the two Go structs carry `need`/`use`
-// as OPTIONAL pointers (the `@go(...,optional=nillable)` spelling beside .capability), and their JSON
-// keys are the authored words.
+// as the open values a candy's need and use are, and their JSON keys are the authored words.
 func TestCandyAndCandyModelCarryTheAskPair(t *testing.T) {
 	for _, c := range []struct {
 		name string
 		typ  reflect.Type
 	}{{"#Candy", reflect.TypeOf(spec.Candy{})}, {"#CandyModel", reflect.TypeOf(spec.CandyModel{})}} {
 		for _, want := range []struct{ key, goType string }{
-			{"need", "*spec.CandyNeed"},
-			{"use", "*spec.CandyUse"},
+			{"need", "spec.CandyNeed"},
+			{"use", "spec.CandyUse"},
 		} {
 			f, ok := jsonField(c.typ, want.key)
 			if !ok {
 				t.Fatalf("%s has no `%s` field — the authored pair must reach the generated type", c.name, want.key)
 			}
 			if got := f.Type.String(); got != want.goType {
-				t.Errorf("%s.%s is %s, want %s (an optional struct: @go(...,optional=nillable))", c.name, f.Name, got, want.goType)
+				t.Errorf("%s.%s is %s, want %s", c.name, f.Name, got, want.goType)
 			}
 		}
 	}
-}
-
-// jsonKeys returns the struct's JSON keys, sorted.
-func jsonKeys(t reflect.Type) []string {
-	out := make([]string, 0, t.NumField())
-	for i := 0; i < t.NumField(); i++ {
-		tag := t.Field(i).Tag.Get("json")
-		if tag == "" {
-			continue
-		}
-		out = append(out, strings.Split(tag, ",")[0])
-	}
-	sort.Strings(out)
-	return out
 }
 
 func sortedCopy(in []string) []string {

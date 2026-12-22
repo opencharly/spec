@@ -42,16 +42,14 @@ package schema
 	// --- composition ---
 	require?: [...#CandyRef]
 	// need/use — the authored capability-ask surface (§8): what this candy MUST be given and what
-	// it CAN be given, one entry per capability type. #Need/#Use/#CandyNeed/#CandyUse are the §8
-	// table's own shapes (schema/capability.cue, ported from DESIGN.cue:506-524); a candy's
-	// `parameter:` entry additionally carries `one_of` (D-SCH-7), which is why the candy shape is
-	// #CandyNeed rather than #Need.
+	// it CAN be given, one entry per capability type. Core composes #Need and #Use from the
+	// registered types (D-SCH-12); a candy's `parameter:` entry additionally carries `one_of`
+	// (D-SCH-7), which is why the candy shape is #CandyNeed rather than #Need.
 	need?: #CandyNeed @go(Need,optional=nillable)
 	use?:  #CandyUse @go(Use,optional=nillable)
 	// provide — the authored capability-SET surface (§8), the mirror of need/use: DESIGN.md:572
 	// spells the form as `provide: {<type>: {<name>: <attributes>}}` and :567 says "this node SETS
-	// it". #Provide is the §8 table's own shape (schema/capability.cue), derived from the same
-	// `_capability` rows that give #Need and #Use, so the three cannot drift.
+	// it". Core composes #Provide from the same registered types as #Need and #Use (D-SCH-12).
 	//
 	// THE LEGACY MAPS ARE A BOUNDED WINDOW, NOT A SECOND SURFACE. env_provide / mcp_provide /
 	// agent_provide predate this key; they stay accepted only until the authored sites listed on

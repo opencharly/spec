@@ -6,8 +6,7 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
 // deployShape compiles the shipped schema and unifies #Deploy with the given
@@ -22,10 +21,7 @@ func deployShape(t *testing.T, body string) error {
 // given authored body, returning whether it satisfies the schema.
 func defShape(t *testing.T, defName, body string) error {
 	t.Helper()
-	schemaSrc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	schemaSrc := schematest.Source(t)
 	ctx := cuecontext.New()
 	v := ctx.CompileString(schemaSrc)
 	if v.Err() != nil {

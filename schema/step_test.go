@@ -7,18 +7,14 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 	"github.com/opencharly/spec/spec"
 )
 
 // TestStepArms holds the Go codec's key sets equal to #StepAlt's arms, and checks that #Step
 // accepts each intent and refuses what no arm writes.
 func TestStepArms(t *testing.T) {
-	conc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	conc := schematest.Source(t)
 	ctx := cuecontext.New()
 	v := ctx.CompileString(conc)
 	if v.Err() != nil {

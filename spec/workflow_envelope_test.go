@@ -27,22 +27,18 @@ package spec
 // one this corpus pins.
 
 import (
-	"os"
 	"testing"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
 // loadPipelineSchema compiles the runtime's own schema concatenation.
 func loadPipelineSchema(t *testing.T) cue.Value {
 	t.Helper()
-	src, _, err := schemaconcat.ConcatSchema(os.DirFS(".."), "schema", nil)
-	if err != nil {
-		t.Fatalf("concat schema: %v", err)
-	}
+	src := schematest.Source(t)
 	v := cuecontext.New().CompileString(src)
 	if err := v.Err(); err != nil {
 		t.Fatalf("compile schema: %v", err)

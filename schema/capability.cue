@@ -193,14 +193,6 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 // D-CAP-1: a capability's strength is the key it is written under — `need:` MUST be set, `use:` CAN
 // be set — never a field of the entry. Only a `use:` entry carries a `default`.
 #LeaseFields: {exclusive: *false | bool} // D-HW-8
-#Need: {for t, c in _capability if c.need != _|_ {
-	(t)?: {[c.key]: {c.need..., if c.lease {#LeaseFields...}}}
-}}
-#Use: {for t, c in _capability if c.use != _|_ {
-	(t)?: {[c.key]: {c.use..., if c.lease {#LeaseFields...}}}
-}}
-#Provide: {for t, c in _capability if c.provide != _|_ {(t)?: {[c.key]: c.provide}}}
-
 #EnvProvide: {value!: #InitNeutral} // D-CANDY-3
 #EnvUse:     {default?: #InitNeutral}
 
