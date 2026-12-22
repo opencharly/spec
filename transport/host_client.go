@@ -77,7 +77,7 @@ func inheritedConn(env string) (net.Conn, error) {
 // connection that ends is not replaced, because no endpoint has a name to dial again.
 func dialConn(name string, conn net.Conn) (*grpc.ClientConn, error) {
 	var once sync.Once
-	cc, err := grpc.NewClient("passthrough:///"+name,
+	cc, err := newClient("passthrough:///"+name,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) {
 			var c net.Conn
