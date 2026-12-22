@@ -12,9 +12,8 @@ import (
 const (
 	alphaPath = "github.com/opencharly/plugin-alpha"
 	betaPath  = "github.com/opencharly/plugin-beta"
-	// document is what core derives from a registry of two plugins: alpha serves a kind and the
-	// capability type `cpu`, beta a kind. A field named like an import hides it, so the imports take
-	// names that are no word.
+	// document is what core derives from a registry of two plugins: alpha serves a kind and an api,
+	// beta a kind. A field named like an import hides it, so the imports take names that are no word.
 	document = `package document
 
 import (
