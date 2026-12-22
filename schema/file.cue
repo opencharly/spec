@@ -6,7 +6,7 @@ package schema
 #FileFields: {mode?: #FileMode, scope?: #ScopeWord, owner?: #Name, linux_capability?: #NameSet} @go(-)
 #FileAlt: { // D-IR-4
 	content:  {content!: string, #FileFields...}
-	copy:     {copy!: #Text, #FileFields...}
+	copy:     {copy!: #RelPath, #FileFields...} // D-SCH-7
 	dir:      {dir!: true, #FileFields...}
 	link:     {link!: #AbsPath, #FileFields...}
 	download: {download!: #Download, #FileFields...}
