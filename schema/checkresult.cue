@@ -1,5 +1,7 @@
 package schema
 
+import "struct"
+
 // CUE schema for the check-engine's per-step VERDICT envelope (FLOOR-SLIM Unit 4). NOT an
 // authoring kind (never in #Node/#Step) — a pure generated wire/render struct, single-sourced
 // here so `charly task cue-gen` produces the Go struct charly core's registry-coupled floor files
@@ -181,11 +183,11 @@ package schema
 // specific first (the `package_map` key domain), a host-side TCP dial ceiling with its declared
 // default, and the stack's provided endpoints resolved where the check runs (D-VERB-8).
 #CheckInput: {
-	config!:      #Opaque // S10
+	config!:      #Opaque & struct.MinFields(1) & struct.MaxFields(1) @go(,type=Opaque) // S10: the verb's word without its namespace, and what the check writes for it
 	venue!:       #VenueOutput
 	run_as?:      #Name
 	phase!:       or(_phaseWord)
 	os?:          [...#Name]
-	dial_timeout?: *"3s" | #Duration
+	dial_timeout: *"3s" | #Duration
 	endpoint?:    {[#Name]: #ResolvedEndpoint}
-}
+} @owner(core)

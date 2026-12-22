@@ -4536,7 +4536,7 @@ type CheckInput struct {
 
 	Os []Name `yaml:"os,omitempty" json:"os,omitempty"`
 
-	Dial_timeout Duration `yaml:"dial_timeout,omitempty" json:"dial_timeout,omitempty"`
+	Dial_timeout Duration `yaml:"dial_timeout,omitempty" json:"dial_timeout"`
 
 	Endpoint map[string]ResolvedEndpoint `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
 }

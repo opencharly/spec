@@ -89,15 +89,18 @@ func TestCheckInputIsDeclaredAndGenerated(t *testing.T) {
 			t.Errorf("#CheckInput has no %q field (D-VERB-9 gives it config, venue, run_as, phase, os, dial_timeout and endpoint); it lists %v", want, fields)
 		}
 	}
+	if ceiling, err := def.LookupPath(cue.ParsePath("dial_timeout")).String(); err != nil || ceiling != "3s" {
+		t.Errorf("the dial ceiling of a call that names none is %q (%v), want 3s", ceiling, err)
+	}
 	// The generated projection is the type a fetched verb plugin decodes; config, venue and phase are required.
 	in := spec.CheckInput{Config: spec.Opaque{}, Venue: spec.VenueOutput{}, Phase: "deployment"}
 	if in.Config == nil {
 		t.Fatal("spec.CheckInput is not constructible — the generated type is missing")
 	}
-	if err := v.LookupPath(cue.ParsePath("#CheckInput")).Unify(cuecontext.New().CompileString(`{config: {}, venue: {shell: {}, access: ["exec"]}}`)).Validate(cue.Concrete(true)); err == nil {
+	if err := v.LookupPath(cue.ParsePath("#CheckInput")).Unify(cuecontext.New().CompileString(`{config: {status: {}}, venue: {shell: {}, access: ["exec"]}}`)).Validate(cue.Concrete(true)); err == nil {
 		t.Fatal("#CheckInput accepted a value without its required phase")
 	}
-	if err := v.LookupPath(cue.ParsePath("#CheckInput")).Unify(cuecontext.New().CompileString(`{config: {}}`)).Validate(cue.Concrete(true)); err == nil {
+	if err := v.LookupPath(cue.ParsePath("#CheckInput")).Unify(cuecontext.New().CompileString(`{config: {status: {}}, phase: "deployment"}`)).Validate(cue.Concrete(true)); err == nil {
 		t.Fatal("#CheckInput accepted a value without its required venue")
 	}
 }
