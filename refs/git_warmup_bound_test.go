@@ -76,8 +76,7 @@ func TestWarmUp_TotalBoundStopsThePrefetch(t *testing.T) {
 	g.WarmUp(repos, log)
 	out := warmUpLogContent(t, log)
 
-	// Without the ceiling the phase fetches all 40 and says so, whatever it takes: its runtime is
-	// then (len(repos)/workers) x per-fetch-bound, unbounded in the corpus size (charly#650).
+	// Without the ceiling the phase fetches all 40, however long it takes, and reports them as cached.
 	if !strings.Contains(out, "bound") || !strings.Contains(out, "on demand") {
 		t.Fatalf("a phase cut off by its bound must SAY so (progress, not silence): %q", out)
 	}
