@@ -1,9 +1,6 @@
 package schema
 
-import (
- packageList "list"
- packageStrings "strings"
-)
+import packageList "list"
 
 // Shared package vocabulary: the registry table classifies each manager's phase.
 // DESIGN.cue owns the registry rows; @vocab(spec) declares the compiled projection here.
@@ -22,7 +19,7 @@ _manager: {
  helm:    {time: "apply"}
 } @vocab(spec)
 _managerWord: [for w, _ in _manager {w}]
-#ManagerLocator: =~"^(\(packageStrings.Join(_managerWord, "|"))):[^ ]+$" @owner(candy)
+#ManagerLocator: =~"^[a-z][a-z0-9_]*:[^ ]+$" @owner(spec) // D-IR-7: whether the manager has a builder is checked at load
 #PackageAlt: {os: #OsPackage, locator: #ManagerLocator} @owner(candy) @go(-)
 #Package: or([for _, a in #PackageAlt {a}])
 #PackageEntryAlt: {name: #Package, managed: #ManagedPackage} @owner(candy) @go(-)

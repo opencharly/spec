@@ -189,6 +189,7 @@ _capability: {
 	outbound:   {key: or(_outboundWord), need: {}, use: {}} // D-HW-15: reach beyond the bound networks is a need or a use
 	driver_api: {key: #DriverWord, need: {}, use: {}}
 	for r, role in _role if !role.core {(r): {key: #Word, need: {}, use: {}, provide: {}}}
+	host: {key: #ServedRow, need: {}, use: {}} // D-ROLE-7: what a command asks core for
 } @vocab(spec)
 _capabilityWord: [for w, _ in _capability {w}]
 _leasableWord: [for w, r in _capability if r.lease {w}]

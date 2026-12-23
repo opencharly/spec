@@ -15,17 +15,18 @@ package schema
 	value!:    _
 	addressed: *false | true
 	put:       *true | false
+	permit!: [...or(_permitWord)] // who may ask for it (D-ROLE-7)
 } @go(-)
 _store: [#Word]: #StoreRow
 _store: {
-	content: {key: #Digest, value: #Base64, addressed: true} // the content-addressed store (§4.6)
-	state:   {key: #StateKey, value: #Opaque}                // S10: the record the calling kind's module defines (D-DEP-5)
-	secret:  {key: #Name, value: #Base64}
-	record:  {key: #Name, value: #Opaque}                    // S10: the calling plugin's own records (D-PROTO-14)
-	config:  {key: {}, value: #Opaque, put: false}           // S10: the caller's own section, under its own schema (D-STORE-2)
-	document: {key: {}, value: [...#DocumentReport], put: false} // D-PROTO-17: the places of nodes and repository references
-	release:  {key: #Repo, value: #Release, put: false}          // D-PROTO-18: a repository's newest CalVer release
-	local_document: {key: {}, value: #LocalDocument} // D-PROTO-19: the machine's own document, whole
+	content: {key: #Digest, value: #Base64, addressed: true, permit: ["always"]} // the content-addressed store (§4.6)
+	state:   {key: #StateKey, value: #Opaque, permit: ["own_deployment"]}                // S10: the record the calling kind's module defines (D-DEP-5)
+	secret:  {key: #Name, value: #Base64, permit: ["own_deployment", "served_command"]}
+	record:  {key: #Name, value: #Opaque, permit: ["always"]}                    // S10: the calling plugin's own records (D-PROTO-14)
+	config:  {key: {}, value: #Opaque, put: false, permit: ["always"]}           // S10: the caller's own section, under its own schema (D-STORE-2)
+	document: {key: {}, value: [...#DocumentReport], put: false, permit: ["always"]} // D-PROTO-17: the places of nodes and repository references
+	release:  {key: #Repo, value: #Release, put: false, permit: ["always"]}          // D-PROTO-18: a repository's newest CalVer release
+	local_document: {key: {}, value: #LocalDocument, permit: ["served_command"]} // D-PROTO-19: the machine's own document, whole
 } @go(-) @vocab(spec)
 _storeWord: [for w, _ in _store {w}]
 
