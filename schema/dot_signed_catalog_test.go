@@ -38,12 +38,15 @@ func TestOneSignedPackageCatalog(t *testing.T) {
 		name, def, body string
 		signed          bool
 	}{
-		{"candy uses only content managers", "#Candy", `{description:"fixture",package:["npm:fixture"]}`, true},
-		{"candy refuses OS-manager locator", "#Candy", `{description:"fixture",package:["dnf:fixture"]}`, false},
+		{"candy uses a content manager", "#Candy", `{description:"fixture",package:["npm:fixture"]}`, true},
+		{"candy takes any manager word", "#Candy", `{description:"fixture",package:["dnf:fixture"]}`, true},
+		{"candy refuses a prefix that is no word", "#Candy", `{description:"fixture",package:["Dnf:fixture"]}`, false},
 		{"check uses signed manager", "#PackageCheck", `{name:"npm:fixture"}`, true},
-		{"check refuses OS-manager locator", "#PackageCheck", `{name:"dnf:fixture"}`, false},
+		{"check takes any manager word", "#PackageCheck", `{name:"dnf:fixture"}`, true},
+		{"check refuses a prefix that is no word", "#PackageCheck", `{name:"Dnf:fixture"}`, false},
 		{"bootstrap uses signed manager", "#OsBootstrap", `{package:["npm:fixture"]}`, true},
-		{"bootstrap refuses OS-manager locator", "#OsBootstrap", `{package:["dnf:fixture"]}`, false},
+		{"bootstrap takes any manager word", "#OsBootstrap", `{package:["dnf:fixture"]}`, true},
+		{"bootstrap refuses a prefix that is no word", "#OsBootstrap", `{package:["Dnf:fixture"]}`, false},
 		{"bootstrap still accepts bare name", "#OsBootstrap", `{package:["fixture"]}`, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

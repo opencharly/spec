@@ -8287,7 +8287,8 @@ type CallRow struct {
 	Stream bool `yaml:"stream,omitempty" json:"stream"`
 }
 
-// #MethodRow — a row of the method table (S11).
+// #MethodRow — a row of the method table (S11). A row that states no permission core alone calls;
+// `get` and `put` have theirs in the row of the store they name.
 type MethodRow struct {
 	Input any/* CUE top */ `yaml:"input,omitempty" json:"input"`
 
@@ -8296,6 +8297,8 @@ type MethodRow struct {
 	Stream bool `yaml:"stream,omitempty" json:"stream"`
 
 	Role string `yaml:"role,omitempty" json:"role"`
+
+	Permit []string `yaml:"permit,omitempty" json:"permit"`
 }
 
 // #NodeInput — the node a method is called with: the input of `resolve`, `status` and `venue`, and the base of every method input that adds to it.
