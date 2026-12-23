@@ -14,6 +14,7 @@ import (
 
 	"google.golang.org/grpc"
 
+	"github.com/opencharly/spec/internal/boundtest"
 	pb "github.com/opencharly/spec/proto"
 )
 
@@ -24,6 +25,7 @@ type execStream struct {
 	venue     []*pb.TerminalFrame
 	sent      *[]*pb.TerminalFrame
 	stdinSeen chan struct{}
+	limit     <-chan time.Time
 }
 
 func (s *execStream) Send(f *pb.TerminalFrame) error {
@@ -40,7 +42,7 @@ func (s *execStream) Recv() (*pb.TerminalFrame, error) {
 	if s.stdinSeen != nil {
 		select {
 		case <-s.stdinSeen:
-		case <-time.After(5 * time.Second):
+		case <-s.limit:
 			return nil, errors.New("the executor never sent stdin")
 		}
 		s.stdinSeen = nil
@@ -60,10 +62,11 @@ type venueClient struct {
 	venue     []*pb.TerminalFrame
 	sent      []*pb.TerminalFrame
 	stdinSeen chan struct{}
+	limit     <-chan time.Time // for stdinSeen
 }
 
 func (c *venueClient) Exec(context.Context, ...grpc.CallOption) (pb.Charly_ExecClient, error) {
-	return &execStream{venue: c.venue, sent: &c.sent, stdinSeen: c.stdinSeen}, nil
+	return &execStream{venue: c.venue, sent: &c.sent, stdinSeen: c.stdinSeen, limit: c.limit}, nil
 }
 
 func arm(stream, data string) *pb.TerminalFrame {
@@ -142,7 +145,7 @@ func TestRunStreamRelaysToTheTerminal(t *testing.T) {
 }
 
 func TestRunInteractiveRelaysStdinAndTheTerminal(t *testing.T) {
-	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "ok"), exitFrame(7)}, stdinSeen: make(chan struct{}, 1)}
+	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "ok"), exitFrame(7)}, stdinSeen: make(chan struct{}, 1), limit: boundtest.Limit(t)}
 	var out, errOut strings.Builder
 	e := NewInProcExecutor(c, "web")
 	e.stdin, e.stdout, e.stderr = strings.NewReader("typed"), &out, &errOut
@@ -163,7 +166,7 @@ func TestExecRejectsAStreamWithoutAnExit(t *testing.T) {
 }
 
 func TestExecRelaysStdinAsChunks(t *testing.T) {
-	c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}, stdinSeen: make(chan struct{}, 1)}
+	c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}, stdinSeen: make(chan struct{}, 1), limit: boundtest.Limit(t)}
 	if _, err := NewInProcExecutor(c, "web").exec(context.Background(), "cat", "", strings.NewReader("hello"), nil, nil); err != nil {
 		t.Fatalf("exec: %v", err)
 	}

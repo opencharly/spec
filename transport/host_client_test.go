@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"sync"
 	"testing"
-	"time"
 
+	"github.com/opencharly/spec/internal/boundtest"
 	pb "github.com/opencharly/spec/proto"
 	"google.golang.org/grpc"
 )
@@ -159,7 +159,7 @@ func TestServeConnServesTheHostRowsUntilTheConnectionCloses(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ServeConn returned %v after its connection closed", err)
 		}
-	case <-time.After(5 * time.Second):
+	case <-boundtest.Limit(t):
 		t.Fatal("ServeConn did not return after its connection closed")
 	}
 }

@@ -15,6 +15,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/opencharly/spec/internal/boundtest"
 )
 
 func TestSaveIsCallableWhileHoldingMu(t *testing.T) {
@@ -29,7 +31,7 @@ func TestSaveIsCallableWhileHoldingMu(t *testing.T) {
 	}()
 	select {
 	case <-done:
-	case <-time.After(10 * time.Second):
+	case <-boundtest.Limit(t):
 		t.Fatal("save() did not return while g.mu was held — it must stay lock-free (see the mu comment)")
 	}
 }

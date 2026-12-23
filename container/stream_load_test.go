@@ -6,7 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
+
+	"github.com/opencharly/spec/internal/boundtest"
 )
 
 // TestStreamLoad_PipesPayload asserts the primitive actually MOVES the bytes — the
@@ -89,7 +90,7 @@ func TestStreamLoad_EarlyLoadExitDoesNotHang(t *testing.T) {
 		if err == nil {
 			t.Fatal("StreamLoad returned nil though the load side never read the stream")
 		}
-	case <-time.After(15 * time.Second):
+	case <-boundtest.Limit(t):
 		t.Fatal("StreamLoad hung: the load side exited early and save never saw EPIPE")
 	}
 }

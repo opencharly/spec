@@ -3,11 +3,13 @@ package container
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"syscall"
 	"testing"
-	"time"
+
+	"github.com/opencharly/spec/internal/boundtest"
 )
 
 // openFDs counts this process's open descriptors. A leaked pipe PAIR moves this by 2.
@@ -87,12 +89,9 @@ func TestStreamLoad_SaveStartFailureDoesNotOrphanTheLoadChild(t *testing.T) {
 	load.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	load.Cancel = func() error { return syscall.Kill(-load.Process.Pid, syscall.SIGKILL) }
 
-	// StreamLoad runs in a goroutine and the deadline is a select, NOT a time.Since check
-	// after the call. Under the reversed order StreamLoad NEVER RETURNS, so a post-hoc
-	// elapsed test is unreachable code: the previous version's message could not print, and
-	// the run died on `go test`'s default ten-minute timeout with a goroutine dump instead
-	// of failing in ten seconds with the sentence written for it. A guard that cannot fire,
-	// inside the test written to close a guard that could not fail.
+	// StreamLoad runs in a goroutine and the limit is a select, NOT a check after the call:
+	// under the reversed order StreamLoad NEVER RETURNS, so such a check could not run, and
+	// `go test` would end the run with a goroutine dump instead of the sentence below.
 	done := make(chan error, 1)
 	go func() { done <- StreamLoad(save, load) }()
 
@@ -131,8 +130,8 @@ func TestStreamLoad_SaveStartFailureDoesNotOrphanTheLoadChild(t *testing.T) {
 			select {
 			case err := <-done: // the group kill let StreamLoad's Wait return
 				t.Logf("StreamLoad returned after cancel: %v", err)
-			case <-time.After(10 * time.Second):
-				t.Errorf("StreamLoad still blocked 10s after cancel")
+			case <-boundtest.Limit(t):
+				t.Errorf("StreamLoad still blocked after cancel")
 				return
 			}
 		}
@@ -153,8 +152,8 @@ func TestStreamLoad_SaveStartFailureDoesNotOrphanTheLoadChild(t *testing.T) {
 	select {
 	case err = <-done:
 		returned = true
-	case <-time.After(10 * time.Second):
-		t.Fatal("StreamLoad did not return within 10s: the load side was Waited on before " +
+	case <-boundtest.Limit(t):
+		t.Fatal("StreamLoad did not return: the load side was Waited on before " +
 			"being Killed, so it blocked on a process nothing will ever end")
 	}
 	if err == nil {
@@ -170,14 +169,7 @@ func TestStreamLoad_SaveStartFailureDoesNotOrphanTheLoadChild(t *testing.T) {
 	// matching by name: an identifier that no longer denotes what you think it does.
 
 	// Signal 0 probes liveness without delivering anything. Reaped -> ESRCH.
-	deadline := time.Now().Add(5 * time.Second)
-	for {
-		if err := syscall.Kill(pid, 0); err != nil {
-			return // gone: killed and waited
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("load child pid %d still alive after StreamLoad returned: orphaned", pid)
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
+	boundtest.Until(t, fmt.Sprintf("load child pid %d still alive after StreamLoad returned: orphaned", pid), func() bool {
+		return syscall.Kill(pid, 0) != nil // gone: killed and waited
+	})
 }

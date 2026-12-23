@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/opencharly/spec/proc"
+	"github.com/opencharly/spec/internal/boundtest"
 )
 
 // TestDefaultListLocalImages_FailsFastOnHungEngine is the regression guard for the
@@ -40,7 +40,7 @@ func TestDefaultListLocalImages_FailsFastOnHungEngine(t *testing.T) {
 		if !strings.Contains(err.Error(), "prune") {
 			t.Errorf("error does not tell the operator how to recover: %v", err)
 		}
-	case <-time.After(listLocalImagesTimeout + proc.CallGrace + 5*time.Second):
+	case <-boundtest.Limit(t):
 		t.Fatal("defaultListLocalImages outlived its deadline and the stop grace — the call is unbounded")
 	}
 }

@@ -4,6 +4,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/opencharly/spec/internal/boundtest"
 )
 
 // TestParentWatch_FiresOnParentDeath proves the orphan backstop self-terminates
@@ -19,7 +21,7 @@ func TestParentWatch_FiresOnParentDeath(t *testing.T) {
 	select {
 	case <-fired:
 		// reaped — correct
-	case <-time.After(2 * time.Second):
+	case <-boundtest.Limit(t):
 		t.Fatal("runParentWatch did not fire onOrphaned after the parent PID changed")
 	}
 }
@@ -43,15 +45,7 @@ func TestParentWatch_QuietWhileParentLives(t *testing.T) {
 
 	// Now the parent dies — the watch must fire exactly once and the goroutine exit.
 	ppid.Store(1)
-	deadline := time.After(2 * time.Second)
-	for fires.Load() == 0 {
-		select {
-		case <-deadline:
-			t.Fatal("watch did not fire after the parent died")
-		default:
-			time.Sleep(time.Millisecond)
-		}
-	}
+	boundtest.Until(t, "watch did not fire after the parent died", func() bool { return fires.Load() > 0 })
 	// Give the (now-returned) goroutine a moment; it must not fire a second time.
 	time.Sleep(20 * time.Millisecond)
 	if got := fires.Load(); got != 1 {
