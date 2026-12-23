@@ -563,10 +563,10 @@ func (a ActionConcurrency) MarshalYAML() (any, error) {
 
 // ── the host service's keyed alternatives (schema/store.cue) ──
 //
-// #StoreKey, #StoreValue and #PutInput are each a disjunction of one-key structs
+// #StoreKey, #StoreValue, #PutInput and #DeleteInput are each a disjunction of one-key structs
 // (`{content!: …} | {state!: …} | …`), so each gets ONE struct here with one optional field per
 // `_store` row, named by its def's @go(…,type=…). Which ONE field is set is the CUE def's job: the
-// JSON a plugin sends is validated against #StoreKey / #StoreValue / #PutInput, which admit exactly
+// JSON a plugin sends is validated against #StoreKey / #StoreValue / #PutInput / #DeleteInput, which admit exactly
 // one store per message. A row added to `_store` without its field here fails
 // TestStoreWireCoversEveryStore.
 
@@ -641,6 +641,13 @@ type PutInputWire struct {
 	// (a string) for `secret`. Its shape is chosen by which value arm is set, so it is untyped here;
 	// the #PutInput def validates it.
 	Key any `yaml:"key,omitempty" json:"key,omitempty"`
+}
+
+// DeleteInputWire is the Go shape of #DeleteInput: the entry a `delete` removes, named by its store
+// and key as in a `get`. Only a store a plugin may list has an arm (D-PROTO-20).
+type DeleteInputWire struct {
+	Record Name `yaml:"record,omitempty" json:"record,omitempty"`
+	Secret Name `yaml:"secret,omitempty" json:"secret,omitempty"`
 }
 
 // ---------------------------------------------------------------------------

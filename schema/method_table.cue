@@ -14,7 +14,7 @@ _permit: {always: {}, project_node: {}, own_deployment: {}, served_command: {}} 
 _permitWord: [for w, _ in _permit {w}]
 
 // #MethodRow — a row of the method table (S11). A row that states no permission core alone calls;
-// `get` and `put` have theirs in the row of the store they name.
+// `get`, `put`, `list` and `delete` have theirs in the row of the store they name.
 #MethodRow: {#CallRow..., role!: or(_roleWord), permit: [...or(_permitWord)]}
 
 // #ServedRow — the rows a command's candy lists under `host`: the methods and the stores that permit
@@ -44,6 +44,8 @@ method: {
 	grant:      {role: "driver", input: #GrantInput, output: #GrantOutput}
 	read:       {role: "driver", input: #SecretKey, output: #SecretValue} // the secret subsystem: a secret's value
 	write:      {role: "driver", input: #SecretWrite, output: #Done}
+	enumerate:  {role: "driver", input: #EnumerateInput, output: #NameList} // D-PROTO-20: the names of the secrets it keeps for charly
+	erase:      {role: "driver", input: #SecretKey, output: #Done}
 	check:      {role: "verb", input: #CheckInput, output: #CheckOutput}
 	run:        {role: "subcommand", input: #RunInput, output: #Done, stream: true}
 	bind:       {role: "type", input: #BindInput, output: #BindOutput}
@@ -54,6 +56,8 @@ method: {
 	forward: {role: "host", input: #ForwardInput, output: #ForwardOutput, permit: ["own_deployment", "served_command"]}
 	get:     {role: "host", input: #StoreKey, output: #StoreValue}
 	put:     {role: "host", input: #PutInput, output: #PutOutput}
+	list:    {role: "host", input: #ListInput, output: #NameList} // D-PROTO-20
+	delete:  {role: "host", input: #DeleteInput, output: #Done}
 	project: {role: "host", input: #ProjectInput, output: #Resolved, permit: ["project_node"]}
 	report:  {role: "host", input: #Event, output: #Done, permit: ["always"]}
 	commit:  {role: "host", input: #CommitInput, output: #Done, permit: ["own_deployment"]}           // the transaction `put` cannot be
