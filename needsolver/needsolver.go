@@ -8,8 +8,8 @@
 // directly; `sdk` re-exports nothing for it.
 //
 // What this package deliberately does NOT do:
-//   - it does not deliver a binding. D-CAP-4 says bindings are STATE, delivered by the type owner's
-//     `bind`; this solver only decides WHICH provide a need is bound to.
+//   - it does not make a binding. The type owner's `bind` returns it (D-CAP-4); this solver only decides
+//     WHICH provide a need is bound to.
 //   - it does not read files or the registry. Visibility (§8.2) is the caller's to gather — the
 //     stack, the containing nodes, the alongside nodes, the registry, the grant — because only the
 //     caller knows the tree. This package resolves the set it is HANDED.
