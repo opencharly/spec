@@ -26,24 +26,26 @@ const stateKeyDoc = `{identity: "comfyui", name: "binding"}`
 
 func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 	for name, doc := range map[string]string{
-		"content":  `{content: "sha256:` + strings.Repeat("a", 64) + `"}`,
-		"state":    `{state: ` + stateKeyDoc + `}`,
-		"secret":   `{secret: "comfy-api-token"}`,
-		"config":   `{config: {}}`,
-		"record":   `{record: "cursor"}`,
-		"document": `{document: {}}`,
-		"release":  `{release: "opencharly/plugin-box"}`,
+		"content":        `{content: "sha256:` + strings.Repeat("a", 64) + `"}`,
+		"state":          `{state: ` + stateKeyDoc + `}`,
+		"secret":         `{secret: "comfy-api-token"}`,
+		"config":         `{config: {}}`,
+		"record":         `{record: "cursor"}`,
+		"document":       `{document: {}}`,
+		"release":        `{release: "opencharly/plugin-box"}`,
+		"local_document": `{local_document: {}}`,
 	} {
 		if err := unifyConcrete(t, "#StoreKey", doc); err != nil {
 			t.Errorf("#StoreKey refused the %s arm %s: %v", name, doc, err)
 		}
 	}
 	for name, doc := range map[string]string{
-		"a foreign store word":             `{cache: "x"}`,
-		"two stores at once":               `{secret: "a", config: {}}`,
-		"a state key without its name":     `{state: {identity: "comfyui"}}`,
-		"a document key that names a file": `{document: "charly.yml"}`,
-		"a release of no repository name":  `{release: "plugin-box"}`,
+		"a foreign store word":                   `{cache: "x"}`,
+		"two stores at once":                     `{secret: "a", config: {}}`,
+		"a state key without its name":           `{state: {identity: "comfyui"}}`,
+		"a document key that names a file":       `{document: "charly.yml"}`,
+		"a release of no repository name":        `{release: "plugin-box"}`,
+		"a local document key that names a file": `{local_document: "charly.yml"}`,
 	} {
 		if err := unifyConcrete(t, "#StoreKey", doc); err == nil {
 			t.Errorf("#StoreKey accepted %s: %s", name, doc)
@@ -53,22 +55,27 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 
 func TestPutInputArms(t *testing.T) {
 	for name, doc := range map[string]string{
-		"content (addressed, no key)": `{content: "aGVsbG8="}`,
-		"state with its key":          `{state: {port: 8189}, key: ` + stateKeyDoc + `}`,
-		"secret with its key":         `{secret: "aGVsbG8=", key: "comfy-api-token"}`,
+		"content (addressed, no key)":                     `{content: "aGVsbG8="}`,
+		"state with its key":                              `{state: {port: 8189}, key: ` + stateKeyDoc + `}`,
+		"secret with its key":                             `{secret: "aGVsbG8=", key: "comfy-api-token"}`,
+		"a local document with the digest it was read at": `{local_document: {content: "e30=", read: "sha256:` + strings.Repeat("a", 64) + `"}, key: {}}`,
+		"an empty local document":                         `{local_document: {content: "", read: "sha256:` + strings.Repeat("a", 64) + `"}, key: {}}`,
 	} {
 		if err := unifyConcrete(t, "#PutInput", doc); err != nil {
 			t.Errorf("#PutInput refused %s: %v", name, err)
 		}
 	}
 	for name, doc := range map[string]string{
-		"a config put (D-STORE-2)":          `{config: {a: 1}}`,
-		"a document put (D-PROTO-17)":       `{document: []}`,
-		"a release put (D-PROTO-18)":        `{release: "v2026.356.0723"}`,
-		"a state put without its key":       `{state: {port: 8189}}`,
-		"a secret put without its key":      `{secret: "aGVsbG8="}`,
-		"a content put carrying a key":      `{content: "aGVsbG8=", key: "x"}`,
-		"a secret value that is not base64": `{secret: "not base64!", key: "x"}`,
+		"a config put (D-STORE-2)":                                        `{config: {a: 1}}`,
+		"a document put (D-PROTO-17)":                                     `{document: []}`,
+		"a release put (D-PROTO-18)":                                      `{release: "v2026.356.0723"}`,
+		"a state put without its key":                                     `{state: {port: 8189}}`,
+		"a secret put without its key":                                    `{secret: "aGVsbG8="}`,
+		"a content put carrying a key":                                    `{content: "aGVsbG8=", key: "x"}`,
+		"a secret value that is not base64":                               `{secret: "not base64!", key: "x"}`,
+		"a local document without the digest it was read at (D-PROTO-19)": `{local_document: {content: "e30="}, key: {}}`,
+		"a local document put without its key":                            `{local_document: {content: "e30=", read: "sha256:` + strings.Repeat("a", 64) + `"}}`,
+		"a local document that is not base64":                             `{local_document: {content: "{}!", read: "sha256:` + strings.Repeat("a", 64) + `"}, key: {}}`,
 	} {
 		if err := unifyConcrete(t, "#PutInput", doc); err == nil {
 			t.Errorf("#PutInput accepted %s: %s", name, doc)
@@ -132,7 +139,7 @@ func TestStoreWireCoversEveryStore(t *testing.T) {
 	}
 	sort.Strings(rows)
 	sort.Strings(putRows)
-	if want := []string{"config", "content", "document", "record", "release", "secret", "state"}; !reflect.DeepEqual(rows, want) {
+	if want := []string{"config", "content", "document", "local_document", "record", "release", "secret", "state"}; !reflect.DeepEqual(rows, want) {
 		t.Fatalf("_store rows = %v, want %v", rows, want)
 	}
 	for _, c := range []struct {

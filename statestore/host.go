@@ -111,11 +111,7 @@ func (s *Store) ServePut(scope *Scope, in *pb.PutInput) (*pb.PutOutput, error) {
 		return s.putPluginRecord(scope, spec.Name(name), *put.Record)
 	}
 	if put.State == nil {
-		row := ""
-		if put.Secret != "" {
-			row = "secret"
-		}
-		return nil, unserved(row)
+		return nil, unserved(unservedPut(put))
 	}
 	raw, err := json.Marshal(put.Key)
 	if err != nil {
@@ -167,6 +163,19 @@ func unservedKey(key spec.StoreKeyWire) string {
 		return "document"
 	case key.Release != "":
 		return "release"
+	case key.LocalDocument != nil:
+		return "local_document"
+	}
+	return ""
+}
+
+// unservedPut names the row of a put no store here answers; it is empty when the put names none.
+func unservedPut(put spec.PutInputWire) string {
+	switch {
+	case put.Secret != "":
+		return "secret"
+	case put.LocalDocument != nil:
+		return "local_document"
 	}
 	return ""
 }

@@ -103,15 +103,24 @@ func TestAnUnservedRowIsRefusedByItsName(t *testing.T) {
 		// D-PROTO-17, D-PROTO-18
 		"document": {Document: &struct{}{}},
 		"release":  {Release: "opencharly/plugin-box"},
+		// D-PROTO-19
+		"local_document": {LocalDocument: &struct{}{}},
 	} {
 		_, err := s.ServeGet(sc, &pb.GetInput{Get: mustJSON(t, key)})
 		if status.Code(err) != codes.Unavailable || !strings.Contains(err.Error(), "the "+name+" store row") {
 			t.Errorf("get %s: %v, want Unavailable naming the %s row", name, err, name)
 		}
 	}
-	_, err := s.ServePut(sc, &pb.PutInput{Put: mustJSON(t, spec.PutInputWire{Secret: "aGVsbG8=", Key: "x"})})
-	if status.Code(err) != codes.Unavailable {
-		t.Errorf("put secret: code %v (%v), want Unavailable", status.Code(err), err)
+	for name, put := range map[string]spec.PutInputWire{
+		"secret": {Secret: "aGVsbG8=", Key: "x"},
+		"local_document": {LocalDocument: &spec.LocalDocument{
+			Content: "e30=", Read: spec.Digest("sha256:" + strings.Repeat("a", 64)),
+		}, Key: struct{}{}},
+	} {
+		_, err := s.ServePut(sc, &pb.PutInput{Put: mustJSON(t, put)})
+		if status.Code(err) != codes.Unavailable || !strings.Contains(err.Error(), "the "+name+" store row") {
+			t.Errorf("put %s: %v, want Unavailable naming the %s row", name, err, name)
+		}
 	}
 	if _, err := s.ServeGet(sc, &pb.GetInput{Get: []byte(`{}`)}); status.Code(err) != codes.InvalidArgument {
 		t.Errorf("get without a row: code %v (%v), want InvalidArgument", status.Code(err), err)

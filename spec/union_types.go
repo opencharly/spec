@@ -583,6 +583,8 @@ type StoreKeyWire struct {
 	Document *struct{} `yaml:"document,omitempty" json:"document,omitempty"`
 	// Release names the repository whose newest CalVer release is asked for (D-PROTO-18).
 	Release Repo `yaml:"release,omitempty" json:"release,omitempty"`
+	// LocalDocument's key is the empty struct: a machine has one local document (D-PROTO-19).
+	LocalDocument *struct{} `yaml:"local_document,omitempty" json:"local_document,omitempty"`
 }
 
 // StoreValueWire is the Go shape of #StoreValue: the `get` output, the entry keyed by its store.
@@ -597,6 +599,8 @@ type StoreValueWire struct {
 	// Document is a POINTER so an empty list is still a present arm.
 	Document *[]DocumentReport `yaml:"document,omitempty" json:"document,omitempty"`
 	Release  Release           `yaml:"release,omitempty" json:"release,omitempty"`
+	// LocalDocument is the whole local document with the digest of its content (D-PROTO-19).
+	LocalDocument *LocalDocument `yaml:"local_document,omitempty" json:"local_document,omitempty"`
 }
 
 // DocumentReport is the Go shape of #DocumentReport (schema/document_report.cue, D-PROTO-17): one
@@ -631,6 +635,8 @@ type PutInputWire struct {
 	// State is a POINTER so an empty record (`{}`) is still a present arm (see StoreValueWire).
 	State  *Opaque `yaml:"state,omitempty" json:"state,omitempty"`
 	Secret Base64  `yaml:"secret,omitempty" json:"secret,omitempty"`
+	// LocalDocument replaces the whole local document; its Read is the digest a `get` returned (D-PROTO-19).
+	LocalDocument *LocalDocument `yaml:"local_document,omitempty" json:"local_document,omitempty"`
 	// Key is the entry's key for a non-addressed store: a #StateKey (an object) for `state`, a #Name
 	// (a string) for `secret`. Its shape is chosen by which value arm is set, so it is untyped here;
 	// the #PutInput def validates it.
