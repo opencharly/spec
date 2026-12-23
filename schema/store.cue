@@ -25,6 +25,7 @@ _store: {
 	config:  {key: {}, value: #Opaque, put: false}           // S10: the caller's own section, under its own schema (D-STORE-2)
 	document: {key: {}, value: [...#DocumentReport], put: false} // D-PROTO-17: the places of nodes and repository references
 	release:  {key: #Repo, value: #Release, put: false}          // D-PROTO-18: a repository's newest CalVer release
+	local_document: {key: {}, value: #LocalDocument} // D-PROTO-19: the machine's own document, whole
 } @go(-) @vocab(spec)
 _storeWord: [for w, _ in _store {w}]
 
@@ -37,14 +38,19 @@ _storeWord: [for w, _ in _store {w}]
 #StoreValue: or([for _, a in #StoreValueAlt {a}]) @go(StoreValue,type=StoreValueWire)
 
 // #PutInput — a put names its store by the value it writes, and its key unless the store is
-// addressed; every put returns the digest of its value (D-PROTO-13).
+// addressed; every put returns the digest of its value, `local_document` that of its `content`
+// (D-PROTO-13).
 #PutInputAlt: {for s, r in _store if r.put {(s): {(s)!: r.value, if !r.addressed {key!: r.key}}}} @go(-)
 #PutInput: or([for _, a in #PutInputAlt {a}]) @go(PutInput,type=PutInputWire)
 
 // #StateKey — a state entry is named by the deployment it belongs to and the record's name.
 #StateKey: {identity!: #Ref, name!: #Name}
 
-// #PutOutput — every put returns the digest of the value it wrote.
+// #LocalDocument — the local document and the digest of the content a `get` found, which the `put`
+// made from that `get` carries back (D-PROTO-19).
+#LocalDocument: {content!: #Base64, read!: #Digest}
+
+// #PutOutput — every put returns the digest of the value it wrote, `local_document` that of its `content`.
 #PutOutput: {digest!: #Digest}
 
 // #CommitInput — the transaction `put` cannot be: a deployment's records replaced together,

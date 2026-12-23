@@ -11708,7 +11708,15 @@ type StateKey struct {
 	Name Name `yaml:"name,omitempty" json:"name"`
 }
 
-// #PutOutput — every put returns the digest of the value it wrote.
+// #LocalDocument — the local document and the digest of the content a `get` found, which the `put`
+// made from that `get` carries back (D-PROTO-19).
+type LocalDocument struct {
+	Content Base64 `yaml:"content,omitempty" json:"content"`
+
+	Read Digest `yaml:"read,omitempty" json:"read"`
+}
+
+// #PutOutput — every put returns the digest of the value it wrote, `local_document` that of its `content`.
 type PutOutput struct {
 	Digest Digest `yaml:"digest,omitempty" json:"digest"`
 }
