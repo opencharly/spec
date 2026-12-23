@@ -31,7 +31,7 @@ type processPipes struct {
 // ends are closed as soon as Start succeeds (the child holds its own
 // duplicates), so a reader sees EOF the instant the child exits. The
 // parent-side ends stay open for the consumer to write/read and close.
-func startProcessPipes(cmd *exec.Cmd) (processPipes, error) {
+func startProcessPipes(cmd *exec.Cmd, start func() error) (processPipes, error) {
 	var pipes processPipes
 	stdinR, stdinW, err := os.Pipe()
 	if err != nil {
@@ -54,7 +54,7 @@ func startProcessPipes(cmd *exec.Cmd) (processPipes, error) {
 	cmd.Stdin = stdinR
 	cmd.Stdout = stdoutW
 	cmd.Stderr = stderrW
-	if err := cmd.Start(); err != nil {
+	if err := start(); err != nil {
 		_ = stdinR.Close()
 		_ = stdinW.Close()
 		_ = stdoutR.Close()

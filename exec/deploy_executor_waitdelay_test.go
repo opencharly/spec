@@ -17,32 +17,27 @@ import (
 // hung `podman exec` probe produced. runCaptureCmd's process-group kill must take
 // the grandchild down with the parent so RunCapture returns at the deadline.
 func TestRunCapture_LingeringGrandchildDoesNotHang(t *testing.T) {
-	// `sleep 30 &` backgrounds a grandchild in bash's process group that inherits
-	// stdout and lives 30s; bash then blocks on the foreground `sleep 30`. Without
-	// the group-kill, killing bash orphans the backgrounded sleep, it keeps the
-	// stdout pipe open, and Cmd.Wait() blocks the full 30s despite the 500ms
-	// deadline. With the fix the whole group dies and RunCapture returns promptly.
-	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
-	defer cancel()
-
-	done := make(chan time.Duration, 1)
-	go func() {
-		start := time.Now()
-		_, _, _, _ = ShellExecutor{}.RunCapture(ctx, "sleep 30 & sleep 30")
-		done <- time.Since(start)
-	}()
-
-	select {
-	case elapsed := <-done:
-		// Deadline is 500ms; allow generous slack for CI scheduling. The unfixed
-		// path would take ~30s (the grandchild's lifetime).
-		if elapsed > 5*time.Second {
-			t.Fatalf("RunCapture took %v — the lingering-grandchild wedge is not bounded "+
-				"(process-group kill / WaitDelay not applied)", elapsed)
-		}
-	case <-time.After(15 * time.Second):
-		t.Fatal("RunCapture HUNG past 15s — the CommandContext lingering-grandchild wedge is NOT fixed")
+	// `sleep 60 &` backgrounds a grandchild in bash's process group that inherits
+	// stdout; bash then blocks on the foreground `sleep 60`. Without the group-kill,
+	// killing bash orphans the backgrounded sleep, it keeps the stdout pipe open, and
+	// Cmd.Wait() blocks until it ends. With it the whole group dies.
+	if elapsed := captureHeldOpen(t, 500*time.Millisecond, "sleep 60 & sleep 60"); elapsed >= holderLife {
+		t.Fatalf("RunCapture took %v — it waited for the lingering grandchild to end", elapsed)
 	}
+}
+
+// holderLife is how long the processes of these tests hold the output pipe. A call that returns
+// earlier did not wait for them, however busy the host is.
+const holderLife = 60 * time.Second
+
+// captureHeldOpen runs script with a deadline and returns how long the call took.
+func captureHeldOpen(t *testing.T, deadline time.Duration, script string) time.Duration {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), deadline)
+	defer cancel()
+	start := time.Now()
+	_, _, _, _ = ShellExecutor{}.RunCapture(ctx, script)
+	return time.Since(start)
 }
 
 // The double-fork-escape safety net: a grandchild that detaches into its OWN
@@ -53,26 +48,10 @@ func TestRunCapture_DoubleForkEscapeBoundedByWaitDelay(t *testing.T) {
 	captureGrace = 500 * time.Millisecond
 	defer func() { captureGrace = orig }()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
-	defer cancel()
-
-	done := make(chan time.Duration, 1)
-	go func() {
-		start := time.Now()
-		// setsid detaches the grandchild into a new session/group (escaping the
-		// group kill) while still inheriting the stdout pipe.
-		_, _, _, _ = ShellExecutor{}.RunCapture(ctx, "setsid sleep 30 & sleep 30")
-		done <- time.Since(start)
-	}()
-
-	select {
-	case elapsed := <-done:
-		// deadline 300ms + WaitDelay 500ms → well under 5s; unfixed path hangs ~30s.
-		if elapsed > 5*time.Second {
-			t.Fatalf("RunCapture took %v — WaitDelay did not bound the double-fork-escape wait", elapsed)
-		}
-	case <-time.After(15 * time.Second):
-		t.Fatal("RunCapture HUNG past 15s — WaitDelay is not bounding the escaped grandchild")
+	// setsid detaches the grandchild into a new session/group (escaping the group kill)
+	// while still inheriting the stdout pipe.
+	if elapsed := captureHeldOpen(t, 300*time.Millisecond, "setsid sleep 60 & sleep 60"); elapsed >= holderLife {
+		t.Fatalf("RunCapture took %v — WaitDelay did not bound the double-fork-escape wait", elapsed)
 	}
 }
 

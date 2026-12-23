@@ -227,10 +227,10 @@ func runAndObserveGroup(t *testing.T, s *Stop) (pid, pgid int) {
 		}
 		seen <- [2]int{p, g}
 	})
-	start := time.Now()
 	_ = s.Run()
-	if took := time.Since(start); took > 5*time.Second {
-		t.Fatalf("Run returned after %s; the child was not stopped", took)
+	// How the child ended says whether it was stopped; how long that took says how busy the host is.
+	if ws := s.cmd.ProcessState.Sys().(syscall.WaitStatus); !ws.Signaled() || ws.Signal() != syscall.SIGTERM {
+		t.Fatalf("the child ended with %v, want it stopped by %v", s.cmd.ProcessState, syscall.SIGTERM)
 	}
 	got := <-seen
 	return got[0], got[1]
