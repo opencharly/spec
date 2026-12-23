@@ -29,9 +29,8 @@ package schema
 }
 
 // ReadinessConfig (config.go / readiness_config.go) — a box's `readiness:` bounds for
-// the unified pollUntil readiness primitive (poll.go). CLOSED. Every field is a Go
-// time.ParseDuration string; absent → the named fallback const in poll.go. The
-// Resolve()-time ordering
+// the unified pollUntil readiness primitive (poll.go). CLOSED. Every field is a
+// #Duration; absent → the named fallback const in poll.go. The Resolve()-time ordering
 // invariants (interval <= no_progress <= absolute_cap; poll_interval_local <=
 // stop_grace <= absolute_cap) are cross-field and stay in Go (validateOrdering).
 #Readiness: {
