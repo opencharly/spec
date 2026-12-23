@@ -47,6 +47,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/opencharly/spec/atomicfile"
 	"github.com/opencharly/spec/lock"
 	"github.com/opencharly/spec/spec"
 	"github.com/opencharly/spec/storeroot"
@@ -278,26 +279,8 @@ func writeRecord(dir string, name spec.Name, value spec.Opaque) error {
 	if err != nil {
 		return fmt.Errorf("state: encode %s: %w", name, err)
 	}
-	tmp, err := os.CreateTemp(dir, "."+string(name)+".*")
-	if err != nil {
-		return fmt.Errorf("state: stage %s: %w", name, err)
-	}
-	if _, err := tmp.Write(b); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmp.Name())
+	if err := atomicfile.Write(filepath.Join(dir, string(name)+recordExt), b, recordFileMode); err != nil {
 		return fmt.Errorf("state: write %s: %w", name, err)
-	}
-	if err := tmp.Close(); err != nil {
-		_ = os.Remove(tmp.Name())
-		return fmt.Errorf("state: write %s: %w", name, err)
-	}
-	if err := os.Chmod(tmp.Name(), recordFileMode); err != nil {
-		_ = os.Remove(tmp.Name())
-		return fmt.Errorf("state: write %s: %w", name, err)
-	}
-	if err := os.Rename(tmp.Name(), filepath.Join(dir, string(name)+recordExt)); err != nil {
-		_ = os.Remove(tmp.Name())
-		return fmt.Errorf("state: install %s: %w", name, err)
 	}
 	return nil
 }
