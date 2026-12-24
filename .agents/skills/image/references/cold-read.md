@@ -17,8 +17,8 @@
 **Must not:** the document's `default:`; the same line on each of the ten boxes.
 
 ## A box shall be reachable on port 8080 of the host
-**Must:** a candy provides the endpoint; the deployment publishes it by name.
-**Must not:** a port on the box.
+**Must:** the endpoint, with the port the service listens on, in `provide:` of the candy that has the service, which is the box itself when the service stands on the box; the deployment publishes it by name on port 8080.
+**Must not:** the host port on the box; the endpoint of a required candy written again on the box.
 
 ## You see `bootc: true` on an old box and want to write a similar new one
 **Must:** only the schema has `bootc`; do not write it on a new box; the way out is an issue in `opencharly/spec`.
