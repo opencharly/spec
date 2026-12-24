@@ -15,13 +15,7 @@ _scopeWord: [for w, _ in _scope {w}]
 #ScopeWord: or(_scopeWord)
 // a file observation's node type: the artifact phase can see the files an image carries
 _fileType: {file: {}, directory: {}, symlink: {}} @vocab(spec)
-_displayButton: {left: {}, right: {}, middle: {}} @vocab(spec)
-_clipboardAction: {get: {}, set: {}, clear: {}} @vocab(spec)
-_sessionAction: {start: {}, stop: {}, status: {}} @vocab(spec)
 _fileTypeWord: [for w, _ in _fileType {w}]
-_displayButtonWord: [for w, _ in _displayButton {w}]
-_clipboardActionWord: [for w, _ in _clipboardAction {w}]
-_sessionActionWord: [for w, _ in _sessionAction {w}]
 _requestMethod: [#Word]: #NativeRow
 _requestMethod: {get: {native: "GET"}, post: {native: "POST"}, put: {native: "PUT"}, delete: {native: "DELETE"}, head: {native: "HEAD"}} @vocab(spec)
 _requestMethodWord: [for w, _ in _requestMethod {w}]
@@ -114,18 +108,17 @@ _busWord: [for w, _ in _bus {w}]
 #KubeCheckRaw:      {path!: #Text, value?: #Matcher}
 #KubeCheckPod:      {namespace?: #Label}
 #CdpCheckAlt: {
-	status:     {status!: {}}
-	tab:        {tab!: {}}
-	open:       {open!: #CdpCheckOpen}
+	status:     {status!: #CdpCheckEndpoint}
+	tab:        {tab!: #CdpCheckEndpoint}
 	text:       {text!: #CdpCheckText}
 	screenshot: {screenshot!: #CdpCheckScreenshot}
-	session:    {session!: #CdpCheckSession}
 }
 #CdpCheck: or([for _, a in #CdpCheckAlt {a}])
-#CdpCheckText:       {url!: #Url}
-#CdpCheckScreenshot: {url?: #Url}
-#CdpCheckOpen:       {url!: #Url}
-#CdpCheckSession:    {action!: *"start" | or(_sessionActionWord), fps?: #Count, tab?: #Text}
+// D-CAP-8: the browser is reached by the name of the endpoint the stack provides for it. D-VERB-1: a
+// `url` is loaded in a page of the check's own, which is gone when the check ends; no open tab changes.
+#CdpCheckEndpoint:   {endpoint!: #Name}
+#CdpCheckText:       {endpoint!: #Name, url!: #Url}
+#CdpCheckScreenshot: {endpoint!: #Name, url?: #Url}
 #DbusCheckAlt: {
 	name:     {name!: #DbusCheckName}
 	property: {property!: #DbusCheckProperty}
@@ -146,23 +139,16 @@ _busWord: [for w, _ in _bus {w}]
 #McpCheckTool: {endpoint!: #Name, name?: #Name}
 #McpCheckCall: {endpoint!: #Name, tool!: #Name, config?: #Opaque} // S10: the tool's own input
 // One observation of a screen, over whatever display transport the venue serves (VNC, SPICE, a
-// compositor, an IP-KVM): its pixels or a window. A recording is `instrument`; a judgement about a
-// screen is a `harness_check` whose `evidence` includes `display`.
+// compositor, an IP-KVM): what it shows or holds. A recording is `instrument`; a judgement about a
+// screen is a `harness_check` whose `evidence` includes `display`. D-VERB-1: no operation presses a key,
+// moves a window or starts a program; an action on a screen is the command of a `run:` step.
 // D-VERB-4: one operation key per arm. These are the operations authored documents dispatch
 // through the display check; a compositor-specific operation stays with the compositor that owns it.
 #DisplayCheckAlt: {
 	status:     {status!: {}}
 	screenshot: {screenshot!: #DisplayScreenshot}
 	window:     {window!: #DisplayWindow}
-	key:        {key!: #DisplayKey}
-	type:       {type!: #DisplayText}
-	click:      {click!: #DisplayPointer}
-	mouse:      {mouse!: #DisplayPointer}
-	focus:      {focus!: #DisplayTarget}
-	close:      {close!: #DisplayTarget}
-	minimize:   {minimize!: #DisplayTarget}
-	clipboard:  {clipboard!: #DisplayClipboard}
-	exec:       {exec!: #DisplayCommand}
+	clipboard:  {clipboard!: {}}
 	surface:    {surface!: #DisplaySurface}
 	screen:     {screen!: #DisplayScreen}
 }
@@ -175,12 +161,6 @@ _busWord: [for w, _ in _bus {w}]
 	artifact_not_uniform?:    bool
 	artifact_contains_text?:  #Text
 }
-#DisplayKey:      {key!: #Text, combo?: #Text}
-#DisplayText:     {text!: #Text}
-#DisplayPointer:  {x!: int & >=0, y!: int & >=0, button?: or(_displayButtonWord)}
-#DisplayTarget:   {target!: #Text}
-#DisplayClipboard: {action!: *"get" | or(_clipboardActionWord), text?: #Text}
-#DisplayCommand:  {command!: #Text}
 // The compositor's own surfaces, named as CONCEPTS rather than as one compositor's operations: a
 // layer-shell surface (a bar, a background, an overlay, a launcher) and an output. The operation
 // that lists them is the compositor's; what the design asserts is the surface itself.
