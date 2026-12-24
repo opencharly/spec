@@ -595,6 +595,8 @@ type StoreKeyWire struct {
 	// Config is the caller's own configuration section; its key is the empty struct,
 	// so presence is the whole key.
 	Config *struct{} `yaml:"config,omitempty" json:"config,omitempty"`
+	// Grant names the deployment whose host needs and uses are asked for (D-VAL-31).
+	Grant *GrantKey `yaml:"grant,omitempty" json:"grant,omitempty"`
 	// Document's key is the empty struct too: the store answers for the call's own project (D-PROTO-17).
 	Document *struct{} `yaml:"document,omitempty" json:"document,omitempty"`
 	// Node names the kinds whose nodes are asked for (D-PROTO-21).
@@ -620,6 +622,8 @@ type StoreValueWire struct {
 	State  *Opaque `yaml:"state,omitempty" json:"state,omitempty"`
 	Secret Base64  `yaml:"secret,omitempty" json:"secret,omitempty"`
 	Config *Opaque `yaml:"config,omitempty" json:"config,omitempty"`
+	// Grant is what the driver of the deployment grants of its host needs and uses, and what it cannot (D-VAL-31).
+	Grant *GrantReport `yaml:"grant,omitempty" json:"grant,omitempty"`
 	// Document is a POINTER so an empty list is still a present arm.
 	Document *[]DocumentReport `yaml:"document,omitempty" json:"document,omitempty"`
 	// Node is a POINTER so an empty set, a load without a node of the kinds, is still a present arm.
