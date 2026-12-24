@@ -6,8 +6,7 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
 // defValue compiles the shipped schema once and returns the named definition plus
@@ -15,15 +14,8 @@ import (
 // be unified with another value from the same context).
 func defValue(t *testing.T, name string) (cue.Value, *cue.Context) {
 	t.Helper()
-	schemaSrc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(schemaSrc)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	def := v.LookupPath(cue.ParsePath(name))
 	if !def.Exists() {
 		t.Fatalf("%s is not defined in the shipped schema", name)

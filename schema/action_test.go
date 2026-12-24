@@ -6,18 +6,13 @@ import (
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 	"github.com/opencharly/spec/spec"
 )
 
 func TestSignedActionContract(t *testing.T) {
+	def := schematest.Shipped(t).LookupPath(cue.ParsePath("#Action"))
 	ctx := cuecontext.New()
-	source, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	def := ctx.CompileString(source).LookupPath(cue.ParsePath("#Action"))
 	if err := def.Err(); err != nil {
 		t.Fatal(err)
 	}

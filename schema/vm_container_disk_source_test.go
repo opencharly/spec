@@ -6,8 +6,7 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
 // The `container_disk` arm exists so charly can PULL a bootable guest disk out of an
@@ -49,15 +48,8 @@ func TestVmSourceAcceptsCustomDiskPathInImage(t *testing.T) {
 // host's decode performs. The empty-string and cross-branch cases surface under the
 // ordinary conflict check, so both modes are asserted.
 func TestVmSourceContainerDiskRequiresImage(t *testing.T) {
-	schemaSrc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(schemaSrc)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	def := v.LookupPath(cue.ParsePath("#VmSource"))
 
 	concrete := func(lit string) error {
@@ -141,15 +133,8 @@ func TestVmSourceContainerDiskRejectsUnknownDistro(t *testing.T) {
 // source records its provenance, and the emitter's completeness gate would otherwise
 // reject a disk that was legitimately pulled from an OCI artifact.
 func TestVmBoxSourceAcceptsContainerDiskProvenance(t *testing.T) {
-	schemaSrc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(schemaSrc)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	def := v.LookupPath(cue.ParsePath("#VmBoxSource"))
 	if !def.Exists() {
 		t.Fatal("#VmBoxSource is not defined in the shipped schema")

@@ -6,19 +6,14 @@ import (
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 	"github.com/opencharly/spec/spec"
 )
 
 func leaseDef(t *testing.T, name string) (cue.Value, *cue.Context) {
 	t.Helper()
-	ctx := cuecontext.New()
-	source, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return ctx.CompileString(source).LookupPath(cue.ParsePath(name)), ctx
+	v := schematest.Shipped(t)
+	return v.LookupPath(cue.ParsePath(name)), cuecontext.New()
 }
 
 // TestLeaseInputShape holds the `lease` host method's request to DESIGN.cue's #LeaseInput

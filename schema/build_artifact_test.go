@@ -4,9 +4,8 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 	"encoding/json"
+	"github.com/opencharly/spec/internal/schematest"
 	pb "github.com/opencharly/spec/proto"
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
 	"github.com/opencharly/spec/spec"
 	"google.golang.org/protobuf/proto"
 	"strings"
@@ -14,15 +13,8 @@ import (
 )
 
 func TestBuildSignedActionWire(t *testing.T) {
+	root := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	source, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	root := ctx.CompileString(source)
-	if err := root.Err(); err != nil {
-		t.Fatal(err)
-	}
 	in := root.LookupPath(cue.ParsePath("#BuildInput"))
 	out := root.LookupPath(cue.ParsePath("#BuildOutput"))
 	if !in.Exists() || !out.Exists() {

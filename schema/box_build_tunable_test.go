@@ -6,8 +6,7 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
 // boxDefaultsDoc compiles the shipped schema and unifies #Box (the authored box
@@ -16,15 +15,8 @@ import (
 // use, so this exercises the schema as it ships.
 func boxDefaultsDoc(t *testing.T, doc string) error {
 	t.Helper()
-	schemaSrc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(schemaSrc)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	def := v.LookupPath(cue.ParsePath("#Box"))
 	if !def.Exists() {
 		t.Fatal("#Box is not defined in the shipped schema")

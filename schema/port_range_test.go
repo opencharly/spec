@@ -6,23 +6,15 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
 // #PortRange (DESIGN D-PUB-3) is an inclusive range inside the port space whose upper bound is
 // never below its lower one; #Publication's port is a number of that space or `auto`, and its address
 // is a hostname (D-PUB-1).
 func TestPortRangeAndPublicationConstraints(t *testing.T) {
-	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(src)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	check := func(def, lit string) error {
 		u := v.LookupPath(cue.ParsePath(def)).Unify(ctx.CompileString(lit))
 		if u.Err() != nil {

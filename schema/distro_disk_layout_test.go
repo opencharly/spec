@@ -7,22 +7,14 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
 // diskLayout unifies #DiskLayout with the given literal and reports whether it validates.
 func diskLayout(t *testing.T, src string) error {
 	t.Helper()
-	schemaSrc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(schemaSrc)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	def := v.LookupPath(cue.ParsePath("#DiskLayout"))
 	if !def.Exists() {
 		t.Fatal("#DiskLayout is not defined in the shipped schema")
@@ -110,15 +102,7 @@ func TestDiskLayout_Teeth(t *testing.T) {
 // The def has to be reachable from #Distro and #ResolvedDistro, or it is unusable no
 // matter how well it validates on its own.
 func TestDiskLayout_ReachableFromDistro(t *testing.T) {
-	schemaSrc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
-	ctx := cuecontext.New()
-	v := ctx.CompileString(schemaSrc)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
+	v := schematest.Shipped(t)
 	for _, def := range []string{"#Distro", "#ResolvedDistro"} {
 		d := v.LookupPath(cue.ParsePath(def))
 		if !d.Exists() {
@@ -145,12 +129,8 @@ func TestDiskLayout_ReachableFromDistro(t *testing.T) {
 
 // A distro body carrying the block must validate end to end, not just the def in isolation.
 func TestDistro_WithDiskLayout(t *testing.T) {
-	schemaSrc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(schemaSrc)
 	def := v.LookupPath(cue.ParsePath("#Distro"))
 	unified := def.Unify(ctx.CompileString(`{
 		inherits: "arch"
