@@ -354,6 +354,8 @@ type ActionEnv struct {
 	Name EnvName `yaml:"name,omitempty" json:"name"`
 
 	Value InitNeutral `yaml:"value,omitempty" json:"value"`
+
+	Append bool `yaml:"append,omitempty" json:"append"`
 }
 
 type EnvName string
@@ -4172,16 +4174,21 @@ type NativeRow struct {
 	Native Text `yaml:"native,omitempty" json:"native,omitempty"`
 }
 
+type OutboundWord string
+
 type CaptureWord string
 
 type LeaseModeWord string
 
 type ProtocolWord string
 
-// Every pluggable subsystem whose driver the user configuration chooses (D-DRV-1).
+// Every pluggable subsystem whose driver the local document chooses (D-DRV-1), and the `driver`
+// methods its drivers serve.
 // D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of D-DEF-1).
 type SubsystemRow struct {
 	Default string `yaml:"default,omitempty" json:"default"`
+
+	Method []string `yaml:"method,omitempty" json:"method"`
 }
 
 type DriverRow struct {
@@ -4195,6 +4202,12 @@ type DriverRow struct {
 
 	Grant map[string]string `yaml:"grant,omitempty" json:"grant,omitempty"`
 
+	Outbound []OutboundWord `yaml:"outbound,omitempty" json:"outbound,omitempty"`
+
+	Bind []string `yaml:"bind,omitempty" json:"bind,omitempty"`
+
+	Network_share []string `yaml:"network_share,omitempty" json:"network_share,omitempty"`
+
 	Tool Text `yaml:"tool,omitempty" json:"tool,omitempty"`
 }
 
@@ -4206,7 +4219,11 @@ type Driver struct {
 
 	Kubernetes string `yaml:"kubernetes,omitempty" json:"kubernetes"`
 
+	Local string `yaml:"local,omitempty" json:"local"`
+
 	Agent string `yaml:"agent,omitempty" json:"agent"`
+
+	Volume string `yaml:"volume,omitempty" json:"volume"`
 
 	Secret string `yaml:"secret,omitempty" json:"secret"`
 }
@@ -4825,6 +4842,11 @@ type CLILeaf struct {
 	Positionals []CLIArg `yaml:"positionals,omitempty" json:"positionals,omitempty"`
 
 	Flags []CLIArg `yaml:"flags,omitempty" json:"flags,omitempty"`
+}
+
+// D-PROTO-8: the deadline of a command, in its argument definition; never an argument of the call.
+type CommandDeadline struct {
+	Deadline string `yaml:"deadline,omitempty" json:"deadline"`
 }
 
 type CLIModel struct {
@@ -8137,16 +8159,41 @@ type ValidateOutput struct {
 	Diagnostic []Diagnostic `yaml:"diagnostic,omitempty" json:"diagnostic"`
 }
 
+// D-SCH-5: `tag` or `rev` is what the document's entry gave, absent for a built-in plugin; `referrer` is every node that references this one.
 type MigrateInput struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
 
 	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Tag RepositoryTag `yaml:"tag,omitempty" json:"tag,omitempty"`
+
+	Rev Rev `yaml:"rev,omitempty" json:"rev,omitempty"`
+
+	Referrer []KindNode `yaml:"referrer,omitempty" json:"referrer"`
+}
+
+// #KindNode — a node as another node's rule sees it (DESIGN D-ROLE-8). A rule compares names and never
+// resolves a reference itself: `reference` has the name in the load of the node each one links to.
+// It never has the node's directory: a rule opens only files of its own node (D-PROTO-13).
+// S10: the body is the schema of the node's own kind, which the contract does not know.
+type KindNode struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Kind Word `yaml:"kind,omitempty" json:"kind"`
+
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Reference map[string]Ref `yaml:"reference,omitempty" json:"reference"`
+
+	Image_registry ImageRegistry `yaml:"image_registry,omitempty" json:"image_registry,omitempty"`
 }
 
 type MigrateOutput struct {
 	Body Opaque `yaml:"body,omitempty" json:"body"`
 
 	Change []Text `yaml:"change,omitempty" json:"change"`
+
+	Absorb []Ref `yaml:"absorb,omitempty" json:"absorb"`
 }
 
 type CallInput struct {
@@ -8321,22 +8368,6 @@ type ValidateInput struct {
 	Node map[string]KindNode `yaml:"node,omitempty" json:"node"`
 
 	Stack map[string][]Ref `yaml:"stack,omitempty" json:"stack"`
-}
-
-// #KindNode — a node as another node's rule sees it (DESIGN D-ROLE-8). A rule compares names and never
-// resolves a reference itself: `reference` has the name in the load of the node each one links to.
-// It never has the node's directory: a rule opens only files of its own node (D-PROTO-13).
-// S10: the body is the schema of the node's own kind, which the contract does not know.
-type KindNode struct {
-	Identity Ref `yaml:"identity,omitempty" json:"identity"`
-
-	Kind Word `yaml:"kind,omitempty" json:"kind"`
-
-	Body Opaque `yaml:"body,omitempty" json:"body"`
-
-	Reference map[string]Ref `yaml:"reference,omitempty" json:"reference"`
-
-	Image_registry ImageRegistry `yaml:"image_registry,omitempty" json:"image_registry,omitempty"`
 }
 
 // #ResolveOutput — what a kind method returns: the node's resolved value and its digest. S10: the
@@ -11194,7 +11225,7 @@ type SkillFields struct {
 
 	Agent SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
 
-	Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+	Owner Ref `yaml:"owner,omitempty" json:"owner,omitempty"`
 }
 
 type SkillAgent struct {
@@ -11216,7 +11247,7 @@ type Skill struct {
 
 	Agent SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
 
-	Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+	Owner Ref `yaml:"owner,omitempty" json:"owner,omitempty"`
 }
 
 // #ImageRef — an OCI image reference: registry/repo, an optional tag, an optional
@@ -11634,7 +11665,7 @@ type LabelSkillSpec struct {
 
 	Agent SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
 
-	Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+	Owner Ref `yaml:"owner,omitempty" json:"owner,omitempty"`
 }
 
 // #Labels — the artifact's OCI label contract (§16.6): one label per concern, `ai.opencharly.<field>`,
@@ -11665,12 +11696,14 @@ type Labels struct {
 	Skill []LabelSkillSpec `yaml:"skill,omitempty" json:"skill,omitempty"`
 }
 
-// #StepInput — a node of the call's project and the authored steps to run against it. The request
-// names no venue, phase or operating system: core resolves them (D-PROTO-15).
+// #StepInput — a node of the call, the authored steps to run against it, and the variables a stage
+// gives them. The request names no venue, phase or operating system: core resolves them (D-PROTO-15).
 type StepInput struct {
 	Node Ref `yaml:"node,omitempty" json:"node"`
 
 	Step []Step `yaml:"step,omitempty" json:"step"`
+
+	Env map[string]Text `yaml:"env,omitempty" json:"env,omitempty"`
 }
 
 // #StepOutput — one verdict per requested step, in request order.

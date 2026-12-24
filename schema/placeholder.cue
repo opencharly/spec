@@ -19,8 +19,10 @@ package schema
 #Use:     #Opaque
 #Provide: #Opaque
 
-// #Step is one step of a plan, and #DeploymentStep one of a deployment's.
+// #Step is one step of a plan, #LabelStep one an artifact carries, and #DeploymentStep one of a
+// deployment's.
 #Step:           #Opaque @go(-)
+#LabelStep:      #Opaque @go(-)
 #DeploymentStep: #Opaque @go(-)
 
 // #BuildManager is the word of a manager that runs while a box is built, such as `pixi`.

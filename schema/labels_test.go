@@ -66,7 +66,7 @@ func TestResolvedCheck_NamesTheNodeThatWroteIt(t *testing.T) {
 		t.Error("#ResolvedCheck accepted an entry without the node that wrote it")
 	}
 	const install = `{node: "web-server", step: {run: "install", command: "true", guard: {creates: "/tmp/x"}}}`
-	if err := unifyDefMode(t, "#ResolvedCheck", install, cue.Concrete(true)); err == nil {
+	if err := unifiesWith(compileShipped(t).LookupPath(cue.ParsePath("#ResolvedCheck")), install); err == nil {
 		t.Error("#ResolvedCheck accepted an install step")
 	}
 }
