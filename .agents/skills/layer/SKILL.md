@@ -28,8 +28,8 @@ description: Candy authoring, charly.yml, steps, files, pixi.toml, package.json,
 6. **A mount point declares its guest `path` and its `lease`** in the candy; `exclusive` is the
    default, `shared` only for content concurrent writers keep intact, and a shared store is named in
    the candy's `default:` (`references/storage-and-network.md`).
-7. **A service is an entry of `service:`, and its port an `endpoint` under `provide:`.** Neither is implied by a command
-   line (`references/service.md`).
+7. **A service is an entry of `service:` (`references/service.md`), and its port an endpoint of the candy
+   (`references/storage-and-network.md`).** Neither is implied by a command line.
 8. **Variables go through `var:` / `${VAR}`** and resolve at deploy time; an authored value
    never hard-codes a runtime path (`references/substitution-and-order.md`).
 9. **The `shell:` surface is the one place shell init is authored**, and it is declared, not
@@ -67,7 +67,7 @@ authoring acceptance, not installation: prove the IR consumer separately.
 | `charly box validate` reports an unknown field | a `charly.yml` key that the schema does not define | check the key against `references/fields-and-package.md`; the schema wins |
 | a file lands with the wrong content shape | `copy:` and `content:` were mixed up | use `copy:` for a file of the candy directory and `content:` for inline text (`references/plan-verb-examples.md`) |
 | a step runs with a stale or hard-coded path | the value bypassed `var:`/`${VAR}` | declare it and let it resolve at deploy time (`references/substitution-and-order.md`) |
-| a service is unreachable from its host | the port or entrypoint was implied rather than declared | declare it as an `endpoint` (`references/service.md`) |
+| a service is unreachable from its host | the port or entrypoint was implied rather than declared | declare it as an endpoint (`references/storage-and-network.md`) |
 | a store is shared, or not, unexpectedly | the mount point's `lease`, or the `name` in the candy's `default:`, says otherwise | declare `lease: shared` and a `default:` name only for content concurrent writers keep intact (`references/storage-and-network.md`) |
 
 ## References

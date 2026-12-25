@@ -29,8 +29,7 @@ pricefeed:
 | `stop_timeout` | how long a stop waits, such as `30s` | not set |
 | `skill_dir`, `agent_dir` | for a harness: where its skills and agent definitions are installed | nothing is installed there |
 
-A port is not a field of a service. Declare it beside `service:`, as
-`provide: {endpoint: {pricefeed: {port: 8080}}}`.
+A port is not a field of a service but an endpoint of the candy (`references/storage-and-network.md`, "Endpoints").
 
 ### A service a distribution ships
 
@@ -44,28 +43,14 @@ broker:
     mosquitto: {}
 ```
 
-The service runs as the package sets it up, and only an init system the package brings a definition for can run it. Where
-the candy also goes into a container, give the entry an `exec`: the command then runs the same way in both places. There is
-no form for "the package's definition here, a command there".
+The service runs as the package sets it up, so only an init system the package brings a definition for can run it. To run
+it with a command of your own, give the entry an `exec`. Never copy or edit the definition of the package.
 
-What only one init system knows, such as systemd's wait for the network, is a file like any other. Add it beside the
-definition of the package, and never copy or edit that definition:
+One entry means the same in a container and on a machine. The two can have different entries only where they have
+different `os` nodes, by `os_override:` (below). With one `os` for both, give the entry an `exec`, which runs in both.
 
-```yaml
-broker-online:
-  description: The message broker of the distribution, started once the network is online.
-  package: [mosquitto]
-  file:
-    /etc/systemd/system/mosquitto.service.d/online.conf:
-      content: |
-        [Unit]
-        Wants=network-online.target
-        After=network-online.target
-  service:
-    mosquitto: {}
-```
-
-A changed start command for such a machine goes into the same file: `[Service]`, an empty `ExecStart=`, then the new one.
+What only one init system knows, such as systemd's wait until the network is online, has no form in a candy. Say so,
+instead of writing a file for that init system.
 
 ### What differs between systems
 
