@@ -1,6 +1,6 @@
 // executor.go — the plugin-side handle to the host's rows of the one method-table service
 // (D-PROTO-1, D-PROTO-13). An out-of-process plugin runs commands on the venue and reaches the
-// stores by calling the host's `exec`, `forward`, `get` and `put` rows; the plugin never holds the executor.
+// stores by calling the host's `exec`, `forward`, `get`, `put`, `list` and `delete` rows; the plugin never holds the executor.
 package exec
 
 import (
@@ -364,6 +364,33 @@ func (e *Executor) Put(ctx context.Context, input spec.PutInputWire) (spec.PutOu
 		return spec.PutOutput{}, fmt.Errorf("decode #PutOutput: %w", err)
 	}
 	return out, nil
+}
+
+// List is the host `list` (D-PROTO-20): the names of the entries of a store.
+func (e *Executor) List(ctx context.Context, store spec.ListInput) (spec.NameList, error) {
+	in, err := json.Marshal(store)
+	if err != nil {
+		return spec.NameList{}, fmt.Errorf("encode #ListInput: %w", err)
+	}
+	r, err := e.client.List(ctx, &pb.ListInput{List: in, HeaderJson: callHeaderJSON(ctx)})
+	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
+		return spec.NameList{}, err
+	}
+	var out spec.NameList
+	if err := json.Unmarshal(r.GetList(), &out); err != nil {
+		return spec.NameList{}, fmt.Errorf("decode #NameList: %w", err)
+	}
+	return out, nil
+}
+
+// Delete is the host `delete` (D-PROTO-20): one entry removed, named as a Get names it.
+func (e *Executor) Delete(ctx context.Context, entry spec.DeleteInputWire) error {
+	in, err := json.Marshal(entry)
+	if err != nil {
+		return fmt.Errorf("encode #DeleteInput: %w", err)
+	}
+	r, err := e.client.Delete(ctx, &pb.DeleteInput{Delete: in, HeaderJson: callHeaderJSON(ctx)})
+	return callerror.Received(err, r.GetErrorJson())
 }
 
 // Commit is the host `commit` row (DESIGN §4.6): the atomic state transaction a put cannot express.

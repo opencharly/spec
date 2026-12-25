@@ -16,7 +16,7 @@ import (
 	"github.com/opencharly/spec/statestore"
 )
 
-// hostStore is an in-proc CharlyClient whose `get` and `put` are the host's own serving logic.
+// hostStore is an in-proc CharlyClient whose store methods are the host's own serving logic.
 type hostStore struct {
 	pb.CharlyClient
 	st        *statestore.Store
@@ -24,6 +24,18 @@ type hostStore struct {
 	getHdr    []byte
 	putHdr    []byte
 	commitHdr []byte
+	listHdr   []byte
+	deleteHdr []byte
+}
+
+func (h *hostStore) List(_ context.Context, in *pb.ListInput, _ ...grpc.CallOption) (*pb.ListOutput, error) {
+	h.listHdr = append([]byte(nil), in.GetHeaderJson()...)
+	return h.st.ServeList(h.scope, in)
+}
+
+func (h *hostStore) Delete(_ context.Context, in *pb.DeleteInput, _ ...grpc.CallOption) (*pb.DeleteOutput, error) {
+	h.deleteHdr = append([]byte(nil), in.GetHeaderJson()...)
+	return h.st.ServeDelete(h.scope, in)
 }
 
 func (h *hostStore) Commit(_ context.Context, in *pb.CommitInput, _ ...grpc.CallOption) (*pb.CommitOutput, error) {
@@ -67,6 +79,41 @@ func newHostStoreWithCapture(t *testing.T, scope *statestore.Scope) (*exec.Execu
 	}
 	h := &hostStore{st: st, scope: scope}
 	return exec.NewInProcExecutor(h, "web"), h
+}
+
+// D-PROTO-20: a plugin lists its records and deletes one under the call it serves.
+func TestListAndDeleteReachTheCallersRecords(t *testing.T) {
+	t.Setenv("CHARLY_STATE_HOME", t.TempDir())
+	st, err := statestore.OpenDefault()
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := &hostStore{st: st, scope: &statestore.Scope{RecordPlugin: "github.com/example/plugin-a"}}
+	e := exec.NewInProcExecutor(h, "web")
+	ctx := exec.ContextWithCallHeader(t.Context(), exec.CallHeader{CallID: "c1", Key: "subcommand:demo"})
+	for _, name := range []string{"two", "one"} {
+		if _, err := e.Put(ctx, spec.PutInputWire{Record: &spec.Opaque{}, Key: name}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, err := e.List(ctx, spec.ListInput{Store: "record"}); err != nil || !reflect.DeepEqual(got.Name, []spec.Name{"one", "two"}) {
+		t.Fatalf("listed %v, %v", got.Name, err)
+	}
+	if err := e.Delete(ctx, spec.DeleteInputWire{Record: "one"}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := e.List(ctx, spec.ListInput{Store: "record"}); err != nil || !reflect.DeepEqual(got.Name, []spec.Name{"two"}) {
+		t.Fatalf("after the delete %v, %v", got.Name, err)
+	}
+	if err := e.Delete(ctx, spec.DeleteInputWire{Record: "one"}); status.Code(err) != codes.NotFound {
+		t.Errorf("a second delete: %v", err)
+	}
+	for name, raw := range map[string][]byte{"list": h.listHdr, "delete": h.deleteHdr} {
+		var got exec.CallHeader
+		if err := json.Unmarshal(raw, &got); err != nil || got.CallID != "c1" {
+			t.Errorf("%s sent the header %s, %v", name, raw, err)
+		}
+	}
 }
 
 // TestGetAndPutCarryTheServedCallHeader proves D-PROTO-12 on the store rows: a plugin serving

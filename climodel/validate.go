@@ -30,6 +30,7 @@ import (
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
+	cuejson "cuelang.org/go/encoding/json"
 
 	"github.com/opencharly/spec/capability"
 	"github.com/opencharly/spec/schema"
@@ -85,6 +86,23 @@ func DecodeGeneratedJSON(definition string, payload []byte, dst any) error {
 		return fmt.Errorf("decode JSON for %s: trailing data: %w", definition, err)
 	}
 	return ValidateGenerated(definition, dst)
+}
+
+// DecodeReceivedJSON holds one received JSON value to its CUE definition and decodes it into dst. It judges the JSON
+// itself, so an arm that is present and empty, null, spelled in another case or given twice with two values is refused,
+// where a Go value has lost it. A definition with a field of bytes needs DecodeGeneratedJSON.
+func DecodeReceivedJSON(definition string, payload []byte, dst any) error {
+	if err := loadGeneratedSchema(); err != nil {
+		return err
+	}
+	expr, err := cuejson.Extract(definition, payload)
+	if err != nil {
+		return fmt.Errorf("%s: %w", definition, err)
+	}
+	if err := ValidateCUEInput(generatedSchema.value, definition, generatedSchema.ctx.BuildExpr(expr)); err != nil {
+		return err
+	}
+	return json.Unmarshal(payload, dst)
 }
 
 func loadGeneratedSchema() error {

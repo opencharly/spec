@@ -8327,7 +8327,7 @@ type CallRow struct {
 }
 
 // #MethodRow — a row of the method table (S11). A row that states no permission core alone calls;
-// `get` and `put` have theirs in the row of the store they name.
+// `get`, `put`, `list` and `delete` have theirs in the row of the store they name.
 type MethodRow struct {
 	Input any/* CUE top */ `yaml:"input,omitempty" json:"input"`
 
@@ -11100,7 +11100,7 @@ type SecretUse struct {
 	Src HostPath `yaml:"src,omitempty" json:"src,omitempty"`
 }
 
-// #SecretKey — what `read` names: one secret, by its name.
+// #SecretKey — what `read` and `erase` name: one secret, by its name.
 type SecretKey struct {
 	Name Name `yaml:"name,omitempty" json:"name"`
 }
@@ -11118,6 +11118,10 @@ type SecretWrite struct {
 	Name Name `yaml:"name,omitempty" json:"name"`
 
 	Value Base64 `yaml:"value,omitempty" json:"value"`
+}
+
+// #EnumerateInput — what `enumerate` takes: nothing, because it answers every name (D-PROTO-20).
+type EnumerateInput struct {
 }
 
 // D-STORE-15: the build plugin's section — how this machine builds. Every field is optional, and the
@@ -11728,6 +11732,17 @@ type StoreKey StoreKeyWire
 type StoreValue StoreValueWire
 
 type PutInput PutInputWire
+
+type ListInput struct {
+	Store string `yaml:"store,omitempty" json:"store"`
+}
+
+// #NameList — the names a `list` and an `enumerate` answer, each once.
+type NameList struct {
+	Name []Name `yaml:"name,omitempty" json:"name"`
+}
+
+type DeleteInput DeleteInputWire
 
 // #StateKey — a state entry is named by the deployment it belongs to and the record's name.
 type StateKey struct {

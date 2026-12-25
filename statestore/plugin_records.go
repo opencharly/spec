@@ -13,15 +13,12 @@ import (
 )
 
 // pluginRecordStore binds the record namespace before creating its directory.
-func (s *Store) pluginRecordStore(scope *Scope, name spec.Name) (*Store, spec.Ref, error) {
+func (s *Store) pluginRecordStore(scope *Scope) (*Store, spec.Ref, error) {
 	if scope == nil || strings.TrimSpace(scope.RecordPlugin) == "" {
 		return nil, "", callerror.Errorf("denied", "record requires the host's calling plugin")
 	}
 	digest := sha256.Sum256([]byte(scope.RecordPlugin))
 	owner := spec.Ref(hex.EncodeToString(digest[:]))
-	if err := checkKey(owner, name); err != nil {
-		return nil, "", grpcError(err)
-	}
 	if s.recordDir == "" {
 		return nil, "", callerror.Errorf("unavailable", "plugin record root is not configured")
 	}
@@ -32,7 +29,7 @@ func (s *Store) pluginRecordStore(scope *Scope, name spec.Name) (*Store, spec.Re
 }
 
 func (s *Store) getPluginRecord(scope *Scope, name spec.Name) (*pb.GetOutput, error) {
-	store, owner, err := s.pluginRecordStore(scope, name)
+	store, owner, err := s.pluginRecordStore(scope)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +45,7 @@ func (s *Store) getPluginRecord(scope *Scope, name spec.Name) (*pb.GetOutput, er
 }
 
 func (s *Store) putPluginRecord(scope *Scope, name spec.Name, value spec.Opaque) (*pb.PutOutput, error) {
-	store, owner, err := s.pluginRecordStore(scope, name)
+	store, owner, err := s.pluginRecordStore(scope)
 	if err != nil {
 		return nil, err
 	}
@@ -61,4 +58,36 @@ func (s *Store) putPluginRecord(scope *Scope, name spec.Name, value spec.Opaque)
 		return nil, callerror.Errorf("internal", "encode #PutOutput: %v", err)
 	}
 	return &pb.PutOutput{Put: out}, nil
+}
+
+func (s *Store) listPluginRecords(scope *Scope) (*pb.ListOutput, error) {
+	store, owner, err := s.pluginRecordStore(scope)
+	if err != nil {
+		return nil, err
+	}
+	release, err := store.lock(owner)
+	if err != nil {
+		return nil, grpcError(err)
+	}
+	defer func() { _ = release() }()
+	names, err := store.names(owner)
+	if err != nil {
+		return nil, grpcError(err)
+	}
+	out, err := json.Marshal(spec.NameList{Name: names})
+	if err != nil {
+		return nil, callerror.Errorf("internal", "encode #NameList: %v", err)
+	}
+	return &pb.ListOutput{List: out}, nil
+}
+
+func (s *Store) deletePluginRecord(scope *Scope, name spec.Name) (*pb.DeleteOutput, error) {
+	store, owner, err := s.pluginRecordStore(scope)
+	if err != nil {
+		return nil, err
+	}
+	if err := store.deleteValue(owner, name); err != nil {
+		return nil, grpcError(err)
+	}
+	return &pb.DeleteOutput{}, nil
 }

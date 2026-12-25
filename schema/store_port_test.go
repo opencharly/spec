@@ -7,7 +7,8 @@ package schema_test
 //     added to `_store` without its Go arm fails here rather than decoding to nothing.
 //   - #PutInput has no arm for a row a plugin never writes (`config`, `document`, `release`) and requires
 //     a `key` for the non-addressed stores only (content is addressed by its digest).
-//   - #StoreKey and #PutInput admit exactly ONE store per message — two arms at once is refused.
+//   - #StoreKey, #PutInput and #DeleteInput admit exactly ONE store per message — two arms at once is refused.
+//   - #ListInput and #DeleteInput name only the stores a plugin may list (`secret` and `record`).
 //   - #BindingState is keyed type -> name -> {provided_by, binding}, and an entry without the owner's
 //     handle is refused (D-CAP-4: the handle IS the binding).
 
@@ -83,6 +84,34 @@ func TestPutInputArms(t *testing.T) {
 	}
 }
 
+// D-PROTO-20: a plugin lists and deletes in the stores secret and record, and in no other.
+func TestListAndDeleteReachTheStoresThatSaySo(t *testing.T) {
+	digest := "sha256:" + strings.Repeat("a", 64)
+	for def, docs := range map[string]map[string]bool{
+		"#ListInput": {
+			`{store: "secret"}`: true, `{store: "record"}`: true,
+			`{store: "state"}`: false, `{store: "content"}`: false, `{store: "local_document"}`: false,
+			`{}`: false, `{store: "record", key: "x"}`: false,
+		},
+		"#DeleteInput": {
+			`{secret: "openai-key"}`: true, `{record: "cursor"}`: true,
+			`{state: ` + stateKeyDoc + `}`: false, `{content: "` + digest + `"}`: false, `{config: {}}`: false,
+			`{}`: false, `{secret: "a", record: "b"}`: false, `{secret: "a", value: "aGk="}`: false,
+		},
+		"#NameList": {
+			`{name: []}`: true, `{name: ["a", "b"]}`: true,
+			`{name: ["a", "a"]}`: false, `{name: ["Not A Name"]}`: false, `{name: ["a"], value: ["aGk="]}`: false,
+		},
+		"#EnumerateInput": {`{}`: true, `{prefix: "a"}`: false},
+	} {
+		for doc, accepted := range docs {
+			if err := unifyConcrete(t, def, doc); (err == nil) != accepted {
+				t.Errorf("%s of %s: %v, want accepted = %v", def, doc, err, accepted)
+			}
+		}
+	}
+}
+
 func TestStateCommitAndBindingState(t *testing.T) {
 	commit := `{identity: "comfyui", revision: "sha256:` + strings.Repeat("b", 64) + `", record: [{name: "binding", value: {env: {OPENAI_API_KEY: {provided_by: "ollama", binding: {path: "/run/charly/env.d/OPENAI_API_KEY"}}}}}]}`
 	if err := unifyConcrete(t, "#CommitInput", commit); err != nil {
@@ -108,11 +137,11 @@ func TestStateCommitAndBindingState(t *testing.T) {
 }
 
 // TestStoreWireCoversEveryStore is the control spec/union_types.go's store section names: the Go wire
-// structs carry exactly the `_store` rows (StoreKeyWire, StoreValueWire), and PutInputWire exactly the
-// rows a plugin may put plus the key.
+// structs carry exactly the `_store` rows (StoreKeyWire, StoreValueWire), PutInputWire exactly the
+// rows a plugin may put plus the key, and DeleteInputWire exactly the rows it may list.
 func TestStoreWireCoversEveryStore(t *testing.T) {
 	v := compileShipped(t)
-	rows, putRows := []string{}, []string{}
+	rows, putRows, listRows := []string{}, []string{}, []string{}
 	var store cue.Value
 	top, err := v.Fields(cue.Hidden(true))
 	if err != nil {
@@ -136,6 +165,9 @@ func TestStoreWireCoversEveryStore(t *testing.T) {
 		if p, _ := it.Value().LookupPath(cue.ParsePath("put")).Bool(); p {
 			putRows = append(putRows, w)
 		}
+		if l, _ := it.Value().LookupPath(cue.ParsePath("list")).Bool(); l {
+			listRows = append(listRows, w)
+		}
 	}
 	sort.Strings(rows)
 	sort.Strings(putRows)
@@ -149,6 +181,7 @@ func TestStoreWireCoversEveryStore(t *testing.T) {
 		{spec.StoreKeyWire{}, rows},
 		{spec.StoreValueWire{}, rows},
 		{spec.PutInputWire{}, append(append([]string{}, putRows...), "key")},
+		{spec.DeleteInputWire{}, listRows},
 	} {
 		got := jsonNames(reflect.TypeOf(c.typ))
 		want := append([]string{}, c.want...)

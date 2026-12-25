@@ -23,12 +23,12 @@ func TestMethodTableIsDesigns(t *testing.T) {
 	}
 	slices.Sort(words)
 	want := []string{"activate", "admit", "audit", "bind", "build", "call", "capture", "check",
-		"closure", "commit", "exec", "forward", "get", "grant", "lease", "log", "migrate", "project", "put", "read", "realize", "report",
+		"closure", "commit", "delete", "enumerate", "erase", "exec", "forward", "get", "grant", "lease", "list", "log", "migrate", "project", "put", "read", "realize", "report",
 		"resolve", "restore", "run", "status", "step", "transition", "unbind", "validate", "venue", "write"}
 	if !slices.Equal(words, want) {
 		t.Fatalf("method table rows = %v, want DESIGN §4's %v", words, want)
 	}
-	for word, role := range map[string]string{"check": "verb", "exec": "host", "bind": "type", "run": "subcommand", "call": "api", "build": "kind", "realize": "driver", "read": "driver", "write": "driver"} {
+	for word, role := range map[string]string{"check": "verb", "exec": "host", "bind": "type", "run": "subcommand", "call": "api", "build": "kind", "realize": "driver", "read": "driver", "write": "driver", "enumerate": "driver", "erase": "driver", "list": "host", "delete": "host"} {
 		if got := rows.LookupPath(cue.ParsePath(word + ".role")); got.Err() != nil || gotKind(got) != role {
 			t.Errorf("%s role = %v, want %q", word, got, role)
 		}

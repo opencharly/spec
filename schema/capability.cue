@@ -116,7 +116,7 @@ _subsystem: {
 	local:      {default: "local", method: _lifecycleMethod}
 	agent:      {default: "pi", method: _lifecycleMethod}
 	volume:     {default: "volume", method: ["realize", "transition", "status"]}
-	secret:     {default: "secret_service", method: ["read", "write"]}
+	secret:     {default: "secret_service", method: ["read", "write", "enumerate", "erase"]}
 } @vocab(spec)
 _subsystemWord: [for w, _ in _subsystem {w}]
 
