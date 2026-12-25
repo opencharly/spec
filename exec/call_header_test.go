@@ -9,9 +9,10 @@ import (
 )
 
 // The first exec frame carries the served call's header and call_id when the caller threaded one
-// (D-PROTO-12), and carries none when it did not — a sender never mints a call id.
+// (D-PROTO-12), and carries none when it did not — a sender never
+// mints a call id, and what comes back is then of no call.
 func TestExecCarriesTheServedCallHeader(t *testing.T) {
-	hdr := CallHeader{CallID: "call-42", Key: "kind:agent", Deadline: "1m", Grace: "10s"}
+	hdr := CallHeader{CallID: testCall, Key: "kind:agent", Deadline: "1m", Grace: "10s"}
 
 	t.Run("threaded", func(t *testing.T) {
 		c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}}
@@ -23,8 +24,8 @@ func TestExecCarriesTheServedCallHeader(t *testing.T) {
 			t.Fatal("no frame sent")
 		}
 		f := c.sent[0]
-		if f.GetCallId() != "call-42" {
-			t.Fatalf("call_id = %q, want call-42", f.GetCallId())
+		if f.GetCallId() != testCall {
+			t.Fatalf("call_id = %q, want %q", f.GetCallId(), testCall)
 		}
 		var got CallHeader
 		if err := json.Unmarshal(f.GetHeaderJson(), &got); err != nil {
@@ -37,8 +38,8 @@ func TestExecCarriesTheServedCallHeader(t *testing.T) {
 
 	t.Run("absent", func(t *testing.T) {
 		c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}}
-		if _, _, _, err := NewInProcExecutor(c, "web").RunCapture(context.Background(), "true"); err != nil {
-			t.Fatalf("RunCapture: %v", err)
+		if _, _, _, err := NewInProcExecutor(c, "web").RunCapture(context.Background(), "true"); err == nil {
+			t.Fatal("frames of no call were read")
 		}
 		f := c.sent[0]
 		if len(f.GetHeaderJson()) != 0 || f.GetCallId() != "" {

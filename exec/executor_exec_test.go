@@ -63,9 +63,11 @@ type venueClient struct {
 	sent      []*pb.TerminalFrame
 	stdinSeen chan struct{}
 	limit     <-chan time.Time // for stdinSeen
+	call      context.Context  // of the last Exec
 }
 
-func (c *venueClient) Exec(context.Context, ...grpc.CallOption) (pb.Charly_ExecClient, error) {
+func (c *venueClient) Exec(ctx context.Context, _ ...grpc.CallOption) (pb.Charly_ExecClient, error) {
+	c.call = ctx
 	return &execStream{venue: c.venue, sent: &c.sent, stdinSeen: c.stdinSeen, limit: c.limit}, nil
 }
 
@@ -92,9 +94,17 @@ func inputOf(t *testing.T, sent []*pb.TerminalFrame) map[string]any {
 	return in
 }
 
+// testCall is the id of the call the tests make.
+const testCall = "0123456789abcdef0123456789abcdef"
+
+// served is the context of a plugin that serves testCall: without a call the host answers no `exec` (D-PROTO-12).
+func served(t *testing.T) context.Context {
+	return ContextWithCallHeader(t.Context(), CallHeader{CallID: testCall})
+}
+
 func TestExecCaptureSplitsStreamsAndReturnsTheExit(t *testing.T) {
 	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "out"), arm("stderr", "err"), exitFrame(3)}}
-	stdout, stderr, exit, err := NewInProcExecutor(c, "web").RunCapture(context.Background(), "true")
+	stdout, stderr, exit, err := NewInProcExecutor(c, "web").RunCapture(served(t), "true")
 	if err != nil {
 		t.Fatalf("RunCapture: %v", err)
 	}
@@ -112,7 +122,7 @@ func TestExecCaptureSplitsStreamsAndReturnsTheExit(t *testing.T) {
 
 func TestRunSystemFailsOnANonZeroExitAndRunsAsRoot(t *testing.T) {
 	c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(2)}}
-	if err := NewInProcExecutor(c, "web").RunSystem(context.Background(), "false", nil); err == nil {
+	if err := NewInProcExecutor(c, "web").RunSystem(served(t), "false", nil); err == nil {
 		t.Fatal("RunSystem with exit 2 returned nil")
 	}
 	if got := inputOf(t, c.sent)["run_as"]; got != "root" {
@@ -122,7 +132,7 @@ func TestRunSystemFailsOnANonZeroExitAndRunsAsRoot(t *testing.T) {
 
 func TestRunUserRunsAsTheDeploymentUser(t *testing.T) {
 	c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}}
-	if err := NewInProcExecutor(c, "web").RunUser(context.Background(), "id", nil); err != nil {
+	if err := NewInProcExecutor(c, "web").RunUser(served(t), "id", nil); err != nil {
 		t.Fatalf("RunUser: %v", err)
 	}
 	if got := inputOf(t, c.sent)["run_as"]; got != nil && got != "" {
@@ -135,7 +145,7 @@ func TestRunStreamRelaysToTheTerminal(t *testing.T) {
 	var out, errOut strings.Builder
 	e := NewInProcExecutor(c, "web")
 	e.stdout, e.stderr = &out, &errOut
-	exit, err := e.RunStream(context.Background(), "logs -f")
+	exit, err := e.RunStream(served(t), "logs -f")
 	if err != nil || exit != 0 {
 		t.Fatalf("RunStream = (%d, %v), want (0, nil)", exit, err)
 	}
@@ -149,7 +159,7 @@ func TestRunInteractiveRelaysStdinAndTheTerminal(t *testing.T) {
 	var out, errOut strings.Builder
 	e := NewInProcExecutor(c, "web")
 	e.stdin, e.stdout, e.stderr = strings.NewReader("typed"), &out, &errOut
-	exit, err := e.RunInteractive(context.Background(), "sh")
+	exit, err := e.RunInteractive(served(t), "sh")
 	if err != nil || exit != 7 {
 		t.Fatalf("RunInteractive = (%d, %v), want (7, nil)", exit, err)
 	}
@@ -160,27 +170,37 @@ func TestRunInteractiveRelaysStdinAndTheTerminal(t *testing.T) {
 
 func TestExecRejectsAStreamWithoutAnExit(t *testing.T) {
 	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "out")}}
-	if _, _, _, err := NewInProcExecutor(c, "web").RunCapture(context.Background(), "true"); err == nil {
+	if _, _, _, err := NewInProcExecutor(c, "web").RunCapture(served(t), "true"); err == nil {
 		t.Fatal("a stream that ended without an exit status passed")
+	}
+}
+
+// A message that is no #Stream ends the command, and does not pass for its output or its exit status.
+func TestExecRefusesAMessageThatIsNoStream(t *testing.T) {
+	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "out"), {StreamJson: []byte(`{"exit":{}}`)}}}
+	if _, _, _, err := NewInProcExecutor(c, "web").RunCapture(served(t), "true"); err == nil || !strings.Contains(err.Error(), "invalid") {
+		t.Fatalf("an exit without a status was answered with %v", err)
+	}
+	if c.call.Err() == nil {
+		t.Error("the call goes on after its message was refused")
 	}
 }
 
 func TestExecRelaysStdinAsChunks(t *testing.T) {
 	c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}, stdinSeen: make(chan struct{}, 1), limit: boundtest.Limit(t)}
-	if _, err := NewInProcExecutor(c, "web").exec(context.Background(), "cat", "", strings.NewReader("hello"), nil, nil); err != nil {
+	if _, err := NewInProcExecutor(c, "web").exec(served(t), "cat", "", strings.NewReader("hello"), nil, nil); err != nil {
 		t.Fatalf("exec: %v", err)
 	}
 	found := false
 	for _, f := range c.sent[1:] {
-		var a struct {
-			Chunk *struct {
-				Stream string
-				Data   []byte
-			} `json:"chunk"`
+		if f.GetCallId() != testCall {
+			t.Errorf("a frame of input has call_id %q, want %q (D-PROTO-10)", f.GetCallId(), testCall)
 		}
-		if json.Unmarshal(f.GetStreamJson(), &a) == nil && a.Chunk != nil && a.Chunk.Stream == "stdin" && string(a.Chunk.Data) == "hello" {
-			found = true
+		m, err := ReadStreamFrame(f, testCall)
+		if err != nil {
+			t.Fatalf("the executor sent a frame that is no #Stream: %v", err)
 		}
+		found = found || m.Chunk != nil && m.Chunk.Stream == "stdin" && m.Chunk.Data == "aGVsbG8="
 	}
 	if !found {
 		t.Fatalf("no stdin chunk of %q in %d sent frames", "hello", len(c.sent))
@@ -194,7 +214,7 @@ func TestPutFileShellQuotesThePath(t *testing.T) {
 	for _, name := range []string{"plain", "with space", "dollar$HOME", "back`tick", "quote'name"} {
 		path := dir + "/" + name
 		c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}}
-		if err := NewInProcExecutor(c, "web").PutFile(context.Background(), path, []byte("body"), 0o600, false); err != nil {
+		if err := NewInProcExecutor(c, "web").PutFile(served(t), path, []byte("body"), 0o600, false); err != nil {
 			t.Fatalf("PutFile: %v", err)
 		}
 		script, _ := inputOf(t, c.sent)["command"].([]any)
@@ -216,7 +236,7 @@ func execScript(script string) (string, error) {
 
 func TestPutFileAndGetFileUseTheVenue(t *testing.T) {
 	c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}}
-	if err := NewInProcExecutor(c, "web").PutFile(context.Background(), "/etc/x", []byte("hi"), 0o600, true); err != nil {
+	if err := NewInProcExecutor(c, "web").PutFile(served(t), "/etc/x", []byte("hi"), 0o600, true); err != nil {
 		t.Fatalf("PutFile: %v", err)
 	}
 	in := inputOf(t, c.sent)
@@ -228,7 +248,7 @@ func TestPutFileAndGetFileUseTheVenue(t *testing.T) {
 		t.Fatalf("PutFile script does not carry the content: %v", in["command"])
 	}
 	c2 := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", base64.StdEncoding.EncodeToString([]byte("file"))), exitFrame(0)}}
-	got, err := NewInProcExecutor(c2, "web").GetFile(context.Background(), "/etc/x", false)
+	got, err := NewInProcExecutor(c2, "web").GetFile(served(t), "/etc/x", false)
 	if err != nil || string(got) != "file" {
 		t.Fatalf("GetFile = (%q, %v), want file", got, err)
 	}

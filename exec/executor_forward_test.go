@@ -58,7 +58,7 @@ func TestForwardSendsAValidRequestAndReadsTheAddress(t *testing.T) {
 // A check has no identity to name, and an empty one is no #Ref.
 func TestExecWithoutAnIdentityNamesNone(t *testing.T) {
 	c := &venueClient{venue: []*pb.TerminalFrame{{StreamJson: []byte(`{"exit":{"exit_status":0}}`)}}}
-	if _, _, _, err := NewInProcExecutor(c, "").RunCapture(t.Context(), "true"); err != nil {
+	if _, _, _, err := NewInProcExecutor(c, "").RunCapture(served(t), "true"); err != nil {
 		t.Fatal(err)
 	}
 	if got, want := string(c.sent[0].GetInputJson()), `{"command":["sh","-c","true"]}`; got != want {
@@ -68,7 +68,7 @@ func TestExecWithoutAnIdentityNamesNone(t *testing.T) {
 
 func TestRunCaptureAsNamesTheUser(t *testing.T) {
 	c := &venueClient{venue: []*pb.TerminalFrame{{StreamJson: []byte(`{"exit":{"exit_status":0}}`)}}}
-	if _, _, _, err := NewInProcExecutor(c, "").RunCaptureAs(t.Context(), "id -un", "arch"); err != nil {
+	if _, _, _, err := NewInProcExecutor(c, "").RunCaptureAs(served(t), "id -un", "arch"); err != nil {
 		t.Fatal(err)
 	}
 	if got, want := string(c.sent[0].GetInputJson()), `{"command":["sh","-c","id -un"],"run_as":"arch"}`; got != want {

@@ -91,24 +91,11 @@ func ExecutorForInvoke(ctx context.Context, identity string) (*Executor, error) 
 // Venue names the deployment this executor operates on.
 func (e *Executor) Venue(context.Context) (string, error) { return e.identity, nil }
 
-// streamArm is one #Stream arm as it crosses: chunk, resize or exit.
-type streamArm struct {
-	Chunk *struct {
-		Stream string `json:"stream"`
-		Data   []byte `json:"data"`
-	} `json:"chunk"`
-	Resize *struct {
-		Height int `json:"height"`
-		Width  int `json:"width"`
-	} `json:"resize"`
-	Exit *struct {
-		ExitStatus int `json:"exit_status"`
-	} `json:"exit"`
-}
-
 // exec runs script on the venue as runAs (empty: the deployment's user), relaying stdin when
 // non-nil and writing chunks to stdout/stderr. It returns the exit status.
 func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel() // a refused message ends the command too
 	stream, err := e.client.Exec(ctx)
 	if err != nil {
 		return -1, err
@@ -122,9 +109,10 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 		return -1, err
 	}
 	first := &pb.TerminalFrame{InputJson: input}
+	var callID spec.CallId
 	if h, ok := CallHeaderFromContext(ctx); ok {
 		first.HeaderJson = h.json()
-		first.CallId = h.CallID
+		first.CallId, callID = h.CallID, spec.CallId(h.CallID)
 	}
 	if err := stream.Send(first); err != nil {
 		return -1, err
@@ -135,10 +123,9 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 			for {
 				n, rerr := stdin.Read(buf)
 				if n > 0 {
-					arm, _ := json.Marshal(map[string]any{"chunk": map[string]any{
-						"stream": "stdin", "data": base64.StdEncoding.EncodeToString(buf[:n]),
-					}})
-					if stream.Send(&pb.TerminalFrame{StreamJson: arm}) != nil {
+					data := spec.Base64(base64.StdEncoding.EncodeToString(buf[:n]))
+					frame, ferr := StreamFrame(spec.StreamWire{Chunk: &spec.StreamChunk{Stream: "stdin", Data: data}, CallID: callID})
+					if ferr != nil || stream.Send(frame) != nil {
 						return
 					}
 				}
@@ -157,24 +144,25 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 		if rerr != nil {
 			return -1, rerr
 		}
-		if len(frame.GetStreamJson()) == 0 {
-			continue
-		}
-		var arm streamArm
-		if uerr := json.Unmarshal(frame.GetStreamJson(), &arm); uerr != nil {
-			return -1, fmt.Errorf("exec: decode #Stream: %w", uerr)
+		m, merr := ReadStreamFrame(frame, callID)
+		if merr != nil {
+			return -1, fmt.Errorf("exec: %w", merr)
 		}
 		switch {
-		case arm.Chunk != nil:
+		case m.Chunk != nil:
 			w := stdout
-			if arm.Chunk.Stream == "stderr" {
+			if m.Chunk.Stream == "stderr" {
 				w = stderr
 			}
-			if w != nil {
-				_, _ = w.Write(arm.Chunk.Data)
+			data, derr := base64.StdEncoding.DecodeString(string(m.Chunk.Data))
+			if derr != nil {
+				return -1, fmt.Errorf("exec: %w", callerror.Errorf("invalid", "#StreamChunk.data: %v", derr))
 			}
-		case arm.Exit != nil:
-			exit, sawExit = arm.Exit.ExitStatus, true
+			if w != nil {
+				_, _ = w.Write(data)
+			}
+		case m.Exit != nil:
+			exit, sawExit = int(m.Exit.Exit_status), true
 		}
 	}
 	if !sawExit {

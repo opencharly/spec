@@ -48,6 +48,7 @@ func TestTheDriverTablesAreDesigns(t *testing.T) {
 func TestDefinitionsTakeWhatDesignTakes(t *testing.T) {
 	root := compileShipped(t)
 	ctx := cuecontext.New()
+	const call = `call_id: "0123456789abcdef0123456789abcdef"}`
 	const check = `{check: "a", command: "true", `
 	for _, c := range []struct {
 		rule, def, body string
@@ -81,6 +82,14 @@ func TestDefinitionsTakeWhatDesignTakes(t *testing.T) {
 		{"D-PROTO-8", "#CommandDeadline", `{deadline: "30m"}`, true},
 		{"D-PROTO-8: required", "#CommandDeadline", `{}`, false},
 		{"D-PROTO-8: above zero", "#CommandDeadline", `{deadline: "0s"}`, false},
+
+		{"D-PROTO-10: a chunk", "#Stream", `{chunk: {stream: "stdin", data: "aGk="}, ` + call, true},
+		{"D-PROTO-10: a resize", "#Stream", `{resize: {height: 24, width: 80}, ` + call, true},
+		{"D-PROTO-10: an exit", "#Stream", `{exit: {exit_status: 0}, ` + call, true},
+		{"D-PROTO-10: the call is required", "#Stream", `{exit: {exit_status: 0}}`, false},
+		{"D-PROTO-10: one arm", "#Stream", `{exit: {exit_status: 0}, resize: {height: 24, width: 80}, ` + call, false},
+		{"D-PROTO-10: a word of the agent's terminal", "#Stream", `{chunk: {stream: "terminal", data: ""}, ` + call, false},
+		{"D-PROTO-10: no window without a line", "#Stream", `{resize: {height: 0, width: 80}, ` + call, false},
 
 		{"D-PROTO-15: a stage's variables", "#StepInput", `{node: "web", step: [` + check + `}], env: {RUN: "1"}}`, true},
 		{"D-PROTO-15: env holds text", "#StepInput", `{node: "web", step: [], env: {RUN: 1}}`, false},
