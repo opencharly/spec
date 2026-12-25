@@ -65,7 +65,7 @@ var CapabilityTypes = []string{
 	"api",
 }
 
-// MethodPermits is who may ask core for each method (`permit` of the method table, D-ROLE-7). A method with no entry core alone calls; `get` and `put` have none here, because StorePermits has theirs.
+// MethodPermits is who may ask core for each method (`permit` of the method table, D-ROLE-7). A method with no entry core alone calls; `get`, `put`, `list` and `delete` have none here, because StorePermits has theirs.
 var MethodPermits = map[string][]string{
 	"audit":      {"always"},
 	"build":      {"served_command"},
@@ -89,7 +89,7 @@ var MethodPermits = map[string][]string{
 	"venue":      {"project_node"},
 }
 
-// StorePermits is who may `get` and `put` in each store (`permit` of the store table, D-ROLE-7).
+// StorePermits is who may `get`, `put`, `list` and `delete` in each store that has the method (`permit` of the store table, D-ROLE-7).
 var StorePermits = map[string][]string{
 	"config":         {"always"},
 	"content":        {"always"},

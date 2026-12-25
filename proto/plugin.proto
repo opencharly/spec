@@ -123,6 +123,20 @@ message WriteInput {
   bytes header_json = 2;
 }
 
+// `enumerate`: its input as JSON, with the call header.
+message EnumerateInput {
+  bytes enumerate = 1;
+  // #CallHeader as JSON
+  bytes header_json = 2;
+}
+
+// `erase`: its input as JSON, with the call header.
+message EraseInput {
+  bytes erase = 1;
+  // #CallHeader as JSON
+  bytes header_json = 2;
+}
+
 // `check`: its input as JSON, with the call header.
 message CheckInput {
   bytes check = 1;
@@ -168,6 +182,20 @@ message GetInput {
 // `put`: its input as JSON, with the call header.
 message PutInput {
   bytes put = 1;
+  // #CallHeader as JSON
+  bytes header_json = 2;
+}
+
+// `list`: its input as JSON, with the call header.
+message ListInput {
+  bytes list = 1;
+  // #CallHeader as JSON
+  bytes header_json = 2;
+}
+
+// `delete`: its input as JSON, with the call header.
+message DeleteInput {
+  bytes delete = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
@@ -317,6 +345,22 @@ message WriteOutput {
   string call_id = 3;
 }
 
+// `enumerate`: its output as JSON.
+message EnumerateOutput {
+  bytes enumerate = 1;
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
+  bytes error_json = 2;
+  string call_id = 3;
+}
+
+// `erase`: its output as JSON.
+message EraseOutput {
+  bytes erase = 1;
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
+  bytes error_json = 2;
+  string call_id = 3;
+}
+
 // `check`: its output as JSON.
 message CheckOutput {
   bytes check = 1;
@@ -368,6 +412,22 @@ message GetOutput {
 // `put`: its output as JSON.
 message PutOutput {
   bytes put = 1;
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
+  bytes error_json = 2;
+  string call_id = 3;
+}
+
+// `list`: its output as JSON.
+message ListOutput {
+  bytes list = 1;
+  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
+  bytes error_json = 2;
+  string call_id = 3;
+}
+
+// `delete`: its output as JSON.
+message DeleteOutput {
+  bytes delete = 1;
   // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
@@ -467,6 +527,8 @@ service Charly {
   rpc grant(GrantInput) returns (GrantOutput);
   rpc read(ReadInput) returns (ReadOutput);
   rpc write(WriteInput) returns (WriteOutput);
+  rpc enumerate(EnumerateInput) returns (EnumerateOutput);
+  rpc erase(EraseInput) returns (EraseOutput);
   rpc check(CheckInput) returns (CheckOutput);
   rpc bind(BindInput) returns (BindOutput);
   rpc unbind(UnbindInput) returns (UnbindOutput);
@@ -474,6 +536,8 @@ service Charly {
   rpc forward(ForwardInput) returns (ForwardOutput);
   rpc get(GetInput) returns (GetOutput);
   rpc put(PutInput) returns (PutOutput);
+  rpc list(ListInput) returns (ListOutput);
+  rpc delete(DeleteInput) returns (DeleteOutput);
   rpc project(ProjectInput) returns (ProjectOutput);
   rpc report(ReportInput) returns (ReportOutput);
   rpc commit(CommitInput) returns (CommitOutput);
