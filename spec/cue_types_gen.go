@@ -5053,7 +5053,7 @@ type DeployTraits struct {
 	// host: the D-NEST-7 host row this kind adds to a PARENT it is nested in, as DATA: a nested
 	// vm adds device kvm+vhost_net; a nested pod/kubernetes adds device fuse+tun and isolation
 	// userns; local/agent/volume declare none. DESIGN.cue's `_deploymentKind` rows carry this
-	// (`_#EngineHost`/`_#HypervisorHost`); the runtime consults the STAMPED trait, never the
+	// (`#EngineHost`/`_#HypervisorHost`); the runtime consults the STAMPED trait, never the
 	// substrate kind word (D-LAW-8, D-GEN-5).
 	Host Need `yaml:"host,omitempty" json:"host,omitempty"`
 
@@ -5141,7 +5141,7 @@ type DescentDescriptor struct {
 	// host: the D-NEST-7 host row this kind adds to a PARENT it is nested in, as DATA: a nested
 	// vm adds device kvm+vhost_net; a nested pod/kubernetes adds device fuse+tun and isolation
 	// userns; local/agent/volume declare none. DESIGN.cue's `_deploymentKind` rows carry this
-	// (`_#EngineHost`/`_#HypervisorHost`); the runtime consults the STAMPED trait, never the
+	// (`#EngineHost`/`_#HypervisorHost`); the runtime consults the STAMPED trait, never the
 	// substrate kind word (D-LAW-8, D-GEN-5).
 	Host Need `yaml:"host,omitempty" json:"host,omitempty"`
 
