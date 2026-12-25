@@ -2857,45 +2857,20 @@ type CandyModel struct {
 	BakePlugin []CandyRef `yaml:"bake_plugin,omitempty" json:"bake_plugin,omitempty"`
 }
 
-// #Packaging — the native-package metadata section (candy `packaging:`), DESIGN
-// D-CANDY-6: the common fields (name/description/maintainer/…), what core itself
-// needs per package format (`depend`, keyed by the charly package formats
-// deb/rpm/pac), one `variant` per package of the family, and a per-format map
-// (`formats.<fmt>`, keyed by the nFPM format names) for the format-only metadata.
-// CLOSED.
+// #Packaging — the native-package metadata of charly's own packages, which the plugin of
+// `release-package` reads (D-CANDY-6, D-CANDY-11).
 type Packaging struct {
 	Name string `yaml:"name,omitempty" json:"name"`
 
-	Description string `yaml:"description,omitempty" json:"description"`
+	Format []string `yaml:"format,omitempty" json:"format"`
 
-	Maintainer string `yaml:"maintainer,omitempty" json:"maintainer"`
-
-	Homepage string `yaml:"homepage,omitempty" json:"homepage,omitempty"`
-
-	License string `yaml:"license,omitempty" json:"license,omitempty"`
-
-	Section string `yaml:"section,omitempty" json:"section,omitempty"`
-
-	Priority string `yaml:"priority,omitempty" json:"priority,omitempty"`
-
-	// depend — the OS packages core itself needs, per charly package format
-	// (the build-format words rpm/deb/pac; any other key is rejected). A plugin's packages never appear here: they enter a
-	// variant's package through the plugins the variant lists (D-CANDY-6).
+	// depend — the OS packages core itself needs, per format. The packages of a plugin enter through the
+	// variants that list the plugin.
 	Depend map[string][]string `yaml:"depend,omitempty" json:"depend,omitempty"`
 
-	// variant — one package of the family per entry (D-CANDY-6). The variant keyed
-	// by `name` is the package of that name; every other variant `<v>` is the
-	// package `<name>-<v>`. No variant may be named `default` (D-DEF-4): the key is
-	// rejected.
+	// variant — one package of the family each: the one keyed by `name` is the package of that name, and
+	// every other `<v>` is the package `<name>-<v>`.
 	Variant map[string]*PackagingVariant `yaml:"variant,omitempty" json:"variant,omitempty"`
-
-	// formats — per-format (nFPM name) metadata that is not a dependency.
-	Formats map[string]*PackagingFormat `yaml:"formats,omitempty" json:"formats,omitempty"`
-
-	// systemd — non-autostarting systemd units shipped in the package (system + user
-	// scope). Rendered to /usr/lib/systemd/{system,user}/<name>.service. NEVER enabled
-	// at install (no post-install enable script; optional preset files, see §3.3).
-	Systemd []*PackagingSystemdUnit `yaml:"systemd,omitempty" json:"systemd,omitempty"`
 }
 
 // #TagPkgConfig — a distro/version-specific package section (debian:13, ubuntu:24.04, fedora:43…).
@@ -3754,12 +3729,7 @@ type Candy struct {
 
 	OSOverride map[string]Content `yaml:"os_override,omitempty" json:"os_override,omitempty"`
 
-	// packaging — the native-package metadata for this candy: the SINGLE source
-	// of truth the `charly release-package` plugin (sdk/packagekit) reads to
-	// build distro packages (deb/rpm/archlinux/msix). Any candy may
-	// declare it (kind-blind); the charly candy's charly.yml carries the real
-	// section. Replaces the old `localpkg:` source-dir map — the plugin builds
-	// from the released binary + plugins, not from a bundled source tree.
+	// packaging — the metadata of charly's own packages. One node declares it, `charly-packaging` (D-CANDY-11).
 	Packaging *Packaging `yaml:"packaging,omitempty" json:"packaging,omitempty"`
 
 	// --- networking / routing ---
@@ -3964,60 +3934,12 @@ type CandyArtifactRewrite struct {
 	Replace string `yaml:"replace,omitempty" json:"replace,omitempty"`
 }
 
-// #PackagingVariant — one package of the family (D-CANDY-6). Its dependencies are
-// the format's `depend` plus the union of the `package:` of every plugin either
-// list names, never a transcribed list.
+// #PackagingVariant — one package of the family (D-CANDY-6). It needs the `depend` of its format and the
+// `package:` of every plugin either list names. Both name a plugin by its word.
 type PackagingVariant struct {
-	Description string `yaml:"description,omitempty" json:"description"`
-
-	// plugin — the plugin words this variant ships at /usr/lib/charly/plugins/.
 	Plugin []string `yaml:"plugin,omitempty" json:"plugin,omitempty"`
 
-	// depend — plugin words whose packages this variant needs without shipping the
-	// plugin (a plugin compiled into core).
 	Depend []string `yaml:"depend,omitempty" json:"depend,omitempty"`
-}
-
-// #PackagingFormat — per-format (nFPM name) packaging metadata.
-type PackagingFormat struct {
-	// optdepends — the Arch `optdepend = <pkg>: <desc>` map (nFPM does not emit
-	// optdepends; sdk/packagekit post-processes the .pkg.tar.zst to inject them).
-	OptDepends map[string]string `yaml:"optdepends,omitempty" json:"optdepends,omitempty"`
-
-	Recommends []string `yaml:"recommends,omitempty" json:"recommends,omitempty"`
-
-	Suggests []string `yaml:"suggests,omitempty" json:"suggests,omitempty"`
-
-	// publisher — the msix Publisher display name (msix-specific).
-	Publisher string `yaml:"publisher,omitempty" json:"publisher,omitempty"`
-
-	// properties — the msix Properties (msix-specific).
-	Properties map[string]string `yaml:"properties,omitempty" json:"properties,omitempty"`
-}
-
-// #PackagingSystemdUnit — one systemd unit shipped in the package (system or
-// user scope). Rendered to /usr/lib/systemd/{system,user}/<name>.service. The
-// unit is INSTALLED but NEVER enabled at install (no post-install enable
-// script; optional preset files, see §3.3) — the operator starts it on demand
-// with `systemctl start <name>` / `systemctl --user start <name>`.
-type PackagingSystemdUnit struct {
-	Name string `yaml:"name,omitempty" json:"name"`
-
-	Scope string `yaml:"scope,omitempty" json:"scope"`
-
-	Exec string `yaml:"exec,omitempty" json:"exec"`
-
-	Description string `yaml:"description,omitempty" json:"description,omitempty"`
-
-	Restart string `yaml:"restart,omitempty" json:"restart,omitempty"`
-
-	After []string `yaml:"after,omitempty" json:"after,omitempty"`
-
-	Wants []string `yaml:"wants,omitempty" json:"wants,omitempty"`
-
-	Environment map[string]string `yaml:"environment,omitempty" json:"environment,omitempty"`
-
-	Working_directory string `yaml:"working_directory,omitempty" json:"working_directory,omitempty"`
 }
 
 // #Service — one service a candy runs, as DESIGN.cue writes it: init-neutral (D-CANDY-3), so it

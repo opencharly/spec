@@ -1,5 +1,7 @@
 package schema
 
+import "list"
+
 // CUE schema for the `candy` kind. #Candy validates ONE candy entity (the value
 // under `candy:` in a kind-keyed candy charly.yml). CLOSED (an unknown top-level
 // key is a typo).
@@ -108,12 +110,7 @@ package schema
 	#Content...
 	os_override?: {[#Name]: #Content} @go(OSOverride,type=map[string]Content)
 
-	// packaging — the native-package metadata for this candy: the SINGLE source
-	// of truth the `charly release-package` plugin (sdk/packagekit) reads to
-	// build distro packages (deb/rpm/archlinux/msix). Any candy may
-	// declare it (kind-blind); the charly candy's charly.yml carries the real
-	// section. Replaces the old `localpkg:` source-dir map — the plugin builds
-	// from the released binary + plugins, not from a bundled source tree.
+	// packaging — the metadata of charly's own packages. One node declares it, `charly-packaging` (D-CANDY-11).
 	packaging?: #Packaging @go(Packaging,optional=nillable)
 
 	// --- networking / routing ---
@@ -174,77 +171,24 @@ package schema
 // Candy sub-shapes (#Candy-prefixed to avoid cross-kind collisions). Each CLOSED.
 // ---------------------------------------------------------------------------
 
-// #Packaging — the native-package metadata section (candy `packaging:`), DESIGN
-// D-CANDY-6: the common fields (name/description/maintainer/…), what core itself
-// needs per package format (`depend`, keyed by the charly package formats
-// deb/rpm/pac), one `variant` per package of the family, and a per-format map
-// (`formats.<fmt>`, keyed by the nFPM format names) for the format-only metadata.
-// CLOSED.
+// #Packaging — the native-package metadata of charly's own packages, which the plugin of
+// `release-package` reads (D-CANDY-6, D-CANDY-11).
 #Packaging: {
-	name:        string & !=""
-	description: string & !=""
-	maintainer:  string & !=""
-	homepage?:   string & !=""
-	license?:    string & !=""
-	section?:    string & !=""
-	priority?:   string & !=""
-	// depend — the OS packages core itself needs, per charly package format
-	// (the build-format words rpm/deb/pac; any other key is rejected). A plugin's packages never appear here: they enter a
-	// variant's package through the plugins the variant lists (D-CANDY-6).
-	depend?: {[or(_buildFormatWord)]: [...(string & !="")]} @go(Depend,type=map[string][]string)
-	// variant — one package of the family per entry (D-CANDY-6). The variant keyed
-	// by `name` is the package of that name; every other variant `<v>` is the
-	// package `<name>-<v>`. No variant may be named `default` (D-DEF-4): the key is
-	// rejected.
-	variant?: {[!="default"]: #PackagingVariant} @go(Variant,type=map[string]*PackagingVariant)
-	// formats — per-format (nFPM name) metadata that is not a dependency.
-	formats?: {[string]: #PackagingFormat} @go(Formats,type=map[string]*PackagingFormat)
-	// systemd — non-autostarting systemd units shipped in the package (system + user
-	// scope). Rendered to /usr/lib/systemd/{system,user}/<name>.service. NEVER enabled
-	// at install (no post-install enable script; optional preset files, see §3.3).
-	systemd?: [...#PackagingSystemdUnit] @go(Systemd,type=[]*PackagingSystemdUnit)
+	name!:   #Name @go(Name,type=string)
+	format!: [...or(_buildFormatWord)] & list.UniqueItems() @go(Format,type=[]string) // the formats it is built in
+	// depend — the OS packages core itself needs, per format. The packages of a plugin enter through the
+	// variants that list the plugin.
+	depend?: {[or(_buildFormatWord)]: #NameSet} @go(Depend,type=map[string][]string)
+	// variant — one package of the family each: the one keyed by `name` is the package of that name, and
+	// every other `<v>` is the package `<name>-<v>`.
+	variant?: {[#Name & !="default"]: #PackagingVariant} @go(Variant,type=map[string]*PackagingVariant)
 }
 
-// #PackagingVariant — one package of the family (D-CANDY-6). Its dependencies are
-// the format's `depend` plus the union of the `package:` of every plugin either
-// list names, never a transcribed list.
+// #PackagingVariant — one package of the family (D-CANDY-6). It needs the `depend` of its format and the
+// `package:` of every plugin either list names. Both name a plugin by its word.
 #PackagingVariant: {
-	description: string & !=""
-	// plugin — the plugin words this variant ships at /usr/lib/charly/plugins/.
-	plugin?: [...(string & !="")] @go(Plugin)
-	// depend — plugin words whose packages this variant needs without shipping the
-	// plugin (a plugin compiled into core).
-	depend?: [...(string & !="")] @go(Depend)
-}
-
-// #PackagingFormat — per-format (nFPM name) packaging metadata.
-#PackagingFormat: {
-	// optdepends — the Arch `optdepend = <pkg>: <desc>` map (nFPM does not emit
-	// optdepends; sdk/packagekit post-processes the .pkg.tar.zst to inject them).
-	optdepends?: {[string]: string} @go(OptDepends,type=map[string]string)
-	recommends?: [...(string & !="")]
-	suggests?:   [...(string & !="")]
-	// publisher — the msix Publisher display name (msix-specific).
-	publisher?: string & !="" @go(Publisher)
-	// properties — the msix Properties (msix-specific).
-	properties?: {[string]: string} @go(Properties,type=map[string]string)
-}
-
-// #PackagingSystemdUnit — one systemd unit shipped in the package (system or
-// user scope). Rendered to /usr/lib/systemd/{system,user}/<name>.service. The
-// unit is INSTALLED but NEVER enabled at install (no post-install enable
-// script; optional preset files, see §3.3) — the operator starts it on demand
-// with `systemctl start <name>` / `systemctl --user start <name>`.
-#PackagingSystemdUnit: {
-	name:        string & !=""
-	scope:       or(_packagingSystemdUnitScopeWord)
-	exec:        string & !=""
-	description?: string & !=""
-	restart?:    or(_packagingSystemdUnitRestartWord)
-	after?:      [...(string & !="")]
-	wants?:      [...(string & !="")]
-	environment?: {[string]: string} @go(Environment,type=map[string]string)
-	working_directory?: string & !=""
+	plugin?: #NameSet @go(Plugin,type=[]string) // shipped beside the binary
+	depend?: #NameSet @go(Depend,type=[]string) // not shipped, such as a built-in plugin
 }
 
 // #Service — one service a candy runs, as DESIGN.cue writes it: init-neutral (D-CANDY-3), so it
@@ -527,17 +471,6 @@ package schema
 // #Candy.status
 _candyStatus: {testing: {}, working: {}, broken: {}} @vocab(spec)
 _candyStatusWord: [for w, _ in _candyStatus {w}]
-// #PackagingSystemdUnit.scope
-_packagingSystemdUnitScope: {system: {}, user: {}} @vocab(spec)
-_packagingSystemdUnitScopeWord: [for w, _ in _packagingSystemdUnitScope {w}]
-// #PackagingSystemdUnit.restart
-_packagingSystemdUnitRestart: {
-	no: {}
-	"on-failure": {}
-	always: {}
-	"unless-stopped": {}
-} @vocab(spec)
-_packagingSystemdUnitRestartWord: [for w, _ in _packagingSystemdUnitRestart {w}]
 // #Service.restart
 _restart: {always: {}, on_failure: {}, never: {}} @vocab(spec)
 _restartWord: [for w, _ in _restart {w}]
