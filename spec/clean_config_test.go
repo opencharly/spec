@@ -11,7 +11,7 @@ package spec
 // default and the operator's 256 GiB would never apply. That is why `clean:` is TYPED
 // in the gate where its older siblings are `_`.
 //
-// The gate below compiles the SAME concatenation the runtime gate runs (schemaconcat
+// The gate below comes from the SAME concatenation the runtime gate runs (schemaconcat
 // over the embedded schema — one concatenation contract), and the decode arms prove
 // the value reaches BOTH per-host consumers: the unified document model and the
 // deploy-config overlay.
@@ -26,8 +26,8 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
-// cleanDoc compiles the shipped schema and returns the #NodeDoc gate, so every arm
-// below unifies against the same gate the loader runs.
+// cleanDoc returns the #NodeDoc gate of the shipped schema, so every arm below unifies
+// against the same gate the loader runs.
 func cleanDoc(t *testing.T) cue.Value {
 	t.Helper()
 	compiled := schematest.Shipped(t)

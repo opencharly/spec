@@ -14,7 +14,7 @@ package spec
 //   - the kind word is recognized by its registered ClassKind provider, like
 //     every plugin-provided kind; this module owns only the contract.
 //
-// The #NodeDoc gate below compiles the same concatenation the runtime gate runs.
+// The #NodeDoc gate below comes from the same concatenation the runtime gate runs.
 
 import (
 	"reflect"

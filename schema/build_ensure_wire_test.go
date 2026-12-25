@@ -9,9 +9,9 @@ import (
 	"github.com/opencharly/spec/internal/schematest"
 )
 
-// buildEnsureRequest compiles the shipped schema and unifies #BuildEnsureRequest
-// with the given document, returning the unification/validation error (nil when
-// the document satisfies the def).
+// buildEnsureRequest unifies #BuildEnsureRequest of the shipped schema with
+// the given document, returning the unification/validation error (nil when the
+// document satisfies the def).
 //
 // It mirrors deploy_from_test.go's helper: same concatenation the runtime and
 // `charly task cue-gen` use, so this exercises the schema as it actually ships.

@@ -9,9 +9,9 @@ import (
 	"github.com/opencharly/spec/internal/schematest"
 )
 
-// boxDefaultsDoc compiles the shipped schema and unifies #Box (the authored box
-// shape) with the given document, returning the error (nil when the
-// document satisfies the def). Same concat the runtime and `charly task cue-gen`
+// boxDefaultsDoc unifies #Box of the shipped schema (the authored box shape) with
+// the given document, returning the error (nil when the document satisfies the
+// def). Same concat the runtime and `charly task cue-gen`
 // use, so this exercises the schema as it ships.
 func boxDefaultsDoc(t *testing.T, doc string) error {
 	t.Helper()

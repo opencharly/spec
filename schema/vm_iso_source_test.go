@@ -9,8 +9,8 @@ import (
 	"github.com/opencharly/spec/internal/schematest"
 )
 
-// vmSource compiles the shipped schema and unifies #VmSource with the given source
-// literal, returning whether it satisfies the schema.
+// vmSource unifies #VmSource of the shipped schema with the given source literal,
+// returning whether it satisfies the schema.
 func vmSource(t *testing.T, src string) error {
 	t.Helper()
 	v := schematest.Shipped(t)

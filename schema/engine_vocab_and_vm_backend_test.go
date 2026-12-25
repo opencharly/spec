@@ -9,9 +9,8 @@ import (
 	"github.com/opencharly/spec/internal/schematest"
 )
 
-// defValue compiles the shipped schema once and returns the named definition plus
-// the CUE context a caller must use to compile its body literals (a value can only
-// be unified with another value from the same context).
+// defValue returns the named definition of the shipped schema and a CUE context for
+// the body literals of the caller.
 func defValue(t *testing.T, name string) (cue.Value, *cue.Context) {
 	t.Helper()
 	v := schematest.Shipped(t)

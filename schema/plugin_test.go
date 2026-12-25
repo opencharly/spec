@@ -9,8 +9,8 @@ import (
 	"github.com/opencharly/spec/internal/schematest"
 )
 
-// pluginValue compiles the shipped schema, looks up #Plugin, and returns whether
-// the given authored plugin body unifies + validates against it. A non-nil error
+// pluginValue returns whether the given authored plugin body unifies + validates
+// against #Plugin of the shipped schema. A non-nil error
 // means the body is rejected (a schema conflict or a concrete-ness failure).
 func pluginValue(t *testing.T, body string) error {
 	t.Helper()

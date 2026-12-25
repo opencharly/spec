@@ -9,8 +9,8 @@ import (
 	"github.com/opencharly/spec/internal/schematest"
 )
 
-// deployFrom compiles the shipped schema and unifies #Deploy with the given
-// from: literal, returning whether it satisfies the schema.
+// deployFrom unifies #Deploy of the shipped schema with the given from: literal,
+// returning whether it satisfies the schema.
 func deployFrom(t *testing.T, from string) error {
 	t.Helper()
 	v := schematest.Shipped(t)

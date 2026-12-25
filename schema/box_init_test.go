@@ -11,8 +11,8 @@ import (
 	"github.com/opencharly/spec/schema"
 )
 
-// boxInit compiles the shipped schema and validates a #Box carrying the given init
-// value, returning whether it satisfies the schema.
+// boxInit validates a #Box of the shipped schema carrying the given init value,
+// returning whether it satisfies the schema.
 func boxInit(t *testing.T, init string) error {
 	t.Helper()
 	v := schematest.Shipped(t)

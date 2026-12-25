@@ -12,8 +12,8 @@ import (
 	specpkg "github.com/opencharly/spec/spec"
 )
 
-// buildkitDoc compiles the shipped schema and returns the load-time document gate
-// (#NodeDoc) unified with the given charly.yml document, plus the unification error.
+// buildkitDoc returns the load-time document gate of the shipped schema (#NodeDoc)
+// unified with the given charly.yml document, plus the unification error.
 //
 // It is the SAME concatenation the runtime loader and `charly task cue-gen` use, so
 // a document accepted here is accepted by the gate that actually guards a project —
