@@ -109,3 +109,22 @@ func TestDeploymentKindRowIsClosed(t *testing.T) {
 		}
 	}
 }
+
+// TestAnEngineHostIsAHostOfAKind: a plugin's module cites the `host` of its row, and the row takes it and
+// no device it does not name (D-NEST-7).
+func TestAnEngineHostIsAHostOfAKind(t *testing.T) {
+	root := schematest.Shipped(t)
+	host := root.LookupPath(cue.ParsePath("#EngineHost"))
+	row := root.LookupPath(cue.ParsePath("#DeploymentKindRow")).FillPath(cue.ParsePath("host"), host)
+	if err := row.Validate(); !host.Exists() || err != nil {
+		t.Fatalf("#EngineHost as the host of a row: exists=%v, %v", host.Exists(), err)
+	}
+	for body, ok := range map[string]bool{
+		`{device: {fuse: {}, tun: {}}, isolation: userns: {}}`:          true,
+		`{device: {fuse: {}, tun: {}, kvm: {}}, isolation: userns: {}}`: false,
+	} {
+		if err := host.Unify(cuecontext.New().CompileString(body)).Validate(cue.Concrete(true)); (err == nil) != ok {
+			t.Errorf("%s: accepted=%v, want %v: %v", body, err == nil, ok, err)
+		}
+	}
+}

@@ -25,6 +25,9 @@ package schema
 	flags?: [...#CLIArg]
 }
 
+// D-PROTO-8: the deadline of a command, in its argument definition; never an argument of the call.
+#CommandDeadline: {deadline!: #Duration & !~"^0+(ms|s|m|h)$"} @owner(spec)
+
 #CLIModel: {
 	name: string & !=""
 	version: string

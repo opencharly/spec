@@ -10,9 +10,9 @@ package schema
 _stepOutcome: {passed: {}, failed: {}, skipped: {}} @vocab(spec)
 _stepOutcomeWord: [for w, _ in _stepOutcome {w}]
 
-// #StepInput — a node of the call's project and the authored steps to run against it. The request
-// names no venue, phase or operating system: core resolves them (D-PROTO-15).
-#StepInput: {node!: #Ref, step!: [...#Step]}
+// #StepInput — a node of the call, the authored steps to run against it, and the variables a stage
+// gives them. The request names no venue, phase or operating system: core resolves them (D-PROTO-15).
+#StepInput: {node!: #Ref, step!: [...#Step], env?: {[#EnvName]: #Text}}
 
 // #StepOutput — one verdict per requested step, in request order.
 #StepOutput: {result!: [...#StepVerdict]}

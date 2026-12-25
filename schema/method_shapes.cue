@@ -6,8 +6,9 @@ package schema
 #RealizeInput:      {#RealizationFields...}
 #AdmitInput:        {#RealizationFields...}
 #ValidateOutput:    {diagnostic: [...#Diagnostic]}
-#MigrateInput:      {identity!: #Ref, body!: #Opaque}                                                                                                     // S10
-#MigrateOutput:     {body!: #Opaque, change: [...#Text]}                                                                                                  // S10
+// D-SCH-5: `tag` or `rev` is what the document's entry gave, absent for a built-in plugin; `referrer` is every node that references this one.
+#MigrateInput:      {identity!: #Ref, body!: #Opaque, tag?: #RepositoryTag, rev?: #Rev, referrer: [...#KindNode]} // S10
+#MigrateOutput:     {body!: #Opaque, change: [...#Text], absorb: [...#Ref]} // S10; `absorb`: the referrers this body takes over, which core removes
 #CallInput:         {request!: #Opaque}                                                                                                                   // S10
 #CallOutput:        {reply!: #Opaque}                                                                                                                     // S10
 #Event: {
@@ -34,6 +35,7 @@ package schema
 _bound:         #BoundTable
 _bound:         {env: {applied: true, bound: #BoundEnv}, secret: {applied: true, bound: {}}, endpoint: {bound: #Endpoint}, network: {applied: true, bound: {}}, harness: {bound: {}}}
 #BoundEnv:      {value!: #InitNeutral}
+_appliedWord:   [for w, r in _bound if r.applied {w}]
 #Binding:       or([for _, a in #BindingAlt {a}])
 #BindingAlt:    {for t, r in _bound {(t): {(t)!: r.bound, #BindingFields...}}}
 #BindingFields: {name!: #Text}

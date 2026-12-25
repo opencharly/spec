@@ -20,7 +20,7 @@ package schema
 	category:     *"development" | #SkillCategoryWord
 	trigger?:     #TextSet
 	agent?:       #SkillAgent
-	owner?:       #Name // the candy whose composed chain carries the skill's file and its `skill` label (DESIGN §16.6)
+	owner?:       #Ref @ref(candy, box) // the candy whose composed chain carries the skill's file and its `skill` label (DESIGN §16.6)
 }
 #Skill: {#SkillFields...}
 #SkillAgent: {model: *"inherit" | #Text, tool?: #TextSet}

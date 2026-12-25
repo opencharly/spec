@@ -44,6 +44,7 @@ migration consumes them.
 - `package:` is a list. Write a bare OS package name or
   `<manager>:<locator>`. Put settings in that manager's `{name, config}` mapping.
   Do not attach a manager prefix to an OS package merely to select its OS.
+  A list names each package once, with or without a config (D-CANDY-2).
 - `package_repo:` names each repository. Its fields are `url` and optional
   `gpgkey`, both URLs. Registry-specific metadata isn't implied by either URL.
 - `os_override:` uses the same content shape. The signed rule is that the most

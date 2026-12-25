@@ -110,3 +110,9 @@ _placementWord: [for w, _ in _placement {w}]
 	// deployment installs onto the host it reached, so its install gates are not a create-only matter.
 	connect_create: *false | bool
 } @owner(core)
+
+// What a container engine needs from the deployment it runs in (D-NEST-7): the `host` of the row of
+// each kind that runs on one. A `kubernetes` inside another deployment is always created, so it runs
+// its nodes on an engine there.
+#EngineHost:   {device: #EngineDevice, isolation: {userns: _}} @go(-) @owner(spec)
+#EngineDevice: {fuse: _, tun: _} @go(-) @owner(spec)

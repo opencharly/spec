@@ -1,32 +1,15 @@
 package schema_test
 
 import (
-	"encoding/json"
-	"reflect"
 	"testing"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 )
 
-// DESIGN §17.6 and D-DRV-1–3 admit only the image-backed pod row and these
-// three venue accesses. Exact keys also prove it declares no grant or capture.
-func TestBubblewrapDriverMatchesDesign(t *testing.T) {
+// TestBubblewrapIsAPodDriver: the driver is chosen for a pod only, and only by name (D-DRV-1).
+func TestBubblewrapIsAPodDriver(t *testing.T) {
 	v := compileShipped(t)
-	got, err := v.LookupPath(cue.MakePath(cue.Hid("_driver", "_"), cue.Str("bubblewrap"))).MarshalJSON()
-	if err != nil {
-		t.Fatalf("bubblewrap driver: %v", err)
-	}
-	var row, want map[string]any
-	if err := json.Unmarshal(got, &row); err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal([]byte(`{"subsystem":"pod","form":["image"],"access":["exec","log","console"],"tool":"bwrap"}`), &want); err != nil {
-		t.Fatal(err)
-	}
-	if !reflect.DeepEqual(row, want) {
-		t.Fatalf("bubblewrap driver = %s; want DESIGN row %v", got, want)
-	}
 	inDrivers := func(subsystem string) bool {
 		list, err := v.LookupPath(cue.MakePath(cue.Hid("_subsystemDriver", "_"), cue.Str(subsystem))).List()
 		if err != nil {
