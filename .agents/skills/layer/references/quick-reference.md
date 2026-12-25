@@ -29,7 +29,7 @@ charly candy add-pac sshd openssh
 
 # Set any field by dot-path (value is parsed as YAML):
 charly candy set sshd env.SSHD_PORT 22
-charly candy set sshd service.name sshd
+charly candy set sshd service.sshd.exec '/usr/sbin/sshd -D'
 charly candy set sshd port '["22:22"]'
 charly candy set sshd require '[build-toolchain]'
 
