@@ -21,6 +21,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/opencharly/spec/atomicfile"
 	"github.com/opencharly/spec/lock"
 	"go.yaml.in/yaml/v4"
 )
@@ -126,27 +127,8 @@ func Apply(path string, mutate func(root *yaml.Node) (changed bool, err error)) 
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("per-host config %s: mkdir: %w", path, err)
 	}
-	tmp, err := os.CreateTemp(dir, ".charly-perhost-*")
-	if err != nil {
-		return fmt.Errorf("per-host config %s: tempfile: %w", path, err)
-	}
-	name := tmp.Name()
-	if _, werr := tmp.Write(out); werr != nil {
-		_ = tmp.Close()
-		_ = os.Remove(name)
-		return fmt.Errorf("per-host config %s: write: %w", path, werr)
-	}
-	if cerr := tmp.Close(); cerr != nil {
-		_ = os.Remove(name)
-		return fmt.Errorf("per-host config %s: close: %w", path, cerr)
-	}
-	if merr := os.Chmod(name, 0o600); merr != nil {
-		_ = os.Remove(name)
-		return fmt.Errorf("per-host config %s: chmod: %w", path, merr)
-	}
-	if rerr := os.Rename(name, path); rerr != nil {
-		_ = os.Remove(name)
-		return fmt.Errorf("per-host config %s: rename: %w", path, rerr)
+	if err := atomicfile.Write(path, out, 0o600); err != nil {
+		return fmt.Errorf("per-host config %s: %w", path, err)
 	}
 	return nil
 }
