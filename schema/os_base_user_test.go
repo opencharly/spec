@@ -6,20 +6,15 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
 // TestTheOsBaseUserIsAName holds DESIGN.cue's `base_user?: #Name`: the account an image of this os
 // adopts is a name, and the uid, gid and home are image facts. The struct form is refused, so a
 // consumer cannot author them.
 func TestTheOsBaseUserIsAName(t *testing.T) {
-	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concat schema: %v", err)
-	}
+	osDef := schematest.Shipped(t).LookupPath(cue.ParsePath("#Os"))
 	ctx := cuecontext.New()
-	osDef := ctx.CompileString(src).LookupPath(cue.ParsePath("#Os"))
 	if osDef.Err() != nil {
 		t.Fatalf("#Os: %v", osDef.Err())
 	}

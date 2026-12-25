@@ -4,19 +4,14 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 	"encoding/json"
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 	"github.com/opencharly/spec/spec"
 	"testing"
 )
 
 func TestSignedActionFileProjection(t *testing.T) {
+	def := schematest.Shipped(t).LookupPath(cue.ParsePath("#ActionFile"))
 	ctx := cuecontext.New()
-	source, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	def := ctx.CompileString(source).LookupPath(cue.ParsePath("#ActionFile"))
 	v := def.Unify(ctx.CompileString(`{path:"/opt/fixture",content:"inert"}`))
 	if err := v.Validate(cue.Concrete(true)); err != nil {
 		t.Fatal(err)

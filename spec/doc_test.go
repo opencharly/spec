@@ -14,7 +14,7 @@ package spec
 //   - the kind word is recognized by its registered ClassKind provider, like
 //     every plugin-provided kind; this module owns only the contract.
 //
-// The #NodeDoc gate below compiles the same concatenation the runtime gate runs.
+// The #NodeDoc gate below comes from the same concatenation the runtime gate runs.
 
 import (
 	"reflect"
@@ -22,10 +22,9 @@ import (
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
-	"go.yaml.in/yaml/v4"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
+	"go.yaml.in/yaml/v4"
 )
 
 // authoredDocNode is the authoring shape: one charly.yml entity named "site"
@@ -55,14 +54,7 @@ func TestDocNode_IsANodeFormDocument(t *testing.T) {
 }
 
 func TestDocNode_PassesTheNodeDocGate(t *testing.T) {
-	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concat schema: %v", err)
-	}
-	compiled := cuecontext.New().CompileString(src)
-	if compiled.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", compiled.Err())
-	}
+	compiled := schematest.Shipped(t)
 	gate := compiled.LookupPath(cue.ParsePath("#NodeDoc"))
 	if !gate.Exists() {
 		t.Fatal("#NodeDoc is not defined in the shipped schema")

@@ -6,24 +6,16 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
-// pluginValue compiles the shipped schema, looks up #Plugin, and returns whether
-// the given authored plugin body unifies + validates against it. A non-nil error
+// pluginValue returns whether the given authored plugin body unifies + validates
+// against #Plugin of the shipped schema. A non-nil error
 // means the body is rejected (a schema conflict or a concrete-ness failure).
 func pluginValue(t *testing.T, body string) error {
 	t.Helper()
-	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(src)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	pl := v.LookupPath(cue.ParsePath("#Plugin"))
 	if !pl.Exists() {
 		t.Fatal("#Plugin is not defined in the shipped schema")
