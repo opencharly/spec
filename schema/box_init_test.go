@@ -7,23 +7,16 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
+	"github.com/opencharly/spec/internal/schematest"
 	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
 )
 
-// boxInit compiles the shipped schema and validates a #Box carrying the given init
-// value, returning whether it satisfies the schema.
+// boxInit validates a #Box of the shipped schema carrying the given init value,
+// returning whether it satisfies the schema.
 func boxInit(t *testing.T, init string) error {
 	t.Helper()
-	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(src)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	box := v.LookupPath(cue.ParsePath("#Box"))
 	if !box.Exists() {
 		t.Fatal("#Box is not defined in the shipped schema")
@@ -87,15 +80,8 @@ func TestBoxInitDocumentsItsInvariant(t *testing.T) {
 //     at the TOP LEVEL of the unified struct, which Final() accepts as an "incomplete value".
 func unifyDefMode(t *testing.T, def, value string, mode ...cue.Option) error {
 	t.Helper()
-	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(src)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	d := v.LookupPath(cue.ParsePath(def))
 	if !d.Exists() {
 		t.Fatalf("%s is not defined in the shipped schema", def)

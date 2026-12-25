@@ -12,6 +12,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/opencharly/spec/internal/boundtest"
 )
 
 // signalStopEnv holds the script the helper process runs.
@@ -87,7 +89,7 @@ func TestSignalStopsRunningCommands(t *testing.T) {
 					t.Errorf("the process ended with %v, want signal %v", state, sig)
 				}
 				// SIGKILL is sent before the process ends; a killed process ends when it is next scheduled.
-				until(t, "a process of the command outlived the signal", func() bool {
+				boundtest.Until(t, "a process of the command outlived the signal", func() bool {
 					return syscall.Kill(-group, 0) != nil
 				})
 				if rest, _ := out.ReadString('\n'); strings.Contains(rest, wentOn) {

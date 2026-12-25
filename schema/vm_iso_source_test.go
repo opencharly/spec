@@ -6,23 +6,15 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
-// vmSource compiles the shipped schema and unifies #VmSource with the given source
-// literal, returning whether it satisfies the schema.
+// vmSource unifies #VmSource of the shipped schema with the given source literal,
+// returning whether it satisfies the schema.
 func vmSource(t *testing.T, src string) error {
 	t.Helper()
-	schemaSrc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(schemaSrc)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	def := v.LookupPath(cue.ParsePath("#VmSource"))
 	if !def.Exists() {
 		t.Fatal("#VmSource is not defined in the shipped schema")
@@ -124,15 +116,8 @@ func TestVmSourceIsoRejectsCrossBranchFields(t *testing.T) {
 // written as PARITY with the bootstrap arm rather than against a bare mode, so it keeps
 // holding if that contract ever moves.
 func TestVmSourceIsoRequiresDistroLikeBootstrap(t *testing.T) {
-	schemaSrc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(schemaSrc)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	def := v.LookupPath(cue.ParsePath("#VmSource"))
 
 	concrete := func(lit string) error {
@@ -180,15 +165,8 @@ func TestVmSourceIsoRejectsUnknownDistro(t *testing.T) {
 // distro entity will carry: the cidata volume label, the two required archinstall answer
 // files, and a `when:`-guarded optional one.
 func TestDistroInstallerAcceptsTheOmarchyShape(t *testing.T) {
-	schemaSrc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(schemaSrc)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	def := v.LookupPath(cue.ParsePath("#DistroInstaller"))
 	if !def.Exists() {
 		t.Fatal("#DistroInstaller is not defined in the shipped schema")
@@ -213,9 +191,8 @@ func TestDistroInstallerAcceptsTheOmarchyShape(t *testing.T) {
 // The volume label is what the installer greps for; a stray slash or space silently
 // produces a volume nothing mounts.
 func TestDistroInstallerRejectsAMalformedVolumeID(t *testing.T) {
-	schemaSrc, _, _ := schemaconcat.ConcatSchema(schema.FS, ".", nil)
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(schemaSrc)
 	def := v.LookupPath(cue.ParsePath("#DistroInstaller"))
 	for _, bogus := range []string{"ci data", "ci/data", ""} {
 		unified := def.Unify(ctx.CompileString(`{
@@ -237,15 +214,8 @@ func TestDistroInstallerRejectsAMalformedVolumeID(t *testing.T) {
 // It is an int (bytes), not a suffixed string: the arithmetic happens in the template, and
 // a template is the wrong place to parse "40G".
 func TestInstallerSeedContextCarriesTheDiskSize(t *testing.T) {
-	schemaSrc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(schemaSrc)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	def := v.LookupPath(cue.ParsePath("#InstallerSeedContext"))
 	if !def.Exists() {
 		t.Fatal("#InstallerSeedContext is not defined in the shipped schema")

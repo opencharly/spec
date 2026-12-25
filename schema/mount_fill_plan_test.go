@@ -6,19 +6,14 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
 // A fill plan names at least one mount, and each mount its volume, guest path and rows: a plan that
 // would run nothing is not written, so it is not a valid one.
 func TestMountFillPlanShape(t *testing.T) {
-	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	def := schematest.Shipped(t).LookupPath(cue.ParsePath("#MountFillPlan"))
 	ctx := cuecontext.New()
-	def := ctx.CompileString(src).LookupPath(cue.ParsePath("#MountFillPlan"))
 	if !def.Exists() {
 		t.Fatal("#MountFillPlan is not defined in the shipped schema")
 	}

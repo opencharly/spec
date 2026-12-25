@@ -1,7 +1,6 @@
 package spec
 
 import (
-	"os"
 	"strings"
 	"testing"
 
@@ -10,24 +9,8 @@ import (
 
 	"go.yaml.in/yaml/v4"
 
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
-
-// loadStageParallelSchema compiles the SAME concatenation the runtime and `charly task cue-gen` use
-// (schemaconcat.ConcatSchema — R3: one concatenation contract), so this test exercises the
-// schema as it actually ships rather than a hand-written excerpt of it.
-func loadStageParallelSchema(t *testing.T) cue.Value {
-	t.Helper()
-	src, _, err := schemaconcat.ConcatSchema(os.DirFS(".."), "schema", nil)
-	if err != nil {
-		t.Fatalf("concat schema: %v", err)
-	}
-	v := cuecontext.New().CompileString(src)
-	if err := v.Err(); err != nil {
-		t.Fatalf("compile schema: %v", err)
-	}
-	return v
-}
 
 // assertStepDefRejectAccept runs ONE accept/reject case against a schema def:
 // the table-runner body shared by the stage/parallel schema tests (R3 — the
@@ -60,7 +43,7 @@ func assertStepDefRejectAccept(t *testing.T, schema cue.Value, defPath, label, v
 // CUE is the only type-level enforcement (gengotypes renders `Parallel bool`); the schema
 // gate is exercised here with accept/reject cases.
 func TestDeployParallelScalarTyped(t *testing.T) {
-	schema := loadStageParallelSchema(t)
+	schema := schematest.Shipped(t)
 
 	for _, tc := range []struct {
 		name   string

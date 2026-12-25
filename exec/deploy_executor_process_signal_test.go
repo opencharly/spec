@@ -10,8 +10,8 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"time"
 
+	"github.com/opencharly/spec/internal/boundtest"
 	"github.com/opencharly/spec/proc"
 	"github.com/opencharly/spec/spec"
 )
@@ -75,7 +75,7 @@ func signalOwnerOfStartedProcess(t *testing.T, mode string) {
 		if ws := state.Sys().(syscall.WaitStatus); !ws.Signaled() || ws.Signal() != syscall.SIGTERM {
 			t.Errorf("the owner ended with %v, want signal %v", state, syscall.SIGTERM)
 		}
-	case <-time.After(time.Minute): // six times the grace
+	case <-boundtest.Limit(t):
 		_ = owner.Process.Kill()
 		_ = syscall.Kill(-pid, syscall.SIGKILL)
 		t.Fatal("the signal did not end the owner")

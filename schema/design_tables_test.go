@@ -1,8 +1,8 @@
 // design_tables_test.go — every table spec ports from DESIGN.cue is compared with DESIGN.cue.
 //
 // The contract is `DESIGN.cue` in the umbrella repository, and spec's `schema/` is a port of it, so
-// this test reads the document from there and compares each ported table row by row. A row on one
-// side only is a failure, whichever side carries it.
+// these tests read the document from there and compare each ported table row by row, and each operation
+// table of a verb with all it reaches. A row on one side only is a failure, whichever side carries it.
 //
 // The rows come from the CUE SYNTAX of both files, not from a compiled value: the tables are hidden
 // fields of a package this module does not import, and a copy of the whole document here would be a
@@ -13,6 +13,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -155,29 +156,68 @@ func TestTheComparisonReportsADifference(t *testing.T) {
 	}
 }
 
+// definitionForms returns the form of every field a CUE file declares at its top, by name.
+func definitionForms(t *testing.T, where, src string) map[string]string {
+	t.Helper()
+	file, err := parser.ParseFile(where, src)
+	if err != nil {
+		t.Fatalf("%s: %v", where, err)
+	}
+	out := map[string]string{}
+	for _, decl := range file.Decls {
+		if field, ok := decl.(*ast.Field); ok {
+			text, err := format.Node(field.Value, format.Simplify())
+			if err != nil {
+				t.Fatalf("%s: %v", where, err)
+			}
+			out[fieldName(field.Label)] = strings.Join(strings.Fields(string(text)), " ")
+		}
+	}
+	return out
+}
+
+// citedName matches a definition or a hidden field where a form cites it.
+var citedName = regexp.MustCompile(`[#_]\w+`)
+
+// TestEveryOperationTableMatchesDesignCue holds the operations of each verb (D-VERB-4), a table named
+// `#<Verb>CheckAlt`, and every form of verb.cue such a table reaches, to the ones DESIGN.cue declares.
+func TestEveryOperationTableMatchesDesignCue(t *testing.T) {
+	src, err := os.ReadFile("verb.cue")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, want := definitionForms(t, "verb.cue", string(src)), definitionForms(t, "DESIGN.cue", designCue(t))
+	var names []string
+	for name := range got {
+		if strings.HasSuffix(name, "CheckAlt") {
+			names = append(names, name)
+		}
+	}
+	if len(names) == 0 {
+		t.Fatal("verb.cue declares no operation table — the test would compare nothing")
+	}
+	seen := map[string]bool{}
+	for len(names) > 0 {
+		name := names[0]
+		names = names[1:]
+		form, declared := got[name]
+		if seen[name] || !declared {
+			continue
+		}
+		seen[name] = true
+		if form != want[name] {
+			t.Errorf("%s is %s, and DESIGN.cue has %q", name, form, want[name])
+		}
+		names = append(names, citedName.FindAllString(form, -1)...)
+	}
+}
+
 // TestTheComposedShapesAreDesigns holds the forms the tests put in the place of the placeholders to the
 // ones DESIGN.cue declares. #InnerCandyName is not one of them: its form names the kinds and the
 // fields of a candy, which their plugins declare.
 func TestTheComposedShapesAreDesigns(t *testing.T) {
-	forms := func(where, src string) map[string]string {
-		file, err := parser.ParseFile(where, src)
-		if err != nil {
-			t.Fatalf("%s: %v", where, err)
-		}
-		out := map[string]string{}
-		for _, decl := range file.Decls {
-			if field, ok := decl.(*ast.Field); ok {
-				text, err := format.Node(field.Value, format.Simplify())
-				if err != nil {
-					t.Fatalf("%s: %v", where, err)
-				}
-				out[fieldName(field.Label)] = strings.Join(strings.Fields(string(text)), " ")
-			}
-		}
-		return out
-	}
-	want := forms("DESIGN.cue", designCue(t))
-	composed := forms("schematest", schematest.Shapes)
+	want := definitionForms(t, "DESIGN.cue", designCue(t))
+	composed := definitionForms(t, "schematest", schematest.Shapes)
 	delete(composed, "#InnerCandyName")
 	if len(composed) == 0 {
 		t.Fatal("no form to compare")

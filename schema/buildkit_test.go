@@ -7,28 +7,21 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
+
 	specpkg "github.com/opencharly/spec/spec"
 )
 
-// buildkitDoc compiles the shipped schema and returns the load-time document gate
-// (#NodeDoc) unified with the given charly.yml document, plus the unification error.
+// buildkitDoc returns the load-time document gate of the shipped schema (#NodeDoc)
+// unified with the given charly.yml document, plus the unification error.
 //
 // It is the SAME concatenation the runtime loader and `charly task cue-gen` use, so
 // a document accepted here is accepted by the gate that actually guards a project —
 // not by a hand-built copy of the schema.
 func buildkitDoc(t *testing.T, doc string) (cue.Value, error) {
 	t.Helper()
-	schemaSrc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(schemaSrc)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	def := v.LookupPath(cue.ParsePath("#NodeDoc"))
 	if !def.Exists() {
 		t.Fatal("#NodeDoc is not defined in the shipped schema")
@@ -113,12 +106,8 @@ section: build: {
 	reply := `
 {engine: "podman", daemon: {max_parallelism: 2, reserved_space: "40GB"}}
 `
-	schemaSrc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(schemaSrc)
 	def := v.LookupPath(cue.ParsePath("#BuildResolveReply"))
 	if !def.Exists() {
 		t.Fatal("#BuildResolveReply is not defined in the shipped schema")

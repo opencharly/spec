@@ -12617,18 +12617,12 @@ type KubeCheckRaw struct {
 
 type CdpCheckAlt struct {
 	Status struct {
-		Status struct {
-		} `yaml:"status,omitempty" json:"status"`
+		Status CdpCheckEndpoint `yaml:"status,omitempty" json:"status"`
 	} `yaml:"status,omitempty" json:"status"`
 
 	Tab struct {
-		Tab struct {
-		} `yaml:"tab,omitempty" json:"tab"`
+		Tab CdpCheckEndpoint `yaml:"tab,omitempty" json:"tab"`
 	} `yaml:"tab,omitempty" json:"tab"`
-
-	Open struct {
-		Open CdpCheckOpen `yaml:"open,omitempty" json:"open"`
-	} `yaml:"open,omitempty" json:"open"`
 
 	Text struct {
 		Text CdpCheckText `yaml:"text,omitempty" json:"text"`
@@ -12637,30 +12631,24 @@ type CdpCheckAlt struct {
 	Screenshot struct {
 		Screenshot CdpCheckScreenshot `yaml:"screenshot,omitempty" json:"screenshot"`
 	} `yaml:"screenshot,omitempty" json:"screenshot"`
-
-	Session struct {
-		Session CdpCheckSession `yaml:"session,omitempty" json:"session"`
-	} `yaml:"session,omitempty" json:"session"`
 }
 
-type CdpCheckOpen struct {
-	Url Url `yaml:"url,omitempty" json:"url"`
+// D-CAP-8: the browser is reached by the name of the endpoint the stack provides for it. D-VERB-1: a
+// `url` is loaded in a page of the check's own, which is gone when the check ends; no open tab changes.
+type CdpCheckEndpoint struct {
+	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
 }
 
 type CdpCheckText struct {
+	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
+
 	Url Url `yaml:"url,omitempty" json:"url"`
 }
 
 type CdpCheckScreenshot struct {
+	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
+
 	Url Url `yaml:"url,omitempty" json:"url,omitempty"`
-}
-
-type CdpCheckSession struct {
-	Action string `yaml:"action,omitempty" json:"action"`
-
-	Fps Count `yaml:"fps,omitempty" json:"fps,omitempty"`
-
-	Tab Text `yaml:"tab,omitempty" json:"tab,omitempty"`
 }
 
 type DbusCheckAlt struct {
@@ -12727,8 +12715,9 @@ type McpCheckCall struct {
 }
 
 // One observation of a screen, over whatever display transport the venue serves (VNC, SPICE, a
-// compositor, an IP-KVM): its pixels or a window. A recording is `instrument`; a judgement about a
-// screen is a `harness_check` whose `evidence` includes `display`.
+// compositor, an IP-KVM): what it shows or holds. A recording is `instrument`; a judgement about a
+// screen is a `harness_check` whose `evidence` includes `display`. D-VERB-1: no operation presses a key,
+// moves a window or starts a program; an action on a screen is the command of a `run:` step.
 // D-VERB-4: one operation key per arm. These are the operations authored documents dispatch
 // through the display check; a compositor-specific operation stays with the compositor that owns it.
 type DisplayCheckAlt struct {
@@ -12745,41 +12734,10 @@ type DisplayCheckAlt struct {
 		Window DisplayWindow `yaml:"window,omitempty" json:"window"`
 	} `yaml:"window,omitempty" json:"window"`
 
-	Key struct {
-		Key DisplayKey `yaml:"key,omitempty" json:"key"`
-	} `yaml:"key,omitempty" json:"key"`
-
-	Type struct {
-		Type DisplayText `yaml:"type,omitempty" json:"type"`
-	} `yaml:"type,omitempty" json:"type"`
-
-	Click struct {
-		Click DisplayPointer `yaml:"click,omitempty" json:"click"`
-	} `yaml:"click,omitempty" json:"click"`
-
-	Mouse struct {
-		Mouse DisplayPointer `yaml:"mouse,omitempty" json:"mouse"`
-	} `yaml:"mouse,omitempty" json:"mouse"`
-
-	Focus struct {
-		Focus DisplayTarget `yaml:"focus,omitempty" json:"focus"`
-	} `yaml:"focus,omitempty" json:"focus"`
-
-	Close struct {
-		Close DisplayTarget `yaml:"close,omitempty" json:"close"`
-	} `yaml:"close,omitempty" json:"close"`
-
-	Minimize struct {
-		Minimize DisplayTarget `yaml:"minimize,omitempty" json:"minimize"`
-	} `yaml:"minimize,omitempty" json:"minimize"`
-
 	Clipboard struct {
-		Clipboard DisplayClipboard `yaml:"clipboard,omitempty" json:"clipboard"`
+		Clipboard struct {
+		} `yaml:"clipboard,omitempty" json:"clipboard"`
 	} `yaml:"clipboard,omitempty" json:"clipboard"`
-
-	Exec struct {
-		Exec DisplayCommand `yaml:"exec,omitempty" json:"exec"`
-	} `yaml:"exec,omitempty" json:"exec"`
 
 	Surface struct {
 		Surface DisplaySurface `yaml:"surface,omitempty" json:"surface"`
@@ -12806,38 +12764,6 @@ type DisplayWindow struct {
 	App_id Text `yaml:"app_id,omitempty" json:"app_id,omitempty"`
 
 	Title Text `yaml:"title,omitempty" json:"title,omitempty"`
-}
-
-type DisplayKey struct {
-	Key Text `yaml:"key,omitempty" json:"key"`
-
-	Combo Text `yaml:"combo,omitempty" json:"combo,omitempty"`
-}
-
-type DisplayText struct {
-	Text Text `yaml:"text,omitempty" json:"text"`
-}
-
-type DisplayPointer struct {
-	X int64 `yaml:"x,omitempty" json:"x"`
-
-	Y int64 `yaml:"y,omitempty" json:"y"`
-
-	Button string `yaml:"button,omitempty" json:"button,omitempty"`
-}
-
-type DisplayTarget struct {
-	Target Text `yaml:"target,omitempty" json:"target"`
-}
-
-type DisplayClipboard struct {
-	Action string `yaml:"action,omitempty" json:"action"`
-
-	Text Text `yaml:"text,omitempty" json:"text,omitempty"`
-}
-
-type DisplayCommand struct {
-	Command Text `yaml:"command,omitempty" json:"command"`
 }
 
 // The compositor's own surfaces, named as CONCEPTS rather than as one compositor's operations: a

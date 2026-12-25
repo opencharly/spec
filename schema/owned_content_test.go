@@ -7,8 +7,7 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
 // owned_content_test.go — the #OwnedContent* wire shapes of ops.OpContent (M1, Content -> IR): what a
@@ -17,15 +16,8 @@ import (
 // validateDef unifies a literal with one definition of the shipped schema and validates it concretely.
 func validateDef(t *testing.T, def, literal string) error {
 	t.Helper()
-	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(src)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	d := v.LookupPath(cue.ParsePath(def))
 	if !d.Exists() {
 		t.Fatalf("%s is not defined in the shipped schema", def)

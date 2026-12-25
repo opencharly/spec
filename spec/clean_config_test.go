@@ -11,7 +11,7 @@ package spec
 // default and the operator's 256 GiB would never apply. That is why `clean:` is TYPED
 // in the gate where its older siblings are `_`.
 //
-// The gate below compiles the SAME concatenation the runtime gate runs (schemaconcat
+// The gate below comes from the SAME concatenation the runtime gate runs (schemaconcat
 // over the embedded schema — one concatenation contract), and the decode arms prove
 // the value reaches BOTH per-host consumers: the unified document model and the
 // deploy-config overlay.
@@ -21,25 +21,16 @@ import (
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
-	"go.yaml.in/yaml/v4"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
+	"go.yaml.in/yaml/v4"
 )
 
-// cleanDoc compiles the shipped schema and returns the #NodeDoc gate, so every arm
-// below unifies against the same gate the loader runs.
+// cleanDoc returns the #NodeDoc gate of the shipped schema, so every arm below unifies
+// against the same gate the loader runs.
 func cleanDoc(t *testing.T) cue.Value {
 	t.Helper()
-	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concat schema: %v", err)
-	}
-	ctx := cuecontext.New()
-	compiled := ctx.CompileString(src)
-	if compiled.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", compiled.Err())
-	}
+	compiled := schematest.Shipped(t)
 	gate := compiled.LookupPath(cue.ParsePath("#NodeDoc"))
 	if !gate.Exists() {
 		t.Fatal("#NodeDoc is not defined in the shipped schema")

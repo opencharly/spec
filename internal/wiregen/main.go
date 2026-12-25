@@ -21,6 +21,8 @@ import (
 	"cuelang.org/go/cue/cuecontext"
 	"cuelang.org/go/cue/load"
 	protobuf "github.com/emicklei/proto"
+
+	"github.com/opencharly/spec/atomicfile"
 )
 
 type protocolModel struct {
@@ -389,7 +391,7 @@ func writeDoc(out io.Writer, doc, indent string) {
 	}
 }
 
-func writeIfChanged(path string, data []byte) (returnErr error) {
+func writeIfChanged(path string, data []byte) error {
 	if strings.HasSuffix(path, ".go") {
 		formatted, err := format.Source(data)
 		if err != nil {
@@ -403,24 +405,5 @@ func writeIfChanged(path string, data []byte) (returnErr error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".wiregen-*")
-	if err != nil {
-		return err
-	}
-	tmpName := tmp.Name()
-	defer func() {
-		if err := os.Remove(tmpName); err != nil && !errors.Is(err, os.ErrNotExist) {
-			returnErr = errors.Join(returnErr, fmt.Errorf("remove temporary generated wire file: %w", err))
-		}
-	}()
-	if _, err := tmp.Write(data); err != nil {
-		return errors.Join(err, tmp.Close())
-	}
-	if err := tmp.Chmod(0o644); err != nil {
-		return errors.Join(err, tmp.Close())
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	return os.Rename(tmpName, path)
+	return atomicfile.Write(path, data, 0o644)
 }

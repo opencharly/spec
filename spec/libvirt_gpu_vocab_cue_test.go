@@ -58,8 +58,6 @@ func TestLibvirtVideoVocabulariesAreClosed(t *testing.T) {
 			if err := def.Err(); err != nil {
 				t.Fatalf("lookup %s: %v", tc.def, err)
 			}
-			// The value must be compiled in the SAME context as the schema; unifying
-			// across contexts is not meaningful.
 			val := cuecontext.New().CompileString(tc.value)
 			if err := val.Err(); err != nil {
 				t.Fatalf("compile value: %v", err)

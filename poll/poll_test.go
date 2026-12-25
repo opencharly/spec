@@ -7,6 +7,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/opencharly/spec/internal/boundtest"
 )
 
 // fakeClock drives PollUntil deterministically: after(d) advances the clock by
@@ -168,7 +170,7 @@ func TestPollUntil_PerAttemptBoundsBlockingCond(t *testing.T) {
 		if !errors.Is(err, ErrPollCapExceeded) {
 			t.Fatalf("blocking cond should be per-attempt-cancelled then hit the cap, got %v", err)
 		}
-	case <-time.After(2 * time.Second):
+	case <-boundtest.Limit(t):
 		t.Fatal("PollUntil HUNG on a blocking cond — per-attempt bound failed")
 	}
 }

@@ -21,9 +21,8 @@ import (
 	"cuelang.org/go/cue/cuecontext"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/opencharly/spec/internal/schematest"
 	pb "github.com/opencharly/spec/proto"
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -37,25 +36,11 @@ func goodBindInput() spec.BindInput {
 	}
 }
 
-// shippedSchema compiles the shipped schema/*.cue, the same contract the runtime validates with.
-func shippedSchema(t *testing.T) cue.Value {
-	t.Helper()
-	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
-	v := cuecontext.New().CompileString(src)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
-	return v
-}
-
 // validateAgainst validates a JSON payload against a shipped CUE definition — the check a type
 // owner performs when the payload arrives.
 func validateAgainst(t *testing.T, def string, raw []byte) error {
 	t.Helper()
-	v := shippedSchema(t).LookupPath(cue.ParsePath(def))
+	v := schematest.Shipped(t).LookupPath(cue.ParsePath(def))
 	if !v.Exists() {
 		t.Fatalf("%s does not resolve in the shipped schema", def)
 	}
