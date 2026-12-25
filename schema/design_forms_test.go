@@ -75,6 +75,9 @@ func TestDefinitionsTakeWhatDesignTakes(t *testing.T) {
 		{"D-VAL-2: a skill's owner in an import", "#Skill", `{description: "d", location: "a/SKILL.md", family: "core", owner: "layers.git"}`, true},
 		{"D-VAL-2: an owner that is no reference", "#Skill", `{description: "d", location: "a/SKILL.md", family: "core", owner: "Git Layer"}`, false},
 
+		{"D-HW-7", "#IsolationWord", `"userns"`, true},
+		{"D-HW-7: a word of no row", "#IsolationWord", `"chroot"`, false},
+
 		{"D-PROTO-8", "#CommandDeadline", `{deadline: "30m"}`, true},
 		{"D-PROTO-8: required", "#CommandDeadline", `{}`, false},
 		{"D-PROTO-8: above zero", "#CommandDeadline", `{deadline: "0s"}`, false},

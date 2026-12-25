@@ -4174,6 +4174,8 @@ type NativeRow struct {
 	Native Text `yaml:"native,omitempty" json:"native,omitempty"`
 }
 
+type IsolationWord string
+
 type OutboundWord string
 
 type CaptureWord string
@@ -12058,7 +12060,7 @@ type VenueContainer struct {
 
 	Namespace Label `yaml:"namespace,omitempty" json:"namespace"`
 
-	Isolation string `yaml:"isolation,omitempty" json:"isolation,omitempty"`
+	Isolation IsolationWord `yaml:"isolation,omitempty" json:"isolation,omitempty"`
 }
 
 type Label string

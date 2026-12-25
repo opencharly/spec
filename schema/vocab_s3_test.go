@@ -151,6 +151,9 @@ func scanVocabularyFull(t *testing.T) (map[string]vocabTable, []vocabSite, map[s
 						}
 					}
 				}
+				if table := publicWordTable(c); table != "" {
+					iterated = append(iterated, vocabSite{table: table, file: name, line: c.Pos().Line(), inside: inside})
+				}
 				call, ok := c.(*ast.CallExpr)
 				if !ok {
 					return true
@@ -182,6 +185,21 @@ func scanVocabularyFull(t *testing.T) (map[string]vocabTable, []vocabSite, map[s
 		}
 	}
 	return tables, sites, derived
+}
+
+// publicWordTable returns the table `x` for the identifier `#XWord`, the public name of `or(_xWord)`:
+// naming it cites the table as `or(_xWord)` does. It returns "" for any other node.
+func publicWordTable(n ast.Node) string {
+	id, ok := n.(*ast.Ident)
+	if !ok {
+		return ""
+	}
+	word, public := strings.CutPrefix(id.Name, "#")
+	word, isWord := strings.CutSuffix(word, "Word")
+	if !public || !isWord || word == "" {
+		return ""
+	}
+	return strings.ToLower(word[:1]) + word[1:]
 }
 
 // labelText renders a label/expression's identifier text.

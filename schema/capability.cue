@@ -70,12 +70,13 @@ _device: {
 _deviceWord: [for w, _ in _device {w}]
 _isolation: {microvm: {}, userns: {}} @vocab(spec)
 _isolationWord: [for w, _ in _isolation {w}]
+#IsolationWord: or(_isolationWord) @owner(core)
 _privilege: {rootful: {}} @vocab(spec)
 _privilegeWord: [for w, _ in _privilege {w}]
 // D-HW-15: what a deployment reaches beyond loopback and the networks bound to it.
 _outbound: {internet: {}} @vocab(spec)
 _outboundWord: [for w, _ in _outbound {w}]
-#OutboundWord: or(_outboundWord)
+#OutboundWord: or(_outboundWord) @owner(core)
 _memory: {ram: {}, shm: {}} @vocab(spec)
 _memoryWord: [for w, _ in _memory {w}]
 _cpu: {core: {}} @vocab(spec)
@@ -200,9 +201,9 @@ _capability: {
 	cpu:        {key: or(_cpuWord), need: #CountNeed, use: #CountNeed, lease: true}
 	memory:     {key: or(_memoryWord), need: #SizeNeed, use: #SizeNeed, lease: true}
 	storage:    {key: or(_storageWord), need: #SizeNeed, use: #SizeNeed, lease: true}
-	isolation:  {key: or(_isolationWord), need: {}, use: {}} // D-HW-7: a boundary is a need, never a runtime setting
+	isolation:  {key: #IsolationWord, need: {}, use: {}} // D-HW-7: a boundary is a need, never a runtime setting
 	privilege:  {key: or(_privilegeWord), need: {}, use: {}}
-	outbound:   {key: or(_outboundWord), need: {}, use: {}} // D-HW-15: reach beyond the bound networks is a need or a use
+	outbound:   {key: #OutboundWord, need: {}, use: {}} // D-HW-15: reach beyond the bound networks is a need or a use
 	driver_api: {key: #DriverWord, need: {}, use: {}}
 	for r, role in _role if !role.core {(r): {key: #Word, need: {}, use: {}, provide: {}}}
 	host: {key: #ServedRow, need: {}, use: {}} // D-ROLE-7: what a command asks core for

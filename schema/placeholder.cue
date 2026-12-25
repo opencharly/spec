@@ -19,8 +19,8 @@ package schema
 #Use:     #Opaque
 #Provide: #Opaque
 
-// #Step is one step of a plan, #LabelStep one an artifact carries, and #DeploymentStep one of a
-// deployment's.
+// #Step is one entry of a `step:` list, #LabelStep one an artifact carries, and #DeploymentStep one
+// of a deployment's.
 #Step:           #Opaque @go(-)
 #LabelStep:      #Opaque @go(-)
 #DeploymentStep: #Opaque @go(-)
