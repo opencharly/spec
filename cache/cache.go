@@ -50,6 +50,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/opencharly/spec/atomicfile"
 	"github.com/opencharly/spec/lock"
 	"github.com/opencharly/spec/storeroot"
 	digest "github.com/opencontainers/go-digest"
@@ -279,12 +280,7 @@ func (l *Layout) writeBlob(data []byte, mediaType string) (ociv1.Descriptor, err
 	if err := os.MkdirAll(filepath.Dir(final), 0o755); err != nil {
 		return ociv1.Descriptor{}, err
 	}
-	tmp := final + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		return ociv1.Descriptor{}, err
-	}
-	if err := os.Rename(tmp, final); err != nil {
-		_ = os.Remove(tmp)
+	if err := atomicfile.Write(final, data, 0o644); err != nil {
 		return ociv1.Descriptor{}, err
 	}
 	return desc, nil
@@ -321,7 +317,7 @@ func (l *Layout) writeIndex(idx *ociv1.Index) error {
 	// The oci-layout marker is required for a valid layout.
 	if _, err := os.Stat(l.layoutFile()); os.IsNotExist(err) {
 		marker, _ := json.Marshal(ociv1.ImageLayout{Version: ociv1.ImageLayoutVersion})
-		if werr := writeAtomic(l.layoutFile(), marker, 0o644); werr != nil {
+		if werr := atomicfile.Write(l.layoutFile(), marker, 0o644); werr != nil {
 			return werr
 		}
 	}
@@ -335,20 +331,7 @@ func (l *Layout) writeIndex(idx *ociv1.Index) error {
 	if err != nil {
 		return err
 	}
-	return writeAtomic(l.indexFile(), data, 0o644)
-}
-
-// writeAtomic writes data to path via a same-dir temp file and rename.
-func writeAtomic(path string, data []byte, perm os.FileMode) error {
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, perm); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		_ = os.Remove(tmp)
-		return err
-	}
-	return nil
+	return atomicfile.Write(l.indexFile(), data, 0o644)
 }
 
 // findEntry locates the index descriptor whose ref.name tag equals tag.
