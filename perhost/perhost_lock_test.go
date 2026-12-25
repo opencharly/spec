@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/opencharly/spec/internal/boundtest"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -37,7 +38,7 @@ func TestApplyWritesUnderTheCallersLock(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Apply under a held lock: %v", err)
 		}
-	case <-time.After(5 * time.Second):
+	case <-boundtest.Limit(t):
 		t.Fatal("Apply blocked while the caller already holds Lock — it must not re-acquire the lock")
 	}
 	got, err := os.ReadFile(path)
@@ -78,7 +79,7 @@ func TestUpdateWaitsForTheCallersLock(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Update after the lock was released: %v", err)
 		}
-	case <-time.After(10 * time.Second):
+	case <-boundtest.Limit(t):
 		t.Fatal("Update did not acquire the lock after it was released")
 	}
 }

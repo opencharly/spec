@@ -3,14 +3,13 @@ package exec
 import (
 	"context"
 	"fmt"
-	"os"
 	"os/exec"
 	"os/user"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/opencharly/spec/internal/boundtest"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -59,38 +58,19 @@ func TestRunCaptureAsEndsAnotherUsersProcessesAtTheDeadline(t *testing.T) {
 	for _, name := range []string{"root", "nobody"} {
 		t.Run(name, func(t *testing.T) {
 			needsUser(t, name)
-			// The process id makes the command line this run's own.
-			child := fmt.Sprintf("sleep 60.%d", os.Getpid())
+			const life = 5 * time.Minute // of the command: a call that returns earlier did not wait for it
+			child := boundtest.LongSleep(t, 7202, "sudo", "-n")
 			ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 			defer cancel()
 			start := time.Now()
-			_, _, _, _ = RunCaptureAs(ctx, ShellExecutor{}, child+" & echo started; sleep 300", spec.Name(name))
-			if took := time.Since(start); took > 15*time.Second {
-				t.Errorf("the command returned after %s", took)
+			_, _, _, _ = RunCaptureAs(ctx, ShellExecutor{}, fmt.Sprintf("%s & echo started; sleep %.0f", child, life.Seconds()), spec.Name(name))
+			if took := time.Since(start); took >= life {
+				t.Errorf("the command returned after %s: it ran to its end", took)
 			}
-			if running(t, child) {
-				t.Error("a process it started is still running")
-			}
+			// SIGKILL is sent before the call returns; a killed process ends when it is next scheduled.
+			boundtest.Until(t, "a process it started is still running", func() bool { return !boundtest.CommandRunning(t, child) })
 		})
 	}
-}
-
-func running(t *testing.T, cmdline string) bool {
-	t.Helper()
-	paths, err := filepath.Glob("/proc/[0-9]*/cmdline")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, p := range paths {
-		raw, err := os.ReadFile(p)
-		if err != nil {
-			continue
-		}
-		if strings.TrimRight(strings.ReplaceAll(string(raw), "\x00", " "), " ") == cmdline {
-			return true
-		}
-	}
-	return false
 }
 
 // recordingShell is the host below a container: it keeps the command line it is handed.

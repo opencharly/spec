@@ -8,6 +8,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/opencharly/spec/internal/boundtest"
 )
 
 // temphold_test.go — the red/green pair for the sweep's liveness guard.
@@ -144,31 +146,24 @@ func TestTempIsHeld_ReleasesOnProcessDeath(t *testing.T) {
 	// leaves the grandchild holding it — which is genuine kernel behavior, not a defect, and it
 	// made the first cut of this test fail against correct code. Killing the group models what
 	// actually happens when a build's whole process tree is OOM-killed.
-	cmd := exec.Command("flock", "-x", dir, "sleep", "30")
+	cmd := exec.Command("flock", "-x", dir, "sleep", "600")
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("starting holder: %v", err)
 	}
 	killGroup := func() { _ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
-	deadline := time.Now().Add(5 * time.Second)
-	for !TempIsHeld(dir) && time.Now().Before(deadline) {
-		time.Sleep(20 * time.Millisecond)
-	}
-	if !TempIsHeld(dir) {
-		killGroup()
-		_ = cmd.Wait()
-		t.Fatal("TempIsHeld() = false while another process holds the lock — the sweep would delete a live build")
-	}
+	t.Cleanup(func() {
+		if t.Failed() {
+			killGroup()
+			_ = cmd.Wait()
+		}
+	})
+	boundtest.Until(t, "TempIsHeld() = false while another process holds the lock — the sweep would delete a live build", func() bool { return TempIsHeld(dir) })
 
 	// SIGKILL the whole group: no defer, no signal handler, no cleanup — the OOM case.
 	killGroup()
 	_ = cmd.Wait()
-	for TempIsHeld(dir) && time.Now().Before(deadline) {
-		time.Sleep(20 * time.Millisecond)
-	}
-	if TempIsHeld(dir) {
-		t.Fatal("TempIsHeld() = true after the holder was SIGKILLed — the hold would leak and the sweep could never reap an abandoned temp again")
-	}
+	boundtest.Until(t, "TempIsHeld() = true after the holder was SIGKILLed — the hold would leak and the sweep could never reap an abandoned temp again", func() bool { return !TempIsHeld(dir) })
 }
 
 // --- the $TMPDIR-vs-hardcoded-/tmp cutover ---

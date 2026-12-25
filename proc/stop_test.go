@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/opencharly/spec/internal/boundtest"
 	"golang.org/x/sys/unix"
 )
 
@@ -42,7 +43,7 @@ func TestStopEndsTheGroupAtTheDeadline(t *testing.T) {
 			_ = syscall.Kill(-group, syscall.SIGKILL)
 		}
 	}()
-	until(t, "the grandchild never started", func() bool {
+	boundtest.Until(t, "the grandchild never started", func() bool {
 		_, err := os.Stat(ready)
 		return err == nil
 	})
@@ -50,21 +51,7 @@ func TestStopEndsTheGroupAtTheDeadline(t *testing.T) {
 	cancel()
 	_ = s.Wait()
 	// SIGKILL is sent before Wait returns; a killed process ends when it is next scheduled.
-	until(t, "a grandchild outlived the deadline and the grace", func() bool { return !groupHasOtherMembers(group) })
-}
-
-// until waits for a state that holds within moments, or never. No window decides the result: only a
-// test that failed reaches the limit, half of what is left of the run's own (`go test -timeout`), so
-// the rest is there to clean up.
-func until(t *testing.T, never string, holds func() bool) {
-	t.Helper()
-	end, limited := t.Deadline()
-	limit := time.Now().Add(time.Until(end) / 2)
-	for ; !holds(); time.Sleep(10 * time.Millisecond) {
-		if limited && time.Now().After(limit) {
-			t.Fatal(never)
-		}
-	}
+	boundtest.Until(t, "a grandchild outlived the deadline and the grace", func() bool { return !groupHasOtherMembers(group) })
 }
 
 // D-PROTO-8, sudo's shape: the child relays SIGTERM to a command it runs in a session of its own.
@@ -81,7 +68,7 @@ trap 'kill -TERM $kid; wait $kid; exit 143' TERM
 touch relay-ready
 wait $kid`, time.Minute)
 	made := startIn(t, cmd)
-	until(t, "the relay and its command never started", func() bool { return made("command-ready") && made("relay-ready") })
+	boundtest.Until(t, "the relay and its command never started", func() bool { return made("command-ready") && made("relay-ready") })
 
 	cancel()
 	_ = s.Wait()
@@ -118,7 +105,7 @@ func TestStopReturnsByTheDeadlinePlusTheGrace(t *testing.T) {
 	cmd, s := boundShell(ctx, fmt.Sprintf(`setsid sh -c "trap '' TERM; touch command-ready; sleep %.0f" & sleep %[1]f`, life.Seconds()), grace)
 	started := time.Now()
 	made := startIn(t, cmd)
-	until(t, "the escaped command never started", func() bool { return made("command-ready") })
+	boundtest.Until(t, "the escaped command never started", func() bool { return made("command-ready") })
 
 	cancelled := time.Now()
 	cancel()
@@ -372,8 +359,8 @@ func openPty(t *testing.T) (*os.File, *os.File) {
 func TestStopDoesNotWaitForADeadUncollectedMember(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	grace := 10 * time.Second
-	cmd := exec.CommandContext(ctx, "sleep", "100")
+	grace := 5 * time.Minute
+	cmd := exec.CommandContext(ctx, "sleep", "1000")
 	s := Bind(cmd, grace)
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)

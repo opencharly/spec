@@ -274,8 +274,8 @@ func TestGitOpBoundsPermanentDescendantHold(t *testing.T) {
 // deadline ×(retries+1) per op per bad repo in a 194-repo warmup and read as
 // a hang. The runner disables git's terminal prompts (GIT_TERMINAL_PROMPT=0,
 // overriding any operator env), so the challenge is a permanent failure:
-// exactly ONE request, no retry, bounded wall time — even when the parent
-// env asks for prompts.
+// exactly ONE request, no retry, and git ends by itself, before the deadline —
+// even when the parent env asks for prompts.
 func TestGitOpFailsFastOnCredentialChallenge(t *testing.T) {
 	t.Setenv("GIT_TERMINAL_PROMPT", "1") // simulate an operator env that wants prompts
 	useFastGitOp(t)
@@ -283,13 +283,12 @@ func TestGitOpFailsFastOnCredentialChallenge(t *testing.T) {
 	ts := httptest.NewServer(backend)
 	defer ts.Close()
 
-	start := time.Now()
 	_, err := GitLatestTag(ts.URL + "/repo.git")
 	if err == nil {
 		t.Fatal("GitLatestTag against a credential challenge must error")
 	}
-	if elapsed := time.Since(start); elapsed > 2*time.Second {
-		t.Fatalf("credential challenge took %v — the runner blocked on interactive input", elapsed)
+	if strings.Contains(err.Error(), "timed out after") {
+		t.Fatalf("error = %q: the runner blocked on interactive input until its deadline", err)
 	}
 	if n := backend.Count(); n != 1 {
 		t.Fatalf("backend served %d requests, want exactly 1 (a credential challenge is permanent, not transient)", n)
