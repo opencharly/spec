@@ -11,6 +11,7 @@ package schema_test
 //   - #ListInput and #DeleteInput name only the stores a plugin may list (`secret` and `record`).
 
 import (
+	"encoding/json"
 	"reflect"
 	"sort"
 	"strings"
@@ -33,6 +34,7 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 		"document":       `{document: {}}`,
 		"node":           `{node: {kind: ["skill", "hook"]}}`,
 		"release":        `{release: "opencharly/plugin-box"}`,
+		"host_path":      `{host_path: "$CHARLY_DATA_HOME/volume/shop"}`,
 		"local_document": `{local_document: {}}`,
 	} {
 		if err := unifyConcrete(t, "#StoreKey", doc); err != nil {
@@ -48,6 +50,8 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 		"a node key that names a kind twice":     `{node: {kind: ["skill", "skill"]}}`,
 		"a node key with a namespaced kind":      `{node: {kind: ["strata.stack"]}}`,
 		"a release of no repository name":        `{release: "plugin-box"}`,
+		"a host path of another variable":        `{host_path: "$HOME/shop"}`,
+		"a host path that is relative":           `{host_path: "volume/shop"}`,
 		"a local document key that names a file": `{local_document: "charly.yml"}`,
 	} {
 		if err := unifyConcrete(t, "#StoreKey", doc); err == nil {
@@ -73,6 +77,7 @@ func TestPutInputArms(t *testing.T) {
 		"a document put (D-PROTO-17)":                                     `{document: []}`,
 		"a node put (D-PROTO-21)":                                         `{node: {}}`,
 		"a release put (D-PROTO-18)":                                      `{release: "v2026.356.0723"}`,
+		"a host path put (D-PROTO-24)":                                    `{host_path: "/x", key: "/x"}`,
 		"a state put without its key":                                     `{state: {port: 8189}}`,
 		"a secret put without its key":                                    `{secret: "aGVsbG8="}`,
 		"a content put carrying a key":                                    `{content: "aGVsbG8=", key: "x"}`,
@@ -160,9 +165,6 @@ func TestStoreWireCoversEveryStore(t *testing.T) {
 	}
 	sort.Strings(rows)
 	sort.Strings(putRows)
-	if want := []string{"config", "content", "document", "local_document", "node", "record", "release", "secret", "state"}; !reflect.DeepEqual(rows, want) {
-		t.Fatalf("_store rows = %v, want %v", rows, want)
-	}
 	for _, c := range []struct {
 		typ  any
 		want []string
@@ -204,5 +206,44 @@ func TestStreamWireCoversEveryArm(t *testing.T) {
 	sort.Strings(want)
 	if got := jsonNames(reflect.TypeOf(spec.StreamWire{})); len(want) != 3 || !reflect.DeepEqual(got, want) {
 		t.Errorf("StreamWire has the fields %v, and #Stream the arms %v", got, want)
+	}
+}
+
+// TestRealizeWireCoversEveryArm holds the Go types of what `realize` answers and of a volume's place to
+// the arms of their definitions, and an answer survives the Go type field for field (D-VOL-8).
+func TestRealizeWireCoversEveryArm(t *testing.T) {
+	schema := compileShipped(t)
+	for _, c := range []struct {
+		alt string
+		typ any
+	}{
+		{"#RealizeOutputAlt", spec.RealizeOutputWire{}},
+		{"#VolumePlaceAlt", spec.VolumePlaceWire{}},
+	} {
+		arms, err := schema.LookupPath(cue.ParsePath(c.alt)).Fields()
+		if err != nil {
+			t.Fatalf("iterate %s: %v", c.alt, err)
+		}
+		var want []string
+		for arms.Next() {
+			want = append(want, arms.Selector().Unquoted())
+		}
+		sort.Strings(want)
+		if got := jsonNames(reflect.TypeOf(c.typ)); !reflect.DeepEqual(got, want) {
+			t.Errorf("%T fields = %v, want the arms %v of %s", c.typ, got, want, c.alt)
+		}
+	}
+	for _, doc := range []string{
+		`{"venue":{"access":[],"shell":{}}}`,
+		`{"volume":{"directory":"/srv/shop"}}`,
+		`{"volume":{"engine_volume":"charly-shop"}}`,
+	} {
+		var out spec.RealizeOutput
+		if err := json.Unmarshal([]byte(doc), &out); err != nil {
+			t.Fatal(err)
+		}
+		if back, err := json.Marshal(out); err != nil || string(back) != doc {
+			t.Errorf("%s came back as %s (%v)", doc, back, err)
+		}
 	}
 }

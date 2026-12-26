@@ -561,6 +561,22 @@ func (a ActionConcurrency) MarshalYAML() (any, error) {
 	return numberOrAuto{n: a.Count, auto: a.Auto}.value(), nil
 }
 
+// ── what `realize` answers (schema/deployment_kind.cue) ──
+
+// RealizeOutputWire is the Go shape of #RealizeOutput: a deployment answers its Venue, a volume its
+// Volume (D-VOL-8). Exactly one is set.
+type RealizeOutputWire struct {
+	Venue  VenueOutput  `yaml:"venue,omitempty" json:"venue,omitempty"`
+	Volume *VolumePlace `yaml:"volume,omitempty" json:"volume,omitempty"`
+}
+
+// VolumePlaceWire is the Go shape of #VolumePlace: the directory that holds a volume's files, or the
+// name its engine keeps it under (D-VOL-8). Exactly one is set.
+type VolumePlaceWire struct {
+	Directory    Directory `yaml:"directory,omitempty" json:"directory,omitempty"`
+	EngineVolume Text      `yaml:"engine_volume,omitempty" json:"engine_volume,omitempty"`
+}
+
 // ── the host service's keyed alternatives (schema/store.cue) ──
 //
 // #StoreKey, #StoreValue, #PutInput and #DeleteInput are each a disjunction of one-key structs
@@ -585,6 +601,8 @@ type StoreKeyWire struct {
 	Node *NodeKey `yaml:"node,omitempty" json:"node,omitempty"`
 	// Release names the repository whose newest CalVer release is asked for (D-PROTO-18).
 	Release Repo `yaml:"release,omitempty" json:"release,omitempty"`
+	// HostPath is the host path whose directory is asked for (D-PROTO-24).
+	HostPath HostPath `yaml:"host_path,omitempty" json:"host_path,omitempty"`
 	// LocalDocument's key is the empty struct: a machine has one local document (D-PROTO-19).
 	LocalDocument *struct{} `yaml:"local_document,omitempty" json:"local_document,omitempty"`
 }
@@ -603,6 +621,8 @@ type StoreValueWire struct {
 	// Node is a POINTER so an empty set, a load without a node of the kinds, is still a present arm.
 	Node    *NodeSet `yaml:"node,omitempty" json:"node,omitempty"`
 	Release Release  `yaml:"release,omitempty" json:"release,omitempty"`
+	// HostPath is the directory the asked host path stands for on the host core runs on (D-PROTO-24).
+	HostPath Directory `yaml:"host_path,omitempty" json:"host_path,omitempty"`
 	// LocalDocument is the whole local document with the digest of its content (D-PROTO-19).
 	LocalDocument *LocalDocument `yaml:"local_document,omitempty" json:"local_document,omitempty"`
 }

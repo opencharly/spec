@@ -2,7 +2,7 @@ package schema
 
 // The method inputs and outputs DESIGN.cue declares for the method table's rows (D-ROLE-2).
 
-#RealizationFields: {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver, binding!: [...#Binding]} // D-CAP-9: the bindings core derived, in the one input admit and realize receive
+#RealizationFields: {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver, binding!: [...#Binding], volume?: {[#Name]: #VolumePlace}} // D-CAP-9: the bindings core derived, in the one input admit and realize receive; D-VOL-8: the place of each volume it mounts, by the name of the mount
 #RealizeInput:      {#RealizationFields...}
 #AdmitInput:        {#RealizationFields...}
 #ValidateOutput:    {diagnostic: [...#Diagnostic]}
