@@ -10,6 +10,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/opencharly/spec/callerror"
 	"github.com/opencharly/spec/exec"
 	pb "github.com/opencharly/spec/proto"
 	"github.com/opencharly/spec/spec"
@@ -181,12 +182,13 @@ func TestGetReturnsTheHostsRefusal(t *testing.T) {
 type answers struct {
 	pb.CharlyClient
 	reply *pb.GetOutput
+	err   error
 	key   string
 }
 
 func (a *answers) Get(_ context.Context, in *pb.GetInput, _ ...grpc.CallOption) (*pb.GetOutput, error) {
 	a.key = string(in.GetGet())
-	return a.reply, nil
+	return a.reply, a.err
 }
 
 // TestGetReadsTheDocumentsOfTheProject: a command asks for the `document` store and gets each
@@ -208,10 +210,10 @@ func TestGetReadsTheDocumentsOfTheProject(t *testing.T) {
 	}
 }
 
-// TestGetSaysWhyAReleaseIsNotKnown: the error of a reply reaches the plugin with its code and message
+// TestGetSaysWhyAReleaseIsNotKnown: the error of a call reaches the plugin with its code and message
 // (D-PROTO-7, D-PROTO-18).
 func TestGetSaysWhyAReleaseIsNotKnown(t *testing.T) {
-	c := &answers{reply: &pb.GetOutput{ErrorJson: []byte(`{"code":"unavailable","message":"example.org does not answer"}`)}}
+	c := &answers{err: callerror.Errorf("unavailable", "example.org does not answer")}
 	_, err := exec.NewInProcExecutor(c, "web").Get(context.Background(), spec.StoreKeyWire{Release: "example.org/a/b"})
 	if err == nil || err.Error() != "unavailable: example.org does not answer" {
 		t.Errorf("Get release: %v, want the host's code and message", err)

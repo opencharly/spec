@@ -7,6 +7,7 @@ import (
 
 	"google.golang.org/grpc"
 
+	"github.com/opencharly/spec/callerror"
 	"github.com/opencharly/spec/climodel"
 	pb "github.com/opencharly/spec/proto"
 	"github.com/opencharly/spec/spec"
@@ -16,12 +17,13 @@ import (
 type forwardClient struct {
 	pb.CharlyClient
 	reply *pb.ForwardOutput
+	err   error
 	got   *pb.ForwardInput
 }
 
 func (c *forwardClient) Forward(_ context.Context, in *pb.ForwardInput, _ ...grpc.CallOption) (*pb.ForwardOutput, error) {
 	c.got = in
-	return c.reply, nil
+	return c.reply, c.err
 }
 
 func TestForwardSendsAValidRequestAndReadsTheAddress(t *testing.T) {
@@ -49,9 +51,9 @@ func TestForwardSendsAValidRequestAndReadsTheAddress(t *testing.T) {
 			t.Errorf("the request is no #ForwardInput: %v", err)
 		}
 	}
-	c.reply = &pb.ForwardOutput{ErrorJson: []byte(`{"code":"denied","message":"no check"}`)}
-	if got, err := NewInProcExecutor(c, "").Forward(t.Context(), "", 1); err == nil {
-		t.Errorf("a refusal was read as the address %q", got)
+	c.reply, c.err = nil, callerror.Errorf("denied", "no check")
+	if got, err := NewInProcExecutor(c, "").Forward(t.Context(), "", 1); err == nil || err.Error() != "denied: no check" {
+		t.Errorf("a refusal was read as the address %q and %v", got, err)
 	}
 }
 
