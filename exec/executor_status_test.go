@@ -2,6 +2,7 @@ package exec_test
 
 import (
 	"context"
+	"io"
 	"testing"
 
 	"google.golang.org/grpc"
@@ -40,6 +41,30 @@ func (h host) Delete(context.Context, *pb.DeleteInput, ...grpc.CallOption) (*pb.
 	return &pb.DeleteOutput{ErrorJson: fromAnExistingPlugin}, h.err
 }
 
+func (h host) Exec(context.Context, ...grpc.CallOption) (pb.Charly_ExecClient, error) {
+	return &ended{err: h.err}, nil
+}
+
+// ended is the stream of a command that ends with err, or with the exit status 0 without one.
+type ended struct {
+	pb.Charly_ExecClient
+	err  error
+	exit bool
+}
+
+func (*ended) Send(*pb.TerminalFrame) error { return nil }
+
+func (s *ended) Recv() (*pb.TerminalFrame, error) {
+	if s.err != nil {
+		return nil, s.err
+	}
+	if s.exit {
+		return nil, io.EOF
+	}
+	s.exit = true
+	return &pb.TerminalFrame{StreamJson: []byte(`{"exit":{"exit_status":0}}`)}, nil
+}
+
 func (h host) Commit(context.Context, *pb.CommitInput, ...grpc.CallOption) (*pb.CommitOutput, error) {
 	return &pb.CommitOutput{ErrorJson: fromAnExistingPlugin}, h.err
 }
@@ -59,12 +84,14 @@ func TestTheStatusAloneSaysThatARequestFailed(t *testing.T) {
 			return err
 		},
 		"delete": func(e *exec.Executor) error { return e.Delete(t.Context(), spec.DeleteInputWire{Record: "one"}) },
+		"exec":   func(e *exec.Executor) error { _, _, _, err := e.RunCapture(t.Context(), "true"); return err },
 		"commit": func(e *exec.Executor) error { return e.Commit(t.Context(), spec.CommitInput{}) },
 	} {
 		if err := request(exec.NewInProcExecutor(host{}, "web")); err != nil {
 			t.Errorf("%s: a request with the status OK failed: %v", name, err)
 		}
-		failed := host{err: callerror.Errorf("unavailable", "from the status")}
+		over := callerror.Errorf("unavailable", "from the status").(*callerror.Error).GRPCStatus().Err() // as a socket gives it
+		failed := host{err: over}
 		if err := request(exec.NewInProcExecutor(failed, "web")); err == nil || err.Error() != "unavailable: from the status" {
 			t.Errorf("%s: %v, want the error of the status", name, err)
 		}
