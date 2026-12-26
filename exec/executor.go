@@ -92,13 +92,14 @@ func ExecutorForInvoke(ctx context.Context, identity string) (*Executor, error) 
 // Venue names the deployment this executor operates on.
 func (e *Executor) Venue(context.Context) (string, error) { return e.identity, nil }
 
-// exec runs script on the venue as runAs (empty: the deployment's user), relaying stdin when
-// non-nil and writing chunks to stdout/stderr. It returns the exit status.
+// exec runs script on the venue as runAs (empty: the deployment's user), relaying stdin and its end when
+// non-nil and writing chunks to stdout/stderr. It returns the exit status. A stdin that cannot be read ends the
+// command, which would take what it has for the whole input.
 func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel() // a refused message ends the command too
 	stream, err := e.client.Exec(ctx)
-	if err != nil {
+	if err := callerror.Received(err, nil); err != nil {
 		return -1, err
 	}
 	input, err := json.Marshal(spec.ExecInput{
@@ -117,6 +118,7 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 	if err := stream.Send(first); err != nil {
 		return -1, err
 	}
+	unread := make(chan error, 1)
 	if stdin != nil {
 		go func() {
 			buf := make([]byte, 32*1024)
@@ -129,7 +131,13 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 						return
 					}
 				}
+				if errors.Is(rerr, io.EOF) {
+					_ = stream.CloseSend()
+					return
+				}
 				if rerr != nil {
+					unread <- fmt.Errorf("exec: read the input of the command: %w", rerr)
+					cancel()
 					return
 				}
 			}
@@ -142,7 +150,12 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 			break
 		}
 		if rerr != nil {
-			return -1, rerr
+			select {
+			case err := <-unread:
+				return -1, err
+			default:
+				return -1, callerror.Received(rerr, nil)
+			}
 		}
 		var m spec.StreamWire
 		if merr := climodel.DecodeReceivedJSON("#Stream", frame.GetStreamJson(), &m); merr != nil {
@@ -173,24 +186,30 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 
 // RunSystem runs a root script on the venue; a non-zero exit is a failure.
 func (e *Executor) RunSystem(ctx context.Context, script string, _ []byte) error {
-	return e.run(ctx, script, "root")
+	_, err := e.output(ctx, script, "root")
+	return err
 }
 
 // RunUser runs an unprivileged script on the venue; a non-zero exit is a failure.
 func (e *Executor) RunUser(ctx context.Context, script string, _ []byte) error {
-	return e.run(ctx, script, "")
+	_, err := e.output(ctx, script, "")
+	return err
 }
 
-// run runs script and turns a non-zero exit into an error.
-func (e *Executor) run(ctx context.Context, script, runAs string) error {
-	_, _, exit, err := e.execCollect(ctx, script, runAs)
+// output runs script and returns what it wrote to stdout. A non-zero exit is an error with the status and what the
+// command said on stderr.
+func (e *Executor) output(ctx context.Context, script, runAs string) (string, error) {
+	stdout, stderr, exit, err := e.execCollect(ctx, script, runAs, nil)
 	if err != nil {
-		return err
+		return "", err
 	}
-	if exit != 0 {
-		return fmt.Errorf("command exited %d", exit)
+	if exit == 0 {
+		return stdout, nil
 	}
-	return nil
+	if said := strings.TrimSpace(stderr); said != "" {
+		return "", fmt.Errorf("command exited %d: %s", exit, said)
+	}
+	return "", fmt.Errorf("command exited %d", exit)
 }
 
 // shellQuote wraps s in single quotes for `sh -c`, escaping embedded single quotes: a path that
@@ -210,7 +229,7 @@ func (e *Executor) PutFile(ctx context.Context, remotePath string, content []byt
 	path := shellQuote(remotePath)
 	script := fmt.Sprintf("mkdir -p \"$(dirname -- %[1]s)\" && printf %%s %[2]s | base64 -d > %[1]s && chmod %[3]o %[1]s",
 		path, encoded, mode)
-	_, err := e.exec(ctx, script, user, nil, nil, nil)
+	_, err := e.output(ctx, script, user)
 	return err
 }
 
@@ -221,7 +240,13 @@ func (e *Executor) RunCapture(ctx context.Context, script string) (stdout, stder
 
 // RunCaptureAs is RunCapture as a user of the venue: the `run_as` of the step it serves (D-VERB-3).
 func (e *Executor) RunCaptureAs(ctx context.Context, script string, user spec.Name) (stdout, stderr string, exit int, err error) {
-	return e.execCollect(ctx, script, string(user))
+	return e.execCollect(ctx, script, string(user), nil)
+}
+
+// RunCaptureInput is RunCaptureAs with an input: the command reads it on its stdin, up to its end. A secret goes this
+// way, because every user of the venue can read the arguments of a command.
+func (e *Executor) RunCaptureInput(ctx context.Context, script string, user spec.Name, input io.Reader) (stdout, stderr string, exit int, err error) {
+	return e.execCollect(ctx, script, string(user), input)
 }
 
 // RunInteractive runs a command wired to the operator's live terminal.
@@ -244,29 +269,13 @@ func (e *Executor) VenueHasTool(ctx context.Context, tool string) bool {
 
 // VenueCapture runs a command and returns stdout, surfacing stderr on a non-zero exit.
 func (e *Executor) VenueCapture(ctx context.Context, script string) (string, error) {
-	stdout, stderr, exit, err := e.RunCapture(ctx, script)
-	if err != nil {
-		return "", err
-	}
-	if exit != 0 {
-		if s := strings.TrimSpace(stderr); s != "" {
-			return "", fmt.Errorf("%s", s)
-		}
-		return "", fmt.Errorf("command exited %d", exit)
-	}
-	return stdout, nil
+	return e.output(ctx, script, "")
 }
 
 // VenueRunSilent runs a command discarding output, returning an error on a non-zero exit.
 func (e *Executor) VenueRunSilent(ctx context.Context, script string) error {
-	_, _, exit, err := e.RunCapture(ctx, script)
-	if err != nil {
-		return err
-	}
-	if exit != 0 {
-		return fmt.Errorf("command exited %d", exit)
-	}
-	return nil
+	_, err := e.output(ctx, script, "")
+	return err
 }
 
 // GetFile reads a venue file back (asRoot reads it via sudo).
@@ -276,19 +285,16 @@ func (e *Executor) GetFile(ctx context.Context, path string, asRoot bool) ([]byt
 	if asRoot {
 		user = "root"
 	}
-	stdout, stderr, exit, err := e.execCollect(ctx, script, user)
+	stdout, err := e.output(ctx, script, user)
 	if err != nil {
 		return nil, err
-	}
-	if exit != 0 {
-		return nil, errors.New(strings.TrimSpace(stderr))
 	}
 	return base64.StdEncoding.DecodeString(strings.TrimSpace(stdout))
 }
 
-func (e *Executor) execCollect(ctx context.Context, script, runAs string) (stdout, stderr string, exit int, err error) {
+func (e *Executor) execCollect(ctx context.Context, script, runAs string, stdin io.Reader) (stdout, stderr string, exit int, err error) {
 	var out, errOut strings.Builder
-	exit, err = e.exec(ctx, script, runAs, nil, &out, &errOut)
+	exit, err = e.exec(ctx, script, runAs, stdin, &out, &errOut)
 	return out.String(), errOut.String(), exit, err
 }
 
@@ -310,7 +316,7 @@ func (e *Executor) Forward(ctx context.Context, host spec.Hostname, port spec.Po
 		return "", fmt.Errorf("encode #ForwardInput: %w", err)
 	}
 	r, err := e.client.Forward(ctx, &pb.ForwardInput{Forward: in, HeaderJson: callHeaderJSON(ctx)})
-	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
+	if err := callerror.Received(err, nil); err != nil {
 		return "", err
 	}
 	var out spec.ForwardOutput
@@ -327,7 +333,7 @@ func (e *Executor) Get(ctx context.Context, key spec.StoreKeyWire) (spec.StoreVa
 		return spec.StoreValueWire{}, fmt.Errorf("encode #StoreKey: %w", err)
 	}
 	r, err := e.client.Get(ctx, &pb.GetInput{Get: in, HeaderJson: callHeaderJSON(ctx)})
-	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
+	if err := callerror.Received(err, nil); err != nil {
 		return spec.StoreValueWire{}, err
 	}
 	var out spec.StoreValueWire
@@ -344,7 +350,7 @@ func (e *Executor) Put(ctx context.Context, input spec.PutInputWire) (spec.PutOu
 		return spec.PutOutput{}, fmt.Errorf("encode #PutInput: %w", err)
 	}
 	r, err := e.client.Put(ctx, &pb.PutInput{Put: in, HeaderJson: callHeaderJSON(ctx)})
-	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
+	if err := callerror.Received(err, nil); err != nil {
 		return spec.PutOutput{}, err
 	}
 	var out spec.PutOutput
@@ -361,7 +367,7 @@ func (e *Executor) List(ctx context.Context, store spec.ListInput) (spec.NameLis
 		return spec.NameList{}, fmt.Errorf("encode #ListInput: %w", err)
 	}
 	r, err := e.client.List(ctx, &pb.ListInput{List: in, HeaderJson: callHeaderJSON(ctx)})
-	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
+	if err := callerror.Received(err, nil); err != nil {
 		return spec.NameList{}, err
 	}
 	var out spec.NameList
@@ -377,8 +383,8 @@ func (e *Executor) Delete(ctx context.Context, entry spec.DeleteInputWire) error
 	if err != nil {
 		return fmt.Errorf("encode #DeleteInput: %w", err)
 	}
-	r, err := e.client.Delete(ctx, &pb.DeleteInput{Delete: in, HeaderJson: callHeaderJSON(ctx)})
-	return callerror.Received(err, r.GetErrorJson())
+	_, err = e.client.Delete(ctx, &pb.DeleteInput{Delete: in, HeaderJson: callHeaderJSON(ctx)})
+	return callerror.Received(err, nil)
 }
 
 // Commit is the host `commit` row (DESIGN §4.6): the atomic state transaction a put cannot express.
@@ -387,9 +393,6 @@ func (e *Executor) Commit(ctx context.Context, input spec.CommitInput) error {
 	if err != nil {
 		return fmt.Errorf("encode #CommitInput: %w", err)
 	}
-	r, err := e.client.Commit(ctx, &pb.CommitInput{Commit: in, HeaderJson: callHeaderJSON(ctx)})
-	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
-		return err
-	}
-	return nil
+	_, err = e.client.Commit(ctx, &pb.CommitInput{Commit: in, HeaderJson: callHeaderJSON(ctx)})
+	return callerror.Received(err, nil)
 }

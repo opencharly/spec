@@ -1,6 +1,7 @@
 package schema_test
 
 import (
+	"encoding/json"
 	"slices"
 	"testing"
 
@@ -32,6 +33,18 @@ func TestRunInputIsSignedShape(t *testing.T) {
 				t.Fatalf("expected accepted=%v: %v", tc.accept, err)
 			}
 		})
+	}
+}
+
+// TestAGoProgramNeedNotSetTheFormat: a message made from the Go type is one the definition accepts, also when the
+// program does not set a field that has a default.
+func TestAGoProgramNeedNotSetTheFormat(t *testing.T) {
+	raw, err := json.Marshal(spec.RunInput{Config: spec.Opaque{}, Directory: "/tmp"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := unifyConcrete(t, "#RunInput", string(raw)); err != nil {
+		t.Errorf("%s is refused: %v", raw, err)
 	}
 }
 
