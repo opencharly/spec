@@ -213,7 +213,7 @@ package schema
 	run_id:     #UUIDv7 @go(RunID)
 	sequence:   int & >=1
 	kind:       or(_terminalFrameKindWord)
-	stream?:    or(_streamWord)
+	stream?:    or(_terminalFrameStreamWord)
 	data?:      bytes
 	snapshot?:  string
 	status?:    string
@@ -332,5 +332,5 @@ _terminalFrameKind: {
 } @vocab(spec)
 _terminalFrameKindWord: [for w, _ in _terminalFrameKind {w}]
 // #TerminalFrame.stream
-_stream: {stdout: {}, stderr: {}, terminal: {}} @vocab(spec)
-_streamWord: [for w, _ in _stream {w}]
+_terminalFrameStream: {stdout: {}, stderr: {}, terminal: {}} @vocab(spec)
+_terminalFrameStreamWord: [for w, _ in _terminalFrameStream {w}]

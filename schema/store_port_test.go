@@ -201,3 +201,19 @@ func jsonNames(rt reflect.Type) []string {
 	sort.Strings(out)
 	return out
 }
+
+// TestStreamWireCoversEveryArm holds the Go type of a #Stream message to the arms of the definition.
+func TestStreamWireCoversEveryArm(t *testing.T) {
+	arms, err := compileShipped(t).LookupPath(cue.ParsePath("#StreamAlt")).Fields()
+	if err != nil {
+		t.Fatalf("iterate #StreamAlt: %v", err)
+	}
+	var want []string
+	for arms.Next() {
+		want = append(want, arms.Selector().Unquoted())
+	}
+	sort.Strings(want)
+	if got := jsonNames(reflect.TypeOf(spec.StreamWire{})); len(want) != 3 || !reflect.DeepEqual(got, want) {
+		t.Errorf("StreamWire has the fields %v, and #Stream the arms %v", got, want)
+	}
+}

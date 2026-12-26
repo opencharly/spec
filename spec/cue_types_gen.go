@@ -11704,6 +11704,24 @@ type StateRecord struct {
 	Value map[string]any/* CUE top */ `yaml:"value,omitempty" json:"value"`
 }
 
+type StreamChunk struct {
+	Stream string `yaml:"stream,omitempty" json:"stream"`
+
+	Data Base64 `yaml:"data,omitempty" json:"data"`
+}
+
+type StreamResize struct {
+	Height Count `yaml:"height,omitempty" json:"height"`
+
+	Width Count `yaml:"width,omitempty" json:"width"`
+}
+
+type StreamExit struct {
+	Exit_status int64 `yaml:"exit_status,omitempty" json:"exit_status"`
+}
+
+type Stream StreamWire
+
 // #ResolvedLocal is the resolve-to-envelope form of a `local:` template — a
 // candy-stack applied to a host. The kernel reads it (candy stack / install
 // opts / plan), never the authored body type — which lives in the plugin that

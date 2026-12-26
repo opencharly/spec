@@ -14,6 +14,7 @@ import (
 
 	"google.golang.org/grpc"
 
+	"github.com/opencharly/spec/callerror"
 	"github.com/opencharly/spec/internal/boundtest"
 	pb "github.com/opencharly/spec/proto"
 )
@@ -63,9 +64,11 @@ type venueClient struct {
 	sent      []*pb.TerminalFrame
 	stdinSeen chan struct{}
 	limit     <-chan time.Time // for stdinSeen
+	call      context.Context  // of the last Exec
 }
 
-func (c *venueClient) Exec(context.Context, ...grpc.CallOption) (pb.Charly_ExecClient, error) {
+func (c *venueClient) Exec(ctx context.Context, _ ...grpc.CallOption) (pb.Charly_ExecClient, error) {
+	c.call = ctx
 	return &execStream{venue: c.venue, sent: &c.sent, stdinSeen: c.stdinSeen, limit: c.limit}, nil
 }
 
@@ -162,6 +165,32 @@ func TestExecRejectsAStreamWithoutAnExit(t *testing.T) {
 	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "out")}}
 	if _, _, _, err := NewInProcExecutor(c, "web").RunCapture(context.Background(), "true"); err == nil {
 		t.Fatal("a stream that ended without an exit status passed")
+	}
+}
+
+// What is no #Stream message is `invalid` (D-PROTO-6): it ends the command, and does not pass for its output
+// or its exit status.
+func TestExecRefusesWhatIsNoStreamMessage(t *testing.T) {
+	for what, message := range map[string]string{
+		"an exit without a status": `{"exit":{}}`,
+		"a chunk without data":     `{"chunk":{"stream":"stdout"}}`,
+		"a stream of the agent":    `{"chunk":{"stream":"terminal","data":""}}`,
+		"an unknown arm":           `{"signal":{}}`,
+		"two arms":                 `{"exit":{"exit_status":0},"resize":{"height":1,"width":1}}`,
+		"one arm twice":            `{"exit":{"exit_status":1},"exit":{"exit_status":0}}`,
+		"two messages":             `{"exit":{"exit_status":0}}{"exit":{"exit_status":0}}`,
+		"no arm":                   `{}`,
+		"null":                     `null`,
+		"nothing":                  ``,
+	} {
+		c := &venueClient{venue: []*pb.TerminalFrame{{StreamJson: []byte(message)}, exitFrame(0)}}
+		_, _, _, err := NewInProcExecutor(c, "web").RunCapture(t.Context(), "true")
+		if said, ok := errors.AsType[*callerror.Error](err); !ok || said.Said.Code != "invalid" {
+			t.Errorf("%s: %v, want the error `invalid`", what, err)
+		}
+		if c.call.Err() == nil {
+			t.Errorf("%s: the command goes on after its message was refused", what)
+		}
 	}
 }
 
