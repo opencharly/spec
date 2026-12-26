@@ -25,7 +25,7 @@ func TestPutThenGetRoundTrips(t *testing.T) {
 	if _, err := s.Get(key); !errors.Is(err, statestore.ErrNotFound) {
 		t.Fatalf("get before put = %v, want ErrNotFound", err)
 	}
-	value := spec.Opaque{"env": map[string]any{"OLLAMA_HOST": map[string]any{"provided_by": "ollama"}}}
+	value := spec.Opaque{"binding": []any{map[string]any{"env": map[string]any{"value": "http://ollama"}, "name": "OLLAMA_HOST"}}}
 	digest, err := s.Put(key, value)
 	if err != nil {
 		t.Fatalf("put: %v", err)
