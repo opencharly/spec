@@ -5834,9 +5834,13 @@ type StateRow struct {
 	Target bool `yaml:"target,omitempty" json:"target"`
 }
 
-type RealizeOutput struct {
-	Venue VenueOutput `yaml:"venue,omitempty" json:"venue"`
-}
+type VolumePlace VolumePlaceWire
+
+type RealizeOutput RealizeOutputWire
+
+// #Directory — a directory of the host, or of the venue a volume is realized in (D-VOL-8): a literal
+// absolute path, any `$` in it a character of its name. #AbsPath is what an author writes (D-SCH-7).
+type Directory string
 
 // M5: one method moves a deployment to a target state — running, stopped, or absent (destroyed).
 type TransitionInput struct {
@@ -6550,10 +6554,6 @@ type Error struct {
 
 	Detail []AuditDetail `yaml:"detail,omitempty" json:"detail,omitempty"`
 }
-
-// #Directory — a directory of the host as core found it: a literal absolute path, any `$` in it a
-// character of its name. #AbsPath is what an author writes (D-SCH-7).
-type Directory string
 
 // The signed result of a method that performs an effect and returns no body.
 type Done struct {
@@ -8032,6 +8032,8 @@ type RealizationFields struct {
 	Driver SelectedDriver `yaml:"driver,omitempty" json:"driver,omitempty"`
 
 	Binding []Binding `yaml:"binding,omitempty" json:"binding"`
+
+	Volume map[string]VolumePlace `yaml:"volume,omitempty" json:"volume,omitempty"`
 }
 
 type RealizeInput struct {
@@ -8050,6 +8052,8 @@ type RealizeInput struct {
 	Binding []Binding `yaml:"binding,omitempty" json:"binding"`
 
 	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
+
+	Volume map[string]VolumePlace `yaml:"volume,omitempty" json:"volume,omitempty"`
 }
 
 type AdmitInput struct {
@@ -8068,6 +8072,8 @@ type AdmitInput struct {
 	Binding []Binding `yaml:"binding,omitempty" json:"binding"`
 
 	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
+
+	Volume map[string]VolumePlace `yaml:"volume,omitempty" json:"volume,omitempty"`
 }
 
 type ValidateOutput struct {

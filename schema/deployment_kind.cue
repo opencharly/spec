@@ -20,7 +20,17 @@ _state: {absent: {target: true}, stopped: {target: true}, running: {target: true
 _stateWord: [for w, _ in _state {w}]
 _targetStateWord: [for w, r in _state if r.target {w}]
 
-#RealizeOutput: {venue!: #VenueOutput} @owner(core)
+// D-VOL-8: a deployment is entered through its venue; a volume has a place instead.
+#RealizeOutputAlt: {
+	venue:  {venue!: #VenueOutput}
+	volume: {volume!: #VolumePlace}
+} @owner(core) @go(-)
+#RealizeOutput: or([for _, a in #RealizeOutputAlt {a}]) @go(RealizeOutput,type=RealizeOutputWire)
+#VolumePlaceAlt: {
+	directory:     {directory!: #Directory}
+	engine_volume: {engine_volume!: #Text}
+} @owner(core) @go(-)
+#VolumePlace: or([for _, a in #VolumePlaceAlt {a}]) @go(VolumePlace,type=VolumePlaceWire)
 
 // M5: one method moves a deployment to a target state — running, stopped, or absent (destroyed).
 #TransitionInput: {#NodeInput..., to!: or(_targetStateWord)} @owner(core)

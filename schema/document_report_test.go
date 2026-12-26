@@ -59,6 +59,13 @@ func TestPluginPackageStoreValue(t *testing.T) {
 	}
 }
 
+// TestHostPathStoreValue: what the `host_path` store answers (D-PROTO-24).
+func TestHostPathStoreValue(t *testing.T) {
+	holds(t, `{"host_path":"/home/ann/.local/share/charly/volume/shop"}`, true)
+	holds(t, `{"host_path":"$CHARLY_DATA_HOME/volume/shop"}`, false)
+	holds(t, `{"host_path":""}`, false)
+}
+
 // holds checks a reply of `get` against #StoreValue, and an accepted one again after the Go type
 // has read and written it: the same JSON, field for field.
 func holds(t *testing.T, doc string, want bool) {

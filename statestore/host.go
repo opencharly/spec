@@ -26,7 +26,7 @@ import (
 // gets the empty record `{}`, a present arm.
 //
 // The host supplies the content backend; a host without one refuses the content row. A request
-// for the `secret`, `document`, `release`, `local_document` or `plugin_package` row is refused here by that
+// for the `secret`, `document`, `release`, `host_path`, `local_document` or `plugin_package` row is refused here by that
 // row's name.
 
 // Scope is what the host knows about the call a host request serves (D-PROTO-12).
@@ -188,6 +188,8 @@ func unservedKey(key spec.StoreKeyWire) string {
 		return "document"
 	case key.Release != "":
 		return "release"
+	case key.HostPath != "":
+		return "host_path"
 	case key.LocalDocument != nil:
 		return "local_document"
 	case key.PluginPackage != nil:

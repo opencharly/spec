@@ -103,6 +103,8 @@ func TestAnUnservedRowIsRefusedByItsName(t *testing.T) {
 		// D-PROTO-17, D-PROTO-18
 		"document": {Document: &struct{}{}},
 		"release":  {Release: "opencharly/plugin-box"},
+		// D-PROTO-24
+		"host_path": {HostPath: "$CHARLY_DATA_HOME/volume/shop"},
 		// D-PROTO-19
 		"local_document": {LocalDocument: &struct{}{}},
 		// D-PROTO-23

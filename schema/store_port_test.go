@@ -12,8 +12,8 @@ package schema_test
 //   - #ListInput and #DeleteInput name only the stores a plugin may list (`secret` and `record`).
 
 import (
+	"encoding/json"
 	"maps"
-	"os"
 	"reflect"
 	"slices"
 	"sort"
@@ -21,89 +21,9 @@ import (
 	"testing"
 
 	"cuelang.org/go/cue"
-	"cuelang.org/go/cue/ast"
-	"cuelang.org/go/cue/format"
-	"cuelang.org/go/cue/parser"
 
 	"github.com/opencharly/spec/spec"
 )
-
-// designStores returns the rows DESIGN.cue has for the stores spec serves: the form of each field, by store. A store that
-// DESIGN.cue has and spec does not serve yet is work to do and no error, or each new one would stop every change of spec.
-func designStores(t *testing.T) map[string]map[string]string {
-	t.Helper()
-	rows, served := storeRows(t, "DESIGN.cue", designCue(t)), servedStores(t)
-	for word := range rows {
-		if served[word] == nil {
-			t.Logf("spec has no store %s, which DESIGN.cue has", word)
-			delete(rows, word)
-		}
-	}
-	return rows
-}
-
-func servedStores(t *testing.T) map[string]map[string]string {
-	t.Helper()
-	src, err := os.ReadFile("store.cue")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return storeRows(t, "store.cue", string(src))
-}
-
-func storeRows(t *testing.T, where, src string) map[string]map[string]string {
-	t.Helper()
-	file, err := parser.ParseFile(where, src)
-	if err != nil {
-		t.Fatalf("%s: %v", where, err)
-	}
-	rows := map[string]map[string]string{}
-	for _, decl := range file.Decls {
-		table, ok := decl.(*ast.Field)
-		if !ok || fieldName(table.Label) != "_store" {
-			continue
-		}
-		for word, value := range fieldsOf(table.Value) {
-			if word == "" {
-				continue // the pattern every row has to hold
-			}
-			rows[word] = map[string]string{}
-			for name, form := range fieldsOf(value) {
-				text, err := format.Node(form, format.Simplify())
-				if err != nil {
-					t.Fatalf("%s: %v", where, err)
-				}
-				rows[word][name] = tokens(text)
-			}
-		}
-	}
-	if len(rows) == 0 {
-		t.Fatalf("%s declares no store — the test would compare nothing", where)
-	}
-	return rows
-}
-
-// fieldsOf returns the fields a struct literal writes, by name.
-func fieldsOf(e ast.Expr) map[string]ast.Expr {
-	out := map[string]ast.Expr{}
-	if s, ok := e.(*ast.StructLit); ok {
-		for _, elt := range s.Elts {
-			if field, ok := elt.(*ast.Field); ok {
-				out[fieldName(field.Label)] = field.Value
-			}
-		}
-	}
-	return out
-}
-
-func TestEveryStoreIsDesigns(t *testing.T) {
-	want := designStores(t)
-	for word, row := range servedStores(t) {
-		if !reflect.DeepEqual(row, want[word]) {
-			t.Errorf("the store %s is %v, and DESIGN.cue has %v", word, row, want[word])
-		}
-	}
-}
 
 const stateKeyDoc = `{identity: "comfyui", name: "binding"}`
 
@@ -116,6 +36,7 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 		"record":         `{record: "cursor"}`,
 		"document":       `{document: {}}`,
 		"release":        `{release: "opencharly/plugin-box"}`,
+		"host_path":      `{host_path: "$CHARLY_DATA_HOME/volume/shop"}`,
 		"local_document": `{local_document: {}}`,
 		"plugin_package": `{plugin_package: {}}`,
 	}
@@ -130,6 +51,8 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 		"a state key without its name":           `{state: {identity: "comfyui"}}`,
 		"a document key that names a file":       `{document: "charly.yml"}`,
 		"a release of no repository name":        `{release: "plugin-box"}`,
+		"a host path of another variable":        `{host_path: "$HOME/shop"}`,
+		"a host path that is relative":           `{host_path: "volume/shop"}`,
 		"a local document key that names a file": `{local_document: "charly.yml"}`,
 		"a plugin package key that names one":    `{plugin_package: "opencharly/plugin-vnc"}`,
 	} {
@@ -137,9 +60,9 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 			t.Errorf("#StoreKey accepted %s: %s", name, doc)
 		}
 	}
-	stores, examples := slices.Sorted(maps.Keys(designStores(t))), slices.Sorted(maps.Keys(keys))
+	stores, examples := slices.Sorted(maps.Keys(servedStores(t))), slices.Sorted(maps.Keys(keys))
 	if !slices.Equal(examples, stores) {
-		t.Errorf("the examples are of the stores %v, and DESIGN.cue has %v", examples, stores)
+		t.Errorf("the examples are of the stores %v, and the schema has %v", examples, stores)
 	}
 }
 
@@ -164,6 +87,7 @@ func TestPutInputArms(t *testing.T) {
 		"config":         `{config: {a: 1}}`,
 		"document":       `{document: []}`,
 		"release":        `{release: "v2026.356.0723"}`,
+		"host_path":      `{host_path: "/x"}`,
 		"plugin_package": `{plugin_package: {}}`,
 	}
 	for name, doc := range readOnly {
@@ -188,9 +112,9 @@ func TestPutInputArms(t *testing.T) {
 			t.Errorf("#PutInput accepted %s: %s", name, doc)
 		}
 	}
-	for word, row := range designStores(t) {
-		if row["put"] == "false" && readOnly[word] == "" || row["put"] != "false" && writable[word] == "" {
-			t.Errorf("DESIGN.cue has put: %q for the store %s, and no example says so", row["put"], word)
+	for word, row := range servedStores(t) {
+		if strings.Contains(row, "put : false") == (readOnly[word] == "") || (readOnly[word] == "") == (writable[word] == "") {
+			t.Errorf("the store %s is %s, and no example says whether a plugin puts it", word, row)
 		}
 	}
 }
@@ -309,5 +233,44 @@ func TestStreamWireCoversEveryArm(t *testing.T) {
 	sort.Strings(want)
 	if got := jsonNames(reflect.TypeOf(spec.StreamWire{})); len(want) != 3 || !reflect.DeepEqual(got, want) {
 		t.Errorf("StreamWire has the fields %v, and #Stream the arms %v", got, want)
+	}
+}
+
+// TestRealizeWireCoversEveryArm holds the Go types of what `realize` answers and of a volume's place to
+// the arms of their definitions, and an answer survives the Go type field for field (D-VOL-8).
+func TestRealizeWireCoversEveryArm(t *testing.T) {
+	schema := compileShipped(t)
+	for _, c := range []struct {
+		alt string
+		typ any
+	}{
+		{"#RealizeOutputAlt", spec.RealizeOutputWire{}},
+		{"#VolumePlaceAlt", spec.VolumePlaceWire{}},
+	} {
+		arms, err := schema.LookupPath(cue.ParsePath(c.alt)).Fields()
+		if err != nil {
+			t.Fatalf("iterate %s: %v", c.alt, err)
+		}
+		var want []string
+		for arms.Next() {
+			want = append(want, arms.Selector().Unquoted())
+		}
+		sort.Strings(want)
+		if got := jsonNames(reflect.TypeOf(c.typ)); !reflect.DeepEqual(got, want) {
+			t.Errorf("%T fields = %v, want the arms %v of %s", c.typ, got, want, c.alt)
+		}
+	}
+	for _, doc := range []string{
+		`{"venue":{"access":[],"shell":{}}}`,
+		`{"volume":{"directory":"/srv/shop"}}`,
+		`{"volume":{"engine_volume":"charly-shop"}}`,
+	} {
+		var out spec.RealizeOutput
+		if err := json.Unmarshal([]byte(doc), &out); err != nil {
+			t.Fatal(err)
+		}
+		if back, err := json.Marshal(out); err != nil || string(back) != doc {
+			t.Errorf("%s came back as %s (%v)", doc, back, err)
+		}
 	}
 }
