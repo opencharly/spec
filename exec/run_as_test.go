@@ -3,8 +3,10 @@ package exec
 import (
 	"context"
 	"fmt"
+	"os"
 	"os/exec"
 	"os/user"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -50,6 +52,37 @@ func TestRunCaptureAsRunsAsTheNamedUser(t *testing.T) {
 				t.Errorf("stdout %q, stderr %q, exit %d, %v; want %s, problem, 7", out, errs, exit, err, want)
 			}
 		})
+	}
+}
+
+// A command has the variables of its venue, also as another user and beside a file of env.d that sets one of them. Their
+// values stand in no command line.
+func TestTheVariablesOfAVenueStandInNoCommandLine(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", home)
+	dir := filepath.Join(home, "charly", "env.d")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "candy.env"), []byte("export TOKEN=of-the-file\nexport CANDY=yes\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	const token = "it's a \"secret\" $HOME\nof two lines"
+	venue := ShellExecutor{MachineVenue: true, Env: map[string]string{"TOKEN": token, "LANE_ITEM": "one"}}
+	me := currentUser(t)
+	for _, name := range []string{"", me, "root", "nobody"} {
+		t.Run("name="+name, func(t *testing.T) {
+			if name != "" && name != me {
+				needsUser(t, name)
+			}
+			out, errs, _, err := RunCaptureAs(t.Context(), venue, `printf %s "$TOKEN|$LANE_ITEM|$charly_env_TOKEN"; cat /proc/[0-9]*/cmdline 2>/dev/null | tr '\0' ' ' | grep -c 'of two line[s]' >&2`, spec.Name(name))
+			if err != nil || out != token+"|one|" || strings.TrimSpace(errs) != "0" {
+				t.Errorf("the command has %q, and %s command lines have the value; %v", out, strings.TrimSpace(errs), err)
+			}
+		})
+	}
+	if out, _, _, err := venue.RunCapture(t.Context(), `printf %s "$CANDY"`); err != nil || out != "yes" {
+		t.Errorf("the file of env.d gives %q, %v", out, err)
 	}
 }
 
