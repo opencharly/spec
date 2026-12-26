@@ -599,6 +599,8 @@ type StoreKeyWire struct {
 	Document *struct{} `yaml:"document,omitempty" json:"document,omitempty"`
 	// Node names the kinds whose nodes are asked for (D-PROTO-21).
 	Node *NodeKey `yaml:"node,omitempty" json:"node,omitempty"`
+	// Command's key is the empty struct too: the store answers for every command of the call (D-PROTO-25).
+	Command *struct{} `yaml:"command,omitempty" json:"command,omitempty"`
 	// Release names the repository whose newest CalVer release is asked for (D-PROTO-18).
 	Release Repo `yaml:"release,omitempty" json:"release,omitempty"`
 	// HostPath is the host path whose directory is asked for (D-PROTO-24).
@@ -619,8 +621,10 @@ type StoreValueWire struct {
 	// Document is a POINTER so an empty list is still a present arm.
 	Document *[]DocumentReport `yaml:"document,omitempty" json:"document,omitempty"`
 	// Node is a POINTER so an empty set, a load without a node of the kinds, is still a present arm.
-	Node    *NodeSet `yaml:"node,omitempty" json:"node,omitempty"`
-	Release Release  `yaml:"release,omitempty" json:"release,omitempty"`
+	Node *NodeSet `yaml:"node,omitempty" json:"node,omitempty"`
+	// Command is a POINTER so an empty list is still a present arm.
+	Command *[]CommandReport `yaml:"command,omitempty" json:"command,omitempty"`
+	Release Release          `yaml:"release,omitempty" json:"release,omitempty"`
 	// HostPath is the directory the asked host path stands for on the host core runs on (D-PROTO-24).
 	HostPath Directory `yaml:"host_path,omitempty" json:"host_path,omitempty"`
 	// LocalDocument is the whole local document with the digest of its content (D-PROTO-19).

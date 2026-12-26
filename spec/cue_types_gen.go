@@ -3550,7 +3550,8 @@ type GitCacheEntry struct {
 	Resolved string `yaml:"resolved,omitempty" json:"resolved"`
 }
 
-// D-ROLE-6 and D-PROTO-12: the registry key and the core-issued correlation identity.
+// D-ROLE-6 and D-PROTO-12: the registry key, `<role>:<word>`, the word with the namespace of its plugin where it
+// has one (D-PLUG-7), and the core-issued correlation identity.
 type Key string
 
 type CallId string
@@ -4761,11 +4762,6 @@ type CLILeaf struct {
 	Flags []CLIArg `yaml:"flags,omitempty" json:"flags,omitempty"`
 }
 
-// D-PROTO-8: the deadline of a command, in its argument definition; never an argument of the call.
-type CommandDeadline struct {
-	Deadline string `yaml:"deadline,omitempty" json:"deadline"`
-}
-
 type CLIModel struct {
 	Name string `yaml:"name,omitempty" json:"name"`
 
@@ -4806,6 +4802,58 @@ type ClosurePlugin struct {
 
 	Run string `yaml:"run,omitempty" json:"run"`
 }
+
+// D-PROTO-8: the deadline of a command, in its definition (#CommandRow); never an argument of the call.
+type CommandDeadline struct {
+	Deadline string `yaml:"deadline,omitempty" json:"deadline"`
+}
+
+type CommandRow struct {
+	Deadline string `yaml:"deadline,omitempty" json:"deadline"`
+
+	Mutates bool `yaml:"mutates,omitempty" json:"mutates"`
+
+	Argument Opaque `yaml:"argument,omitempty" json:"argument"`
+
+	Place []ArgumentName `yaml:"place,omitempty" json:"place,omitempty"`
+
+	Rest ArgumentName `yaml:"rest,omitempty" json:"rest,omitempty"`
+}
+
+type ArgumentName string
+
+type CommandTable map[string]CommandRow
+
+type Command map[string]any
+
+type CommandPath string
+
+// D-PROTO-25: one command of the call, as the store `command` reports it.
+type CommandReport struct {
+	Word KeyWord `yaml:"word,omitempty" json:"word"`
+
+	Namespace Name `yaml:"namespace,omitempty" json:"namespace,omitempty"`
+
+	Path CommandPath `yaml:"path,omitempty" json:"path,omitempty"`
+
+	Summary Text `yaml:"summary,omitempty" json:"summary"`
+
+	Description Text `yaml:"description,omitempty" json:"description"`
+
+	Argument Opaque `yaml:"argument,omitempty" json:"argument"`
+
+	Place []ArgumentName `yaml:"place,omitempty" json:"place,omitempty"`
+
+	Rest ArgumentName `yaml:"rest,omitempty" json:"rest,omitempty"`
+
+	Deadline Duration `yaml:"deadline,omitempty" json:"deadline"`
+
+	Mutates bool `yaml:"mutates,omitempty" json:"mutates"`
+}
+
+// #KeyWord — the word of one key of a role, the part of a registry key after its role and
+// without the namespace, because a plugin does not know the one it is bound under (D-ROLE-6).
+type KeyWord string
 
 // A literal host path, or one relative to `~/` or to a root token (D-STORE-13).
 type HostPath string
@@ -6040,9 +6088,6 @@ type DeploymentKindRow struct {
 	// deployment installs onto the host it reached, so its install gates are not a create-only matter.
 	Connect_create bool `yaml:"connect_create,omitempty" json:"connect_create"`
 }
-
-// #KeyWord — the word of one key of a role, the part of a registry key after its role.
-type KeyWord string
 
 // #DescribeOutput — what a plugin tells core about itself at the handshake.
 type DescribeOutput struct {
@@ -9025,6 +9070,8 @@ type RunInput struct {
 	Directory Directory `yaml:"directory,omitempty" json:"directory"`
 
 	Repo_root Directory `yaml:"repo_root,omitempty" json:"repo_root,omitempty"`
+
+	Format string `yaml:"format,omitempty" json:"format"`
 }
 
 // #PodDisposableRequest asks the host whether a per-host POD deploy overlay entry is disposable

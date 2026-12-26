@@ -82,6 +82,7 @@ var MethodPermits = map[string][]string{
 	"report":     {"always"},
 	"resolve":    {"project_node"},
 	"restore":    {"served_command"},
+	"run":        {"served_command"},
 	"status":     {"project_node"},
 	"step":       {"served_command"},
 	"transition": {"served_command"},
@@ -91,6 +92,7 @@ var MethodPermits = map[string][]string{
 
 // StorePermits is who may `get`, `put`, `list` and `delete` in each store that has the method (`permit` of the store table, D-ROLE-7).
 var StorePermits = map[string][]string{
+	"command":        {"served_command"},
 	"config":         {"always"},
 	"content":        {"always"},
 	"document":       {"always"},
