@@ -25,6 +25,13 @@ func TestDeploymentKindShapes(t *testing.T) {
 	}{
 		{"#RealizeOutput", `{"venue":{"container":{"driver":"podman","name":"web"},"access":["exec","log"]}}`, true},
 		{"#RealizeOutput", `{}`, false},
+		{"#RealizeOutput", `{"volume":{"directory":"/srv/charly/volume/shop"}}`, true},
+		{"#RealizeOutput", `{"volume":{"engine_volume":"charly-shop"}}`, true},
+		{"#RealizeOutput", `{"volume":{"directory":"volume/shop"}}`, false},
+		{"#RealizeOutput", `{"volume":{"directory":"/x","engine_volume":"charly-shop"}}`, false},
+		{"#RealizeOutput", `{"venue":{"shell":{},"access":[]},"volume":{"directory":"/x"}}`, false},
+		{"#RealizeInput", `{` + node + `,"binding":[],"volume":{"data":{"directory":"/x"},"cache":{"engine_volume":"charly-shop"}}}`, true},
+		{"#AdmitInput", `{` + node + `,"binding":[],"volume":{"data":{}}}`, false},
 		{"#TransitionInput", `{` + node + `,"to":"stopped"}`, true},
 		{"#TransitionInput", `{` + node + `,"to":"absent"}`, true},
 		{"#TransitionInput", `{` + node + `,"to":"paused"}`, false},
