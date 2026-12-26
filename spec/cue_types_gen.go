@@ -11704,7 +11704,8 @@ type StepOutput struct {
 }
 
 // #StepVerdict — one step's outcome: its position in the request, counted from 1, how it ended, a
-// message when it did not pass, and what its verb observed.
+// message when it did not pass, what its verb observed, and the `error` its call ended in when it ended
+// in no verdict (D-FLOW-1, D-PROTO-7).
 type StepVerdict struct {
 	Step Count `yaml:"step,omitempty" json:"step"`
 
@@ -11713,6 +11714,8 @@ type StepVerdict struct {
 	Message Text `yaml:"message,omitempty" json:"message,omitempty"`
 
 	Observed CheckOutput `yaml:"observed,omitempty" json:"observed,omitempty"`
+
+	Error *Error `yaml:"error,omitempty" json:"error,omitempty"`
 }
 
 type StoreKey StoreKeyWire
