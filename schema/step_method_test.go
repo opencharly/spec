@@ -31,6 +31,7 @@ func TestStepMethodShapes(t *testing.T) {
 		{step: 1, outcome: "passed", observed: {exit_status: 0, stdout: "ok"}},
 		{step: 2, outcome: "failed", message: "exit status 1", observed: {exit_status: 1}},
 		{step: 3, outcome: "skipped", message: "cancelled"},
+		{step: 4, outcome: "failed", error: {code: "unavailable", message: "no answer", identity: "web"}},
 	]}`
 	v := output.Unify(ctx.CompileString(reply))
 	if err := v.Validate(cue.Concrete(true)); err != nil {
@@ -40,7 +41,7 @@ func TestStepMethodShapes(t *testing.T) {
 	if err := v.Decode(&got); err != nil {
 		t.Fatal(err)
 	}
-	if len(got.Result) != 3 || got.Result[1].Outcome != "failed" || got.Result[1].Message != "exit status 1" || got.Result[2].Step != 3 {
+	if len(got.Result) != 4 || got.Result[1].Outcome != "failed" || got.Result[1].Message != "exit status 1" || got.Result[2].Step != 3 {
 		t.Fatalf("decoded reply loses a field: %+v", got)
 	}
 	raw, err := json.Marshal(got)
@@ -50,6 +51,9 @@ func TestStepMethodShapes(t *testing.T) {
 	var back spec.StepOutput
 	if err := json.Unmarshal(raw, &back); err != nil {
 		t.Fatalf("the Go type does not round-trip its own JSON %s: %v", raw, err)
+	}
+	if e := back.Result[3].Error; e == nil || e.Code != "unavailable" || e.Identity != "web" || back.Result[0].Error != nil {
+		t.Fatalf("the error of a step is lost: %+v", back)
 	}
 
 	for name, invalid := range map[string]string{
@@ -69,6 +73,7 @@ func TestStepMethodShapes(t *testing.T) {
 		"a step position of zero":      `{result: [{step: 0, outcome: "passed"}]}`,
 		"a verdict without a step":     `{result: [{outcome: "passed"}]}`,
 		"a verdict without an outcome": `{result: [{step: 1}]}`,
+		"an error of no known code":    `{result: [{step: 1, outcome: "failed", error: {code: "odd", message: "x"}}]}`,
 		"an undeclared verdict field":  `{result: [{step: 1, outcome: "passed", detail: "x"}]}`,
 	} {
 		if err := output.Unify(ctx.CompileString(invalid)).Validate(cue.Concrete(true)); err == nil {
