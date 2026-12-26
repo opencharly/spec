@@ -12,7 +12,7 @@ import roles "github.com/opencharly/spec/schema"
 //
 // A request carries the call header (D-PROTO-12) and the row's input, under the row's own key
 // (S4); a reply carries the row's output, or the one #Error (D-PROTO-7); a `stream` row's RPC is
-// server-streaming and carries StreamFrame messages (D-PROTO-10).
+// server-streaming and carries StreamFrame messages (D-PROTO-10), the last of them the reply.
 
 #RowRequest: [for w, r in roles.method if w != "run" && w != "exec" {{
 	name: strings.ToTitle(w) + "Input"
@@ -60,14 +60,15 @@ import roles "github.com/opencharly/spec/schema"
 	]
 }
 
-// #Stream carries one of the three arms (chunk, resize, exit); the other streaming rows, which
-// stream output only, carry it in place of a row output.
+// The other streaming rows stream output only: each frame carries one arm of #Stream (chunk, resize, exit),
+// and the last one carries the row's output instead, for every answer is a reply (DESIGN's heading "Calls").
 #StreamMessage: {
 	name: "StreamFrame"
-	doc:  "One #Stream arm: a chunk (stdin/stdout/stderr), a resize, or an exit."
+	doc:  "A streaming call's frame: one #Stream arm, or the row's output, which ends the stream."
+	reserved_numbers: [2] // `call_id` in the proto this follows; reserved, so a frame that carries it there is read as before
 	fields: [
-		{name: "stream_json", type: "bytes", number: 1},
-		{name: "call_id", type: "string", number: 2},
+		{name: "stream_json", type: "bytes", number: 1, doc: "one #Stream arm, as JSON"},
+		{name: "reply_json", type: "bytes", number: 3, doc: "the row's output, as JSON; set on the last frame, alone"},
 	]
 }
 
