@@ -29,6 +29,7 @@ _store: {
 	record:  {key: #Name, value: #Opaque, list: true, permit: ["always"]}                    // S10: the calling plugin's own records (D-PROTO-14)
 	config:  {key: {}, value: #Opaque, put: false, permit: ["always"]}           // S10: the caller's own section, under its own schema (D-STORE-2)
 	document: {key: {}, value: [...#DocumentReport], put: false, permit: ["always"]} // D-PROTO-17: the places of nodes and repository references
+	node:     {key: #NodeKey, value: #NodeSet, put: false, permit: ["served_command"]} // D-PROTO-21: the nodes of the whole load, by kind, and their files
 	release:  {key: #Repo, value: #Release, put: false, permit: ["always"]}          // D-PROTO-18: a repository's newest CalVer release
 	local_document: {key: {}, value: #LocalDocument, permit: ["served_command"]} // D-PROTO-19: the machine's own document, whole
 } @go(-) @vocab(spec)

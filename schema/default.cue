@@ -17,8 +17,10 @@ package schema
 // A literal host path, or one relative to `~/` or to a root token (D-STORE-13).
 #HostPath: =~"^(/|~/|\\$(CHARLY_(CONFIG|DATA|STATE|CACHE)_HOME|CHARLY_RUNTIME_DIR|XDG_(CONFIG|DATA|STATE|CACHE)_HOME|XDG_RUNTIME_DIR)(/|$))[^$]*$"
 
-// A path under `to:`, relative to a root and never escaping it (D-PULL-1).
-#RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" // a path under a root, never escaping it
+// A path below a root names no variable and never leaves the root (D-SCH-7). The type says which root, so core
+// finds the files a node names by their type alone.
+#RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" // below the root of a repository; in a node, a file of it
+#VolumePath:  =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" // below the root of the volume a pull fills
 
 // A mount (D-VOL-2): how a pod or vm mounts one volume. Its key is a declared mount point, or any name
 // with its own `path`. `name` mounts a top-level volume node; without it the mount realizes an implicit
@@ -51,7 +53,7 @@ package schema
 #PullAlt: {
 	url: {
 		url!:     #Url
-		to?:      #RelPath
+		to?:      #VolumePath
 		sha256?:  #Sha256
 		secret?:  #Name
 		extract: *false | bool
@@ -66,7 +68,7 @@ package schema
 	}
 	source: {
 		source!: #Ref @ref(source)
-		to?:     #RelPath
+		to?:     #VolumePath
 	}
 }
 #Pull: or([for _, a in #PullAlt {a}])

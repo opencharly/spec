@@ -581,6 +581,8 @@ type StoreKeyWire struct {
 	Config *struct{} `yaml:"config,omitempty" json:"config,omitempty"`
 	// Document's key is the empty struct too: the store answers for the call's own project (D-PROTO-17).
 	Document *struct{} `yaml:"document,omitempty" json:"document,omitempty"`
+	// Node names the kinds whose nodes are asked for (D-PROTO-21).
+	Node *NodeKey `yaml:"node,omitempty" json:"node,omitempty"`
 	// Release names the repository whose newest CalVer release is asked for (D-PROTO-18).
 	Release Repo `yaml:"release,omitempty" json:"release,omitempty"`
 	// LocalDocument's key is the empty struct: a machine has one local document (D-PROTO-19).
@@ -598,7 +600,9 @@ type StoreValueWire struct {
 	Config *Opaque `yaml:"config,omitempty" json:"config,omitempty"`
 	// Document is a POINTER so an empty list is still a present arm.
 	Document *[]DocumentReport `yaml:"document,omitempty" json:"document,omitempty"`
-	Release  Release           `yaml:"release,omitempty" json:"release,omitempty"`
+	// Node is a POINTER so an empty set, a load without a node of the kinds, is still a present arm.
+	Node    *NodeSet `yaml:"node,omitempty" json:"node,omitempty"`
+	Release Release  `yaml:"release,omitempty" json:"release,omitempty"`
 	// LocalDocument is the whole local document with the digest of its content (D-PROTO-19).
 	LocalDocument *LocalDocument `yaml:"local_document,omitempty" json:"local_document,omitempty"`
 }

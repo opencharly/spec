@@ -5,7 +5,7 @@ package schema_test
 //   - #StoreKey accepts the key of each row of spec's `_store` and refuses a foreign store word.
 //   - the HAND-WRITTEN Go wire structs (spec/union_types.go, the store section) carry exactly one field per row, so a row
 //     added to `_store` without its Go arm fails here rather than decoding to nothing.
-//   - #PutInput has no arm for a row a plugin never writes (`config`, `document`, `release`) and requires
+//   - #PutInput has no arm for a row a plugin never writes (`config`, `document`, `node`, `release`) and requires
 //     a `key` for the non-addressed stores only (content is addressed by its digest).
 //   - #StoreKey, #PutInput and #DeleteInput admit exactly ONE store per message — two arms at once is refused.
 //   - #ListInput and #DeleteInput name only the stores a plugin may list (`secret` and `record`).
@@ -31,6 +31,7 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 		"config":         `{config: {}}`,
 		"record":         `{record: "cursor"}`,
 		"document":       `{document: {}}`,
+		"node":           `{node: {kind: ["skill", "hook"]}}`,
 		"release":        `{release: "opencharly/plugin-box"}`,
 		"local_document": `{local_document: {}}`,
 	} {
@@ -43,6 +44,9 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 		"two stores at once":                     `{secret: "a", config: {}}`,
 		"a state key without its name":           `{state: {identity: "comfyui"}}`,
 		"a document key that names a file":       `{document: "charly.yml"}`,
+		"a node key that names no kind":          `{node: {kind: []}}`,
+		"a node key that names a kind twice":     `{node: {kind: ["skill", "skill"]}}`,
+		"a node key with a namespaced kind":      `{node: {kind: ["strata.stack"]}}`,
 		"a release of no repository name":        `{release: "plugin-box"}`,
 		"a local document key that names a file": `{local_document: "charly.yml"}`,
 	} {
@@ -67,6 +71,7 @@ func TestPutInputArms(t *testing.T) {
 	for name, doc := range map[string]string{
 		"a config put (D-STORE-2)":                                        `{config: {a: 1}}`,
 		"a document put (D-PROTO-17)":                                     `{document: []}`,
+		"a node put (D-PROTO-21)":                                         `{node: {}}`,
 		"a release put (D-PROTO-18)":                                      `{release: "v2026.356.0723"}`,
 		"a state put without its key":                                     `{state: {port: 8189}}`,
 		"a secret put without its key":                                    `{secret: "aGVsbG8="}`,
@@ -155,7 +160,7 @@ func TestStoreWireCoversEveryStore(t *testing.T) {
 	}
 	sort.Strings(rows)
 	sort.Strings(putRows)
-	if want := []string{"config", "content", "document", "local_document", "record", "release", "secret", "state"}; !reflect.DeepEqual(rows, want) {
+	if want := []string{"config", "content", "document", "local_document", "node", "record", "release", "secret", "state"}; !reflect.DeepEqual(rows, want) {
 		t.Fatalf("_store rows = %v, want %v", rows, want)
 	}
 	for _, c := range []struct {
