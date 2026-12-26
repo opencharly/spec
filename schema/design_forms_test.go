@@ -82,6 +82,23 @@ func TestDefinitionsTakeWhatDesignTakes(t *testing.T) {
 		{"D-PROTO-8: required", "#CommandDeadline", `{}`, false},
 		{"D-PROTO-8: above zero", "#CommandDeadline", `{deadline: "0s"}`, false},
 
+		{"D-CLI-8: one command", "#Command", `{deadline: "60s", argument: {deep?: bool}}`, true},
+		{"D-CLI-8: subcommands", "#Command", `{build: {deadline: "6h", mutates: true, argument: {box?: string}, place: ["box"]}, "new project": {deadline: "60s", argument: {}}}`, true},
+		{"D-CLI-8: the rest of the line", "#CommandRow", `{deadline: "60s", argument: {tool: [...string]}, rest: "tool"}`, true},
+		{"D-CLI-8: a subcommand in capitals", "#CommandTable", `{Build: {deadline: "60s", argument: {}}}`, false},
+		{"D-CLI-8: a row without a deadline", "#CommandRow", `{argument: {}}`, false},
+		{"D-CLI-8: a row without arguments", "#CommandRow", `{deadline: "60s"}`, false},
+		{"D-CLI-8: an argument in two places", "#CommandRow", `{deadline: "60s", argument: {}, place: ["box", "box"]}`, false},
+		{"D-CLI-8: an empty list of places", "#CommandRow", `{deadline: "60s", argument: {}, place: []}`, false},
+		{"D-CLI-8: a rest that is no name", "#CommandRow", `{deadline: "60s", argument: {}, rest: "Tool"}`, false},
+
+		{"D-ROLE-6: a word", "#Key", `"verb:status"`, true},
+		{"D-ROLE-6: a word with its namespace", "#Key", `"subcommand:my-lab.status"`, true},
+		{"D-ROLE-6: a method of core", "#Key", `"host:core"`, true},
+		{"D-ROLE-6: two namespaces", "#Key", `"verb:a.b.status"`, false},
+		{"D-ROLE-6: a method of core in a namespace", "#Key", `"host:lab.core"`, false},
+		{"D-ROLE-6: a word that starts with a dot", "#Key", `"verb:.status"`, false},
+
 		{"D-PROTO-10: a chunk", "#Stream", `{chunk: {stream: "stdin", data: "aGk="}}`, true},
 		{"D-PROTO-10: a resize", "#Stream", `{resize: {height: 24, width: 80}}`, true},
 		{"D-PROTO-10: an exit", "#Stream", `{exit: {exit_status: 0}}`, true},

@@ -22,6 +22,8 @@ func TestRunInputIsSignedShape(t *testing.T) {
 		{"relative root", `{"config":{},"directory":"/srv/shop","repo_root":"."}`, false},
 		{"bare args", `{"args":["x"],"directory":"/tmp"}`, false},
 		{"bad config array", `{"config":["x"],"directory":"/tmp"}`, false},
+		{"output as JSON", `{"config":{},"directory":"/tmp","format":"json"}`, true},
+		{"output as YAML", `{"config":{},"directory":"/tmp","format":"yaml"}`, false},
 		{"caller in body", `{"config":{},"directory":"/tmp","caller":"someone"}`, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
