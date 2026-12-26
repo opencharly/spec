@@ -32,6 +32,14 @@ func (h host) Put(context.Context, *pb.PutInput, ...grpc.CallOption) (*pb.PutOut
 	return &pb.PutOutput{Put: []byte(`{}`), ErrorJson: fromAnExistingPlugin}, h.err
 }
 
+func (h host) List(context.Context, *pb.ListInput, ...grpc.CallOption) (*pb.ListOutput, error) {
+	return &pb.ListOutput{List: []byte(`{"name":["one"]}`), ErrorJson: fromAnExistingPlugin}, h.err
+}
+
+func (h host) Delete(context.Context, *pb.DeleteInput, ...grpc.CallOption) (*pb.DeleteOutput, error) {
+	return &pb.DeleteOutput{ErrorJson: fromAnExistingPlugin}, h.err
+}
+
 func (h host) Commit(context.Context, *pb.CommitInput, ...grpc.CallOption) (*pb.CommitOutput, error) {
 	return &pb.CommitOutput{ErrorJson: fromAnExistingPlugin}, h.err
 }
@@ -45,7 +53,12 @@ func TestTheStatusAloneSaysThatARequestFailed(t *testing.T) {
 			_, err := e.Get(t.Context(), spec.StoreKeyWire{Release: "example.org/a/b"})
 			return err
 		},
-		"put":    func(e *exec.Executor) error { _, err := e.Put(t.Context(), spec.PutInputWire{}); return err },
+		"put": func(e *exec.Executor) error { _, err := e.Put(t.Context(), spec.PutInputWire{}); return err },
+		"list": func(e *exec.Executor) error {
+			_, err := e.List(t.Context(), spec.ListInput{Store: "record"})
+			return err
+		},
+		"delete": func(e *exec.Executor) error { return e.Delete(t.Context(), spec.DeleteInputWire{Record: "one"}) },
 		"commit": func(e *exec.Executor) error { return e.Commit(t.Context(), spec.CommitInput{}) },
 	} {
 		if err := request(exec.NewInProcExecutor(host{}, "web")); err != nil {

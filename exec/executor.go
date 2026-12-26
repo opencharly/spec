@@ -361,7 +361,7 @@ func (e *Executor) List(ctx context.Context, store spec.ListInput) (spec.NameLis
 		return spec.NameList{}, fmt.Errorf("encode #ListInput: %w", err)
 	}
 	r, err := e.client.List(ctx, &pb.ListInput{List: in, HeaderJson: callHeaderJSON(ctx)})
-	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
+	if err := callerror.Received(err, nil); err != nil {
 		return spec.NameList{}, err
 	}
 	var out spec.NameList
@@ -377,8 +377,8 @@ func (e *Executor) Delete(ctx context.Context, entry spec.DeleteInputWire) error
 	if err != nil {
 		return fmt.Errorf("encode #DeleteInput: %w", err)
 	}
-	r, err := e.client.Delete(ctx, &pb.DeleteInput{Delete: in, HeaderJson: callHeaderJSON(ctx)})
-	return callerror.Received(err, r.GetErrorJson())
+	_, err = e.client.Delete(ctx, &pb.DeleteInput{Delete: in, HeaderJson: callHeaderJSON(ctx)})
+	return callerror.Received(err, nil)
 }
 
 // Commit is the host `commit` row (DESIGN §4.6): the atomic state transaction a put cannot express.
