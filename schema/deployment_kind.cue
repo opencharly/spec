@@ -103,7 +103,8 @@ _targetStateWord: [for w, r in _state if r.target {w}]
 // `create` is what creating it takes; `connect` the venues it may be reached through instead
 // (D-DEP-6); `top` how a top-level or alongside node of it is placed — created, connected or either
 // (D-NEST-6); an inner node is always created where it is written. `admit` is what its body holds
-// inside it, `beside` what may stand beside it, and `content` whether it takes `require:` candies.
+// inside it, `beside` what may stand beside it, `drive` the kinds it admits whose inner nodes the
+// driver of its own node drives (D-DRV-1), and `content` whether it takes `require:` candies.
 // `host` is what an inner node of the kind needs from the deployment it is written in: written inside
 // one, it is that deployment's need, derived from tree position and never authored (D-NEST-7).
 _placement: {create: {}, connect: {}} @vocab(spec)
@@ -114,6 +115,7 @@ _placementWord: [for w, _ in _placement {w}]
 	top:      [...or(_placementWord)] & list.UniqueItems()
 	admit:    [...string]
 	beside:   [...string]
+	drive:    [...or(admit)] @go(,type=[]string)
 	content:  *false | bool
 	host?:    #Need // D-NEST-7: host capabilities only
 	// A connected deployment that ALSO carries the fields its kind defines for creating it: a local

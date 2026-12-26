@@ -495,7 +495,7 @@ message TerminalFrame {
   bytes input_json = 1;
   // the #CallHeader as JSON, on the first client message (D-PROTO-12)
   bytes header_json = 4;
-  // one #Stream arm, as JSON
+  // one #Stream arm, as JSON; on the first client message of `exec` an empty chunk of `stdin`, which says that the command has an input: the chunks after it, up to the end of the client's messages
   bytes stream_json = 2;
   string call_id = 3;
 }
@@ -507,10 +507,13 @@ message DescribeOutput {
   bytes error_json = 2;
 }
 
-// One #Stream arm: a chunk (stdin/stdout/stderr), a resize, or an exit.
+// A streaming call's frame: one #Stream arm, or the row's output, which ends the stream.
 message StreamFrame {
+  reserved 2;
+  // one #Stream arm, as JSON
   bytes stream_json = 1;
-  string call_id = 2;
+  // the row's output, as JSON; set on the last frame, alone
+  bytes reply_json = 3;
 }
 
 // The one plugin service (D-PROTO-1). A plugin answers the rows of the roles it provides; core answers the host rows and relays every other request to its key's owner.

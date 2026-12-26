@@ -18,10 +18,12 @@ _stepOutcomeWord: [for w, _ in _stepOutcome {w}]
 #StepOutput: {result!: [...#StepVerdict]}
 
 // #StepVerdict — one step's outcome: its position in the request, counted from 1, how it ended, a
-// message when it did not pass, and what its verb observed.
+// message when it did not pass, what its verb observed, and the `error` its call ended in when it ended
+// in no verdict (D-FLOW-1, D-PROTO-7).
 #StepVerdict: {
 	step!:     #Count
 	outcome!:  or(_stepOutcomeWord)
 	message?:  #Text
 	observed?: #CheckOutput
+	error?:    #Error @go(Error,type=*Error)
 }
