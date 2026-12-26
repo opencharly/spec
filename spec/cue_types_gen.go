@@ -4868,12 +4868,12 @@ type RelPath string
 type VolumePath string
 
 // A mount (D-VOL-2): how a pod or vm mounts one volume. Its key is a declared mount point, or any name
-// with its own `path`. `name` mounts a top-level volume node; without it the mount realizes an implicit
+// with its own `path`. `name` mounts that volume node; without it the mount realizes an implicit
 // inner node, which `type` and `host` configure.
 type Mount struct {
 	Path GuestPath `yaml:"path,omitempty" json:"path,omitempty"`
 
-	Name any/* CUE disjunction: (null|string) */ `yaml:"name,omitempty" json:"name,omitempty"`
+	Name Ref `yaml:"name,omitempty" json:"name,omitempty"`
 
 	Writable *bool `yaml:"writable,omitempty" json:"writable,omitempty"`
 
@@ -5245,7 +5245,7 @@ type Deploy struct {
 	Secret []DeploySecret `yaml:"secret,omitempty" json:"secret,omitempty"`
 
 	// mount: the deployment's mount points by name (D-VOL-2) — a declared mount point, or any
-	// name with its own `path`, mapped to a volume (a top-level `volume` node by `name`, or an
+	// name with its own `path`, mapped to a volume (the `volume` node its `name` references, or an
 	// implicit inner node configured by `type`/`host`). Additive: the legacy `volume:` list below
 	// is retired by the consumer cutover, not here.
 	Mount map[string]Mount `yaml:"mount,omitempty" json:"mount,omitempty"`
@@ -8051,44 +8051,28 @@ type MarketplaceFamily struct {
 
 	Category SkillCategoryWord `yaml:"category,omitempty" json:"category,omitempty"`
 
-	Mcp_server map[string]McpServerRow `yaml:"mcp_server,omitempty" json:"mcp_server,omitempty"`
+	Mcp_server map[string]McpServer `yaml:"mcp_server,omitempty" json:"mcp_server,omitempty"`
 
 	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
 
 	Keyword TextSet `yaml:"keyword,omitempty" json:"keyword,omitempty"`
 
 	Profile []string `yaml:"profile,omitempty" json:"profile,omitempty"`
-
-	Server map[string]Server `yaml:"server,omitempty" json:"server,omitempty"`
 }
 
 type SkillCategoryWord string
 
-// One entry of a family's `.mcp.json`: the server's own launch spec.
-type McpServerRow struct {
-	Command Text `yaml:"command,omitempty" json:"command,omitempty"`
-
-	Arg TextSet `yaml:"arg,omitempty" json:"arg,omitempty"`
-
-	Env map[string]Text `yaml:"env,omitempty" json:"env,omitempty"`
-
-	Url Url `yaml:"url,omitempty" json:"url,omitempty"`
-}
-
-type Server map[string]any
+type McpServer map[string]any
 
 type MarketplaceSettings struct {
 	Enabled_family NameSet `yaml:"enabled_family,omitempty" json:"enabled_family,omitempty"`
 }
 
-type ServerAlt struct {
-	Url struct {
-		Url Url `yaml:"url,omitempty" json:"url"`
-	} `yaml:"url,omitempty" json:"url"`
+// One entry of a family's `.mcp.json`: a server the harness starts, or one it reaches.
+type McpCommandFields struct {
+	Arg []Text `yaml:"arg,omitempty" json:"arg,omitempty"`
 
-	Argv struct {
-		Argv []Text `yaml:"argv,omitempty" json:"argv"`
-	} `yaml:"argv,omitempty" json:"argv"`
+	Env map[string]Text `yaml:"env,omitempty" json:"env,omitempty"`
 }
 
 type RealizationFields struct {
@@ -11609,16 +11593,6 @@ type Llm struct {
 	Timeout Duration `yaml:"timeout,omitempty" json:"timeout,omitempty"`
 
 	Request Opaque `yaml:"request,omitempty" json:"request,omitempty"`
-}
-
-// The redo policy a harness step may carry: which outcomes trigger a re-run, how many times, and after
-// how many failures the run escalates instead of repeating itself.
-type Redo struct {
-	On_fail []Name `yaml:"on_fail,omitempty" json:"on_fail,omitempty"`
-
-	Max Count `yaml:"max,omitempty" json:"max,omitempty"`
-
-	Escalate_after Count `yaml:"escalate_after,omitempty" json:"escalate_after,omitempty"`
 }
 
 // One entry of `step` in a box's and a deployment's resolved value: a check of the stack and the node

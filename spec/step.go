@@ -57,7 +57,6 @@ type Step struct {
 	// harness_check, harness_run
 	Harness  string            `yaml:"harness,omitempty" json:"harness,omitempty"`
 	Evidence []string          `yaml:"evidence,omitempty" json:"evidence,omitempty"`
-	FailOn   []string          `yaml:"fail_on,omitempty" json:"fail_on,omitempty"`
 	Artifact string            `yaml:"artifact,omitempty" json:"artifact,omitempty"`
 	Image    []string          `yaml:"image,omitempty" json:"image,omitempty"`
 	Mime     string            `yaml:"mime,omitempty" json:"mime,omitempty"`
@@ -69,7 +68,6 @@ type Step struct {
 	Turn     int               `yaml:"turn,omitempty" json:"turn,omitempty"`
 	Cache    *AgentCache       `yaml:"cache,omitempty" json:"cache,omitempty"`
 	Checkout []string          `yaml:"checkout,omitempty" json:"checkout,omitempty"`
-	Redo     *Redo             `yaml:"redo,omitempty" json:"redo,omitempty"`
 
 	// Verb is a check step's verb word and Input that key's value; on the wire they are the
 	// one key `<Verb>: <Input>`.
@@ -106,7 +104,7 @@ type stepFields Step
 
 var (
 	everyStepKeys   = []string{"id", "run_as", "timeout"}
-	harnessStepKeys = append([]string{"harness", "evidence", "fail_on", "artifact", "image", "mime", "expect", "llm", "skill", "tool", "output", "turn", "cache", "checkout", "redo"}, everyStepKeys...)
+	harnessStepKeys = append([]string{"harness", "evidence", "artifact", "image", "mime", "expect", "llm", "skill", "tool", "output", "turn", "cache", "checkout"}, everyStepKeys...)
 	runStepKeys     = append([]string{"run", "command", "render", "guard", "background", "scope"}, everyStepKeys...)
 	checkStepKeys   = append([]string{"check", "retry", "on", "exit_status", "stdout", "stderr", "expect_non_zero", "skip_exit", "phase"}, everyStepKeys...)
 	gradedStepKeys  = append([]string{"harness_check", "phase"}, harnessStepKeys...)

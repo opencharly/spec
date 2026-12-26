@@ -23,11 +23,11 @@ package schema
 #VolumePath:  =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" // below the root of the volume a pull fills
 
 // A mount (D-VOL-2): how a pod or vm mounts one volume. Its key is a declared mount point, or any name
-// with its own `path`. `name` mounts a top-level volume node; without it the mount realizes an implicit
+// with its own `path`. `name` mounts that volume node; without it the mount realizes an implicit
 // inner node, which `type` and `host` configure.
 #Mount: {
 	path?:     #GuestPath
-	name?:     #Name | null // null clears an inherited name (§14.5, D-DEF-5)
+	name?:     #Ref @ref(volume) // D-VOL-2: one without a dot may name no node yet
 	writable?: bool @go(,type=*bool) // tri-state: an unnamed value is absent, so a less specific step can supply it
 	type?:     or(_volumeBackingWord)
 	host?:     #HostPath
