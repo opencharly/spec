@@ -169,8 +169,14 @@ func definitionForms(t *testing.T, where, src string) map[string]string {
 	if err != nil {
 		t.Fatalf("%s: %v", where, err)
 	}
+	return fieldForms(t, where, file.Decls)
+}
+
+// fieldForms returns the form of every field among decls, by name.
+func fieldForms(t *testing.T, where string, decls []ast.Decl) map[string]string {
+	t.Helper()
 	out := map[string]string{}
-	for _, decl := range file.Decls {
+	for _, decl := range decls {
 		if field, ok := decl.(*ast.Field); ok {
 			text, err := format.Node(field.Value, format.Simplify())
 			if err != nil {
@@ -231,6 +237,39 @@ func TestEveryOperationTableMatchesDesignCue(t *testing.T) {
 			t.Errorf("%s is %s, and DESIGN.cue has %q", name, form, want[name])
 		}
 		names = append(names, citedName.FindAllString(form, -1)...)
+	}
+}
+
+// storeRows returns the form of every row a CUE file gives the table of the stores, by its word.
+func storeRows(t *testing.T, where, src string) map[string]string {
+	t.Helper()
+	file, err := parser.ParseFile(where, src)
+	if err != nil {
+		t.Fatalf("%s: %v", where, err)
+	}
+	for _, decl := range file.Decls {
+		if field, ok := decl.(*ast.Field); ok && fieldName(field.Label) == "_store" {
+			if table, ok := field.Value.(*ast.StructLit); ok && fieldForms(t, where, table.Elts)["content"] != "" {
+				return fieldForms(t, where, table.Elts)
+			}
+		}
+	}
+	t.Fatalf("%s has no table of the stores with a row for `content`", where)
+	return nil
+}
+
+// TestEveryStoreRowMatchesDesignCue holds each store spec has to the row of DESIGN.cue: its key, its value, whether a
+// plugin may put or list it, and who may ask for it (D-PROTO-13, D-ROLE-7).
+func TestEveryStoreRowMatchesDesignCue(t *testing.T) {
+	src, err := os.ReadFile("store.cue")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := storeRows(t, "DESIGN.cue", designCue(t))
+	for word, form := range storeRows(t, "store.cue", string(src)) {
+		if form != want[word] {
+			t.Errorf("the store %s is %s, and DESIGN.cue has %q", word, form, want[word])
+		}
 	}
 }
 
