@@ -35,6 +35,7 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 		"document":       `{document: {}}`,
 		"release":        `{release: "opencharly/plugin-box"}`,
 		"local_document": `{local_document: {}}`,
+		"plugin_package": `{plugin_package: {}}`,
 	} {
 		if err := unifyConcrete(t, "#StoreKey", doc); err != nil {
 			t.Errorf("#StoreKey refused the %s arm %s: %v", name, doc, err)
@@ -47,6 +48,7 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 		"a document key that names a file":       `{document: "charly.yml"}`,
 		"a release of no repository name":        `{release: "plugin-box"}`,
 		"a local document key that names a file": `{local_document: "charly.yml"}`,
+		"a plugin package key that names one":    `{plugin_package: "opencharly/plugin-vnc"}`,
 	} {
 		if err := unifyConcrete(t, "#StoreKey", doc); err == nil {
 			t.Errorf("#StoreKey accepted %s: %s", name, doc)
@@ -70,6 +72,7 @@ func TestPutInputArms(t *testing.T) {
 		"a config put (D-STORE-2)":                                        `{config: {a: 1}}`,
 		"a document put (D-PROTO-17)":                                     `{document: []}`,
 		"a release put (D-PROTO-18)":                                      `{release: "v2026.356.0723"}`,
+		"a plugin package put (D-PROTO-23)":                               `{plugin_package: {}}`,
 		"a state put without its key":                                     `{state: {port: 8189}}`,
 		"a secret put without its key":                                    `{secret: "aGVsbG8="}`,
 		"a content put carrying a key":                                    `{content: "aGVsbG8=", key: "x"}`,
@@ -171,7 +174,7 @@ func TestStoreWireCoversEveryStore(t *testing.T) {
 	}
 	sort.Strings(rows)
 	sort.Strings(putRows)
-	if want := []string{"config", "content", "document", "local_document", "record", "release", "secret", "state"}; !reflect.DeepEqual(rows, want) {
+	if want := []string{"config", "content", "document", "local_document", "plugin_package", "record", "release", "secret", "state"}; !reflect.DeepEqual(rows, want) {
 		t.Fatalf("_store rows = %v, want %v", rows, want)
 	}
 	for _, c := range []struct {

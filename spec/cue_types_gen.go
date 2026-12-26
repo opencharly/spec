@@ -11653,6 +11653,10 @@ type StepVerdict struct {
 
 type StoreKey StoreKeyWire
 
+type PluginPackage struct {
+	Package []OsPackage `yaml:"package,omitempty" json:"package"`
+}
+
 type StoreValue StoreValueWire
 
 type PutInput PutInputWire
@@ -11682,6 +11686,10 @@ type LocalDocument struct {
 
 	Read Digest `yaml:"read,omitempty" json:"read"`
 }
+
+// #PluginPackageSet — what each plugin needs of the host, by the plugin's repository; an empty list where it needs
+// nothing (D-PROTO-23).
+type PluginPackageSet map[string]PluginPackage
 
 // #PutOutput — every put returns the digest of the value it wrote, `local_document` that of its `content`.
 type PutOutput struct {

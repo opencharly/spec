@@ -105,6 +105,8 @@ func TestAnUnservedRowIsRefusedByItsName(t *testing.T) {
 		"release":  {Release: "opencharly/plugin-box"},
 		// D-PROTO-19
 		"local_document": {LocalDocument: &struct{}{}},
+		// D-PROTO-23
+		"plugin_package": {PluginPackage: &struct{}{}},
 	} {
 		_, err := s.ServeGet(sc, &pb.GetInput{Get: mustJSON(t, key)})
 		if status.Code(err) != codes.Unavailable || !strings.Contains(err.Error(), "the "+name+" store row") {
