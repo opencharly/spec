@@ -96,6 +96,7 @@ var StorePermits = map[string][]string{
 	"config":         {"always"},
 	"content":        {"always"},
 	"document":       {"always"},
+	"grant":          {"project_node"},
 	"host_path":      {"always"},
 	"local_document": {"served_command"},
 	"node":           {"served_command"},

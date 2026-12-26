@@ -29,7 +29,6 @@ _venueWord: [for w, _ in #VenueAlt {w}]
 #VenueFields: {
 	via?:    #VenueOutput
 	access!: [...or(_accessWord)] & list.UniqueItems()
-	display?: #VenueDisplay
 	if access != _|_ {
 		if list.Contains(access, "display") {display!: #VenueDisplay} // D-VENUE-5
 	}

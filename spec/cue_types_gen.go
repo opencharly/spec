@@ -6006,13 +6006,43 @@ type GrantItem struct {
 
 	Grant Opaque `yaml:"grant,omitempty" json:"grant"`
 
-	Lease Lease `yaml:"lease,omitempty" json:"lease,omitempty"`
+	Lease *Lease `yaml:"lease,omitempty" json:"lease,omitempty"`
 }
 
 type Lease struct {
 	Resource Name `yaml:"resource,omitempty" json:"resource"`
 
 	Mode string `yaml:"mode,omitempty" json:"mode"`
+}
+
+// The `grant` store (§4.6, D-VAL-31): a deployment's host needs and uses against its driver. Every entry names the
+// node that wrote the need or use (D-HW-2).
+type GrantKey struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+}
+
+type GrantReported struct {
+	Need Text `yaml:"need,omitempty" json:"need"`
+
+	Grant Opaque `yaml:"grant,omitempty" json:"grant"`
+
+	Lease *Lease `yaml:"lease,omitempty" json:"lease,omitempty"`
+
+	Node Ref `yaml:"node,omitempty" json:"node"`
+}
+
+type GrantNamed struct {
+	Need Text `yaml:"need,omitempty" json:"need"`
+
+	Node Ref `yaml:"node,omitempty" json:"node"`
+}
+
+type GrantReport struct {
+	Item []GrantReported `yaml:"item,omitempty" json:"item"`
+
+	Unbound []GrantNamed `yaml:"unbound,omitempty" json:"unbound"`
+
+	Unmet []GrantNamed `yaml:"unmet,omitempty" json:"unmet"`
 }
 
 // The fields every deployment kind shares.
@@ -12103,8 +12133,6 @@ type VenueFields struct {
 	Via VenueOutput `yaml:"via,omitempty" json:"via,omitempty"`
 
 	Access []string `yaml:"access,omitempty" json:"access"`
-
-	Display VenueDisplay `yaml:"display,omitempty" json:"display,omitempty"`
 }
 
 type HeaderName string

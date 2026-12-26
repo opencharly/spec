@@ -100,6 +100,8 @@ func TestAnUnservedRowIsRefusedByItsName(t *testing.T) {
 	for name, key := range map[string]spec.StoreKeyWire{
 		"content": {Content: spec.Digest("sha256:" + strings.Repeat("a", 64))},
 		"secret":  {Secret: "comfy-api-token"},
+		// D-VAL-31
+		"grant": {Grant: &spec.GrantKey{Identity: "web.db"}},
 		// D-PROTO-17, D-PROTO-18, D-PROTO-21
 		"document": {Document: &struct{}{}},
 		"node":     {Node: &spec.NodeKey{Kind: []spec.Word{"skill"}}},

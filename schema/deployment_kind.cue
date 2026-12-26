@@ -62,10 +62,16 @@ _targetStateWord: [for w, r in _state if r.target {w}]
 // request (D-HW-8).
 #GrantItem: {
 	need!:  #Text
-	grant!: #Opaque // S10: the kind's own grant record
-	lease?: #Lease
+	grant!: #Opaque // S10: the driver's own grant record
+	lease?: #Lease @go(Lease,optional=nillable)
 } @owner(core)
 #Lease: {resource!: #Name, mode!: or(_leaseModeWord)} @owner(core)
+// The `grant` store (§4.6, D-VAL-31): a deployment's host needs and uses against its driver. Every entry names the
+// node that wrote the need or use (D-HW-2).
+#GrantKey:      {identity!: #Ref} @owner(core)
+#GrantReported: {#GrantItem..., node!: #Ref} @owner(core)
+#GrantNamed:    {need!: #Text, node!: #Ref} @owner(core) // `need` names a need or a use, as in a `#GrantItem`
+#GrantReport:   {item: [...#GrantReported], unbound: [...#GrantNamed], unmet: [...#GrantNamed]} @owner(core)
 
 // The fields every deployment kind shares.
 #DeploymentFields: { // D-DRV-2: no driver field — the driver is the local document's
