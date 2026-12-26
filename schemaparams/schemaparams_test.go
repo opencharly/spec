@@ -8,7 +8,7 @@ package schemaparams
 //     `import "github.com/opencharly/spec/schema"` generates params that reference the
 //     Go package that OWNS the shapes, and the generated file COMPILES against the
 //     contract module (a real `go build`, not a string assertion);
-//   - the NO-IMPORT case: output must stay byte-identical to the pinned
+//   - the NO-IMPORT case: for the shapes of the twin schema, output is byte-identical to the pinned
 //     `cue exp gengotypes`, which the oracle arm proves by running that CLI on the same
 //     source (it skips visibly when the pinned binary cannot be provisioned);
 //   - the pipeline's own edges (package name, file filter, empty dir, unregistered

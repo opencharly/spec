@@ -106,7 +106,7 @@ type PhaseTemplates struct {
 type Publication struct {
 	Port *PublicationPort `yaml:"port,omitempty" json:"port,omitempty"`
 
-	Address string `yaml:"address,omitempty" json:"address"`
+	Address string `yaml:"address,omitempty" json:"address,omitempty"`
 }
 
 // The host ports derived and `auto` publications are leased from (D-PUB-3): the local
@@ -248,43 +248,43 @@ type ActionAlt struct {
 	Package struct {
 		Package ActionPackage `yaml:"package,omitempty" json:"package"`
 
-		Scope string `yaml:"scope,omitempty" json:"scope"`
+		Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
 	} `yaml:"package,omitempty" json:"package"`
 
 	Package_repo struct {
 		Package_repo ActionPackageRepo `yaml:"package_repo,omitempty" json:"package_repo"`
 
-		Scope string `yaml:"scope,omitempty" json:"scope"`
+		Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
 	} `yaml:"package_repo,omitempty" json:"package_repo"`
 
 	File struct {
 		File ActionFile `yaml:"file,omitempty" json:"file"`
 
-		Scope string `yaml:"scope,omitempty" json:"scope"`
+		Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
 	} `yaml:"file,omitempty" json:"file"`
 
 	Service struct {
 		Service ActionService `yaml:"service,omitempty" json:"service"`
 
-		Scope string `yaml:"scope,omitempty" json:"scope"`
+		Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
 	} `yaml:"service,omitempty" json:"service"`
 
 	User struct {
 		User ActionUser `yaml:"user,omitempty" json:"user"`
 
-		Scope string `yaml:"scope,omitempty" json:"scope"`
+		Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
 	} `yaml:"user,omitempty" json:"user"`
 
 	Env struct {
 		Env ActionEnv `yaml:"env,omitempty" json:"env"`
 
-		Scope string `yaml:"scope,omitempty" json:"scope"`
+		Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
 	} `yaml:"env,omitempty" json:"env"`
 
 	Command struct {
 		Command ActionCommand `yaml:"command,omitempty" json:"command"`
 
-		Scope string `yaml:"scope,omitempty" json:"scope"`
+		Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
 	} `yaml:"command,omitempty" json:"command"`
 }
 
@@ -316,7 +316,7 @@ type ActionService struct {
 
 	User Name `yaml:"user,omitempty" json:"user,omitempty"`
 
-	Restart string `yaml:"restart,omitempty" json:"restart"`
+	Restart string `yaml:"restart,omitempty" json:"restart,omitempty"`
 
 	After NameSet `yaml:"after,omitempty" json:"after,omitempty"`
 
@@ -328,7 +328,7 @@ type ActionService struct {
 
 	AgentDir AbsPath `yaml:"agent_dir,omitempty" json:"agent_dir,omitempty"`
 
-	Scope string `yaml:"scope,omitempty" json:"scope"`
+	Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
 
 	StopTimeout Duration `yaml:"stop_timeout,omitempty" json:"stop_timeout,omitempty"`
 }
@@ -369,7 +369,7 @@ type ActionCommand struct {
 }
 
 type ActionFields struct {
-	Scope string `yaml:"scope,omitempty" json:"scope"`
+	Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
 }
 
 type Action map[string]any
@@ -553,9 +553,9 @@ type TerminalProfile struct {
 
 	Env StrMap `yaml:"env,omitempty" json:"env,omitempty"`
 
-	Cols int64 `yaml:"cols,omitempty" json:"cols"`
+	Cols int64 `yaml:"cols,omitempty" json:"cols,omitempty"`
 
-	Rows int64 `yaml:"rows,omitempty" json:"rows"`
+	Rows int64 `yaml:"rows,omitempty" json:"rows,omitempty"`
 
 	Readiness map[string]any `yaml:"readiness,omitempty" json:"readiness,omitempty"`
 
@@ -1843,7 +1843,7 @@ type Builder struct {
 	// authored; opencharly/sdk#608).
 	PathContributions []string `yaml:"path_contribution,omitempty" json:"path_contribution,omitempty"`
 
-	Kind string `yaml:"kind,omitempty" json:"kind"`
+	Kind string `yaml:"kind,omitempty" json:"kind,omitempty"`
 
 	Privileged bool `yaml:"privileged,omitempty" json:"privileged"`
 
@@ -3570,7 +3570,7 @@ type CallHeader struct {
 
 	Deadline CallDuration `yaml:"deadline,omitempty" json:"deadline"`
 
-	Grace CallDuration `yaml:"grace,omitempty" json:"grace"`
+	Grace CallDuration `yaml:"grace,omitempty" json:"grace,omitempty"`
 }
 
 // D-ROLE-7: caller-side inputs, before host resolution.
@@ -3599,7 +3599,7 @@ type LogRequest struct {
 type CaptureRequest struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
 
-	Capture string `yaml:"capture,omitempty" json:"capture"`
+	Capture string `yaml:"capture,omitempty" json:"capture,omitempty"`
 }
 
 type RestoreRequest struct {
@@ -3943,7 +3943,7 @@ type Service struct {
 
 	User Name `yaml:"user,omitempty" json:"user,omitempty"`
 
-	Restart string `yaml:"restart,omitempty" json:"restart"`
+	Restart string `yaml:"restart,omitempty" json:"restart,omitempty"`
 
 	After NameSet `yaml:"after,omitempty" json:"after,omitempty"`
 
@@ -3955,7 +3955,7 @@ type Service struct {
 
 	AgentDir AbsPath `yaml:"agent_dir,omitempty" json:"agent_dir,omitempty"`
 
-	Scope string `yaml:"scope,omitempty" json:"scope"`
+	Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
 
 	StopTimeout Duration `yaml:"stop_timeout,omitempty" json:"stop_timeout,omitempty"`
 }
@@ -3967,7 +3967,7 @@ type Service struct {
 type MountPoint struct {
 	Path GuestPath `yaml:"path,omitempty" json:"path"`
 
-	Lease string `yaml:"lease,omitempty" json:"lease"`
+	Lease string `yaml:"lease,omitempty" json:"lease,omitempty"`
 
 	Writable bool `yaml:"writable,omitempty" json:"writable,omitempty"`
 
@@ -4131,19 +4131,19 @@ type DriverRow struct {
 
 // D-DRV-1: one driver per subsystem, a word of that subsystem's rows of the driver table.
 type Driver struct {
-	Pod string `yaml:"pod,omitempty" json:"pod"`
+	Pod string `yaml:"pod,omitempty" json:"pod,omitempty"`
 
-	Vm string `yaml:"vm,omitempty" json:"vm"`
+	Vm string `yaml:"vm,omitempty" json:"vm,omitempty"`
 
-	Kubernetes string `yaml:"kubernetes,omitempty" json:"kubernetes"`
+	Kubernetes string `yaml:"kubernetes,omitempty" json:"kubernetes,omitempty"`
 
 	Local string `yaml:"local,omitempty" json:"local"`
 
-	Agent string `yaml:"agent,omitempty" json:"agent"`
+	Agent string `yaml:"agent,omitempty" json:"agent,omitempty"`
 
 	Volume string `yaml:"volume,omitempty" json:"volume"`
 
-	Secret string `yaml:"secret,omitempty" json:"secret"`
+	Secret string `yaml:"secret,omitempty" json:"secret,omitempty"`
 }
 
 type SelectedDriver map[string]any
@@ -4239,7 +4239,7 @@ type GpuNeed struct {
 type Endpoint struct {
 	Port Port `yaml:"port,omitempty" json:"port"`
 
-	Transport string `yaml:"transport,omitempty" json:"transport"`
+	Transport string `yaml:"transport,omitempty" json:"transport,omitempty"`
 
 	Protocol string `yaml:"protocol,omitempty" json:"protocol,omitempty"`
 
@@ -4253,7 +4253,7 @@ type Endpoint struct {
 type ResolvedEndpoint struct {
 	Port Port `yaml:"port,omitempty" json:"port"`
 
-	Transport string `yaml:"transport,omitempty" json:"transport"`
+	Transport string `yaml:"transport,omitempty" json:"transport,omitempty"`
 
 	Protocol string `yaml:"protocol,omitempty" json:"protocol,omitempty"`
 
@@ -4578,7 +4578,7 @@ type CheckInput struct {
 
 	Os []Name `yaml:"os,omitempty" json:"os,omitempty"`
 
-	Dial_timeout Duration `yaml:"dial_timeout,omitempty" json:"dial_timeout"`
+	Dial_timeout Duration `yaml:"dial_timeout,omitempty" json:"dial_timeout,omitempty"`
 
 	Endpoint map[string]ResolvedEndpoint `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
 }
@@ -4883,7 +4883,7 @@ type Mount struct {
 type VolumeFields struct {
 	From Ref `yaml:"from,omitempty" json:"from,omitempty"`
 
-	Type string `yaml:"type,omitempty" json:"type"`
+	Type string `yaml:"type,omitempty" json:"type,omitempty"`
 
 	Host HostPath `yaml:"host,omitempty" json:"host,omitempty"`
 
@@ -4921,7 +4921,7 @@ type PullAlt struct {
 
 		Background bool `yaml:"background,omitempty" json:"background"`
 
-		Timeout Duration `yaml:"timeout,omitempty" json:"timeout"`
+		Timeout Duration `yaml:"timeout,omitempty" json:"timeout,omitempty"`
 
 		Run_as Name `yaml:"run_as,omitempty" json:"run_as,omitempty"`
 	} `yaml:"command,omitempty" json:"command"`
@@ -5955,7 +5955,7 @@ type CaptureInput struct {
 
 	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
 
-	Capture string `yaml:"capture,omitempty" json:"capture"`
+	Capture string `yaml:"capture,omitempty" json:"capture,omitempty"`
 }
 
 type CaptureOutput struct {
@@ -6019,11 +6019,11 @@ type DeploymentFields struct {
 
 	Preemptible bool `yaml:"preemptible,omitempty" json:"preemptible"`
 
-	Resume string `yaml:"resume,omitempty" json:"resume"`
+	Resume string `yaml:"resume,omitempty" json:"resume,omitempty"`
 
-	Update_gate string `yaml:"update_gate,omitempty" json:"update_gate"`
+	Update_gate string `yaml:"update_gate,omitempty" json:"update_gate,omitempty"`
 
-	Concurrency Count `yaml:"concurrency,omitempty" json:"concurrency"`
+	Concurrency Count `yaml:"concurrency,omitempty" json:"concurrency,omitempty"`
 
 	Instrument map[string]Instrument `yaml:"instrument,omitempty" json:"instrument,omitempty"`
 
@@ -6301,7 +6301,7 @@ type SessionDesktop struct {
 // nothing installed produces a black screen and an empty journal, which is the single worst
 // failure this surface has.
 type DisplayManager struct {
-	Manager string `yaml:"manager,omitempty" json:"manager"`
+	Manager string `yaml:"manager,omitempty" json:"manager,omitempty"`
 
 	// session is the #SessionDesktop.id to start. Cross-checked at load.
 	Session string `yaml:"session,omitempty" json:"session"`
@@ -6542,7 +6542,7 @@ type Doc struct {
 
 	HandAuthored []string `yaml:"hand_authored,omitempty" json:"hand_authored,omitempty"`
 
-	Landing Text `yaml:"landing,omitempty" json:"landing"`
+	Landing Text `yaml:"landing,omitempty" json:"landing,omitempty"`
 }
 
 // #CredentialHealth is the credential-store health snapshot. Rendered into the
@@ -7120,10 +7120,10 @@ type Harness struct {
 	Tool []Text `yaml:"tool,omitempty" json:"tool,omitempty"`
 
 	// `standard` observes only, so it is the default.
-	Permission string `yaml:"permission,omitempty" json:"permission"`
+	Permission string `yaml:"permission,omitempty" json:"permission,omitempty"`
 
 	// How the prompt reaches the CLI: on its argv, or through a file it reads.
-	PromptVia string `yaml:"prompt_via,omitempty" json:"prompt_via"`
+	PromptVia string `yaml:"prompt_via,omitempty" json:"prompt_via,omitempty"`
 
 	// How the CLI reports its own version.
 	VersionCommand []Text `yaml:"version_command,omitempty" json:"version_command,omitempty"`
@@ -8019,7 +8019,7 @@ type MarketplaceFamily struct {
 
 	Caption Text `yaml:"caption,omitempty" json:"caption,omitempty"`
 
-	Category SkillCategoryWord `yaml:"category,omitempty" json:"category"`
+	Category SkillCategoryWord `yaml:"category,omitempty" json:"category,omitempty"`
 
 	Mcp_server map[string]McpServerRow `yaml:"mcp_server,omitempty" json:"mcp_server,omitempty"`
 
@@ -8200,7 +8200,7 @@ type ExecOutput struct {
 type ForwardInput struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity,omitempty"`
 
-	Host Hostname `yaml:"host,omitempty" json:"host"`
+	Host Hostname `yaml:"host,omitempty" json:"host,omitempty"`
 
 	Port Port `yaml:"port,omitempty" json:"port"`
 }
@@ -8252,7 +8252,7 @@ type BindingAlt struct {
 		Endpoint struct {
 			Port Port `yaml:"port,omitempty" json:"port"`
 
-			Transport string `yaml:"transport,omitempty" json:"transport"`
+			Transport string `yaml:"transport,omitempty" json:"transport,omitempty"`
 
 			Protocol string `yaml:"protocol,omitempty" json:"protocol,omitempty"`
 
@@ -8587,7 +8587,7 @@ type OsInit struct {
 
 // #Boot — the boot content of the disk form: the firmware it boots under (DESIGN §14.2).
 type Boot struct {
-	Firmware string `yaml:"firmware,omitempty" json:"firmware"`
+	Firmware string `yaml:"firmware,omitempty" json:"firmware,omitempty"`
 }
 
 // #OsBootstrap — the command that fills a root filesystem of this os.
@@ -9046,7 +9046,7 @@ type RunInput struct {
 
 	Repo_root Directory `yaml:"repo_root,omitempty" json:"repo_root,omitempty"`
 
-	Format string `yaml:"format,omitempty" json:"format"`
+	Format string `yaml:"format,omitempty" json:"format,omitempty"`
 }
 
 // #PodDisposableRequest asks the host whether a per-host POD deploy overlay entry is disposable
@@ -10818,7 +10818,7 @@ type ResolvedVm struct {
 type VmNetwork struct {
 	Model string `yaml:"model,omitempty" json:"model,omitempty"`
 
-	Mode string `yaml:"mode,omitempty" json:"mode"`
+	Mode string `yaml:"mode,omitempty" json:"mode,omitempty"`
 
 	Bridge string `yaml:"bridge,omitempty" json:"bridge,omitempty"`
 
@@ -10914,14 +10914,14 @@ type VmKrun struct {
 	// network: tsi (the default) or passt. passt is required for in-guest CRIU
 	// and for an image whose krun.network label asks for it; tsi collapses the
 	// pod netns.
-	Network string `yaml:"network,omitempty" json:"network"`
+	Network string `yaml:"network,omitempty" json:"network,omitempty"`
 
 	// kernel: stock (libkrunfw) or image (a custom kernel baked for the guest).
-	Kernel string `yaml:"kernel,omitempty" json:"kernel"`
+	Kernel string `yaml:"kernel,omitempty" json:"kernel,omitempty"`
 
 	NestedVirt bool `yaml:"nested_virt,omitempty" json:"nested_virt"`
 
-	GPU string `yaml:"gpu,omitempty" json:"gpu"`
+	GPU string `yaml:"gpu,omitempty" json:"gpu,omitempty"`
 
 	// gpu_flags is libkrun's virtio-gpu feature bitmask. 962 is the measured
 	// default (venus + the working feature set), 1410 is the GL-only override,
@@ -11191,7 +11191,7 @@ type SkillFields struct {
 
 	Family Name `yaml:"family,omitempty" json:"family"`
 
-	Category SkillCategoryWord `yaml:"category,omitempty" json:"category"`
+	Category SkillCategoryWord `yaml:"category,omitempty" json:"category,omitempty"`
 
 	Trigger TextSet `yaml:"trigger,omitempty" json:"trigger,omitempty"`
 
@@ -11201,7 +11201,7 @@ type SkillFields struct {
 }
 
 type SkillAgent struct {
-	Model Text `yaml:"model,omitempty" json:"model"`
+	Model Text `yaml:"model,omitempty" json:"model,omitempty"`
 
 	Tool TextSet `yaml:"tool,omitempty" json:"tool,omitempty"`
 }
@@ -11213,7 +11213,7 @@ type Skill struct {
 
 	Family Name `yaml:"family,omitempty" json:"family"`
 
-	Category SkillCategoryWord `yaml:"category,omitempty" json:"category"`
+	Category SkillCategoryWord `yaml:"category,omitempty" json:"category,omitempty"`
 
 	Trigger TextSet `yaml:"trigger,omitempty" json:"trigger,omitempty"`
 
@@ -11297,7 +11297,7 @@ type Retry struct {
 
 	Stall Count `yaml:"stall,omitempty" json:"stall,omitempty"`
 
-	Interval Duration `yaml:"interval,omitempty" json:"interval"`
+	Interval Duration `yaml:"interval,omitempty" json:"interval,omitempty"`
 }
 
 type Lane struct {
@@ -11340,11 +11340,11 @@ type StageAlt struct {
 
 	Retry Retry `yaml:"retry,omitempty" json:"retry,omitempty"`
 
-	On_error string `yaml:"on_error,omitempty" json:"on_error"`
+	On_error string `yaml:"on_error,omitempty" json:"on_error,omitempty"`
 
 	Lane Lane `yaml:"lane,omitempty" json:"lane,omitempty"`
 
-	Concurrency Count `yaml:"concurrency,omitempty" json:"concurrency"`
+	Concurrency Count `yaml:"concurrency,omitempty" json:"concurrency,omitempty"`
 
 	Step StageStep `yaml:"step,omitempty" json:"step,omitempty"`
 
@@ -11387,7 +11387,7 @@ type StageAsk struct {
 type Answer struct {
 	Expect Matcher `yaml:"expect,omitempty" json:"expect,omitempty"`
 
-	Unanswered string `yaml:"unanswered,omitempty" json:"unanswered"`
+	Unanswered string `yaml:"unanswered,omitempty" json:"unanswered,omitempty"`
 }
 
 type Stage StageAlt
@@ -11621,7 +11621,7 @@ type LabelSkillSpec struct {
 
 	Family Name `yaml:"family,omitempty" json:"family"`
 
-	Category SkillCategoryWord `yaml:"category,omitempty" json:"category"`
+	Category SkillCategoryWord `yaml:"category,omitempty" json:"category,omitempty"`
 
 	Trigger TextSet `yaml:"trigger,omitempty" json:"trigger,omitempty"`
 
@@ -12032,7 +12032,7 @@ type VenueContainer struct {
 
 	Name Text `yaml:"name,omitempty" json:"name"`
 
-	Namespace Label `yaml:"namespace,omitempty" json:"namespace"`
+	Namespace Label `yaml:"namespace,omitempty" json:"namespace,omitempty"`
 
 	Isolation IsolationWord `yaml:"isolation,omitempty" json:"isolation,omitempty"`
 }
@@ -12042,7 +12042,7 @@ type Label string
 type VenueSsh struct {
 	Host Hostname `yaml:"host,omitempty" json:"host"`
 
-	Port Port `yaml:"port,omitempty" json:"port"`
+	Port Port `yaml:"port,omitempty" json:"port,omitempty"`
 
 	User Name `yaml:"user,omitempty" json:"user,omitempty"`
 
@@ -12060,7 +12060,7 @@ type VenueKvm struct {
 type VenueKube struct {
 	Context Text `yaml:"context,omitempty" json:"context"`
 
-	Namespace Label `yaml:"namespace,omitempty" json:"namespace"`
+	Namespace Label `yaml:"namespace,omitempty" json:"namespace,omitempty"`
 }
 
 type SshOption string
@@ -12099,11 +12099,11 @@ type HeaderName string
 // deployment, because the artifact's instance starts the init and services it declares; only a
 // protocol verb is pinned to a deployment, its endpoint existing nowhere before realize.
 type ArtifactPhase struct {
-	Phase string `yaml:"phase,omitempty" json:"phase"`
+	Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 }
 
 type DeploymentPhase struct {
-	Phase string `yaml:"phase,omitempty" json:"phase"`
+	Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 }
 
 // M7 — every check verb and its input (§23), in the fact-verb and protocol-verb tables. A fact verb observes the state
@@ -12112,73 +12112,73 @@ type FactVerbAlt struct {
 	Command struct {
 		Command Text `yaml:"command,omitempty" json:"command"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"command,omitempty" json:"command"`
 
 	File struct {
 		File FileCheck `yaml:"file,omitempty" json:"file"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"file,omitempty" json:"file"`
 
 	Package struct {
 		Package PackageCheck `yaml:"package,omitempty" json:"package"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"package,omitempty" json:"package"`
 
 	Service struct {
 		Service ServiceCheck `yaml:"service,omitempty" json:"service"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"service,omitempty" json:"service"`
 
 	Process struct {
 		Process ProcessCheck `yaml:"process,omitempty" json:"process"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"process,omitempty" json:"process"`
 
 	Port struct {
 		Port PortCheck `yaml:"port,omitempty" json:"port"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"port,omitempty" json:"port"`
 
 	User struct {
 		User UserCheck `yaml:"user,omitempty" json:"user"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"user,omitempty" json:"user"`
 
 	Group struct {
 		Group GroupCheck `yaml:"group,omitempty" json:"group"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"group,omitempty" json:"group"`
 
 	Mount struct {
 		Mount MountCheck `yaml:"mount,omitempty" json:"mount"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"mount,omitempty" json:"mount"`
 
 	Kernel_param struct {
 		Kernel_param KernelParamCheck `yaml:"kernel_param,omitempty" json:"kernel_param"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"kernel_param,omitempty" json:"kernel_param"`
 
 	Dns struct {
 		Dns DnsCheck `yaml:"dns,omitempty" json:"dns"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"dns,omitempty" json:"dns"`
 
 	Interface struct {
 		Interface InterfaceCheck `yaml:"interface,omitempty" json:"interface"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"interface,omitempty" json:"interface"`
 }
 
@@ -12330,37 +12330,37 @@ type ProtocolVerbAlt struct {
 	Http struct {
 		Http HttpCheck `yaml:"http,omitempty" json:"http"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"http,omitempty" json:"http"`
 
 	Kube struct {
 		Kube KubeCheck `yaml:"kube,omitempty" json:"kube"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"kube,omitempty" json:"kube"`
 
 	Cdp struct {
 		Cdp CdpCheck `yaml:"cdp,omitempty" json:"cdp"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"cdp,omitempty" json:"cdp"`
 
 	Dbus struct {
 		Dbus DbusCheck `yaml:"dbus,omitempty" json:"dbus"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"dbus,omitempty" json:"dbus"`
 
 	Mcp struct {
 		Mcp McpCheck `yaml:"mcp,omitempty" json:"mcp"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"mcp,omitempty" json:"mcp"`
 
 	Display struct {
 		Display DisplayCheck `yaml:"display,omitempty" json:"display"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"display,omitempty" json:"display"`
 }
 
@@ -12380,41 +12380,41 @@ type VerbAlt struct {
 	Command struct {
 		Command Text `yaml:"command,omitempty" json:"command"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"command,omitempty" json:"command"`
 
 	File struct {
 		File FileCheck `yaml:"file,omitempty" json:"file"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"file,omitempty" json:"file"`
 
 	Package struct {
 		Package PackageCheck `yaml:"package,omitempty" json:"package"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"package,omitempty" json:"package"`
 
 	Service struct {
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 
 		Service ServiceCheck `yaml:"service,omitempty" json:"service"`
 	} `yaml:"service,omitempty" json:"service"`
 
 	Process struct {
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 
 		Process ProcessCheck `yaml:"process,omitempty" json:"process"`
 	} `yaml:"process,omitempty" json:"process"`
 
 	Port struct {
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 
 		Port PortCheck `yaml:"port,omitempty" json:"port"`
 	} `yaml:"port,omitempty" json:"port"`
 
 	User struct {
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 
 		User UserCheck `yaml:"user,omitempty" json:"user"`
 	} `yaml:"user,omitempty" json:"user"`
@@ -12422,67 +12422,67 @@ type VerbAlt struct {
 	Group struct {
 		Group GroupCheck `yaml:"group,omitempty" json:"group"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"group,omitempty" json:"group"`
 
 	Mount struct {
 		Mount MountCheck `yaml:"mount,omitempty" json:"mount"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"mount,omitempty" json:"mount"`
 
 	Kernel_param struct {
 		Kernel_param KernelParamCheck `yaml:"kernel_param,omitempty" json:"kernel_param"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"kernel_param,omitempty" json:"kernel_param"`
 
 	Dns struct {
 		Dns DnsCheck `yaml:"dns,omitempty" json:"dns"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"dns,omitempty" json:"dns"`
 
 	Interface struct {
 		Interface InterfaceCheck `yaml:"interface,omitempty" json:"interface"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"interface,omitempty" json:"interface"`
 
 	Http struct {
 		Http HttpCheck `yaml:"http,omitempty" json:"http"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"http,omitempty" json:"http"`
 
 	Kube struct {
 		Kube KubeCheck `yaml:"kube,omitempty" json:"kube"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"kube,omitempty" json:"kube"`
 
 	Cdp struct {
 		Cdp CdpCheck `yaml:"cdp,omitempty" json:"cdp"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"cdp,omitempty" json:"cdp"`
 
 	Dbus struct {
 		Dbus DbusCheck `yaml:"dbus,omitempty" json:"dbus"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"dbus,omitempty" json:"dbus"`
 
 	Mcp struct {
 		Mcp McpCheck `yaml:"mcp,omitempty" json:"mcp"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"mcp,omitempty" json:"mcp"`
 
 	Display struct {
 		Display DisplayCheck `yaml:"display,omitempty" json:"display"`
 
-		Phase string `yaml:"phase,omitempty" json:"phase"`
+		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"display,omitempty" json:"display"`
 }
 
@@ -12499,7 +12499,7 @@ type PresenceFields struct {
 // D-VERB-8: an http check reaches a URL, or a provided endpoint by its name: the endpoint form takes
 // its scheme, host, port and path from that endpoint where the check runs, never from the author.
 type HttpRequestFields struct {
-	Request_method string `yaml:"request_method,omitempty" json:"request_method"`
+	Request_method string `yaml:"request_method,omitempty" json:"request_method,omitempty"`
 
 	Status int64 `yaml:"status,omitempty" json:"status,omitempty"`
 
@@ -12520,7 +12520,7 @@ type HttpCheckAlt struct {
 	Url struct {
 		Url Url `yaml:"url,omitempty" json:"url"`
 
-		Request_method string `yaml:"request_method,omitempty" json:"request_method"`
+		Request_method string `yaml:"request_method,omitempty" json:"request_method,omitempty"`
 
 		Status int64 `yaml:"status,omitempty" json:"status,omitempty"`
 
@@ -12540,7 +12540,7 @@ type HttpCheckAlt struct {
 	Endpoint struct {
 		Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
 
-		Request_method string `yaml:"request_method,omitempty" json:"request_method"`
+		Request_method string `yaml:"request_method,omitempty" json:"request_method,omitempty"`
 
 		Status int64 `yaml:"status,omitempty" json:"status,omitempty"`
 
@@ -12654,13 +12654,13 @@ type DbusCheckAlt struct {
 
 // `name` absent lists the bus's names; present asserts that name owns the bus (D-NAME-1).
 type DbusCheckName struct {
-	Bus string `yaml:"bus,omitempty" json:"bus"`
+	Bus string `yaml:"bus,omitempty" json:"bus,omitempty"`
 
 	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
 }
 
 type DbusCheckProperty struct {
-	Bus string `yaml:"bus,omitempty" json:"bus"`
+	Bus string `yaml:"bus,omitempty" json:"bus,omitempty"`
 
 	Service Text `yaml:"service,omitempty" json:"service"`
 
@@ -13006,7 +13006,7 @@ type LibvirtCPU struct {
 	// mode is REQUIRED-with-default (renderer default host-passthrough) so the
 	// custom⇒model if-guard below can reference it (optional fields error when
 	// absent). #LibvirtCPU only instantiates when `cpu:` is present.
-	Mode string `yaml:"mode,omitempty" json:"mode"`
+	Mode string `yaml:"mode,omitempty" json:"mode,omitempty"`
 
 	Model string `yaml:"model,omitempty" json:"model,omitempty"`
 
