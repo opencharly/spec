@@ -495,7 +495,7 @@ message TerminalFrame {
   bytes input_json = 1;
   // the #CallHeader as JSON, on the first client message (D-PROTO-12)
   bytes header_json = 4;
-  // one #Stream arm, as JSON
+  // one #Stream arm, as JSON; on the first client message of `exec` an empty chunk of `stdin`, which says that the command has an input: the chunks after it, up to the end of the client's messages
   bytes stream_json = 2;
   string call_id = 3;
 }

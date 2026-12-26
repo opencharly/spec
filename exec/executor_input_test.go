@@ -129,3 +129,29 @@ func TestAnInputThatCannotBeReadEndsTheCommand(t *testing.T) {
 		t.Fatalf("stdout %q, error %v; want the error of the input", stdout, err)
 	}
 }
+
+// TestTheFirstMessageSaysWhetherAnInputFollows: a host learns it before it starts the command, with an empty input too.
+func TestTheFirstMessageSaysWhetherAnInputFollows(t *testing.T) {
+	first := func(run func(*Executor) error) string {
+		c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}}
+		if err := run(NewInProcExecutor(c, "web")); err != nil {
+			t.Fatal(err)
+		}
+		return string(c.sent[0].GetStreamJson())
+	}
+	with := first(func(e *Executor) error {
+		_, _, _, err := e.RunCaptureInput(within(t), "cat", "", strings.NewReader(""))
+		return err
+	})
+	var m spec.StreamWire
+	if err := climodel.DecodeReceivedJSON("#Stream", []byte(with), &m); err != nil || m.Chunk == nil || m.Chunk.Stream != "stdin" || m.Chunk.Data != "" {
+		t.Errorf("with an input the first message carries %q (%v), want an empty chunk of stdin", with, err)
+	}
+	without := first(func(e *Executor) error {
+		_, _, _, err := e.RunCapture(within(t), "true")
+		return err
+	})
+	if without != "" {
+		t.Errorf("without an input the first message carries %q, want nothing", without)
+	}
+}
