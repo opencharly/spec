@@ -221,6 +221,20 @@ func TestTheEndpointShapeIsDesigns(t *testing.T) {
 	}
 }
 
+func TestAnAccountNumberMayBeZero(t *testing.T) {
+	number := compileShipped(t).LookupPath(cue.ParsePath("#AccountNumber"))
+	for _, good := range []string{"0", "1", "65534"} {
+		if err := unifiesWith(number, good); err != nil {
+			t.Errorf("#AccountNumber refuses %s: %v", good, err)
+		}
+	}
+	for _, bad := range []string{"-1", "0.5", `"root"`} {
+		if err := unifiesWith(number, bad); err == nil {
+			t.Errorf("#AccountNumber accepts %s", bad)
+		}
+	}
+}
+
 // TestACandyHasNoPortRelayField pins that a candy carries no relay field: a candy that
 // relays a server declares a service.
 func TestACandyHasNoPortRelayField(t *testing.T) {

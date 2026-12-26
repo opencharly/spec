@@ -4075,6 +4075,9 @@ type Repo string
 
 type RepoSet []Repo
 
+// #AccountNumber is the number of a user or a group in a check (D-VERB-11). `root` has 0.
+type AccountNumber int64
+
 // #Release — the CalVer form of a tag (D-REF-11).
 type Release string
 
