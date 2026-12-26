@@ -1,8 +1,8 @@
 // design_tables_test.go — every table spec ports from DESIGN.cue is compared with DESIGN.cue.
 //
 // The contract is `DESIGN.cue` in the umbrella repository, and spec's `schema/` is a port of it, so
-// these tests read the document from there and compare each ported table row by row, and each operation
-// table of a verb with all it reaches. A row on one side only is a failure, whichever side carries it.
+// these tests read the document from there and compare each ported table row by row, each operation
+// table of a verb with all it reaches, and each shape of a method and of a store. A row on one side only is a failure, whichever side carries it.
 //
 // The rows come from the CUE SYNTAX of both files, not from a compiled value: the tables are hidden
 // fields of a package this module does not import, and a copy of the whole document here would be a
@@ -10,9 +10,12 @@
 package schema_test
 
 import (
+	"cmp"
 	"io"
+	"maps"
 	"net/http"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
@@ -22,6 +25,8 @@ import (
 	"cuelang.org/go/cue/ast"
 	"cuelang.org/go/cue/format"
 	"cuelang.org/go/cue/parser"
+	"cuelang.org/go/cue/scanner"
+	"cuelang.org/go/cue/token"
 
 	"github.com/opencharly/spec/internal/schematest"
 )
@@ -156,7 +161,8 @@ func TestTheComparisonReportsADifference(t *testing.T) {
 	}
 }
 
-// definitionForms returns the form of every field a CUE file declares at its top, by name.
+// definitionForms returns the form of every field a CUE file declares at its top, by name: its tokens, without the
+// commas, comments and attributes, which say nothing of what the form takes.
 func definitionForms(t *testing.T, where, src string) map[string]string {
 	t.Helper()
 	file, err := parser.ParseFile(where, src)
@@ -170,10 +176,26 @@ func definitionForms(t *testing.T, where, src string) map[string]string {
 			if err != nil {
 				t.Fatalf("%s: %v", where, err)
 			}
-			out[fieldName(field.Label)] = strings.Join(strings.Fields(string(text)), " ")
+			out[fieldName(field.Label)] = tokens(text)
 		}
 	}
 	return out
+}
+
+func tokens(src []byte) string {
+	var s scanner.Scanner
+	s.Init(token.NewFile("", -1, len(src)), src, nil, 0)
+	var out []string
+	for {
+		_, tok, text := s.Scan()
+		switch tok {
+		case token.EOF:
+			return strings.Join(out, " ")
+		case token.COMMA, token.COMMENT, token.ATTRIBUTE:
+			continue
+		}
+		out = append(out, cmp.Or(text, tok.String()))
+	}
 }
 
 // citedName matches a definition or a hidden field where a form cites it.
@@ -209,6 +231,42 @@ func TestEveryOperationTableMatchesDesignCue(t *testing.T) {
 			t.Errorf("%s is %s, and DESIGN.cue has %q", name, form, want[name])
 		}
 		names = append(names, citedName.FindAllString(form, -1)...)
+	}
+}
+
+// TestEveryMethodShapeMatchesDesignCue holds each shape a row of DESIGN's method table or store table names, where spec
+// declares it, and every form of bind.cue, which those of `bind` and `unbind` are made of, to the one DESIGN.cue
+// declares (D-ROLE-1, D-CAP-4).
+func TestEveryMethodShapeMatchesDesignCue(t *testing.T) {
+	want, got := definitionForms(t, "DESIGN.cue", designCue(t)), map[string]string{}
+	files, err := filepath.Glob("*.cue")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, file := range files {
+		src, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		forms := definitionForms(t, file, string(src))
+		maps.Copy(got, forms)
+		if file == "bind.cue" {
+			names = slices.Collect(maps.Keys(forms))
+		}
+	}
+	for _, table := range []string{"_method", "_store"} {
+		shapes := slices.DeleteFunc(citedName.FindAllString(want[table], -1), func(name string) bool { return got[name] == "" })
+		if len(shapes) == 0 {
+			t.Fatalf("spec declares no shape of DESIGN's %s — the test would compare nothing", table)
+		}
+		names = append(names, shapes...)
+	}
+	slices.Sort(names)
+	for _, name := range slices.Compact(names) {
+		if got[name] != want[name] {
+			t.Errorf("%s is %s, and DESIGN.cue has %q", name, got[name], want[name])
+		}
 	}
 }
 
