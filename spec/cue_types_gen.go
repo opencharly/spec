@@ -4868,12 +4868,12 @@ type RelPath string
 type VolumePath string
 
 // A mount (D-VOL-2): how a pod or vm mounts one volume. Its key is a declared mount point, or any name
-// with its own `path`. `name` mounts that volume node; without it the mount realizes an implicit
+// with its own `path`. `name` mounts a top-level volume node; without it the mount realizes an implicit
 // inner node, which `type` and `host` configure.
 type Mount struct {
 	Path GuestPath `yaml:"path,omitempty" json:"path,omitempty"`
 
-	Name Ref `yaml:"name,omitempty" json:"name,omitempty"`
+	Name any/* CUE disjunction: (null|string) */ `yaml:"name,omitempty" json:"name,omitempty"`
 
 	Writable *bool `yaml:"writable,omitempty" json:"writable,omitempty"`
 
@@ -5245,7 +5245,7 @@ type Deploy struct {
 	Secret []DeploySecret `yaml:"secret,omitempty" json:"secret,omitempty"`
 
 	// mount: the deployment's mount points by name (D-VOL-2) — a declared mount point, or any
-	// name with its own `path`, mapped to a volume (the `volume` node its `name` references, or an
+	// name with its own `path`, mapped to a volume (a top-level `volume` node by `name`, or an
 	// implicit inner node configured by `type`/`host`). Additive: the legacy `volume:` list below
 	// is retired by the consumer cutover, not here.
 	Mount map[string]Mount `yaml:"mount,omitempty" json:"mount,omitempty"`
