@@ -32,6 +32,9 @@ import "list"
 #Repo:        =~"^([a-z0-9-]+\\.[a-z0-9.-]+/)?[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/" // D-REF-3: owner/name on GitHub, host/owner/name elsewhere
 #RepoSet:     [...#Repo] & list.UniqueItems()
 
+// #AccountNumber is the number of a user or a group in a check (D-VERB-11). `root` has 0.
+#AccountNumber: int & >=0
+
 // #Release — the CalVer form of a tag (D-REF-11).
 #Release: =~"^v[0-9]{4}\\.[0-9]{3}\\.[0-9]{4}$"
 // D-REF-11: a commit of a repository, and a tag that is not one.
