@@ -8051,44 +8051,28 @@ type MarketplaceFamily struct {
 
 	Category SkillCategoryWord `yaml:"category,omitempty" json:"category,omitempty"`
 
-	Mcp_server map[string]McpServerRow `yaml:"mcp_server,omitempty" json:"mcp_server,omitempty"`
+	Mcp_server map[string]McpServer `yaml:"mcp_server,omitempty" json:"mcp_server,omitempty"`
 
 	Description Text `yaml:"description,omitempty" json:"description,omitempty"`
 
 	Keyword TextSet `yaml:"keyword,omitempty" json:"keyword,omitempty"`
 
 	Profile []string `yaml:"profile,omitempty" json:"profile,omitempty"`
-
-	Server map[string]Server `yaml:"server,omitempty" json:"server,omitempty"`
 }
 
 type SkillCategoryWord string
 
-// One entry of a family's `.mcp.json`: the server's own launch spec.
-type McpServerRow struct {
-	Command Text `yaml:"command,omitempty" json:"command,omitempty"`
-
-	Arg TextSet `yaml:"arg,omitempty" json:"arg,omitempty"`
-
-	Env map[string]Text `yaml:"env,omitempty" json:"env,omitempty"`
-
-	Url Url `yaml:"url,omitempty" json:"url,omitempty"`
-}
-
-type Server map[string]any
+type McpServer map[string]any
 
 type MarketplaceSettings struct {
 	Enabled_family NameSet `yaml:"enabled_family,omitempty" json:"enabled_family,omitempty"`
 }
 
-type ServerAlt struct {
-	Url struct {
-		Url Url `yaml:"url,omitempty" json:"url"`
-	} `yaml:"url,omitempty" json:"url"`
+// One entry of a family's `.mcp.json`: a server the harness starts, or one it reaches.
+type McpCommandFields struct {
+	Arg []Text `yaml:"arg,omitempty" json:"arg,omitempty"`
 
-	Argv struct {
-		Argv []Text `yaml:"argv,omitempty" json:"argv"`
-	} `yaml:"argv,omitempty" json:"argv"`
+	Env map[string]Text `yaml:"env,omitempty" json:"env,omitempty"`
 }
 
 type RealizationFields struct {
@@ -11609,16 +11593,6 @@ type Llm struct {
 	Timeout Duration `yaml:"timeout,omitempty" json:"timeout,omitempty"`
 
 	Request Opaque `yaml:"request,omitempty" json:"request,omitempty"`
-}
-
-// The redo policy a harness step may carry: which outcomes trigger a re-run, how many times, and after
-// how many failures the run escalates instead of repeating itself.
-type Redo struct {
-	On_fail []Name `yaml:"on_fail,omitempty" json:"on_fail,omitempty"`
-
-	Max Count `yaml:"max,omitempty" json:"max,omitempty"`
-
-	Escalate_after Count `yaml:"escalate_after,omitempty" json:"escalate_after,omitempty"`
 }
 
 // One entry of `step` in a box's and a deployment's resolved value: a check of the stack and the node
