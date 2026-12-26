@@ -1,6 +1,6 @@
 package schema_test
 
-// store_port_test.go — the host stores (store.cue) and the binding state (state.cue):
+// store_port_test.go — the host stores (store.cue):
 //
 //   - #StoreKey accepts the key of each row of spec's `_store` and refuses a foreign store word.
 //   - the HAND-WRITTEN Go wire structs (spec/union_types.go, the store section) carry exactly one field per row, so a row
@@ -9,8 +9,6 @@ package schema_test
 //     a `key` for the non-addressed stores only (content is addressed by its digest).
 //   - #StoreKey, #PutInput and #DeleteInput admit exactly ONE store per message — two arms at once is refused.
 //   - #ListInput and #DeleteInput name only the stores a plugin may list (`secret` and `record`).
-//   - #BindingState is keyed type -> name -> {provided_by, binding}, and an entry without the owner's
-//     handle is refused (D-CAP-4: the handle IS the binding).
 
 import (
 	"reflect"
@@ -115,27 +113,13 @@ func TestListAndDeleteReachTheStoresThatSaySo(t *testing.T) {
 	}
 }
 
-func TestStateCommitAndBindingState(t *testing.T) {
-	commit := `{identity: "comfyui", revision: "sha256:` + strings.Repeat("b", 64) + `", record: [{name: "binding", value: {env: {OPENAI_API_KEY: {provided_by: "ollama", binding: {path: "/run/charly/env.d/OPENAI_API_KEY"}}}}}]}`
+func TestStateCommit(t *testing.T) {
+	commit := `{identity: "comfyui", revision: "sha256:` + strings.Repeat("b", 64) + `", record: [{name: "binding", value: {binding: [{env: {value: "http://ollama"}, name: "OLLAMA_HOST"}]}}]}`
 	if err := unifyConcrete(t, "#CommitInput", commit); err != nil {
 		t.Errorf("#CommitInput refused a binding commit: %v", err)
 	}
 	if err := unifyConcrete(t, "#CommitInput", `{identity: "comfyui", record: []}`); err == nil {
 		t.Error("#CommitInput accepted a commit without the revision it guards on (D-DEP-4)")
-	}
-
-	state := `{env: {OPENAI_API_KEY: {provided_by: "ollama", binding: {path: "/run/charly/env.d/OPENAI_API_KEY"}}}, secret: {"comfy-api-token": {provided_by: "comfyui", binding: {dst: "/run/secrets/comfy-api-token"}}}}`
-	if err := unifyConcrete(t, "#BindingState", state); err != nil {
-		t.Errorf("#BindingState refused a type->name->entry record: %v", err)
-	}
-	for name, doc := range map[string]string{
-		"an entry without the owner's handle (D-CAP-4)":   `{env: {X: {provided_by: "ollama"}}}`,
-		"an entry without the provide that won (D-CAP-3)": `{env: {X: {binding: {}}}}`,
-		"a type key that is not a schema word":            `{"Env": {X: {provided_by: "ollama", binding: {}}}}`,
-	} {
-		if err := unifyConcrete(t, "#BindingState", doc); err == nil {
-			t.Errorf("#BindingState accepted %s: %s", name, doc)
-		}
 	}
 }
 
