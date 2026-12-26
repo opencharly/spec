@@ -98,7 +98,7 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel() // a refused message ends the command too
 	stream, err := e.client.Exec(ctx)
-	if err != nil {
+	if err := callerror.Received(err, nil); err != nil {
 		return -1, err
 	}
 	input, err := json.Marshal(spec.ExecInput{
@@ -142,7 +142,7 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 			break
 		}
 		if rerr != nil {
-			return -1, rerr
+			return -1, callerror.Received(rerr, nil)
 		}
 		var m spec.StreamWire
 		if merr := climodel.DecodeReceivedJSON("#Stream", frame.GetStreamJson(), &m); merr != nil {
@@ -310,7 +310,7 @@ func (e *Executor) Forward(ctx context.Context, host spec.Hostname, port spec.Po
 		return "", fmt.Errorf("encode #ForwardInput: %w", err)
 	}
 	r, err := e.client.Forward(ctx, &pb.ForwardInput{Forward: in, HeaderJson: callHeaderJSON(ctx)})
-	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
+	if err := callerror.Received(err, nil); err != nil {
 		return "", err
 	}
 	var out spec.ForwardOutput
@@ -327,7 +327,7 @@ func (e *Executor) Get(ctx context.Context, key spec.StoreKeyWire) (spec.StoreVa
 		return spec.StoreValueWire{}, fmt.Errorf("encode #StoreKey: %w", err)
 	}
 	r, err := e.client.Get(ctx, &pb.GetInput{Get: in, HeaderJson: callHeaderJSON(ctx)})
-	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
+	if err := callerror.Received(err, nil); err != nil {
 		return spec.StoreValueWire{}, err
 	}
 	var out spec.StoreValueWire
@@ -344,7 +344,7 @@ func (e *Executor) Put(ctx context.Context, input spec.PutInputWire) (spec.PutOu
 		return spec.PutOutput{}, fmt.Errorf("encode #PutInput: %w", err)
 	}
 	r, err := e.client.Put(ctx, &pb.PutInput{Put: in, HeaderJson: callHeaderJSON(ctx)})
-	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
+	if err := callerror.Received(err, nil); err != nil {
 		return spec.PutOutput{}, err
 	}
 	var out spec.PutOutput
@@ -361,7 +361,7 @@ func (e *Executor) List(ctx context.Context, store spec.ListInput) (spec.NameLis
 		return spec.NameList{}, fmt.Errorf("encode #ListInput: %w", err)
 	}
 	r, err := e.client.List(ctx, &pb.ListInput{List: in, HeaderJson: callHeaderJSON(ctx)})
-	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
+	if err := callerror.Received(err, nil); err != nil {
 		return spec.NameList{}, err
 	}
 	var out spec.NameList
@@ -377,8 +377,8 @@ func (e *Executor) Delete(ctx context.Context, entry spec.DeleteInputWire) error
 	if err != nil {
 		return fmt.Errorf("encode #DeleteInput: %w", err)
 	}
-	r, err := e.client.Delete(ctx, &pb.DeleteInput{Delete: in, HeaderJson: callHeaderJSON(ctx)})
-	return callerror.Received(err, r.GetErrorJson())
+	_, err = e.client.Delete(ctx, &pb.DeleteInput{Delete: in, HeaderJson: callHeaderJSON(ctx)})
+	return callerror.Received(err, nil)
 }
 
 // Commit is the host `commit` row (DESIGN §4.6): the atomic state transaction a put cannot express.
@@ -387,9 +387,6 @@ func (e *Executor) Commit(ctx context.Context, input spec.CommitInput) error {
 	if err != nil {
 		return fmt.Errorf("encode #CommitInput: %w", err)
 	}
-	r, err := e.client.Commit(ctx, &pb.CommitInput{Commit: in, HeaderJson: callHeaderJSON(ctx)})
-	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
-		return err
-	}
-	return nil
+	_, err = e.client.Commit(ctx, &pb.CommitInput{Commit: in, HeaderJson: callHeaderJSON(ctx)})
+	return callerror.Received(err, nil)
 }
