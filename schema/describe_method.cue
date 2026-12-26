@@ -11,7 +11,8 @@ import "list"
 // _pluginRoleWord — the roles a plugin serves: every role but the core's own.
 _pluginRoleWord: [for w, r in _role if !r.core {w}]
 
-// #KeyWord — the word of one key of a role, the part of a registry key after its role.
+// #KeyWord — the word of one key of a role, the part of a registry key after its role and
+// without the namespace, because a plugin does not know the one it is bound under (D-ROLE-6).
 #KeyWord: =~"^[a-z][a-z0-9_]*$"
 
 // #DescribeOutput — what a plugin tells core about itself at the handshake.
