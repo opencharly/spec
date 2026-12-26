@@ -98,7 +98,7 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel() // a refused message ends the command too
 	stream, err := e.client.Exec(ctx)
-	if err != nil {
+	if err := callerror.Received(err, nil); err != nil {
 		return -1, err
 	}
 	input, err := json.Marshal(spec.ExecInput{
@@ -142,7 +142,7 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 			break
 		}
 		if rerr != nil {
-			return -1, rerr
+			return -1, callerror.Received(rerr, nil)
 		}
 		var m spec.StreamWire
 		if merr := climodel.DecodeReceivedJSON("#Stream", frame.GetStreamJson(), &m); merr != nil {
