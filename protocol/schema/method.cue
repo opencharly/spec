@@ -65,7 +65,7 @@ import roles "github.com/opencharly/spec/schema"
 #StreamMessage: {
 	name: "StreamFrame"
 	doc:  "A streaming call's frame: one #Stream arm, or the row's output, which ends the stream."
-	reserved_numbers: [2] // an existing plugin sends its call id there
+	reserved_numbers: [2] // `call_id` in the proto this follows; reserved, so a frame that carries it there is read as before
 	fields: [
 		{name: "stream_json", type: "bytes", number: 1, doc: "one #Stream arm, as JSON"},
 		{name: "reply_json", type: "bytes", number: 3, doc: "the row's output, as JSON; set on the last frame, alone"},
