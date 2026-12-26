@@ -2,8 +2,8 @@ package schema_test
 
 // store_port_test.go — the host stores (store.cue):
 //
-//   - `_store` has the rows of DESIGN.cue, field by field, and the stores the examples below stand for are taken from there.
-//   - #StoreKey accepts the key of each row and refuses a foreign store word.
+//   - #StoreKey accepts the key of each row of spec's `_store` and refuses a foreign store word; the examples of the keys
+//     and of the values cover exactly those rows.
 //   - the HAND-WRITTEN Go wire structs (spec/union_types.go, the store section) carry exactly one field per row, so a row
 //     added to `_store` without its Go arm fails here rather than decoding to nothing.
 //   - #PutInput has no arm for a row a plugin never writes (`config`, `document`, `release`) and requires
