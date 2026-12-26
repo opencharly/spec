@@ -38,17 +38,18 @@ package schema
 	stack!:     {[#Ref]: [...#Ref]} // every stack of the load, and the candies it composes, by the same names
 } @owner(core)
 
-// #KindNode — a node as another node's rule sees it (DESIGN D-ROLE-8). A rule compares names and never
-// resolves a reference itself: `reference` has the name in the load of the node each one links to.
-// It never has the node's directory: a rule opens only files of its own node (D-PROTO-13).
-// S10: the body is the schema of the node's own kind, which the contract does not know.
-#KindNode: {
+#KindNodeFields: {
 	identity!:       #Ref // in its own project: its foreign names derive from it (D-NEST-4)
 	kind!:           #Word // the word of its registry key: `candy` for a candy or box
 	body!:           #Opaque // S10: as validation sees it, linked and with the defaults applied (D-DEF-3)
 	reference!:      {[#Ref]: #Ref} // each node reference as the body writes it, and the name in the load of the node it links to
 	image_registry?: #ImageRegistry // the effective one of that document, absent where there is none (D-CANDY-10)
-} @owner(core)
+} @go(-) @owner(core)
+// #KindNode — a node as another node's rule sees it (DESIGN D-ROLE-8). A rule compares names and never
+// resolves a reference itself: `reference` has the name in the load of the node each one links to.
+// It never has the node's directory: a rule opens only files of its own node (D-PROTO-13).
+// S10: the body is the schema of the node's own kind, which the contract does not know.
+#KindNode: {#KindNodeFields...} @owner(core)
 
 // #ResolveOutput — what a kind method returns: the node's resolved value and its digest. S10: the
 // value is the node's own schema, which the contract does not know.
