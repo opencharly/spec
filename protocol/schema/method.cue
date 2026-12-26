@@ -55,7 +55,7 @@ import roles "github.com/opencharly/spec/schema"
 	fields: [
 		{name: "input_json", type: "bytes", number: 1, doc: "the row's input, as JSON; set on the first client message"},
 		{name: "header_json", type: "bytes", number: 4, doc: "the #CallHeader as JSON, on the first client message (D-PROTO-12)"},
-		{name: "stream_json", type: "bytes", number: 2, doc: "one #Stream arm, as JSON"},
+		{name: "stream_json", type: "bytes", number: 2, doc: "one #Stream arm, as JSON; on the first client message of `exec` an empty chunk of `stdin`, which says that the command has an input: the chunks after it, up to the end of the client's messages"},
 		{name: "call_id", type: "string", number: 3},
 	]
 }

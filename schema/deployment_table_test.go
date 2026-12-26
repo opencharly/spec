@@ -62,7 +62,7 @@ func TestDeploymentDefaults(t *testing.T) {
 	for _, c := range []struct{ def, body, want string }{
 		{"#DeploymentFields", `{description: "d"}`, `{"description":"d","disposable":false,"preemptible":false,"resume":"always","update_gate":"full","concurrency":1}`},
 		{"#MachineFields", `{from: "web-box"}`, `{"from":"web-box","mount":{"default":{}}}`},
-		{"#DeploymentKindRow", `{create: {}}`, `{"create":{},"connect":[],"top":[],"admit":[],"beside":[],"content":false,"connect_create":false}`},
+		{"#DeploymentKindRow", `{create: {}}`, `{"create":{},"connect":[],"top":[],"admit":[],"beside":[],"drive":[],"content":false,"connect_create":false}`},
 		{"#Publication", `{}`, `{"address":"127.0.0.1"}`},
 	} {
 		got, err := root.LookupPath(cue.ParsePath(c.def)).Unify(cuecontext.New().CompileString(c.body)).MarshalJSON()
@@ -91,17 +91,21 @@ func TestDeployEphemeral(t *testing.T) {
 }
 
 // TestDeploymentKindRowIsClosed: a row placed by an unknown word, reached through an unknown venue or
-// carrying an undeclared column does not compile, and a row that states none of them does (D-NEST-2).
+// carrying an undeclared column does not compile, nor does one whose driver drives a kind it does not
+// admit (D-DRV-1), and a row that states none of them does (D-NEST-2).
 func TestDeploymentKindRowIsClosed(t *testing.T) {
 	def := schematest.Shipped(t).LookupPath(cue.ParsePath("#DeploymentKindRow"))
 	for row, ok := range map[string]bool{
 		`{create: {}}`: true,
 		`{create: {}, connect: ["shell", "ssh", "kvm"], top: ["connect"], admit: ["candy", "kubernetes"], content: true, connect_create: true}`: true,
-		`{create: {}, top: ["floating"]}`:         false,
-		`{create: {}, top: ["create", "create"]}`: false,
-		`{create: {}, connect: ["telnet"]}`:       false,
-		`{create: {}, inside: ["pod"]}`:           false,
-		`{top: ["create"]}`:                       false,
+		`{create: {}, admit: ["pod", "vm", "agent"], drive: ["pod", "vm"]}`:                                                                     true,
+		`{create: {}, admit: ["pod"], drive: ["vm"]}`:                                                                                           false,
+		`{create: {}, drive: ["pod"]}`:                                                                                                          false,
+		`{create: {}, top: ["floating"]}`:                                                                                                       false,
+		`{create: {}, top: ["create", "create"]}`:                                                                                               false,
+		`{create: {}, connect: ["telnet"]}`:                                                                                                     false,
+		`{create: {}, inside: ["pod"]}`:                                                                                                         false,
+		`{top: ["create"]}`:                                                                                                                     false,
 	} {
 		err := def.Unify(cuecontext.New().CompileString(row)).Validate(cue.Concrete(true))
 		if (err == nil) != ok {

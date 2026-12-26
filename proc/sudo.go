@@ -16,7 +16,13 @@ import (
 // sudo is the sudo invocation (for example {"sudo", "-n"} or {"sudo", "-n", "-u", "svc"}); shell
 // is the interpreter for both the relay and the script ("sh" or "bash").
 func SudoScript(sudo []string, shell, script string) []string {
-	relay := "trap 'trap - TERM; kill -TERM 0' TERM; " + shell + ` -c "$1" & wait $!`
+	return sudoScript(sudo, shell, script, "", "")
+}
+
+// sudoScript is SudoScript with what stands before the relay and what its child's stdin is. A shell gives a child it
+// does not wait for an empty stdin, unless its command says otherwise.
+func sudoScript(sudo []string, shell, script, before, stdin string) []string {
+	relay := before + "trap 'trap - TERM; kill -TERM 0' TERM; " + shell + ` -c "$1"` + stdin + ` & wait $!`
 	argv := make([]string, 0, len(sudo)+5)
 	argv = append(argv, sudo...)
 	return append(argv, shell, "-c", relay, "charly-sudo-script", script)
@@ -25,7 +31,15 @@ func SudoScript(sudo []string, shell, script string) []string {
 // SudoScriptLine is SudoScript as one shell command line, each word quoted, for a caller that
 // hands a command string to a shell (an executor's RunCapture).
 func SudoScriptLine(sudo []string, shell, script string) string {
-	argv := SudoScript(sudo, shell, script)
+	return quotedLine(SudoScript(sudo, shell, script))
+}
+
+// SudoScriptInputLine is SudoScriptLine for a script that reads the stdin of the line.
+func SudoScriptInputLine(sudo []string, shell, script string) string {
+	return quotedLine(sudoScript(sudo, shell, script, "exec 3<&0; ", " <&3 3<&-"))
+}
+
+func quotedLine(argv []string) string {
 	words := make([]string, len(argv))
 	for i, w := range argv {
 		words[i] = shellquote.ShellQuote(w)
