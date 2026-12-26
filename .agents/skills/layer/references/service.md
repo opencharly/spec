@@ -19,7 +19,7 @@ pricefeed:
 
 | Field | Meaning | Without it |
 |---|---|---|
-| `exec` | the command, in the foreground | the entry stands for the service that a package of the candy installs under this name |
+| `exec` | the command, in the foreground | the entry stands for the service that a package or a `file:` of the stack defines under this name |
 | `user` | the account it runs as | not set |
 | `restart` | `always`, `on_failure` or `never` | `always` |
 | `after` | names of other services, by their keys, that run before it starts; never a unit or target of an init system | no order |
@@ -43,26 +43,35 @@ broker:
     mosquitto: {}
 ```
 
-The service runs as the package sets it up, so only an init system the package brings a definition for can run it. To run
-it with a command of your own, give the entry an `exec`. Never copy or edit the definition of the package.
+The service runs as the package sets it up, so only an init system the package brings a definition for can run it. Under
+another one it is an error that names the service. To run it with a command of your own, give the entry an `exec`. Never
+copy or edit the definition of the package.
+
+An `exec` does not switch the package's own service off. A distribution that starts a service when its package is
+installed, as Debian does, then runs both on a machine, and they meet on the same port. No field of a candy prevents
+that. In a container only yours runs.
 
 One entry means the same in a container and on a machine. The two can have different entries only where they have
 different `os` nodes, by `os_override:` (below). With one `os` for both, give the entry an `exec`, which runs in both.
 
-What only one init system knows, such as systemd's wait until the network is online, has no form in a candy. Say so,
-instead of writing a file for that init system.
+What only one init system knows, such as systemd's wait until the network is online, goes into a definition you write
+yourself (D-CANDY-3): place it with `file:`, and name the service without an `exec`. Only that init system can then run
+it.
 
 ### What differs between systems
 
-Put it under `os_override:`, by the name of an `os` node or of its family. The most specific key wins.
+Put it under `os_override:`, by the name of an `os` node or of its family. It adds to what the candy has for all systems, so a
+package that has another name on each stands only there (`references/fields-and-package.md`, "Package content in the
+signed schema"). A service named in both places is the one under `os_override:`.
 
 ```yaml
 redis:
   description: A Redis-compatible server on port 6379.
-  package: [redis]
   service:
     redis: {exec: /usr/bin/redis-server --port 6379, user: redis}
   os_override:
+    debian:
+      package: [redis]
     arch:
       package: [valkey]
       service:

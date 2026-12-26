@@ -23,13 +23,17 @@ package climodel
 import (
 	"bytes"
 	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"io"
+	"slices"
+	"strings"
 	"sync"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
+	cueerrors "cuelang.org/go/cue/errors"
 	cuejson "cuelang.org/go/encoding/json"
 
 	"github.com/opencharly/spec/capability"
@@ -88,21 +92,54 @@ func DecodeGeneratedJSON(definition string, payload []byte, dst any) error {
 	return ValidateGenerated(definition, dst)
 }
 
-// DecodeReceivedJSON holds one received JSON value to its CUE definition and decodes it into dst. It judges the JSON
-// itself, so an arm that is present and empty, null, spelled in another case or given twice with two values is refused,
-// where a Go value has lost it. A definition with a field of bytes needs DecodeGeneratedJSON.
+// DecodeReceivedJSON is ReceiveJSON for a definition of this contract.
 func DecodeReceivedJSON(definition string, payload []byte, dst any) error {
 	if err := loadGeneratedSchema(); err != nil {
 		return err
 	}
-	expr, err := cuejson.Extract(definition, payload)
+	return ReceiveJSON(generatedSchema.ctx, generatedSchema.value, definition, payload, dst)
+}
+
+// ReceiveJSON holds one received JSON value to its definition in a schema compiled in ctx, such as a plugin's own,
+// and decodes it into dst (D-PROTO-6). It judges the JSON itself, so a field the definition does not have, one written
+// twice, null and an arm that is present and empty are refused, where a Go value has lost them; a field left out has
+// its default. A definition with a field of bytes needs DecodeGeneratedJSON.
+func ReceiveJSON(ctx *cue.Context, schemaValue cue.Value, definition string, payload []byte, dst any) error {
+	_, held, err := receive(ctx, schemaValue, definition, payload)
 	if err != nil {
-		return fmt.Errorf("%s: %w", definition, err)
-	}
-	if err := ValidateCUEInput(generatedSchema.value, definition, generatedSchema.ctx.BuildExpr(expr)); err != nil {
 		return err
 	}
-	return json.Unmarshal(payload, dst)
+	return held.Decode(dst)
+}
+
+// receive is a JSON value as it was sent, and with the defaults of its definition.
+func receive(ctx *cue.Context, schemaValue cue.Value, definition string, payload []byte) (sent, held cue.Value, err error) {
+	if err := oneValue(payload); err != nil {
+		return sent, held, fmt.Errorf("%s: %w", definition, err)
+	}
+	expr, err := cuejson.Extract(definition, payload)
+	if err != nil {
+		return sent, held, fmt.Errorf("%s: %w", definition, err)
+	}
+	sent = ctx.BuildExpr(expr)
+	held, err = hold(schemaValue, definition, sent)
+	return sent, held, err
+}
+
+// oneValue refuses what is not one JSON value and an object that has a field twice, and says where.
+func oneValue(payload []byte) error {
+	decoder := jsontext.NewDecoder(bytes.NewReader(payload))
+	_, err := decoder.ReadValue()
+	if err == nil {
+		if _, err = decoder.ReadToken(); errors.Is(err, io.EOF) {
+			return nil
+		}
+		return errors.New("more than one JSON value")
+	}
+	if wrong, ok := errors.AsType[*jsontext.SyntacticError](err); ok && wrong.JSONPointer != "" {
+		return fmt.Errorf("no valid JSON, or a field twice at %s", wrong.JSONPointer)
+	}
+	return errors.New("no valid JSON")
 }
 
 func loadGeneratedSchema() error {
@@ -137,14 +174,47 @@ func ValidateCUEValue(ctx *cue.Context, schemaValue cue.Value, definition string
 // in the compiled schema. Exported so the sdk root's SchemaValidator shim shares ONE
 // validation path (R3 — no duplicate).
 func ValidateCUEInput(schemaValue cue.Value, definition string, input cue.Value) error {
+	_, err := hold(schemaValue, definition, input)
+	return err
+}
+
+// hold is the input with the defaults of its definition, or why the definition refuses it.
+func hold(schemaValue cue.Value, definition string, input cue.Value) (cue.Value, error) {
 	def := schemaValue.LookupPath(cue.ParsePath(definition))
 	if !def.Exists() {
-		return fmt.Errorf("CUE definition %s does not exist", definition)
+		return def, fmt.Errorf("CUE definition %s does not exist", definition)
 	}
-	if err := input.Unify(def).Validate(cue.Concrete(true)); err != nil {
-		return fmt.Errorf("%s: %w", definition, err)
+	held := input.Unify(def)
+	if err := held.Validate(cue.Concrete(true)); err != nil {
+		return held, refused(definition, err)
 	}
-	return nil
+	return held, nil
+}
+
+// refused names the places CUE reports, and never the value there, which may be a secret (D-SEC-1). Where a
+// definition has several forms, CUE reports the forms too; the places inside them say what is wrong.
+func refused(definition string, refusal error) error {
+	all := cueerrors.Errors(refusal)
+	var wrong []string
+	for _, e := range all {
+		path := e.Path()
+		if slices.ContainsFunc(all, func(o cueerrors.Error) bool {
+			return len(o.Path()) > len(path) && slices.Equal(o.Path()[:len(path)], path)
+		}) {
+			continue
+		}
+		reason, values := e.Msg()
+		if len(values) > 0 {
+			reason = "it has a value the definition does not allow"
+		}
+		if at := strings.Join(path, "."); at != "" {
+			reason = at + ": " + reason
+		}
+		if !slices.Contains(wrong, reason) {
+			wrong = append(wrong, reason)
+		}
+	}
+	return fmt.Errorf("%s: %s", definition, strings.Join(wrong, "; "))
 }
 
 // Native returns the external identifier of one word of a vocabulary table (S3): the `native`

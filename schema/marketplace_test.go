@@ -2,7 +2,7 @@ package schema_test
 
 // marketplace_test.go — the #Marketplace value contract (schema/marketplace.cue): the DESIGN §15
 // marketplace: kind's typed shape — description, the corpus's authored metadata (D-KIND-6), the
-// family map and settings — and the family's bundle, MCP server rows and servers. The closed
+// family map and settings — and the family's bundle and MCP servers. The closed
 // definition refuses every field outside that shape.
 
 import (
@@ -40,8 +40,7 @@ func TestMarketplace_ValidatesDesignShape(t *testing.T) {
 }
 
 // TestMarketplaceFamily_ValidatesEveryField — a family fills its bundle, caption, category (defaulting
-// to development), keyword, profile, mcp_server and the two server arms; the minimal family is its
-// bundle.
+// to development), keyword, profile and both forms of an mcp_server; the minimal family is its bundle.
 func TestMarketplaceFamily_ValidatesEveryField(t *testing.T) {
 	for name, body := range map[string]string{
 		"minimal family": `{bundle: "charly-core"}`,
@@ -55,10 +54,7 @@ func TestMarketplaceFamily_ValidatesEveryField(t *testing.T) {
 	mcp_server: {
 		charly: {command: "charly", arg: ["mcp", "serve"], env: {CHARLY_HOME: "/tmp"}}
 		docs: {url: "https://example.com/mcp"}
-	}
-	server: {
-		remote: {url: "https://example.com/mcp"}
-		local: {argv: ["charly", "mcp", "serve"]}
+		twice: {command: "serve", arg: ["-v", "-v"]}
 	}
 }`,
 	} {
@@ -83,6 +79,7 @@ func TestMarketplace_RefusesFieldsOutsideTheShape(t *testing.T) {
 		"settings.enabled_plugin":        `{description: "d", family: {}, settings: {enabled_plugin: ["core"]}}`,
 		"a family's mcp_servers":         `{description: "d", family: {core: {mcp_servers: [{name: "x"}]}}}`,
 		"a family's profiles":            `{description: "d", family: {core: {profiles: ["developer"]}}}`,
+		"a family's server":              `{description: "d", family: {core: {server: {s: {url: "https://example.com/mcp"}}}}}`,
 		"a family's version":             `{description: "d", family: {core: {version: "2026.272.0616"}}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -126,8 +123,10 @@ func TestMarketplace_RequiresAndRefusesValues(t *testing.T) {
 		"unknown profile":            `{` + marketplaceBase + `, family: {core: {bundle: "c-core", profile: ["admin"]}}}`,
 		"duplicate profile":          `{` + marketplaceBase + `, family: {core: {bundle: "c-core", profile: ["user", "user"]}}}`,
 		"category outside the table": `{` + marketplaceBase + `, family: {core: {bundle: "c-core", category: "providers"}}}`,
-		"server with no arm":         `{` + marketplaceBase + `, family: {core: {bundle: "c-core", server: {s: {command: "x"}}}}}`,
-		"argv server not a list":     `{` + marketplaceBase + `, family: {core: {bundle: "c-core", server: {s: {argv: "charly"}}}}}`,
+		"mcp server of no form":      `{` + marketplaceBase + `, family: {core: {bundle: "c-core", mcp_server: {s: {}}}}}`,
+		"mcp server of both forms":   `{` + marketplaceBase + `, family: {core: {bundle: "c-core", mcp_server: {s: {command: "x", url: "https://example.com/mcp"}}}}}`,
+		"env beside an mcp url":      `{` + marketplaceBase + `, family: {core: {bundle: "c-core", mcp_server: {s: {url: "https://example.com/mcp", env: {A: "b"}}}}}}`,
+		"mcp server arg not a list":  `{` + marketplaceBase + `, family: {core: {bundle: "c-core", mcp_server: {s: {command: "x", arg: "y"}}}}}`,
 		"bad mcp server url":         `{` + marketplaceBase + `, family: {core: {bundle: "c-core", mcp_server: {s: {url: "not-a-url"}}}}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -153,14 +152,14 @@ func TestMarketplaceTypesAreGenerated(t *testing.T) {
 			Description: "Bring boxes to life.",
 			Keyword:     spec.TextSet{"deploy"},
 			Profile:     []string{"developer"},
-			Mcp_server: map[string]spec.McpServerRow{
-				"charly": {Command: "charly", Arg: spec.TextSet{"mcp", "serve"}},
+			Mcp_server: map[string]spec.McpServer{
+				"charly": {"command": "charly", "arg": []string{"mcp", "serve"}},
 			},
 		},
 	}
 	m.Settings = spec.MarketplaceSettings{Enabled_family: spec.NameSet{"core", "build"}}
 	if m.Description == "" || m.Imprint == "" || m.Family["core"].Bundle == "" ||
-		m.Family["core"].Mcp_server["charly"].Command == "" || len(m.Settings.Enabled_family) != 2 {
+		m.Family["core"].Mcp_server["charly"]["command"] == nil || len(m.Settings.Enabled_family) != 2 {
 		t.Fatal("spec.Marketplace is not fillable — the generated types are missing")
 	}
 	var h spec.Hook

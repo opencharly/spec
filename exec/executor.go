@@ -115,6 +115,13 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 		first.HeaderJson = h.json()
 		first.CallId = h.CallID
 	}
+	if stdin != nil { // an empty chunk says that an input follows; without it the command has none
+		m, err := json.Marshal(spec.StreamWire{Chunk: &spec.StreamChunk{Stream: "stdin"}})
+		if err != nil {
+			return -1, err
+		}
+		first.StreamJson = m
+	}
 	if err := stream.Send(first); err != nil {
 		return -1, err
 	}
