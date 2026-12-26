@@ -2,7 +2,8 @@ package schema_test
 
 // store_port_test.go — the host stores (store.cue):
 //
-//   - #StoreKey accepts the key of each row of spec's `_store` and refuses a foreign store word.
+//   - `_store` has the rows of DESIGN.cue, field by field, and the stores the examples below stand for are taken from there.
+//   - #StoreKey accepts the key of each row and refuses a foreign store word.
 //   - the HAND-WRITTEN Go wire structs (spec/union_types.go, the store section) carry exactly one field per row, so a row
 //     added to `_store` without its Go arm fails here rather than decoding to nothing.
 //   - #PutInput has no arm for a row a plugin never writes (`config`, `document`, `release`) and requires
@@ -11,20 +12,104 @@ package schema_test
 //   - #ListInput and #DeleteInput name only the stores a plugin may list (`secret` and `record`).
 
 import (
+	"maps"
+	"os"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
 
 	"cuelang.org/go/cue"
+	"cuelang.org/go/cue/ast"
+	"cuelang.org/go/cue/format"
+	"cuelang.org/go/cue/parser"
 
 	"github.com/opencharly/spec/spec"
 )
 
+// unportedStores are the rows of DESIGN's store table that spec does not have: opencharly/spec#932, #841 and #923.
+var unportedStores = []string{"artifact", "grant", "node"}
+
+// designStores returns the rows DESIGN.cue has for the stores spec serves: the form of each field, by store.
+func designStores(t *testing.T) map[string]map[string]string {
+	t.Helper()
+	rows := storeRows(t, "DESIGN.cue", designCue(t))
+	for _, word := range unportedStores {
+		if rows[word] == nil {
+			t.Errorf("DESIGN.cue has no store %s, so it cannot be one that spec lacks", word)
+		}
+		delete(rows, word)
+	}
+	return rows
+}
+
+func storeRows(t *testing.T, where, src string) map[string]map[string]string {
+	t.Helper()
+	file, err := parser.ParseFile(where, src)
+	if err != nil {
+		t.Fatalf("%s: %v", where, err)
+	}
+	rows := map[string]map[string]string{}
+	for _, decl := range file.Decls {
+		table, ok := decl.(*ast.Field)
+		if !ok || fieldName(table.Label) != "_store" {
+			continue
+		}
+		for word, value := range fieldsOf(table.Value) {
+			if word == "" {
+				continue // the pattern every row has to hold
+			}
+			rows[word] = map[string]string{}
+			for name, form := range fieldsOf(value) {
+				text, err := format.Node(form, format.Simplify())
+				if err != nil {
+					t.Fatalf("%s: %v", where, err)
+				}
+				rows[word][name] = tokens(text)
+			}
+		}
+	}
+	if len(rows) == 0 {
+		t.Fatalf("%s declares no store — the test would compare nothing", where)
+	}
+	return rows
+}
+
+// fieldsOf returns the fields a struct literal writes, by name.
+func fieldsOf(e ast.Expr) map[string]ast.Expr {
+	out := map[string]ast.Expr{}
+	if s, ok := e.(*ast.StructLit); ok {
+		for _, elt := range s.Elts {
+			if field, ok := elt.(*ast.Field); ok {
+				out[fieldName(field.Label)] = field.Value
+			}
+		}
+	}
+	return out
+}
+
+func TestEveryStoreIsDesigns(t *testing.T) {
+	src, err := os.ReadFile("store.cue")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, want := storeRows(t, "store.cue", string(src)), designStores(t)
+	for word, row := range want {
+		if !reflect.DeepEqual(got[word], row) {
+			t.Errorf("the store %s is %v, and DESIGN.cue has %v", word, got[word], row)
+		}
+		delete(got, word)
+	}
+	if len(got) > 0 {
+		t.Errorf("store.cue has %v, which DESIGN.cue lacks or unportedStores names", got)
+	}
+}
+
 const stateKeyDoc = `{identity: "comfyui", name: "binding"}`
 
 func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
-	for name, doc := range map[string]string{
+	keys := map[string]string{
 		"content":        `{content: "sha256:` + strings.Repeat("a", 64) + `"}`,
 		"state":          `{state: ` + stateKeyDoc + `}`,
 		"secret":         `{secret: "comfy-api-token"}`,
@@ -34,7 +119,8 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 		"release":        `{release: "opencharly/plugin-box"}`,
 		"local_document": `{local_document: {}}`,
 		"plugin_package": `{plugin_package: {}}`,
-	} {
+	}
+	for name, doc := range keys {
 		if err := unifyConcrete(t, "#StoreKey", doc); err != nil {
 			t.Errorf("#StoreKey refused the %s arm %s: %v", name, doc, err)
 		}
@@ -52,25 +138,45 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 			t.Errorf("#StoreKey accepted %s: %s", name, doc)
 		}
 	}
+	stores, examples := slices.Sorted(maps.Keys(designStores(t))), slices.Sorted(maps.Keys(keys))
+	if !slices.Equal(examples, stores) {
+		t.Errorf("the examples are of the stores %v, and DESIGN.cue has %v", examples, stores)
+	}
 }
 
 func TestPutInputArms(t *testing.T) {
-	for name, doc := range map[string]string{
-		"content (addressed, no key)":                     `{content: "aGVsbG8="}`,
-		"state with its key":                              `{state: {port: 8189}, key: ` + stateKeyDoc + `}`,
-		"secret with its key":                             `{secret: "aGVsbG8=", key: "comfy-api-token"}`,
-		"a local document with the digest it was read at": `{local_document: {content: "e30=", read: "sha256:` + strings.Repeat("a", 64) + `"}, key: {}}`,
-		"an empty local document":                         `{local_document: {content: "", read: "sha256:` + strings.Repeat("a", 64) + `"}, key: {}}`,
-	} {
+	digest := "sha256:" + strings.Repeat("a", 64)
+	writable := map[string]string{ // content is addressed by its digest and has no key
+		"content":        `{content: "aGVsbG8="}`,
+		"state":          `{state: {port: 8189}, key: ` + stateKeyDoc + `}`,
+		"secret":         `{secret: "aGVsbG8=", key: "comfy-api-token"}`,
+		"record":         `{record: {at: 3}, key: "cursor"}`,
+		"local_document": `{local_document: {content: "e30=", read: "` + digest + `"}, key: {}}`,
+	}
+	for name, doc := range writable {
 		if err := unifyConcrete(t, "#PutInput", doc); err != nil {
 			t.Errorf("#PutInput refused %s: %v", name, err)
 		}
 	}
+	if err := unifyConcrete(t, "#PutInput", `{local_document: {content: "", read: "`+digest+`"}, key: {}}`); err != nil {
+		t.Errorf("#PutInput refused an empty local document: %v", err)
+	}
+	readOnly := map[string]string{ // each value is one a get may answer
+		"config":         `{config: {a: 1}}`,
+		"document":       `{document: []}`,
+		"release":        `{release: "v2026.356.0723"}`,
+		"plugin_package": `{plugin_package: {}}`,
+	}
+	for name, doc := range readOnly {
+		if err := unifyConcrete(t, "#StoreValue", doc); err != nil {
+			t.Errorf("#StoreValue refused %s: %v", name, err)
+		}
+		withKey := strings.TrimSuffix(doc, "}") + `, key: {}}`
+		if unifyConcrete(t, "#PutInput", doc) == nil || unifyConcrete(t, "#PutInput", withKey) == nil {
+			t.Errorf("#PutInput accepted a put of %s", name)
+		}
+	}
 	for name, doc := range map[string]string{
-		"a config put (D-STORE-2)":                                        `{config: {a: 1}}`,
-		"a document put (D-PROTO-17)":                                     `{document: []}`,
-		"a release put (D-PROTO-18)":                                      `{release: "v2026.356.0723"}`,
-		"a plugin package put (D-PROTO-23)":                               `{plugin_package: {}}`,
 		"a state put without its key":                                     `{state: {port: 8189}}`,
 		"a secret put without its key":                                    `{secret: "aGVsbG8="}`,
 		"a content put carrying a key":                                    `{content: "aGVsbG8=", key: "x"}`,
@@ -81,6 +187,11 @@ func TestPutInputArms(t *testing.T) {
 	} {
 		if err := unifyConcrete(t, "#PutInput", doc); err == nil {
 			t.Errorf("#PutInput accepted %s: %s", name, doc)
+		}
+	}
+	for word, row := range designStores(t) {
+		if row["put"] == "false" && readOnly[word] == "" || row["put"] != "false" && writable[word] == "" {
+			t.Errorf("DESIGN.cue has put: %q for the store %s, and no example says so", row["put"], word)
 		}
 	}
 }
@@ -158,9 +269,6 @@ func TestStoreWireCoversEveryStore(t *testing.T) {
 	}
 	sort.Strings(rows)
 	sort.Strings(putRows)
-	if want := []string{"config", "content", "document", "local_document", "plugin_package", "record", "release", "secret", "state"}; !reflect.DeepEqual(rows, want) {
-		t.Fatalf("_store rows = %v, want %v", rows, want)
-	}
 	for _, c := range []struct {
 		typ  any
 		want []string
