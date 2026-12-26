@@ -173,24 +173,30 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 
 // RunSystem runs a root script on the venue; a non-zero exit is a failure.
 func (e *Executor) RunSystem(ctx context.Context, script string, _ []byte) error {
-	return e.run(ctx, script, "root")
+	_, err := e.output(ctx, script, "root")
+	return err
 }
 
 // RunUser runs an unprivileged script on the venue; a non-zero exit is a failure.
 func (e *Executor) RunUser(ctx context.Context, script string, _ []byte) error {
-	return e.run(ctx, script, "")
+	_, err := e.output(ctx, script, "")
+	return err
 }
 
-// run runs script and turns a non-zero exit into an error.
-func (e *Executor) run(ctx context.Context, script, runAs string) error {
-	_, _, exit, err := e.execCollect(ctx, script, runAs)
+// output runs script and returns what it wrote to stdout. A non-zero exit is an error with the status and what the
+// command said on stderr.
+func (e *Executor) output(ctx context.Context, script, runAs string) (string, error) {
+	stdout, stderr, exit, err := e.execCollect(ctx, script, runAs)
 	if err != nil {
-		return err
+		return "", err
 	}
-	if exit != 0 {
-		return fmt.Errorf("command exited %d", exit)
+	if exit == 0 {
+		return stdout, nil
 	}
-	return nil
+	if said := strings.TrimSpace(stderr); said != "" {
+		return "", fmt.Errorf("command exited %d: %s", exit, said)
+	}
+	return "", fmt.Errorf("command exited %d", exit)
 }
 
 // shellQuote wraps s in single quotes for `sh -c`, escaping embedded single quotes: a path that
@@ -210,7 +216,7 @@ func (e *Executor) PutFile(ctx context.Context, remotePath string, content []byt
 	path := shellQuote(remotePath)
 	script := fmt.Sprintf("mkdir -p \"$(dirname -- %[1]s)\" && printf %%s %[2]s | base64 -d > %[1]s && chmod %[3]o %[1]s",
 		path, encoded, mode)
-	_, err := e.exec(ctx, script, user, nil, nil, nil)
+	_, err := e.output(ctx, script, user)
 	return err
 }
 
@@ -244,29 +250,13 @@ func (e *Executor) VenueHasTool(ctx context.Context, tool string) bool {
 
 // VenueCapture runs a command and returns stdout, surfacing stderr on a non-zero exit.
 func (e *Executor) VenueCapture(ctx context.Context, script string) (string, error) {
-	stdout, stderr, exit, err := e.RunCapture(ctx, script)
-	if err != nil {
-		return "", err
-	}
-	if exit != 0 {
-		if s := strings.TrimSpace(stderr); s != "" {
-			return "", fmt.Errorf("%s", s)
-		}
-		return "", fmt.Errorf("command exited %d", exit)
-	}
-	return stdout, nil
+	return e.output(ctx, script, "")
 }
 
 // VenueRunSilent runs a command discarding output, returning an error on a non-zero exit.
 func (e *Executor) VenueRunSilent(ctx context.Context, script string) error {
-	_, _, exit, err := e.RunCapture(ctx, script)
-	if err != nil {
-		return err
-	}
-	if exit != 0 {
-		return fmt.Errorf("command exited %d", exit)
-	}
-	return nil
+	_, err := e.output(ctx, script, "")
+	return err
 }
 
 // GetFile reads a venue file back (asRoot reads it via sudo).
@@ -276,12 +266,9 @@ func (e *Executor) GetFile(ctx context.Context, path string, asRoot bool) ([]byt
 	if asRoot {
 		user = "root"
 	}
-	stdout, stderr, exit, err := e.execCollect(ctx, script, user)
+	stdout, err := e.output(ctx, script, user)
 	if err != nil {
 		return nil, err
-	}
-	if exit != 0 {
-		return nil, errors.New(strings.TrimSpace(stderr))
 	}
 	return base64.StdEncoding.DecodeString(strings.TrimSpace(stdout))
 }

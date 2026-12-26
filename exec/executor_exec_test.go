@@ -265,3 +265,26 @@ func TestPutFileAndGetFileUseTheVenue(t *testing.T) {
 		t.Fatal("unreachable")
 	}
 }
+
+// TestAFailedCommandSaysWhy: every call that runs a command for its effect or its output fails with the exit status
+// and what the command said, also a file that is not written.
+func TestAFailedCommandSaysWhy(t *testing.T) {
+	for name, call := range map[string]func(*Executor) error{
+		"RunSystem": func(e *Executor) error { return e.RunSystem(t.Context(), "x", nil) },
+		"RunUser":   func(e *Executor) error { return e.RunUser(t.Context(), "x", nil) },
+		"PutFile":   func(e *Executor) error { return e.PutFile(t.Context(), "/etc/x", []byte("hi"), 0o600, true) },
+		"GetFile":   func(e *Executor) error { _, err := e.GetFile(t.Context(), "/etc/x", true); return err },
+		"VenueCapture": func(e *Executor) error {
+			_, err := e.VenueCapture(t.Context(), "x")
+			return err
+		},
+		"VenueRunSilent": func(e *Executor) error { return e.VenueRunSilent(t.Context(), "x") },
+	} {
+		for said, want := range map[string]string{"sh: Read-only file system\n": "command exited 1: sh: Read-only file system", "": "command exited 1"} {
+			c := &venueClient{venue: []*pb.TerminalFrame{arm("stderr", said), exitFrame(1)}}
+			if err := call(NewInProcExecutor(c, "web")); err == nil || err.Error() != want {
+				t.Errorf("%s: %v, want %q", name, err, want)
+			}
+		}
+	}
+}
