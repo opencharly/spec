@@ -5,7 +5,7 @@ package schema_test
 //   - #StoreKey accepts the key of each row of spec's `_store` and refuses a foreign store word.
 //   - the HAND-WRITTEN Go wire structs (spec/union_types.go, the store section) carry exactly one field per row, so a row
 //     added to `_store` without its Go arm fails here rather than decoding to nothing.
-//   - #PutInput has no arm for a row a plugin never writes (`config`, `document`, `release`) and requires
+//   - #PutInput has no arm for a row a plugin never writes (`config`, `document`, `node`, `release`) and requires
 //     a `key` for the non-addressed stores only (content is addressed by its digest).
 //   - #StoreKey, #PutInput and #DeleteInput admit exactly ONE store per message — two arms at once is refused.
 //   - #ListInput and #DeleteInput name only the stores a plugin may list (`secret` and `record`).
@@ -32,6 +32,7 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 		"config":         `{config: {}}`,
 		"record":         `{record: "cursor"}`,
 		"document":       `{document: {}}`,
+		"node":           `{node: {kind: ["skill", "hook"]}}`,
 		"command":        `{command: {}}`,
 		"release":        `{release: "opencharly/plugin-box"}`,
 		"host_path":      `{host_path: "$CHARLY_DATA_HOME/volume/shop"}`,
@@ -46,6 +47,9 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 		"two stores at once":                     `{secret: "a", config: {}}`,
 		"a state key without its name":           `{state: {identity: "comfyui"}}`,
 		"a document key that names a file":       `{document: "charly.yml"}`,
+		"a node key that names no kind":          `{node: {kind: []}}`,
+		"a node key that names a kind twice":     `{node: {kind: ["skill", "skill"]}}`,
+		"a node key with a namespaced kind":      `{node: {kind: ["strata.stack"]}}`,
 		"a command key that names a word":        `{command: "box"}`,
 		"a release of no repository name":        `{release: "plugin-box"}`,
 		"a host path of another variable":        `{host_path: "$HOME/shop"}`,
@@ -73,6 +77,7 @@ func TestPutInputArms(t *testing.T) {
 	for name, doc := range map[string]string{
 		"a config put (D-STORE-2)":                                        `{config: {a: 1}}`,
 		"a document put (D-PROTO-17)":                                     `{document: []}`,
+		"a node put (D-PROTO-21)":                                         `{node: {}}`,
 		"a command put (D-PROTO-25)":                                      `{command: []}`,
 		"a release put (D-PROTO-18)":                                      `{release: "v2026.356.0723"}`,
 		"a host path put (D-PROTO-24)":                                    `{host_path: "/x", key: "/x"}`,

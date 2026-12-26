@@ -5,8 +5,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 
 	"github.com/opencharly/spec/proc"
@@ -46,6 +48,11 @@ type ShellExecutor struct {
 	// RootExecutorForDeployNode sets it true for a local deploy; the container
 	// chain leaves it false (venue_descriptor.go, deploy_chain.go).
 	MachineVenue bool
+
+	// Env are the variables a captured command has beside those of this process. They are handed to the shell as
+	// its environment and never stand in its command line, which every user of the machine can read, so a value may
+	// be a secret. RunCaptureAs hands them to the account it changes to as well.
+	Env map[string]string
 }
 
 // VenueLocal is the stable Venue() identifier for the local host.
@@ -139,10 +146,24 @@ func (ShellExecutor) GetFile(ctx context.Context, remotePath string, asRoot bool
 // sees the env its `env:` block declared (charly#814).
 func (s ShellExecutor) RunCapture(ctx context.Context, script string) (string, string, int, error) {
 	if s.MachineVenue {
-		script = WithMachineVenuePreamble(script)
+		script = s.withPreamble(script)
 	}
 	cmd := exec.CommandContext(ctx, "bash", "-c", script)
+	cmd.Env = append(os.Environ(), proc.EnvMapToPairs(s.Env)...)
 	return runCaptureBound(cmd)
+}
+
+// withPreamble is script after the venue user's env.d files, none of which changes a variable of Env.
+func (s ShellExecutor) withPreamble(script string) string {
+	var keep strings.Builder
+	for _, name := range slices.Sorted(maps.Keys(s.Env)) {
+		fmt.Fprintf(&keep, "export %s=\"$charly_env_%s\"; unset charly_env_%s\n", name, name, name)
+	}
+	script = WithMachineVenuePreamble(keep.String() + script)
+	for name := range s.Env {
+		script = fmt.Sprintf("charly_env_%s=\"$%s\"\n", name, name) + script
+	}
+	return script
 }
 
 // Kind reports "host" — ShellExecutor's commands run on the
