@@ -6083,6 +6083,8 @@ type DeploymentKindRow struct {
 
 	Beside []string `yaml:"beside,omitempty" json:"beside"`
 
+	Drive []string `yaml:"drive,omitempty" json:"drive"`
+
 	Content bool `yaml:"content,omitempty" json:"content"`
 
 	Host Need `yaml:"host,omitempty" json:"host,omitempty"`
