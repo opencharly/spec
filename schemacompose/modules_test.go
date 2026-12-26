@@ -35,6 +35,7 @@ import (
 #Use: {...}
 #Provide: {...}
 #Step: {...}
+#LabelStep: {...}
 #DeploymentStep: {...}
 #BuildManager: string
 _drivers: list.Concat([["podman"], ["crun"]])
@@ -125,6 +126,7 @@ _type: lamp: _lamp.#LampType
 _run: {run!: schema.#Text}
 _check: {check!: schema.#Text, lamp!: _lamp.#LampCheck}
 #Step: or([_run, _check])
+#LabelStep: _check
 #DeploymentStep: or([_run, {_check..., phase?: "deployment"}])
 #BuildManager: or(["pixi"])
 #PackageManager: or(["dnf"])
@@ -277,7 +279,7 @@ func TestComposeDocumentRefusals(t *testing.T) {
 		{"another module's tree", func(m map[string]fs.FS, _ *string) { m[betaPath] = m[alphaPath] }, []string{betaPath, alphaPath}},
 		{"a definition spec lacks", func(m map[string]fs.FS, _ *string) { body(m, "#Beta: {wait!: schema.#NoSuch}\n") }, []string{"#NoSuch", betaPath + "/schema/body.cue:5:16"}},
 		{"a hidden field of spec", func(m map[string]fs.FS, _ *string) { body(m, "#Beta: {wait!: or(schema._venueWord)}\n") }, []string{"_venueWord", "no definition", betaPath}},
-		{"a hidden field of a plugin", func(_ map[string]fs.FS, d *string) { *d += "#X: _alpha._plain\n" }, []string{"_plain", "no definition", "document.cue:25:5"}},
+		{"a hidden field of a plugin", func(_ map[string]fs.FS, d *string) { *d += "#X: _alpha._plain\n" }, []string{"_plain", "no definition", "document.cue:26:5"}},
 		{"a plugin that uses another's definition", func(m map[string]fs.FS, _ *string) {
 			m[betaPath].(fstest.MapFS)["schema/body.cue"].Data = []byte("package schema\n\nimport alpha \"" + alphaPath + "/schema\"\n\n#Beta: alpha.#Alpha\n")
 		}, []string{"#Alpha", betaPath + "/schema/body.cue:5:8"}},
@@ -297,7 +299,7 @@ func TestComposeDocumentRefusals(t *testing.T) {
 		{"a field of a package", func(m map[string]fs.FS, d *string) {
 			m[alphaPath].(fstest.MapFS)["schema/plain.cue"] = &fstest.MapFile{Data: []byte("package schema\n\n\"kept-apart\": 1\n")}
 			*d += "#X: _alpha.\"kept-apart\"\n"
-		}, []string{"kept-apart", "no definition", "document.cue:25:5"}},
+		}, []string{"kept-apart", "no definition", "document.cue:26:5"}},
 		{"another package of a module", func(_ map[string]fs.FS, d *string) {
 			*d = strings.Replace(*d, "plugin-beta/schema\"", "plugin-beta/schema:other\"", 1)
 		}, []string{"schema:other", "document.cue:7:2"}},
@@ -329,7 +331,7 @@ func BenchmarkComposeDocument(b *testing.B) {
 		imports += "\t_" + word + " \"" + name + "/schema\"\n"
 		nodes += "\t" + word + ": {" + word + "!: _" + word + ".#Body}\n"
 	}
-	source := "package document\n\nimport (\n" + imports + ")\n\n#NodeAlt: {\n" + nodes + "}\n#PackageManager: string\n#DriverWord: string\n#InnerCandyName: string\n#Need: {...}\n#Use: {...}\n#Provide: {...}\n#Step: {...}\n#DeploymentStep: {...}\n#BuildManager: string\n"
+	source := "package document\n\nimport (\n" + imports + ")\n\n#NodeAlt: {\n" + nodes + "}\n#PackageManager: string\n#DriverWord: string\n#InnerCandyName: string\n#Need: {...}\n#Use: {...}\n#Provide: {...}\n#Step: {...}\n#LabelStep: {...}\n#DeploymentStep: {...}\n#BuildManager: string\n"
 	for b.Loop() {
 		if _, err := ComposeDocument(nil, source, trees); err != nil {
 			b.Fatal(err)

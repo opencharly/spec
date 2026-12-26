@@ -33,9 +33,11 @@ or a `vm` boots as a machine; the deployment picks the form, never the box.
    (D-IR-8, D-VAL-33). A `run:` step that says nothing runs as root. A check runs as the box's user.
 7. **Every `run:` step has a `guard:`**, `creates` with a path or `unless` with a command, that says
    when its work is already done (D-IR-2).
-8. **A box never writes a port.** The candy with the service provides an endpoint
-   (`/charly-image:layer`), the box inherits it, and the deployment publishes it by name on a host
-   port (D-PUB-1, `/charly-core:deploy`).
+8. **The candy that has the service provides its endpoint**, and that is the box itself when the
+   service stands on the box: `provide: {endpoint: {page: {port: 8080, protocol: http}}}`, with the
+   port the service listens on. A box inherits the endpoints of the box it starts from and of the
+   candies it requires, and does not write them again. The deployment publishes an endpoint by its
+   name on a host port: `publish: {page: {port: 41235}}` (D-PUB-1, `/charly-core:deploy`).
 9. **How a machine builds is that machine's local document** (D-STORE-15), never a field of a box:
    how many boxes build at once, and where the build cache is kept.
 
@@ -87,7 +89,7 @@ or a `vm` boots as a machine; the deployment picks the form, never the box.
 | `description` | what the box is |
 | `from` | the source or box it starts from |
 | `require` | the candies it is built from |
-| `package`, `file`, `service` and the other content fields | content only this box needs, as on a candy (`/charly-image:layer`) |
+| `package`, `file`, `service`, `provide` and the other content fields | content only this box needs, as on a candy (`/charly-image:layer`) |
 | `build_with` | the `builder` node for a build-time manager, such as `npm`, `pixi` or `aur`. Write it only when the project has more than one builder for that manager (D-IR-7) |
 | `step` | the box's own `run:` and `check:` steps |
 | `on` | the deployments its checks run on |

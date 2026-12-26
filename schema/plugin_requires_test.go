@@ -6,23 +6,15 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
 // candyView unifies the shipped #CandyView with the given fragment, returning the
 // unify/validate error (nil when the fragment is accepted).
 func candyView(t *testing.T, fragment string) error {
 	t.Helper()
-	schemaSrc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	v := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	v := ctx.CompileString(schemaSrc)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
 	def := v.LookupPath(cue.ParsePath("#CandyView"))
 	if !def.Exists() {
 		t.Fatal("#CandyView is not defined in the shipped schema")

@@ -11,10 +11,10 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"time"
 
 	"google.golang.org/grpc"
 
+	"github.com/opencharly/spec/internal/boundtest"
 	pb "github.com/opencharly/spec/proto"
 )
 
@@ -152,7 +152,7 @@ func TestSocketTransport(t *testing.T) {
 		if err != nil {
 			t.Fatalf("plugin child exit: %v", err)
 		}
-	case <-time.After(5 * time.Second):
+	case <-boundtest.Limit(t):
 		t.Fatal("plugin child did not stop on shutdown")
 	}
 }

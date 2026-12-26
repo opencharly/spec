@@ -563,10 +563,10 @@ func (a ActionConcurrency) MarshalYAML() (any, error) {
 
 // ── the host service's keyed alternatives (schema/store.cue) ──
 //
-// #StoreKey, #StoreValue and #PutInput are each a disjunction of one-key structs
+// #StoreKey, #StoreValue, #PutInput and #DeleteInput are each a disjunction of one-key structs
 // (`{content!: …} | {state!: …} | …`), so each gets ONE struct here with one optional field per
 // `_store` row, named by its def's @go(…,type=…). Which ONE field is set is the CUE def's job: the
-// JSON a plugin sends is validated against #StoreKey / #StoreValue / #PutInput, which admit exactly
+// JSON a plugin sends is validated against #StoreKey / #StoreValue / #PutInput / #DeleteInput, which admit exactly
 // one store per message. A row added to `_store` without its field here fails
 // TestStoreWireCoversEveryStore.
 
@@ -583,6 +583,8 @@ type StoreKeyWire struct {
 	Document *struct{} `yaml:"document,omitempty" json:"document,omitempty"`
 	// Release names the repository whose newest CalVer release is asked for (D-PROTO-18).
 	Release Repo `yaml:"release,omitempty" json:"release,omitempty"`
+	// LocalDocument's key is the empty struct: a machine has one local document (D-PROTO-19).
+	LocalDocument *struct{} `yaml:"local_document,omitempty" json:"local_document,omitempty"`
 }
 
 // StoreValueWire is the Go shape of #StoreValue: the `get` output, the entry keyed by its store.
@@ -597,6 +599,8 @@ type StoreValueWire struct {
 	// Document is a POINTER so an empty list is still a present arm.
 	Document *[]DocumentReport `yaml:"document,omitempty" json:"document,omitempty"`
 	Release  Release           `yaml:"release,omitempty" json:"release,omitempty"`
+	// LocalDocument is the whole local document with the digest of its content (D-PROTO-19).
+	LocalDocument *LocalDocument `yaml:"local_document,omitempty" json:"local_document,omitempty"`
 }
 
 // DocumentReport is the Go shape of #DocumentReport (schema/document_report.cue, D-PROTO-17): one
@@ -631,10 +635,19 @@ type PutInputWire struct {
 	// State is a POINTER so an empty record (`{}`) is still a present arm (see StoreValueWire).
 	State  *Opaque `yaml:"state,omitempty" json:"state,omitempty"`
 	Secret Base64  `yaml:"secret,omitempty" json:"secret,omitempty"`
+	// LocalDocument replaces the whole local document; its Read is the digest a `get` returned (D-PROTO-19).
+	LocalDocument *LocalDocument `yaml:"local_document,omitempty" json:"local_document,omitempty"`
 	// Key is the entry's key for a non-addressed store: a #StateKey (an object) for `state`, a #Name
 	// (a string) for `secret`. Its shape is chosen by which value arm is set, so it is untyped here;
 	// the #PutInput def validates it.
 	Key any `yaml:"key,omitempty" json:"key,omitempty"`
+}
+
+// DeleteInputWire is the Go shape of #DeleteInput: the entry a `delete` removes, named by its store
+// and key as in a `get`. Only a store a plugin may list has an arm (D-PROTO-20).
+type DeleteInputWire struct {
+	Record Name `yaml:"record,omitempty" json:"record,omitempty"`
+	Secret Name `yaml:"secret,omitempty" json:"secret,omitempty"`
 }
 
 // ---------------------------------------------------------------------------
@@ -649,4 +662,11 @@ type PutInputWire struct {
 type CheckOn struct {
 	Host *struct{} `yaml:"host,omitempty" json:"host,omitempty"`
 	Node Ref       `yaml:"node,omitempty" json:"node,omitempty"`
+}
+
+// StreamWire is one #Stream message (D-PROTO-10): exactly one arm.
+type StreamWire struct {
+	Chunk  *StreamChunk  `yaml:"chunk,omitempty" json:"chunk,omitempty"`
+	Resize *StreamResize `yaml:"resize,omitempty" json:"resize,omitempty"`
+	Exit   *StreamExit   `yaml:"exit,omitempty" json:"exit,omitempty"`
 }

@@ -7,8 +7,7 @@ import (
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -18,12 +17,8 @@ import (
 // plugin role, a duplicated method, a key word with a capital. It does not compile on a tree
 // without schema/describe_method.cue, because spec.DescribeOutput is generated from it.
 func TestDescribeOutputShape(t *testing.T) {
+	def := schematest.Shipped(t).LookupPath(cue.ParsePath("#DescribeOutput"))
 	ctx := cuecontext.New()
-	source, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	def := ctx.CompileString(source).LookupPath(cue.ParsePath("#DescribeOutput"))
 	const module = `module: "github.com/opencharly/plugin-example"`
 	const method = `, method: {kind: {example: ["validate", "resolve"]}, verb: {probe: ["check"]}}`
 	v := def.Unify(ctx.CompileString("{" + module + method + "}"))

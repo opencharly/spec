@@ -29,5 +29,5 @@ package schema
 #ActionFile:        {path!: #AbsPath, #FileEffect...} @owner(spec) @go(ActionFile,type=map[string]any)
 #ActionService:     {name!: #Name, #Service...} @owner(spec)
 #ActionUser:        {name!: #Name, #User...} @owner(spec)
-#ActionEnv:         {name!: #EnvName, value!: #InitNeutral} @owner(spec)
+#ActionEnv:         {name!: #EnvName, value!: #InitNeutral, append: *false | bool} @owner(spec) // `append`: after what the variable holds
 #ActionCommand:     {command!: #Text, guard!: #Guard, run_as?: #Name} @owner(spec)

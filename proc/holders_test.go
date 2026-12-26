@@ -1,12 +1,14 @@
 package proc
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"testing"
-	"time"
+
+	"github.com/opencharly/spec/internal/boundtest"
 )
 
 // TestPIDsHoldingPath_FindsRealHolder is the discriminating test: it starts a real
@@ -20,9 +22,9 @@ func TestPIDsHoldingPath_FindsRealHolder(t *testing.T) {
 		t.Fatalf("seeding lock file: %v", err)
 	}
 
-	// `sh -c 'exec 9<file; sleep 30'` holds the file on fd 9 without writing to it —
+	// `sh -c 'exec 9<file; exec sleep 600'` holds the file on fd 9 without writing to it —
 	// the same shape as an flock holder, which writes nothing.
-	cmd := exec.Command("sh", "-c", "exec 9<"+path+"; sleep 30")
+	cmd := exec.Command("sh", "-c", "exec 9<"+path+"; exec sleep 600")
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("starting holder: %v", err)
 	}
@@ -32,17 +34,9 @@ func TestPIDsHoldingPath_FindsRealHolder(t *testing.T) {
 	})
 
 	want := cmd.Process.Pid
-	deadline := time.Now().Add(10 * time.Second)
-	for {
-		pids := PIDsHoldingPath(path)
-		if slices.Contains(pids, want) {
-			return // found it
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("PIDsHoldingPath(%s) = %v, never contained the holder pid %d", path, pids, want)
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
+	boundtest.Until(t, fmt.Sprintf("PIDsHoldingPath(%s) never contained the holder pid %d", path, want), func() bool {
+		return slices.Contains(PIDsHoldingPath(path), want)
+	})
 }
 
 // TestPIDsHoldingPath_UnheldFileHasNoHolders asserts the OTHER direction, which is the
@@ -61,7 +55,7 @@ func TestPIDsHoldingPath_UnheldFileHasNoHolders(t *testing.T) {
 
 	// A holder on a SIBLING file in the SAME directory — the near-miss that a
 	// directory-scoped or name-scoped match would wrongly attribute to `unheld`.
-	cmd := exec.Command("sh", "-c", "exec 9<"+held+"; sleep 30")
+	cmd := exec.Command("sh", "-c", "exec 9<"+held+"; exec sleep 600")
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("starting holder: %v", err)
 	}
@@ -72,13 +66,9 @@ func TestPIDsHoldingPath_UnheldFileHasNoHolders(t *testing.T) {
 
 	// Wait until the sibling holder is definitely visible, so this is a real
 	// discrimination rather than a race that passes by arriving early.
-	deadline := time.Now().Add(10 * time.Second)
-	for !slices.Contains(PIDsHoldingPath(held), cmd.Process.Pid) {
-		if time.Now().After(deadline) {
-			t.Fatal("sibling holder never became visible; test cannot discriminate")
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
+	boundtest.Until(t, "sibling holder never became visible; test cannot discriminate", func() bool {
+		return slices.Contains(PIDsHoldingPath(held), cmd.Process.Pid)
+	})
 
 	if pids := PIDsHoldingPath(unheld); len(pids) != 0 {
 		t.Fatalf("PIDsHoldingPath(unheld) = %v, want empty while only a sibling is held", pids)

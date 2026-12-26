@@ -14,11 +14,11 @@ package schema
 	src?: #HostPath
 }
 
-// The secret subsystem's `driver` methods (§4.2, D-DRV-1): the method table's `read` and `write`
-// rows (schema/method_table.cue) carry these shapes between core and the plugin that serves the
-// selected secret driver. The field sets are the ones DESIGN.cue declares.
+// The secret subsystem's `driver` methods (D-DRV-1): the method table's `read`, `write`,
+// `enumerate` and `erase` rows (schema/method_table.cue) carry these shapes between core and the
+// plugin that serves the selected secret driver. The field sets are the ones DESIGN.cue declares.
 
-// #SecretKey — what `read` names: one secret, by its name.
+// #SecretKey — what `read` and `erase` name: one secret, by its name.
 #SecretKey: {name!: #Name}
 
 // #SecretValue — what `read` returns: a secret's value, never stored or written out.
@@ -26,3 +26,6 @@ package schema
 
 // #SecretWrite — what `write` stores: one secret's name and its value.
 #SecretWrite: {name!: #Name, value!: #Base64}
+
+// #EnumerateInput — what `enumerate` takes: nothing, because it answers every name (D-PROTO-20).
+#EnumerateInput: {}

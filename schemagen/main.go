@@ -44,7 +44,9 @@ import (
 	"flag"
 	"fmt"
 	"go/format"
+	"maps"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 
@@ -165,6 +167,14 @@ func writeVocab(dir, out string) error {
 	if err != nil {
 		return err
 	}
+	methodPermits, err := permitTable(schema, "method")
+	if err != nil {
+		return err
+	}
+	storePermits, err := permitTable(schema, "_store")
+	if err != nil {
+		return err
+	}
 	pipelineClassRoutes, err := strMapDef(schema, "#PipelineClassRoutes")
 	if err != nil {
 		return err
@@ -275,6 +285,8 @@ func writeVocab(dir, out string) error {
 		resourceKinds:       resourceKinds,
 		providerClasses:     providerClasses,
 		capabilityTypes:     capabilityTypes,
+		methodPermits:       methodPermits,
+		storePermits:        storePermits,
 		pipelineClassRoutes: pipelineClassRoutes,
 		distroIDs:           distroIDs,
 		distroFormats:       distroFormats,
@@ -490,15 +502,45 @@ func enumValues(schema cue.Value, def string) ([]string, error) {
 // enumValues (a disjunction): a list is the natural shape for a vocabulary emitted as a Go
 // slice with NO disjunction semantics.
 func listValues(schema cue.Value, def string) ([]string, error) {
-	path := cue.ParsePath(def)
-	// A table's derived word list is hidden, which ParsePath does not take.
-	if strings.HasPrefix(def, "_") {
-		path = cue.MakePath(cue.Hid(def, ":spec"))
-	}
-	v := schema.LookupPath(path)
+	v := schema.LookupPath(tablePath(def))
 	if v.Err() != nil {
 		return nil, fmt.Errorf("%s not found: %w", def, v.Err())
 	}
+	return stringList(v, def)
+}
+
+// tablePath is the path of a top-level field, a hidden one included, which ParsePath does not take.
+func tablePath(name string) cue.Path {
+	if strings.HasPrefix(name, "_") {
+		return cue.MakePath(cue.Hid(name, ":spec"))
+	}
+	return cue.ParsePath(name)
+}
+
+// permitTable returns who may ask core for each row of a table that states it (`permit`, D-ROLE-7).
+// A row that states nobody is absent: core alone calls it.
+func permitTable(schema cue.Value, table string) (map[string][]string, error) {
+	v := schema.LookupPath(tablePath(table))
+	it, err := v.Fields()
+	if err != nil {
+		return nil, fmt.Errorf("%s is not a table: %w", table, err)
+	}
+	out := map[string][]string{}
+	for it.Next() {
+		row := it.Selector().Unquoted()
+		words, err := stringList(it.Value().LookupPath(cue.ParsePath("permit")), table+"."+row+".permit")
+		if err != nil {
+			return nil, err
+		}
+		if len(words) > 0 {
+			out[row] = words
+		}
+	}
+	return out, nil
+}
+
+// stringList returns the elements of a CUE list of string literals, in source order.
+func stringList(v cue.Value, def string) ([]string, error) {
 	it, err := v.List()
 	if err != nil {
 		return nil, fmt.Errorf("%s is not a list: %w", def, err)
@@ -573,6 +615,8 @@ type vocabSets struct {
 	rootfulModes        []string
 	vmBackends          []string
 	capabilityTypes     []string
+	methodPermits       map[string][]string
+	storePermits        map[string][]string
 	fieldCovers         map[string]fieldCover
 	fieldDefaults       map[string]string
 }
@@ -598,6 +642,8 @@ func renderVocab(s vocabSets) string {
 	writeStrMap(&b, "PipelineClassRoutes", "the class→route table (#PipelineClassRoutes) — how EVERY provider class is reached from inside a workflow. spec's own TestPipelineClassCoverage (spec/pipeline_test.go) iterates ProviderClasses and fails when a class has no row here — and when a row names a class that is not in the vocabulary — so adding a provider class forces the workflow route to be decided. DERIVED from the CUE def, never a hand-maintained copy.", s.pipelineClassRoutes)
 	writeStrSlice(&b, "ProviderClasses", "the CLOSED provider-class vocabulary (#ProviderClassNames) — the classes a `plugin.providers:` capability may name. The consumers of this contract (charly core, plugin-box) derive their class sets from it. The #ProviderClassPattern regex owns only the class SYNTAX and does not derive from this list.", s.providerClasses)
 	writeStrSlice(&b, "CapabilityTypes", "the CLOSED capability-type vocabulary (_capabilityWord) — the types a need, a use or a provide may name; derived from the schema's one capability table.", s.capabilityTypes)
+	writeStrListMap(&b, "MethodPermits", "who may ask core for each method (`permit` of the method table, D-ROLE-7). A method with no entry core alone calls; `get`, `put`, `list` and `delete` have none here, because StorePermits has theirs.", s.methodPermits)
+	writeStrListMap(&b, "StorePermits", "who may `get`, `put`, `list` and `delete` in each store that has the method (`permit` of the store table, D-ROLE-7).", s.storePermits)
 	writeStrSlice(&b, "DocDirectives", "the reserved document directives (#NodeDoc top-level keys).", s.directives)
 	writeStrSlice(&b, "DistroIDs", "the CLOSED guest-distro id vocabulary, derived from #Distros' own keys (schema/distro_vocab.cue).", s.distroIDs)
 	writeStrMap(&b, "DistroFormats", "each distro id's native package format (#Distros[id].format). The SINGLE table — hostenv.FormatForDistroID reads it; there is no hand-written Go copy.", s.distroFormats)
@@ -637,6 +683,19 @@ func writeStrMap(b *bytes.Buffer, name, doc string, m map[string]string) {
 	sort.Strings(keys)
 	for _, k := range keys {
 		fmt.Fprintf(b, "\t%q: %q,\n", k, m[k])
+	}
+	b.WriteString("}\n\n")
+}
+
+func writeStrListMap(b *bytes.Buffer, name, doc string, m map[string][]string) {
+	fmt.Fprintf(b, "// %s is %s\n", name, doc)
+	fmt.Fprintf(b, "var %s = map[string][]string{\n", name)
+	for _, k := range slices.Sorted(maps.Keys(m)) {
+		fmt.Fprintf(b, "\t%q: {", k)
+		for _, v := range m[k] {
+			fmt.Fprintf(b, "%q, ", v)
+		}
+		b.WriteString("},\n")
 	}
 	b.WriteString("}\n\n")
 }

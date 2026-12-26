@@ -1,61 +1,37 @@
 package proto_test
 
-// bind_wire_test.go — the R7 proof for the `bind` wire seam (P09 unit 1).
-//
-// The contract row this makes callable: DESIGN.md:413 — "| binding | core → plugin | a need or use
-// paired with its provide, delivered by `bind` to the owner of the capability type (§8) |". The
-// wire method was zero in plugin.proto because nobody had wired it, not because the design decided
-// against it; this test is the boundary the plugin will actually cross.
-//
-// It is a REAL round trip through the generated stubs: the CUE shapes from schema/bind.cue are
-// marshalled to JSON, carried in the message's bytes field, marshalled as a protobuf, unmarshalled,
-// decoded back, and the payload is then VALIDATED against the shipped CUE — because a payload that
-// is merely transported is a byte pipe, and one that is validated at the boundary is a contract.
+// The payloads of `bind` and `unbind` make a round trip through the generated stubs, and the shipped schema
+// judges what arrives (D-CAP-4).
 
 import (
 	"bytes"
 	"encoding/json"
+	"reflect"
 	"testing"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/opencharly/spec/internal/schematest"
 	pb "github.com/opencharly/spec/proto"
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
 	"github.com/opencharly/spec/spec"
 )
 
-// goodBindInput is a well-formed #BindInput: a GPU need, the provide that won, and the deployment
-// the need was authored in.
+// goodBindInput is a need of an `env`, what the providing node wrote, and the deployment that has the need.
 func goodBindInput() spec.BindInput {
 	return spec.BindInput{
-		Need:        spec.BindNeed{Type: "gpu", Name: "nvidia", Config: spec.Opaque{"vendor": "nvidia"}},
-		Provided_by: "podman",
-		Deployment:  "bed",
+		Need:       spec.BindNeed{Type: "env", Name: "API_URL", Config: spec.Opaque{}},
+		Provide:    &spec.BindProvide{Node: "server", Config: spec.Opaque{"value": "http://server"}},
+		Deployment: "bed",
 	}
-}
-
-// shippedSchema compiles the shipped schema/*.cue, the same contract the runtime validates with.
-func shippedSchema(t *testing.T) cue.Value {
-	t.Helper()
-	src, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
-	v := cuecontext.New().CompileString(src)
-	if v.Err() != nil {
-		t.Fatalf("the shipped schema does not compile: %v", v.Err())
-	}
-	return v
 }
 
 // validateAgainst validates a JSON payload against a shipped CUE definition — the check a type
 // owner performs when the payload arrives.
 func validateAgainst(t *testing.T, def string, raw []byte) error {
 	t.Helper()
-	v := shippedSchema(t).LookupPath(cue.ParsePath(def))
+	v := schematest.Shipped(t).LookupPath(cue.ParsePath(def))
 	if !v.Exists() {
 		t.Fatalf("%s does not resolve in the shipped schema", def)
 	}
@@ -97,7 +73,7 @@ func decodeAs[T any](t *testing.T, raw []byte) T {
 // TestBindRoundTripsTheMergedShapes is the positive half: every field survives the wire, and the
 // payload still validates against the shipped schema on the far side.
 func TestBindRoundTripsTheMergedShapes(t *testing.T) {
-	t.Run("BindInput: need, provided_by, deployment", func(t *testing.T) {
+	t.Run("BindInput: need, provide, deployment", func(t *testing.T) {
 		in := goodBindInput()
 		raw := mustJSON(t, in)
 		got := decodeAs[spec.BindInput](t, carry(t, raw,
@@ -106,11 +82,8 @@ func TestBindRoundTripsTheMergedShapes(t *testing.T) {
 		if got.Need.Type != in.Need.Type || got.Need.Name != in.Need.Name {
 			t.Fatalf("need did not survive: got %+v, want %+v", got.Need, in.Need)
 		}
-		if got.Need.Config["vendor"] != "nvidia" {
-			t.Fatalf("the need's opaque config did not survive: %+v", got.Need.Config)
-		}
-		if got.Provided_by != in.Provided_by {
-			t.Fatalf("provided_by did not survive: %q, want %q", got.Provided_by, in.Provided_by)
+		if got.Provide == nil || got.Provide.Node != in.Provide.Node || got.Provide.Config["value"] != "http://server" {
+			t.Fatalf("the provide did not survive: got %+v, want %+v", got.Provide, in.Provide)
 		}
 		if got.Deployment != in.Deployment {
 			t.Fatalf("deployment did not survive: %q, want %q", got.Deployment, in.Deployment)
@@ -120,28 +93,27 @@ func TestBindRoundTripsTheMergedShapes(t *testing.T) {
 		}
 	})
 
-	t.Run("BindOutput: the binding handle", func(t *testing.T) {
-		out := spec.BindOutput{Binding: spec.Opaque{"path": "/run/secrets/gpu-nvidia"}}
-		raw := mustJSON(t, out)
+	t.Run("BindOutput: the binding", func(t *testing.T) {
+		raw := mustJSON(t, spec.BindOutput{Binding: goodBinding()})
 		got := decodeAs[spec.BindOutput](t, carry(t, raw,
 			func(b []byte) proto.Message { return &pb.BindOutput{Bind: b} },
 			func(m proto.Message) []byte { return m.(*pb.BindOutput).GetBind() }))
-		if got.Binding["path"] != "/run/secrets/gpu-nvidia" {
-			t.Fatalf("the binding handle did not survive: %+v", got.Binding)
+		if !reflect.DeepEqual(got.Binding, goodBinding()) {
+			t.Fatalf("the binding did not survive: %+v", got.Binding)
 		}
 		if err := validateAgainst(t, "#BindOutput", raw); err != nil {
 			t.Fatalf("the round-tripped binding no longer validates against #BindOutput: %v", err)
 		}
 	})
 
-	t.Run("UnbindInput: the same handle", func(t *testing.T) {
-		in := spec.UnbindInput{Binding: spec.Opaque{"path": "/run/secrets/gpu-nvidia"}}
+	t.Run("UnbindInput: the recorded binding and its deployment", func(t *testing.T) {
+		in := spec.UnbindInput{Binding: goodBinding(), Deployment: "bed"}
 		raw := mustJSON(t, in)
 		got := decodeAs[spec.UnbindInput](t, carry(t, raw,
 			func(b []byte) proto.Message { return &pb.UnbindInput{Unbind: b} },
 			func(m proto.Message) []byte { return m.(*pb.UnbindInput).GetUnbind() }))
-		if got.Binding["path"] != "/run/secrets/gpu-nvidia" {
-			t.Fatalf("the unbind handle did not survive: %+v", got.Binding)
+		if !reflect.DeepEqual(got, in) {
+			t.Fatalf("the unbind input did not survive: got %+v, want %+v", got, in)
 		}
 		if err := validateAgainst(t, "#UnbindInput", raw); err != nil {
 			t.Fatalf("the round-tripped unbind input no longer validates against #UnbindInput: %v", err)
@@ -149,17 +121,51 @@ func TestBindRoundTripsTheMergedShapes(t *testing.T) {
 	})
 }
 
-// TestBindInputIsValidatedAtTheBoundary is the ABSENCE half: a payload the schema refuses must not
-// pass the boundary merely because the bytes arrived intact. A `need.type` outside #Word, and a
-// `provided_by` that is not a #Ref, are both refused — the wire transports, the schema decides.
+// goodBinding is a binding as a type's owner returns it: what the type carries under its word, and the name.
+func goodBinding() spec.Binding {
+	return spec.Binding{"env": map[string]any{"value": "http://server"}, "name": "API_URL"}
+}
+
+// TestABindingIsOneOfItsType: `bind` returns, and `unbind` receives, one binding of a type that is bound at
+// realize; `unbind` also receives the deployment.
+func TestABindingIsOneOfItsType(t *testing.T) {
+	for binding, valid := range map[string]bool{
+		`{"env":{"value":"x"},"name":"A"}`:             true,
+		`{"secret":{},"name":"token"}`:                 true,
+		`{"network":{},"name":"house"}`:                true,
+		`{"env":{"value":"x"}}`:                        false,
+		`{"env":{},"name":"A"}`:                        false,
+		`{"secret":{"value":"x"},"name":"token"}`:      false,
+		`{"env":{"value":"x"},"secret":{},"name":"A"}`: false,
+		`{"gpu":{},"name":"nvidia"}`:                   false,
+		`{"path":"/run/secrets/token"}`:                false,
+	} {
+		for def, raw := range map[string]string{
+			"#BindOutput":  `{"binding":` + binding + `}`,
+			"#UnbindInput": `{"binding":` + binding + `,"deployment":"bed"}`,
+		} {
+			if err := validateAgainst(t, def, []byte(raw)); (err == nil) != valid {
+				t.Errorf("%s %s: error %v, want valid=%v", def, raw, err, valid)
+			}
+		}
+	}
+	if err := validateAgainst(t, "#UnbindInput", []byte(`{"binding":{"secret":{},"name":"token"}}`)); err == nil {
+		t.Error("#UnbindInput accepts a binding without its deployment")
+	}
+}
+
+// TestBindInputIsValidatedAtTheBoundary: the wire carries every payload, and the schema refuses a malformed
+// one, such as half a provide.
 func TestBindInputIsValidatedAtTheBoundary(t *testing.T) {
 	cases := []struct {
 		name string
 		raw  string
 	}{
-		{"a need type outside #Word", `{"need":{"type":"Not A Word","name":"x","config":{}},"provided_by":"podman","deployment":"bed"}`},
-		{"a provided_by that is not a #Ref", `{"need":{"type":"gpu","name":"x","config":{}},"provided_by":"Podman Driver","deployment":"bed"}`},
-		{"a missing required field", `{"need":{"type":"gpu","name":"x","config":{}},"deployment":"bed"}`},
+		{"a need type outside #Word", `{"need":{"type":"Not A Word","name":"x","config":{}},"deployment":"bed"}`},
+		{"a provide whose node is no #Ref", `{"need":{"type":"env","name":"X","config":{}},"provide":{"node":"The Server","config":{}},"deployment":"bed"}`},
+		{"a provide without what the node wrote", `{"need":{"type":"env","name":"X","config":{}},"provide":{"node":"server"},"deployment":"bed"}`},
+		{"a provide without its node", `{"need":{"type":"env","name":"X","config":{}},"provide":{"config":{}},"deployment":"bed"}`},
+		{"no deployment", `{"need":{"type":"env","name":"X","config":{}}}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -193,4 +199,19 @@ func mustJSON(t *testing.T, v any) []byte {
 		t.Fatalf("marshal: %v", err)
 	}
 	return raw
+}
+
+// TestABindingNeedsNoProvider: a use bound to its default and a secret have no `provide` (D-CAP-4), and the
+// key stays out of what is written.
+func TestABindingNeedsNoProvider(t *testing.T) {
+	in := goodBindInput()
+	in.Provide = nil
+	in.Need.Config = spec.Opaque{"default": "http://localhost"}
+	raw := mustJSON(t, in)
+	if bytes.Contains(raw, []byte("provide")) {
+		t.Errorf("an absent provide is written: %s", raw)
+	}
+	if err := validateAgainst(t, "#BindInput", raw); err != nil {
+		t.Errorf("a binding without a provider is refused: %v", err)
+	}
 }

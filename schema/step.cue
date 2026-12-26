@@ -15,6 +15,7 @@ import "list"
 	#StepFields...
 	retry?:      #Retry
 	on?:         #CheckOn
+	if on != _|_ {phase: "deployment"} // D-VERB-7
 	exit_status: *0 | int
 	stdout?:     #Matcher
 	stderr?:     #Matcher
@@ -72,7 +73,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	mime?:     or(_imageTypeWord) // what the images are
 	expect?:   #Matcher // what the reply must match, in the one matcher vocabulary
 	llm?:      #Llm // this call's model and request knobs, where they differ from the harness node's
-	skill?:    [...#Ref] // the skills the run is given, by name
+	skill?:    #RefSet @ref(skill) // the skills the run is given
 	tool?:     [...#Text] // the tools it may call
 	output?:   {[#Name]: #Opaque} // the reply contract, per output name // S10: the shape is the caller's
 	turn?: #Count // the turn ceiling for this run
@@ -105,8 +106,6 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	check:         #StepAlt.check
 	harness_check: #StepAlt.harness_check
 } @go(-)
-
-#LabelStep: or([for _, a in #LabelStepAlt {a}]) @go(-)
 
 // One entry of `step` in a box's and a deployment's resolved value: a check of the stack and the node
 // that wrote it (D-DEP-10).

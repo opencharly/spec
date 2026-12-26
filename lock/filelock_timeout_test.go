@@ -3,6 +3,7 @@ package lock
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -32,12 +33,11 @@ func TestAcquireFileLock_BoundedOnContendedLock(t *testing.T) {
 	}
 	defer func() { _ = release() }()
 
-	start := time.Now()
 	_, err = AcquireFileLock(lockPath, true)
 	if err == nil {
 		t.Fatal("blocking acquire on a contended lock: expected an error, got nil")
 	}
-	if elapsed := time.Since(start); elapsed > 5*time.Second {
-		t.Fatalf("blocking acquire on a contended lock: took %s (unbounded hang)", elapsed)
+	if !strings.Contains(err.Error(), "after 200ms") {
+		t.Fatalf("error = %q, want it to report lockTimeout", err)
 	}
 }

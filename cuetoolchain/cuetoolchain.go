@@ -31,6 +31,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/opencharly/spec/atomicfile"
 )
 
 // Version is the pinned release tag of the `cue` CLI: the release of the
@@ -175,20 +177,10 @@ func ExtractMember(tgz []byte, dest string) error {
 		if filepath.Clean(hdr.Name) != Member {
 			continue
 		}
-		tmp := dest + ".tmp"
-		f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
+		binary, err := io.ReadAll(tr)
 		if err != nil {
 			return err
 		}
-		if _, err := io.Copy(f, tr); err != nil {
-			_ = f.Close()
-			_ = os.Remove(tmp)
-			return err
-		}
-		if err := f.Close(); err != nil {
-			_ = os.Remove(tmp)
-			return err
-		}
-		return os.Rename(tmp, dest)
+		return atomicfile.Write(dest, binary, 0o755)
 	}
 }

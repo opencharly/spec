@@ -29,18 +29,7 @@ type Ref string
 type CheckOnSet []CheckOn
 
 // Lists of references: unique items.
-type RefItemAlt struct {
-	Ref Ref `yaml:"ref,omitempty" json:"ref"`
-
-	Repository RepositoryRef `yaml:"repository,omitempty" json:"repository"`
-}
-
-// D-REF-3: the one written form of a repository reference, for every host and every document.
-type RepositoryRef string
-
-type RefSet []string
-
-type RefList []Ref
+type RefSet []Ref
 
 // #NameSet — names, none twice (D-NEST-4). A pull command's `after:` is the services it waits for.
 type NameSet []Name
@@ -365,6 +354,8 @@ type ActionEnv struct {
 	Name EnvName `yaml:"name,omitempty" json:"name"`
 
 	Value InitNeutral `yaml:"value,omitempty" json:"value"`
+
+	Append bool `yaml:"append,omitempty" json:"append"`
 }
 
 type EnvName string
@@ -1013,11 +1004,7 @@ type Namespace TopName
 
 type TopName string
 
-// #BindNeed — WHAT is wanted. DESIGN.cue:1289.
-//
-// `config` is `#Opaque` because only the capability type knows its own configuration shape (D-CAP-2:
-// each type has exactly one owner). A solver that inspected it would be a second authority over a
-// type it does not own.
+// #BindNeed — the entry under `need:` or `use:`.
 type BindNeed struct {
 	Type Word `yaml:"type,omitempty" json:"type"`
 
@@ -1026,41 +1013,38 @@ type BindNeed struct {
 	Config Opaque `yaml:"config,omitempty" json:"config"`
 }
 
-// ── the primitives these shapes name ──
-//
-// #Word, #Ref and #Text are already declared in this package (audit.cue, stage.cue) and are reused
-// rather than re-spelled: a port that redefines a primitive is not a port. #Opaque is DESIGN.cue:93's
-// `{...}` — a shape that is deliberately undecided here because its authority is the type's owner.
+// #Opaque — a value whose shape its owner decides.
 type Opaque map[string]any
 
-// #BindInput — the `bind` method's input. DESIGN.cue:1288.
-//
-// `provided_by` names the provide that WON, and `deployment` names where the need was authored. Both are
-// `#Ref` and not `#Text` because each names a node that exists in the resolved tree — the type owner
-// receives references it can resolve, not free text it would have to parse.
+// #BindInput — a need or use of the node `deployment`, and what it is bound to. `provide` is absent where no
+// node provides it: a use bound to its default, and a secret.
 type BindInput struct {
 	Need BindNeed `yaml:"need,omitempty" json:"need"`
 
-	Provided_by Ref `yaml:"provided_by,omitempty" json:"provided_by"`
+	Provide *BindProvide `yaml:"provide,omitempty" json:"provide,omitempty"`
 
 	Deployment Ref `yaml:"deployment,omitempty" json:"deployment"`
 }
 
-// #BindOutput — what the type owner returns. DESIGN.cue:1290.
-//
-// `binding` is the HANDLE the type owner mints for this pairing: opaque to core, and the only thing a
-// later `unbind` can name. Core never inspects it — that is what makes the type the owner of its own
-// capability rather than a lookup table core reads.
-type BindOutput struct {
-	Binding Opaque `yaml:"binding,omitempty" json:"binding"`
+// #BindProvide — the providing node, and its entry under `provide:`.
+type BindProvide struct {
+	Node Ref `yaml:"node,omitempty" json:"node"`
+
+	Config Opaque `yaml:"config,omitempty" json:"config"`
 }
 
-// #UnbindInput — the `unbind` method's input. DESIGN.cue:1291.
-//
-// It takes the HANDLE, not the need: by the time anything is unbound, the pairing it came from may be
-// gone, and the type owner is the only party that can map a handle back to its state.
+// #BindOutput — the binding that the type's owner returns, which core records.
+type BindOutput struct {
+	Binding Binding `yaml:"binding,omitempty" json:"binding"`
+}
+
+type Binding map[string]any
+
+// #UnbindInput — the recorded binding that ends, and its deployment.
 type UnbindInput struct {
-	Binding Opaque `yaml:"binding,omitempty" json:"binding"`
+	Binding Binding `yaml:"binding,omitempty" json:"binding"`
+
+	Deployment Ref `yaml:"deployment,omitempty" json:"deployment"`
 }
 
 // MergeConfig (config.go). CLOSED.
@@ -1080,9 +1064,8 @@ type BoxAlias struct {
 }
 
 // ReadinessConfig (config.go / readiness_config.go) — a box's `readiness:` bounds for
-// the unified pollUntil readiness primitive (poll.go). CLOSED. Every field is a Go
-// time.ParseDuration string; absent → the named fallback const in poll.go. The
-// Resolve()-time ordering
+// the unified pollUntil readiness primitive (poll.go). CLOSED. Every field is a
+// #Duration; absent → the named fallback const in poll.go. The Resolve()-time ordering
 // invariants (interval <= no_progress <= absolute_cap; poll_interval_local <=
 // stop_grace <= absolute_cap) are cross-field and stay in Go (validateOrdering).
 type Readiness struct {
@@ -2867,45 +2850,20 @@ type CandyModel struct {
 	BakePlugin []CandyRef `yaml:"bake_plugin,omitempty" json:"bake_plugin,omitempty"`
 }
 
-// #Packaging — the native-package metadata section (candy `packaging:`), DESIGN
-// D-CANDY-6: the common fields (name/description/maintainer/…), what core itself
-// needs per package format (`depend`, keyed by the charly package formats
-// deb/rpm/pac), one `variant` per package of the family, and a per-format map
-// (`formats.<fmt>`, keyed by the nFPM format names) for the format-only metadata.
-// CLOSED.
+// #Packaging — the native-package metadata of charly's own packages, which the plugin of
+// `release-package` reads (D-CANDY-6, D-CANDY-11).
 type Packaging struct {
 	Name string `yaml:"name,omitempty" json:"name"`
 
-	Description string `yaml:"description,omitempty" json:"description"`
+	Format []string `yaml:"format,omitempty" json:"format"`
 
-	Maintainer string `yaml:"maintainer,omitempty" json:"maintainer"`
-
-	Homepage string `yaml:"homepage,omitempty" json:"homepage,omitempty"`
-
-	License string `yaml:"license,omitempty" json:"license,omitempty"`
-
-	Section string `yaml:"section,omitempty" json:"section,omitempty"`
-
-	Priority string `yaml:"priority,omitempty" json:"priority,omitempty"`
-
-	// depend — the OS packages core itself needs, per charly package format
-	// (the build-format words rpm/deb/pac; any other key is rejected). A plugin's packages never appear here: they enter a
-	// variant's package through the plugins the variant lists (D-CANDY-6).
+	// depend — the OS packages core itself needs, per format. The packages of a plugin enter through the
+	// variants that list the plugin.
 	Depend map[string][]string `yaml:"depend,omitempty" json:"depend,omitempty"`
 
-	// variant — one package of the family per entry (D-CANDY-6). The variant keyed
-	// by `name` is the package of that name; every other variant `<v>` is the
-	// package `<name>-<v>`. No variant may be named `default` (D-DEF-4): the key is
-	// rejected.
+	// variant — one package of the family each: the one keyed by `name` is the package of that name, and
+	// every other `<v>` is the package `<name>-<v>`.
 	Variant map[string]*PackagingVariant `yaml:"variant,omitempty" json:"variant,omitempty"`
-
-	// formats — per-format (nFPM name) metadata that is not a dependency.
-	Formats map[string]*PackagingFormat `yaml:"formats,omitempty" json:"formats,omitempty"`
-
-	// systemd — non-autostarting systemd units shipped in the package (system + user
-	// scope). Rendered to /usr/lib/systemd/{system,user}/<name>.service. NEVER enabled
-	// at install (no post-install enable script; optional preset files, see §3.3).
-	Systemd []*PackagingSystemdUnit `yaml:"systemd,omitempty" json:"systemd,omitempty"`
 }
 
 // #TagPkgConfig — a distro/version-specific package section (debian:13, ubuntu:24.04, fedora:43…).
@@ -3764,12 +3722,7 @@ type Candy struct {
 
 	OSOverride map[string]Content `yaml:"os_override,omitempty" json:"os_override,omitempty"`
 
-	// packaging — the native-package metadata for this candy: the SINGLE source
-	// of truth the `charly release-package` plugin (sdk/packagekit) reads to
-	// build distro packages (deb/rpm/archlinux/msix). Any candy may
-	// declare it (kind-blind); the charly candy's charly.yml carries the real
-	// section. Replaces the old `localpkg:` source-dir map — the plugin builds
-	// from the released binary + plugins, not from a bundled source tree.
+	// packaging — the metadata of charly's own packages. One node declares it, `charly-packaging` (D-CANDY-11).
 	Packaging *Packaging `yaml:"packaging,omitempty" json:"packaging,omitempty"`
 
 	// --- networking / routing ---
@@ -3974,60 +3927,12 @@ type CandyArtifactRewrite struct {
 	Replace string `yaml:"replace,omitempty" json:"replace,omitempty"`
 }
 
-// #PackagingVariant — one package of the family (D-CANDY-6). Its dependencies are
-// the format's `depend` plus the union of the `package:` of every plugin either
-// list names, never a transcribed list.
+// #PackagingVariant — one package of the family (D-CANDY-6). It needs the `depend` of its format and the
+// `package:` of every plugin either list names. Both name a plugin by its word.
 type PackagingVariant struct {
-	Description string `yaml:"description,omitempty" json:"description"`
-
-	// plugin — the plugin words this variant ships at /usr/lib/charly/plugins/.
 	Plugin []string `yaml:"plugin,omitempty" json:"plugin,omitempty"`
 
-	// depend — plugin words whose packages this variant needs without shipping the
-	// plugin (a plugin compiled into core).
 	Depend []string `yaml:"depend,omitempty" json:"depend,omitempty"`
-}
-
-// #PackagingFormat — per-format (nFPM name) packaging metadata.
-type PackagingFormat struct {
-	// optdepends — the Arch `optdepend = <pkg>: <desc>` map (nFPM does not emit
-	// optdepends; sdk/packagekit post-processes the .pkg.tar.zst to inject them).
-	OptDepends map[string]string `yaml:"optdepends,omitempty" json:"optdepends,omitempty"`
-
-	Recommends []string `yaml:"recommends,omitempty" json:"recommends,omitempty"`
-
-	Suggests []string `yaml:"suggests,omitempty" json:"suggests,omitempty"`
-
-	// publisher — the msix Publisher display name (msix-specific).
-	Publisher string `yaml:"publisher,omitempty" json:"publisher,omitempty"`
-
-	// properties — the msix Properties (msix-specific).
-	Properties map[string]string `yaml:"properties,omitempty" json:"properties,omitempty"`
-}
-
-// #PackagingSystemdUnit — one systemd unit shipped in the package (system or
-// user scope). Rendered to /usr/lib/systemd/{system,user}/<name>.service. The
-// unit is INSTALLED but NEVER enabled at install (no post-install enable
-// script; optional preset files, see §3.3) — the operator starts it on demand
-// with `systemctl start <name>` / `systemctl --user start <name>`.
-type PackagingSystemdUnit struct {
-	Name string `yaml:"name,omitempty" json:"name"`
-
-	Scope string `yaml:"scope,omitempty" json:"scope"`
-
-	Exec string `yaml:"exec,omitempty" json:"exec"`
-
-	Description string `yaml:"description,omitempty" json:"description,omitempty"`
-
-	Restart string `yaml:"restart,omitempty" json:"restart,omitempty"`
-
-	After []string `yaml:"after,omitempty" json:"after,omitempty"`
-
-	Wants []string `yaml:"wants,omitempty" json:"wants,omitempty"`
-
-	Environment map[string]string `yaml:"environment,omitempty" json:"environment,omitempty"`
-
-	Working_directory string `yaml:"working_directory,omitempty" json:"working_directory,omitempty"`
 }
 
 // #Service — one service a candy runs, as DESIGN.cue writes it: init-neutral (D-CANDY-3), so it
@@ -4177,9 +4082,16 @@ type Rev string
 
 type RepositoryTag string
 
+// D-REF-3: the one written form of a repository reference, for every host and every document.
+type RepositoryRef string
+
 type NativeRow struct {
 	Native Text `yaml:"native,omitempty" json:"native,omitempty"`
 }
+
+type IsolationWord string
+
+type OutboundWord string
 
 type CaptureWord string
 
@@ -4187,10 +4099,13 @@ type LeaseModeWord string
 
 type ProtocolWord string
 
-// Every pluggable subsystem whose driver the user configuration chooses (D-DRV-1).
+// Every pluggable subsystem whose driver the local document chooses (D-DRV-1), and the `driver`
+// methods its drivers serve.
 // D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of D-DEF-1).
 type SubsystemRow struct {
 	Default string `yaml:"default,omitempty" json:"default"`
+
+	Method []string `yaml:"method,omitempty" json:"method"`
 }
 
 type DriverRow struct {
@@ -4204,6 +4119,12 @@ type DriverRow struct {
 
 	Grant map[string]string `yaml:"grant,omitempty" json:"grant,omitempty"`
 
+	Outbound []OutboundWord `yaml:"outbound,omitempty" json:"outbound,omitempty"`
+
+	Bind []string `yaml:"bind,omitempty" json:"bind,omitempty"`
+
+	Network_share []string `yaml:"network_share,omitempty" json:"network_share,omitempty"`
+
 	Tool Text `yaml:"tool,omitempty" json:"tool,omitempty"`
 }
 
@@ -4215,7 +4136,11 @@ type Driver struct {
 
 	Kubernetes string `yaml:"kubernetes,omitempty" json:"kubernetes"`
 
+	Local string `yaml:"local,omitempty" json:"local"`
+
 	Agent string `yaml:"agent,omitempty" json:"agent"`
+
+	Volume string `yaml:"volume,omitempty" json:"volume"`
 
 	Secret string `yaml:"secret,omitempty" json:"secret"`
 }
@@ -4836,6 +4761,11 @@ type CLILeaf struct {
 	Flags []CLIArg `yaml:"flags,omitempty" json:"flags,omitempty"`
 }
 
+// D-PROTO-8: the deadline of a command, in its argument definition; never an argument of the call.
+type CommandDeadline struct {
+	Deadline string `yaml:"deadline,omitempty" json:"deadline"`
+}
+
 type CLIModel struct {
 	Name string `yaml:"name,omitempty" json:"name"`
 
@@ -5040,7 +4970,7 @@ type DeployTraits struct {
 	// host: the D-NEST-7 host row this kind adds to a PARENT it is nested in, as DATA: a nested
 	// vm adds device kvm+vhost_net; a nested pod/kubernetes adds device fuse+tun and isolation
 	// userns; local/agent/volume declare none. DESIGN.cue's `_deploymentKind` rows carry this
-	// (`_#EngineHost`/`_#HypervisorHost`); the runtime consults the STAMPED trait, never the
+	// (`#EngineHost`/`_#HypervisorHost`); the runtime consults the STAMPED trait, never the
 	// substrate kind word (D-LAW-8, D-GEN-5).
 	Host Need `yaml:"host,omitempty" json:"host,omitempty"`
 
@@ -5128,7 +5058,7 @@ type DescentDescriptor struct {
 	// host: the D-NEST-7 host row this kind adds to a PARENT it is nested in, as DATA: a nested
 	// vm adds device kvm+vhost_net; a nested pod/kubernetes adds device fuse+tun and isolation
 	// userns; local/agent/volume declare none. DESIGN.cue's `_deploymentKind` rows carry this
-	// (`_#EngineHost`/`_#HypervisorHost`); the runtime consults the STAMPED trait, never the
+	// (`#EngineHost`/`_#HypervisorHost`); the runtime consults the STAMPED trait, never the
 	// substrate kind word (D-LAW-8, D-GEN-5).
 	Host Need `yaml:"host,omitempty" json:"host,omitempty"`
 
@@ -8104,8 +8034,6 @@ type RealizationFields struct {
 	Binding []Binding `yaml:"binding,omitempty" json:"binding"`
 }
 
-type Binding map[string]any
-
 type RealizeInput struct {
 	Artifact ArtifactRef `yaml:"artifact,omitempty" json:"artifact,omitempty"`
 
@@ -8146,16 +8074,41 @@ type ValidateOutput struct {
 	Diagnostic []Diagnostic `yaml:"diagnostic,omitempty" json:"diagnostic"`
 }
 
+// D-SCH-5: `tag` or `rev` is what the document's entry gave, absent for a built-in plugin; `referrer` is every node that references this one.
 type MigrateInput struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
 
 	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Tag RepositoryTag `yaml:"tag,omitempty" json:"tag,omitempty"`
+
+	Rev Rev `yaml:"rev,omitempty" json:"rev,omitempty"`
+
+	Referrer []KindNode `yaml:"referrer,omitempty" json:"referrer"`
+}
+
+// #KindNode — a node as another node's rule sees it (DESIGN D-ROLE-8). A rule compares names and never
+// resolves a reference itself: `reference` has the name in the load of the node each one links to.
+// It never has the node's directory: a rule opens only files of its own node (D-PROTO-13).
+// S10: the body is the schema of the node's own kind, which the contract does not know.
+type KindNode struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Kind Word `yaml:"kind,omitempty" json:"kind"`
+
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Reference map[string]Ref `yaml:"reference,omitempty" json:"reference"`
+
+	Image_registry ImageRegistry `yaml:"image_registry,omitempty" json:"image_registry,omitempty"`
 }
 
 type MigrateOutput struct {
 	Body Opaque `yaml:"body,omitempty" json:"body"`
 
 	Change []Text `yaml:"change,omitempty" json:"change"`
+
+	Absorb []Ref `yaml:"absorb,omitempty" json:"absorb"`
 }
 
 type CallInput struct {
@@ -8288,7 +8241,8 @@ type CallRow struct {
 	Stream bool `yaml:"stream,omitempty" json:"stream"`
 }
 
-// #MethodRow — a row of the method table (S11).
+// #MethodRow — a row of the method table (S11). A row that states no permission core alone calls;
+// `get`, `put`, `list` and `delete` have theirs in the row of the store they name.
 type MethodRow struct {
 	Input any/* CUE top */ `yaml:"input,omitempty" json:"input"`
 
@@ -8297,6 +8251,8 @@ type MethodRow struct {
 	Stream bool `yaml:"stream,omitempty" json:"stream"`
 
 	Role string `yaml:"role,omitempty" json:"role"`
+
+	Permit []string `yaml:"permit,omitempty" json:"permit"`
 }
 
 // #NodeInput — the node a method is called with: the input of `resolve`, `status` and `venue`, and the base of every method input that adds to it.
@@ -8327,22 +8283,6 @@ type ValidateInput struct {
 	Node map[string]KindNode `yaml:"node,omitempty" json:"node"`
 
 	Stack map[string][]Ref `yaml:"stack,omitempty" json:"stack"`
-}
-
-// #KindNode — a node as another node's rule sees it (DESIGN D-ROLE-8). A rule compares names and never
-// resolves a reference itself: `reference` has the name in the load of the node each one links to.
-// It never has the node's directory: a rule opens only files of its own node (D-PROTO-13).
-// S10: the body is the schema of the node's own kind, which the contract does not know.
-type KindNode struct {
-	Identity Ref `yaml:"identity,omitempty" json:"identity"`
-
-	Kind Word `yaml:"kind,omitempty" json:"kind"`
-
-	Body Opaque `yaml:"body,omitempty" json:"body"`
-
-	Reference map[string]Ref `yaml:"reference,omitempty" json:"reference"`
-
-	Image_registry ImageRegistry `yaml:"image_registry,omitempty" json:"image_registry,omitempty"`
 }
 
 // #ResolveOutput — what a kind method returns: the node's resolved value and its digest. S10: the
@@ -8785,6 +8725,16 @@ type DriverWord Word
 // #InnerCandyName is the name of a candy inside a candy. It stands beside the fields of a candy, so it
 // matches no name: one that matched every name would demand a candy in each of those fields.
 type InnerCandyName Name
+
+// #PluginResolution is the recorded resolution of a package-carried plugin (D-CORE-4, D-STORE-5).
+// Its module and provided words are read from the plugin candy, not repeated in this record.
+type PluginResolution struct {
+	Repo Repo `yaml:"repo,omitempty" json:"repo"`
+
+	Rev Rev `yaml:"rev,omitempty" json:"rev"`
+
+	Tag Release `yaml:"tag,omitempty" json:"tag"`
+}
 
 // #PodSidecar mirrors Go SidecarConfig: a single-key wrapper around a map of
 // named sidecar templates. CLOSED (the struct has exactly one field).
@@ -11065,7 +11015,7 @@ type SecretUse struct {
 	Src HostPath `yaml:"src,omitempty" json:"src,omitempty"`
 }
 
-// #SecretKey — what `read` names: one secret, by its name.
+// #SecretKey — what `read` and `erase` name: one secret, by its name.
 type SecretKey struct {
 	Name Name `yaml:"name,omitempty" json:"name"`
 }
@@ -11083,6 +11033,10 @@ type SecretWrite struct {
 	Name Name `yaml:"name,omitempty" json:"name"`
 
 	Value Base64 `yaml:"value,omitempty" json:"value"`
+}
+
+// #EnumerateInput — what `enumerate` takes: nothing, because it answers every name (D-PROTO-20).
+type EnumerateInput struct {
 }
 
 // D-STORE-15: the build plugin's section — how this machine builds. Every field is optional, and the
@@ -11190,7 +11144,7 @@ type SkillFields struct {
 
 	Agent SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
 
-	Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+	Owner Ref `yaml:"owner,omitempty" json:"owner,omitempty"`
 }
 
 type SkillAgent struct {
@@ -11212,7 +11166,7 @@ type Skill struct {
 
 	Agent SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
 
-	Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+	Owner Ref `yaml:"owner,omitempty" json:"owner,omitempty"`
 }
 
 // #ImageRef — an OCI image reference: registry/repo, an optional tag, an optional
@@ -11384,16 +11338,6 @@ type Answer struct {
 }
 
 type Stage StageAlt
-
-// #BindingEntry — one realized binding: the chosen provide and the owner's handle.
-type BindingEntry struct {
-	Provided_by Ref `yaml:"provided_by,omitempty" json:"provided_by"`
-
-	Binding Opaque `yaml:"binding,omitempty" json:"binding"`
-}
-
-// #BindingState — a deployment's binding record: capability type → need/use name → entry.
-type BindingState map[string]map[string]BindingEntry
 
 // #PortMapping — one published port's structured runtime mapping (host IP/port ->
 // container port/proto). Surfaces on #DeploymentStatus so renderers + host probes
@@ -11630,7 +11574,7 @@ type LabelSkillSpec struct {
 
 	Agent SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
 
-	Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+	Owner Ref `yaml:"owner,omitempty" json:"owner,omitempty"`
 }
 
 // #Labels — the artifact's OCI label contract (§16.6): one label per concern, `ai.opencharly.<field>`,
@@ -11661,12 +11605,14 @@ type Labels struct {
 	Skill []LabelSkillSpec `yaml:"skill,omitempty" json:"skill,omitempty"`
 }
 
-// #StepInput — a node of the call's project and the authored steps to run against it. The request
-// names no venue, phase or operating system: core resolves them (D-PROTO-15).
+// #StepInput — a node of the call, the authored steps to run against it, and the variables a stage
+// gives them. The request names no venue, phase or operating system: core resolves them (D-PROTO-15).
 type StepInput struct {
 	Node Ref `yaml:"node,omitempty" json:"node"`
 
 	Step []Step `yaml:"step,omitempty" json:"step"`
+
+	Env map[string]Text `yaml:"env,omitempty" json:"env,omitempty"`
 }
 
 // #StepOutput — one verdict per requested step, in request order.
@@ -11692,6 +11638,17 @@ type StoreValue StoreValueWire
 
 type PutInput PutInputWire
 
+type ListInput struct {
+	Store string `yaml:"store,omitempty" json:"store"`
+}
+
+// #NameList — the names a `list` and an `enumerate` answer, each once.
+type NameList struct {
+	Name []Name `yaml:"name,omitempty" json:"name"`
+}
+
+type DeleteInput DeleteInputWire
+
 // #StateKey — a state entry is named by the deployment it belongs to and the record's name.
 type StateKey struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
@@ -11699,7 +11656,15 @@ type StateKey struct {
 	Name Name `yaml:"name,omitempty" json:"name"`
 }
 
-// #PutOutput — every put returns the digest of the value it wrote.
+// #LocalDocument — the local document and the digest of the content a `get` found, which the `put`
+// made from that `get` carries back (D-PROTO-19).
+type LocalDocument struct {
+	Content Base64 `yaml:"content,omitempty" json:"content"`
+
+	Read Digest `yaml:"read,omitempty" json:"read"`
+}
+
+// #PutOutput — every put returns the digest of the value it wrote, `local_document` that of its `content`.
 type PutOutput struct {
 	Digest Digest `yaml:"digest,omitempty" json:"digest"`
 }
@@ -11719,6 +11684,24 @@ type StateRecord struct {
 
 	Value map[string]any/* CUE top */ `yaml:"value,omitempty" json:"value"`
 }
+
+type StreamChunk struct {
+	Stream string `yaml:"stream,omitempty" json:"stream"`
+
+	Data Base64 `yaml:"data,omitempty" json:"data"`
+}
+
+type StreamResize struct {
+	Height Count `yaml:"height,omitempty" json:"height"`
+
+	Width Count `yaml:"width,omitempty" json:"width"`
+}
+
+type StreamExit struct {
+	Exit_status int64 `yaml:"exit_status,omitempty" json:"exit_status"`
+}
+
+type Stream StreamWire
 
 // #ResolvedLocal is the resolve-to-envelope form of a `local:` template — a
 // candy-stack applied to a host. The kernel reads it (candy stack / install
@@ -11998,7 +11981,7 @@ type VenueContainer struct {
 
 	Namespace Label `yaml:"namespace,omitempty" json:"namespace"`
 
-	Isolation string `yaml:"isolation,omitempty" json:"isolation,omitempty"`
+	Isolation IsolationWord `yaml:"isolation,omitempty" json:"isolation,omitempty"`
 }
 
 type Label string
@@ -12572,18 +12555,12 @@ type KubeCheckRaw struct {
 
 type CdpCheckAlt struct {
 	Status struct {
-		Status struct {
-		} `yaml:"status,omitempty" json:"status"`
+		Status CdpCheckEndpoint `yaml:"status,omitempty" json:"status"`
 	} `yaml:"status,omitempty" json:"status"`
 
 	Tab struct {
-		Tab struct {
-		} `yaml:"tab,omitempty" json:"tab"`
+		Tab CdpCheckEndpoint `yaml:"tab,omitempty" json:"tab"`
 	} `yaml:"tab,omitempty" json:"tab"`
-
-	Open struct {
-		Open CdpCheckOpen `yaml:"open,omitempty" json:"open"`
-	} `yaml:"open,omitempty" json:"open"`
 
 	Text struct {
 		Text CdpCheckText `yaml:"text,omitempty" json:"text"`
@@ -12592,30 +12569,24 @@ type CdpCheckAlt struct {
 	Screenshot struct {
 		Screenshot CdpCheckScreenshot `yaml:"screenshot,omitempty" json:"screenshot"`
 	} `yaml:"screenshot,omitempty" json:"screenshot"`
-
-	Session struct {
-		Session CdpCheckSession `yaml:"session,omitempty" json:"session"`
-	} `yaml:"session,omitempty" json:"session"`
 }
 
-type CdpCheckOpen struct {
-	Url Url `yaml:"url,omitempty" json:"url"`
+// D-CAP-8: the browser is reached by the name of the endpoint the stack provides for it. D-VERB-1: a
+// `url` is loaded in a page of the check's own, which is gone when the check ends; no open tab changes.
+type CdpCheckEndpoint struct {
+	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
 }
 
 type CdpCheckText struct {
+	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
+
 	Url Url `yaml:"url,omitempty" json:"url"`
 }
 
 type CdpCheckScreenshot struct {
+	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
+
 	Url Url `yaml:"url,omitempty" json:"url,omitempty"`
-}
-
-type CdpCheckSession struct {
-	Action string `yaml:"action,omitempty" json:"action"`
-
-	Fps Count `yaml:"fps,omitempty" json:"fps,omitempty"`
-
-	Tab Text `yaml:"tab,omitempty" json:"tab,omitempty"`
 }
 
 type DbusCheckAlt struct {
@@ -12682,8 +12653,9 @@ type McpCheckCall struct {
 }
 
 // One observation of a screen, over whatever display transport the venue serves (VNC, SPICE, a
-// compositor, an IP-KVM): its pixels or a window. A recording is `instrument`; a judgement about a
-// screen is a `harness_check` whose `evidence` includes `display`.
+// compositor, an IP-KVM): what it shows or holds. A recording is `instrument`; a judgement about a
+// screen is a `harness_check` whose `evidence` includes `display`. D-VERB-1: no operation presses a key,
+// moves a window or starts a program; an action on a screen is the command of a `run:` step.
 // D-VERB-4: one operation key per arm. These are the operations authored documents dispatch
 // through the display check; a compositor-specific operation stays with the compositor that owns it.
 type DisplayCheckAlt struct {
@@ -12700,41 +12672,10 @@ type DisplayCheckAlt struct {
 		Window DisplayWindow `yaml:"window,omitempty" json:"window"`
 	} `yaml:"window,omitempty" json:"window"`
 
-	Key struct {
-		Key DisplayKey `yaml:"key,omitempty" json:"key"`
-	} `yaml:"key,omitempty" json:"key"`
-
-	Type struct {
-		Type DisplayText `yaml:"type,omitempty" json:"type"`
-	} `yaml:"type,omitempty" json:"type"`
-
-	Click struct {
-		Click DisplayPointer `yaml:"click,omitempty" json:"click"`
-	} `yaml:"click,omitempty" json:"click"`
-
-	Mouse struct {
-		Mouse DisplayPointer `yaml:"mouse,omitempty" json:"mouse"`
-	} `yaml:"mouse,omitempty" json:"mouse"`
-
-	Focus struct {
-		Focus DisplayTarget `yaml:"focus,omitempty" json:"focus"`
-	} `yaml:"focus,omitempty" json:"focus"`
-
-	Close struct {
-		Close DisplayTarget `yaml:"close,omitempty" json:"close"`
-	} `yaml:"close,omitempty" json:"close"`
-
-	Minimize struct {
-		Minimize DisplayTarget `yaml:"minimize,omitempty" json:"minimize"`
-	} `yaml:"minimize,omitempty" json:"minimize"`
-
 	Clipboard struct {
-		Clipboard DisplayClipboard `yaml:"clipboard,omitempty" json:"clipboard"`
+		Clipboard struct {
+		} `yaml:"clipboard,omitempty" json:"clipboard"`
 	} `yaml:"clipboard,omitempty" json:"clipboard"`
-
-	Exec struct {
-		Exec DisplayCommand `yaml:"exec,omitempty" json:"exec"`
-	} `yaml:"exec,omitempty" json:"exec"`
 
 	Surface struct {
 		Surface DisplaySurface `yaml:"surface,omitempty" json:"surface"`
@@ -12761,38 +12702,6 @@ type DisplayWindow struct {
 	App_id Text `yaml:"app_id,omitempty" json:"app_id,omitempty"`
 
 	Title Text `yaml:"title,omitempty" json:"title,omitempty"`
-}
-
-type DisplayKey struct {
-	Key Text `yaml:"key,omitempty" json:"key"`
-
-	Combo Text `yaml:"combo,omitempty" json:"combo,omitempty"`
-}
-
-type DisplayText struct {
-	Text Text `yaml:"text,omitempty" json:"text"`
-}
-
-type DisplayPointer struct {
-	X int64 `yaml:"x,omitempty" json:"x"`
-
-	Y int64 `yaml:"y,omitempty" json:"y"`
-
-	Button string `yaml:"button,omitempty" json:"button,omitempty"`
-}
-
-type DisplayTarget struct {
-	Target Text `yaml:"target,omitempty" json:"target"`
-}
-
-type DisplayClipboard struct {
-	Action string `yaml:"action,omitempty" json:"action"`
-
-	Text Text `yaml:"text,omitempty" json:"text,omitempty"`
-}
-
-type DisplayCommand struct {
-	Command Text `yaml:"command,omitempty" json:"command"`
 }
 
 // The compositor's own surfaces, named as CONCEPTS rather than as one compositor's operations: a

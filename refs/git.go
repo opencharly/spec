@@ -12,12 +12,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -232,7 +234,7 @@ func nonInteractiveGitEnv() []string {
 
 // GitResolveRef resolves a reference to the rev it names (D-REF-11). Forty hex digits are a rev and
 // are returned as they are; anything else is a tag: a git tag, or, when no git tag has the name, a
-// branch. A name in the CalVer form is only ever a git tag.
+// branch. A name in the CalVer form is only ever a git tag, and `latest` is the newest release.
 //
 // NOTE: deliberately NOT cached. DownloadRepo's freshness contract resolves the ref to its
 // CURRENT commit on every call, so a mutable branch (main) that moved upstream is re-downloaded
@@ -241,6 +243,13 @@ func nonInteractiveGitEnv() []string {
 func GitResolveRef(repoURL string, ref string) (string, error) {
 	if len(ref) == 40 && isHex(ref) {
 		return ref, nil
+	}
+	if ref == "latest" {
+		release, err := GitNewestRelease(repoURL)
+		if err != nil {
+			return "", err
+		}
+		ref = string(release)
 	}
 
 	// The full names, so no other ref that merely ends in the same words matches; the peeled ^{}
@@ -945,6 +954,24 @@ func GitLatestTag(repoURL string) (string, error) {
 	})
 
 	return tags[len(tags)-1], nil
+}
+
+// ErrNoRelease is the answer of GitNewestRelease for a repository without a release.
+var ErrNoRelease = errors.New("the repository has no release")
+
+// GitNewestRelease asks a repository's host for its newest release, the highest git tag in the CalVer form (D-REF-11).
+// It keeps no answer. Its error is ErrNoRelease when the host lists no such tag, and any other one when the host does
+// not say which tags there are.
+func GitNewestRelease(repoURL string) (root.Release, error) {
+	out, err := runGitOp(false, "", nil, "ls-remote", "--tags", repoURL)
+	if err != nil {
+		return "", fmt.Errorf("git ls-remote --tags %s: %w", repoURL, err)
+	}
+	releases := slices.DeleteFunc(parseTagRefs(string(out)), func(tag string) bool { return !isReleaseName(tag) })
+	if len(releases) == 0 {
+		return "", fmt.Errorf("%s: %w", repoURL, ErrNoRelease)
+	}
+	return root.Release(slices.MaxFunc(releases, CompareSemver)), nil
 }
 
 // parseTagRefs extracts tag names from git ls-remote --tags output.

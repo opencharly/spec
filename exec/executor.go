@@ -1,6 +1,6 @@
 // executor.go — the plugin-side handle to the host's rows of the one method-table service
 // (D-PROTO-1, D-PROTO-13). An out-of-process plugin runs commands on the venue and reaches the
-// stores by calling the host's `exec`, `forward`, `get` and `put` rows; the plugin never holds the executor.
+// stores by calling the host's `exec`, `forward`, `get`, `put`, `list` and `delete` rows; the plugin never holds the executor.
 package exec
 
 import (
@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/opencharly/spec/callerror"
+	"github.com/opencharly/spec/climodel"
 	pb "github.com/opencharly/spec/proto"
 	"github.com/opencharly/spec/spec"
 	"github.com/opencharly/spec/transport"
@@ -91,24 +92,11 @@ func ExecutorForInvoke(ctx context.Context, identity string) (*Executor, error) 
 // Venue names the deployment this executor operates on.
 func (e *Executor) Venue(context.Context) (string, error) { return e.identity, nil }
 
-// streamArm is one #Stream arm as it crosses: chunk, resize or exit.
-type streamArm struct {
-	Chunk *struct {
-		Stream string `json:"stream"`
-		Data   []byte `json:"data"`
-	} `json:"chunk"`
-	Resize *struct {
-		Height int `json:"height"`
-		Width  int `json:"width"`
-	} `json:"resize"`
-	Exit *struct {
-		ExitStatus int `json:"exit_status"`
-	} `json:"exit"`
-}
-
 // exec runs script on the venue as runAs (empty: the deployment's user), relaying stdin when
 // non-nil and writing chunks to stdout/stderr. It returns the exit status.
 func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel() // a refused message ends the command too
 	stream, err := e.client.Exec(ctx)
 	if err != nil {
 		return -1, err
@@ -135,10 +123,9 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 			for {
 				n, rerr := stdin.Read(buf)
 				if n > 0 {
-					arm, _ := json.Marshal(map[string]any{"chunk": map[string]any{
-						"stream": "stdin", "data": base64.StdEncoding.EncodeToString(buf[:n]),
-					}})
-					if stream.Send(&pb.TerminalFrame{StreamJson: arm}) != nil {
+					data := spec.Base64(base64.StdEncoding.EncodeToString(buf[:n]))
+					m, merr := json.Marshal(spec.StreamWire{Chunk: &spec.StreamChunk{Stream: "stdin", Data: data}})
+					if merr != nil || stream.Send(&pb.TerminalFrame{StreamJson: m}) != nil {
 						return
 					}
 				}
@@ -157,24 +144,25 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 		if rerr != nil {
 			return -1, rerr
 		}
-		if len(frame.GetStreamJson()) == 0 {
-			continue
-		}
-		var arm streamArm
-		if uerr := json.Unmarshal(frame.GetStreamJson(), &arm); uerr != nil {
-			return -1, fmt.Errorf("exec: decode #Stream: %w", uerr)
+		var m spec.StreamWire
+		if merr := climodel.DecodeReceivedJSON("#Stream", frame.GetStreamJson(), &m); merr != nil {
+			return -1, fmt.Errorf("exec: %w", callerror.Errorf("invalid", "%v", merr))
 		}
 		switch {
-		case arm.Chunk != nil:
+		case m.Chunk != nil:
 			w := stdout
-			if arm.Chunk.Stream == "stderr" {
+			if m.Chunk.Stream == "stderr" {
 				w = stderr
 			}
-			if w != nil {
-				_, _ = w.Write(arm.Chunk.Data)
+			data, derr := base64.StdEncoding.DecodeString(string(m.Chunk.Data))
+			if derr != nil {
+				return -1, fmt.Errorf("exec: %w", callerror.Errorf("invalid", "#StreamChunk.data: %v", derr))
 			}
-		case arm.Exit != nil:
-			exit, sawExit = arm.Exit.ExitStatus, true
+			if w != nil {
+				_, _ = w.Write(data)
+			}
+		case m.Exit != nil:
+			exit, sawExit = int(m.Exit.Exit_status), true
 		}
 	}
 	if !sawExit {
@@ -364,6 +352,33 @@ func (e *Executor) Put(ctx context.Context, input spec.PutInputWire) (spec.PutOu
 		return spec.PutOutput{}, fmt.Errorf("decode #PutOutput: %w", err)
 	}
 	return out, nil
+}
+
+// List is the host `list` (D-PROTO-20): the names of the entries of a store.
+func (e *Executor) List(ctx context.Context, store spec.ListInput) (spec.NameList, error) {
+	in, err := json.Marshal(store)
+	if err != nil {
+		return spec.NameList{}, fmt.Errorf("encode #ListInput: %w", err)
+	}
+	r, err := e.client.List(ctx, &pb.ListInput{List: in, HeaderJson: callHeaderJSON(ctx)})
+	if err := callerror.Received(err, r.GetErrorJson()); err != nil {
+		return spec.NameList{}, err
+	}
+	var out spec.NameList
+	if err := json.Unmarshal(r.GetList(), &out); err != nil {
+		return spec.NameList{}, fmt.Errorf("decode #NameList: %w", err)
+	}
+	return out, nil
+}
+
+// Delete is the host `delete` (D-PROTO-20): one entry removed, named as a Get names it.
+func (e *Executor) Delete(ctx context.Context, entry spec.DeleteInputWire) error {
+	in, err := json.Marshal(entry)
+	if err != nil {
+		return fmt.Errorf("encode #DeleteInput: %w", err)
+	}
+	r, err := e.client.Delete(ctx, &pb.DeleteInput{Delete: in, HeaderJson: callHeaderJSON(ctx)})
+	return callerror.Received(err, r.GetErrorJson())
 }
 
 // Commit is the host `commit` row (DESIGN §4.6): the atomic state transaction a put cannot express.

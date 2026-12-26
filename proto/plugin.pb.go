@@ -928,6 +928,114 @@ func (x *WriteInput) GetHeaderJson() []byte {
 	return nil
 }
 
+// `enumerate`: its input as JSON, with the call header.
+type EnumerateInput struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Enumerate []byte                 `protobuf:"bytes,1,opt,name=enumerate,proto3" json:"enumerate,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EnumerateInput) Reset() {
+	*x = EnumerateInput{}
+	mi := &file_plugin_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EnumerateInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EnumerateInput) ProtoMessage() {}
+
+func (x *EnumerateInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EnumerateInput.ProtoReflect.Descriptor instead.
+func (*EnumerateInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *EnumerateInput) GetEnumerate() []byte {
+	if x != nil {
+		return x.Enumerate
+	}
+	return nil
+}
+
+func (x *EnumerateInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `erase`: its input as JSON, with the call header.
+type EraseInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Erase []byte                 `protobuf:"bytes,1,opt,name=erase,proto3" json:"erase,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EraseInput) Reset() {
+	*x = EraseInput{}
+	mi := &file_plugin_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EraseInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EraseInput) ProtoMessage() {}
+
+func (x *EraseInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EraseInput.ProtoReflect.Descriptor instead.
+func (*EraseInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *EraseInput) GetErase() []byte {
+	if x != nil {
+		return x.Erase
+	}
+	return nil
+}
+
+func (x *EraseInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
 // `check`: its input as JSON, with the call header.
 type CheckInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -940,7 +1048,7 @@ type CheckInput struct {
 
 func (x *CheckInput) Reset() {
 	*x = CheckInput{}
-	mi := &file_plugin_proto_msgTypes[17]
+	mi := &file_plugin_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -952,7 +1060,7 @@ func (x *CheckInput) String() string {
 func (*CheckInput) ProtoMessage() {}
 
 func (x *CheckInput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[17]
+	mi := &file_plugin_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -965,7 +1073,7 @@ func (x *CheckInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckInput.ProtoReflect.Descriptor instead.
 func (*CheckInput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{17}
+	return file_plugin_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *CheckInput) GetCheck() []byte {
@@ -994,7 +1102,7 @@ type BindInput struct {
 
 func (x *BindInput) Reset() {
 	*x = BindInput{}
-	mi := &file_plugin_proto_msgTypes[18]
+	mi := &file_plugin_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1006,7 +1114,7 @@ func (x *BindInput) String() string {
 func (*BindInput) ProtoMessage() {}
 
 func (x *BindInput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[18]
+	mi := &file_plugin_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1019,7 +1127,7 @@ func (x *BindInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BindInput.ProtoReflect.Descriptor instead.
 func (*BindInput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{18}
+	return file_plugin_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *BindInput) GetBind() []byte {
@@ -1048,7 +1156,7 @@ type UnbindInput struct {
 
 func (x *UnbindInput) Reset() {
 	*x = UnbindInput{}
-	mi := &file_plugin_proto_msgTypes[19]
+	mi := &file_plugin_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1060,7 +1168,7 @@ func (x *UnbindInput) String() string {
 func (*UnbindInput) ProtoMessage() {}
 
 func (x *UnbindInput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[19]
+	mi := &file_plugin_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1073,7 +1181,7 @@ func (x *UnbindInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnbindInput.ProtoReflect.Descriptor instead.
 func (*UnbindInput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{19}
+	return file_plugin_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *UnbindInput) GetUnbind() []byte {
@@ -1102,7 +1210,7 @@ type CallInput struct {
 
 func (x *CallInput) Reset() {
 	*x = CallInput{}
-	mi := &file_plugin_proto_msgTypes[20]
+	mi := &file_plugin_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1114,7 +1222,7 @@ func (x *CallInput) String() string {
 func (*CallInput) ProtoMessage() {}
 
 func (x *CallInput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[20]
+	mi := &file_plugin_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1127,7 +1235,7 @@ func (x *CallInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallInput.ProtoReflect.Descriptor instead.
 func (*CallInput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{20}
+	return file_plugin_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *CallInput) GetCall() []byte {
@@ -1156,7 +1264,7 @@ type ForwardInput struct {
 
 func (x *ForwardInput) Reset() {
 	*x = ForwardInput{}
-	mi := &file_plugin_proto_msgTypes[21]
+	mi := &file_plugin_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1168,7 +1276,7 @@ func (x *ForwardInput) String() string {
 func (*ForwardInput) ProtoMessage() {}
 
 func (x *ForwardInput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[21]
+	mi := &file_plugin_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1181,7 +1289,7 @@ func (x *ForwardInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForwardInput.ProtoReflect.Descriptor instead.
 func (*ForwardInput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{21}
+	return file_plugin_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ForwardInput) GetForward() []byte {
@@ -1210,7 +1318,7 @@ type GetInput struct {
 
 func (x *GetInput) Reset() {
 	*x = GetInput{}
-	mi := &file_plugin_proto_msgTypes[22]
+	mi := &file_plugin_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1222,7 +1330,7 @@ func (x *GetInput) String() string {
 func (*GetInput) ProtoMessage() {}
 
 func (x *GetInput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[22]
+	mi := &file_plugin_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1235,7 +1343,7 @@ func (x *GetInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInput.ProtoReflect.Descriptor instead.
 func (*GetInput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{22}
+	return file_plugin_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *GetInput) GetGet() []byte {
@@ -1264,7 +1372,7 @@ type PutInput struct {
 
 func (x *PutInput) Reset() {
 	*x = PutInput{}
-	mi := &file_plugin_proto_msgTypes[23]
+	mi := &file_plugin_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1276,7 +1384,7 @@ func (x *PutInput) String() string {
 func (*PutInput) ProtoMessage() {}
 
 func (x *PutInput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[23]
+	mi := &file_plugin_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1289,7 +1397,7 @@ func (x *PutInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutInput.ProtoReflect.Descriptor instead.
 func (*PutInput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{23}
+	return file_plugin_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *PutInput) GetPut() []byte {
@@ -1300,6 +1408,114 @@ func (x *PutInput) GetPut() []byte {
 }
 
 func (x *PutInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `list`: its input as JSON, with the call header.
+type ListInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	List  []byte                 `protobuf:"bytes,1,opt,name=list,proto3" json:"list,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListInput) Reset() {
+	*x = ListInput{}
+	mi := &file_plugin_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListInput) ProtoMessage() {}
+
+func (x *ListInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListInput.ProtoReflect.Descriptor instead.
+func (*ListInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *ListInput) GetList() []byte {
+	if x != nil {
+		return x.List
+	}
+	return nil
+}
+
+func (x *ListInput) GetHeaderJson() []byte {
+	if x != nil {
+		return x.HeaderJson
+	}
+	return nil
+}
+
+// `delete`: its input as JSON, with the call header.
+type DeleteInput struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Delete []byte                 `protobuf:"bytes,1,opt,name=delete,proto3" json:"delete,omitempty"`
+	// #CallHeader as JSON
+	HeaderJson    []byte `protobuf:"bytes,2,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteInput) Reset() {
+	*x = DeleteInput{}
+	mi := &file_plugin_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteInput) ProtoMessage() {}
+
+func (x *DeleteInput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteInput.ProtoReflect.Descriptor instead.
+func (*DeleteInput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *DeleteInput) GetDelete() []byte {
+	if x != nil {
+		return x.Delete
+	}
+	return nil
+}
+
+func (x *DeleteInput) GetHeaderJson() []byte {
 	if x != nil {
 		return x.HeaderJson
 	}
@@ -1318,7 +1534,7 @@ type ProjectInput struct {
 
 func (x *ProjectInput) Reset() {
 	*x = ProjectInput{}
-	mi := &file_plugin_proto_msgTypes[24]
+	mi := &file_plugin_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1330,7 +1546,7 @@ func (x *ProjectInput) String() string {
 func (*ProjectInput) ProtoMessage() {}
 
 func (x *ProjectInput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[24]
+	mi := &file_plugin_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1343,7 +1559,7 @@ func (x *ProjectInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectInput.ProtoReflect.Descriptor instead.
 func (*ProjectInput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{24}
+	return file_plugin_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ProjectInput) GetProject() []byte {
@@ -1372,7 +1588,7 @@ type ReportInput struct {
 
 func (x *ReportInput) Reset() {
 	*x = ReportInput{}
-	mi := &file_plugin_proto_msgTypes[25]
+	mi := &file_plugin_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1384,7 +1600,7 @@ func (x *ReportInput) String() string {
 func (*ReportInput) ProtoMessage() {}
 
 func (x *ReportInput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[25]
+	mi := &file_plugin_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1397,7 +1613,7 @@ func (x *ReportInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportInput.ProtoReflect.Descriptor instead.
 func (*ReportInput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{25}
+	return file_plugin_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ReportInput) GetReport() []byte {
@@ -1426,7 +1642,7 @@ type CommitInput struct {
 
 func (x *CommitInput) Reset() {
 	*x = CommitInput{}
-	mi := &file_plugin_proto_msgTypes[26]
+	mi := &file_plugin_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1438,7 +1654,7 @@ func (x *CommitInput) String() string {
 func (*CommitInput) ProtoMessage() {}
 
 func (x *CommitInput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[26]
+	mi := &file_plugin_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1451,7 +1667,7 @@ func (x *CommitInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommitInput.ProtoReflect.Descriptor instead.
 func (*CommitInput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{26}
+	return file_plugin_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *CommitInput) GetCommit() []byte {
@@ -1480,7 +1696,7 @@ type AuditInput struct {
 
 func (x *AuditInput) Reset() {
 	*x = AuditInput{}
-	mi := &file_plugin_proto_msgTypes[27]
+	mi := &file_plugin_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1492,7 +1708,7 @@ func (x *AuditInput) String() string {
 func (*AuditInput) ProtoMessage() {}
 
 func (x *AuditInput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[27]
+	mi := &file_plugin_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1505,7 +1721,7 @@ func (x *AuditInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditInput.ProtoReflect.Descriptor instead.
 func (*AuditInput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{27}
+	return file_plugin_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *AuditInput) GetAudit() []byte {
@@ -1534,7 +1750,7 @@ type StepInput struct {
 
 func (x *StepInput) Reset() {
 	*x = StepInput{}
-	mi := &file_plugin_proto_msgTypes[28]
+	mi := &file_plugin_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1546,7 +1762,7 @@ func (x *StepInput) String() string {
 func (*StepInput) ProtoMessage() {}
 
 func (x *StepInput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[28]
+	mi := &file_plugin_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1559,7 +1775,7 @@ func (x *StepInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StepInput.ProtoReflect.Descriptor instead.
 func (*StepInput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{28}
+	return file_plugin_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *StepInput) GetStep() []byte {
@@ -1588,7 +1804,7 @@ type ClosureInput struct {
 
 func (x *ClosureInput) Reset() {
 	*x = ClosureInput{}
-	mi := &file_plugin_proto_msgTypes[29]
+	mi := &file_plugin_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1600,7 +1816,7 @@ func (x *ClosureInput) String() string {
 func (*ClosureInput) ProtoMessage() {}
 
 func (x *ClosureInput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[29]
+	mi := &file_plugin_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1613,7 +1829,7 @@ func (x *ClosureInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClosureInput.ProtoReflect.Descriptor instead.
 func (*ClosureInput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{29}
+	return file_plugin_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ClosureInput) GetClosure() []byte {
@@ -1642,7 +1858,7 @@ type LeaseInput struct {
 
 func (x *LeaseInput) Reset() {
 	*x = LeaseInput{}
-	mi := &file_plugin_proto_msgTypes[30]
+	mi := &file_plugin_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1654,7 +1870,7 @@ func (x *LeaseInput) String() string {
 func (*LeaseInput) ProtoMessage() {}
 
 func (x *LeaseInput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[30]
+	mi := &file_plugin_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1667,7 +1883,7 @@ func (x *LeaseInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LeaseInput.ProtoReflect.Descriptor instead.
 func (*LeaseInput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{30}
+	return file_plugin_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *LeaseInput) GetLease() []byte {
@@ -1697,7 +1913,7 @@ type ValidateOutput struct {
 
 func (x *ValidateOutput) Reset() {
 	*x = ValidateOutput{}
-	mi := &file_plugin_proto_msgTypes[31]
+	mi := &file_plugin_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1709,7 +1925,7 @@ func (x *ValidateOutput) String() string {
 func (*ValidateOutput) ProtoMessage() {}
 
 func (x *ValidateOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[31]
+	mi := &file_plugin_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1722,7 +1938,7 @@ func (x *ValidateOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateOutput.ProtoReflect.Descriptor instead.
 func (*ValidateOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{31}
+	return file_plugin_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ValidateOutput) GetValidate() []byte {
@@ -1759,7 +1975,7 @@ type ResolveOutput struct {
 
 func (x *ResolveOutput) Reset() {
 	*x = ResolveOutput{}
-	mi := &file_plugin_proto_msgTypes[32]
+	mi := &file_plugin_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1771,7 +1987,7 @@ func (x *ResolveOutput) String() string {
 func (*ResolveOutput) ProtoMessage() {}
 
 func (x *ResolveOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[32]
+	mi := &file_plugin_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1784,7 +2000,7 @@ func (x *ResolveOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveOutput.ProtoReflect.Descriptor instead.
 func (*ResolveOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{32}
+	return file_plugin_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ResolveOutput) GetResolve() []byte {
@@ -1821,7 +2037,7 @@ type MigrateOutput struct {
 
 func (x *MigrateOutput) Reset() {
 	*x = MigrateOutput{}
-	mi := &file_plugin_proto_msgTypes[33]
+	mi := &file_plugin_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1833,7 +2049,7 @@ func (x *MigrateOutput) String() string {
 func (*MigrateOutput) ProtoMessage() {}
 
 func (x *MigrateOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[33]
+	mi := &file_plugin_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1846,7 +2062,7 @@ func (x *MigrateOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MigrateOutput.ProtoReflect.Descriptor instead.
 func (*MigrateOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{33}
+	return file_plugin_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *MigrateOutput) GetMigrate() []byte {
@@ -1883,7 +2099,7 @@ type BuildOutput struct {
 
 func (x *BuildOutput) Reset() {
 	*x = BuildOutput{}
-	mi := &file_plugin_proto_msgTypes[34]
+	mi := &file_plugin_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1895,7 +2111,7 @@ func (x *BuildOutput) String() string {
 func (*BuildOutput) ProtoMessage() {}
 
 func (x *BuildOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[34]
+	mi := &file_plugin_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1908,7 +2124,7 @@ func (x *BuildOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildOutput.ProtoReflect.Descriptor instead.
 func (*BuildOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{34}
+	return file_plugin_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *BuildOutput) GetBuild() []byte {
@@ -1945,7 +2161,7 @@ type TransitionOutput struct {
 
 func (x *TransitionOutput) Reset() {
 	*x = TransitionOutput{}
-	mi := &file_plugin_proto_msgTypes[35]
+	mi := &file_plugin_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1957,7 +2173,7 @@ func (x *TransitionOutput) String() string {
 func (*TransitionOutput) ProtoMessage() {}
 
 func (x *TransitionOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[35]
+	mi := &file_plugin_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1970,7 +2186,7 @@ func (x *TransitionOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransitionOutput.ProtoReflect.Descriptor instead.
 func (*TransitionOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{35}
+	return file_plugin_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *TransitionOutput) GetTransition() []byte {
@@ -2007,7 +2223,7 @@ type StatusOutput struct {
 
 func (x *StatusOutput) Reset() {
 	*x = StatusOutput{}
-	mi := &file_plugin_proto_msgTypes[36]
+	mi := &file_plugin_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2019,7 +2235,7 @@ func (x *StatusOutput) String() string {
 func (*StatusOutput) ProtoMessage() {}
 
 func (x *StatusOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[36]
+	mi := &file_plugin_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2032,7 +2248,7 @@ func (x *StatusOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusOutput.ProtoReflect.Descriptor instead.
 func (*StatusOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{36}
+	return file_plugin_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *StatusOutput) GetStatus() []byte {
@@ -2069,7 +2285,7 @@ type AdmitOutput struct {
 
 func (x *AdmitOutput) Reset() {
 	*x = AdmitOutput{}
-	mi := &file_plugin_proto_msgTypes[37]
+	mi := &file_plugin_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2081,7 +2297,7 @@ func (x *AdmitOutput) String() string {
 func (*AdmitOutput) ProtoMessage() {}
 
 func (x *AdmitOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[37]
+	mi := &file_plugin_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2094,7 +2310,7 @@ func (x *AdmitOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdmitOutput.ProtoReflect.Descriptor instead.
 func (*AdmitOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{37}
+	return file_plugin_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *AdmitOutput) GetAdmit() []byte {
@@ -2131,7 +2347,7 @@ type ActivateOutput struct {
 
 func (x *ActivateOutput) Reset() {
 	*x = ActivateOutput{}
-	mi := &file_plugin_proto_msgTypes[38]
+	mi := &file_plugin_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2143,7 +2359,7 @@ func (x *ActivateOutput) String() string {
 func (*ActivateOutput) ProtoMessage() {}
 
 func (x *ActivateOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[38]
+	mi := &file_plugin_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2156,7 +2372,7 @@ func (x *ActivateOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActivateOutput.ProtoReflect.Descriptor instead.
 func (*ActivateOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{38}
+	return file_plugin_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *ActivateOutput) GetActivate() []byte {
@@ -2193,7 +2409,7 @@ type VenueOutput struct {
 
 func (x *VenueOutput) Reset() {
 	*x = VenueOutput{}
-	mi := &file_plugin_proto_msgTypes[39]
+	mi := &file_plugin_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2205,7 +2421,7 @@ func (x *VenueOutput) String() string {
 func (*VenueOutput) ProtoMessage() {}
 
 func (x *VenueOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[39]
+	mi := &file_plugin_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2218,7 +2434,7 @@ func (x *VenueOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VenueOutput.ProtoReflect.Descriptor instead.
 func (*VenueOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{39}
+	return file_plugin_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *VenueOutput) GetVenue() []byte {
@@ -2255,7 +2471,7 @@ type GrantOutput struct {
 
 func (x *GrantOutput) Reset() {
 	*x = GrantOutput{}
-	mi := &file_plugin_proto_msgTypes[40]
+	mi := &file_plugin_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2267,7 +2483,7 @@ func (x *GrantOutput) String() string {
 func (*GrantOutput) ProtoMessage() {}
 
 func (x *GrantOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[40]
+	mi := &file_plugin_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2280,7 +2496,7 @@ func (x *GrantOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantOutput.ProtoReflect.Descriptor instead.
 func (*GrantOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{40}
+	return file_plugin_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *GrantOutput) GetGrant() []byte {
@@ -2317,7 +2533,7 @@ type ReadOutput struct {
 
 func (x *ReadOutput) Reset() {
 	*x = ReadOutput{}
-	mi := &file_plugin_proto_msgTypes[41]
+	mi := &file_plugin_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2329,7 +2545,7 @@ func (x *ReadOutput) String() string {
 func (*ReadOutput) ProtoMessage() {}
 
 func (x *ReadOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[41]
+	mi := &file_plugin_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2342,7 +2558,7 @@ func (x *ReadOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadOutput.ProtoReflect.Descriptor instead.
 func (*ReadOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{41}
+	return file_plugin_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *ReadOutput) GetRead() []byte {
@@ -2379,7 +2595,7 @@ type WriteOutput struct {
 
 func (x *WriteOutput) Reset() {
 	*x = WriteOutput{}
-	mi := &file_plugin_proto_msgTypes[42]
+	mi := &file_plugin_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2391,7 +2607,7 @@ func (x *WriteOutput) String() string {
 func (*WriteOutput) ProtoMessage() {}
 
 func (x *WriteOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[42]
+	mi := &file_plugin_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2404,7 +2620,7 @@ func (x *WriteOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteOutput.ProtoReflect.Descriptor instead.
 func (*WriteOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{42}
+	return file_plugin_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *WriteOutput) GetWrite() []byte {
@@ -2428,6 +2644,130 @@ func (x *WriteOutput) GetCallId() string {
 	return ""
 }
 
+// `enumerate`: its output as JSON.
+type EnumerateOutput struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Enumerate []byte                 `protobuf:"bytes,1,opt,name=enumerate,proto3" json:"enumerate,omitempty"`
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EnumerateOutput) Reset() {
+	*x = EnumerateOutput{}
+	mi := &file_plugin_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EnumerateOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EnumerateOutput) ProtoMessage() {}
+
+func (x *EnumerateOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EnumerateOutput.ProtoReflect.Descriptor instead.
+func (*EnumerateOutput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *EnumerateOutput) GetEnumerate() []byte {
+	if x != nil {
+		return x.Enumerate
+	}
+	return nil
+}
+
+func (x *EnumerateOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *EnumerateOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+// `erase`: its output as JSON.
+type EraseOutput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Erase []byte                 `protobuf:"bytes,1,opt,name=erase,proto3" json:"erase,omitempty"`
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EraseOutput) Reset() {
+	*x = EraseOutput{}
+	mi := &file_plugin_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EraseOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EraseOutput) ProtoMessage() {}
+
+func (x *EraseOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EraseOutput.ProtoReflect.Descriptor instead.
+func (*EraseOutput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *EraseOutput) GetErase() []byte {
+	if x != nil {
+		return x.Erase
+	}
+	return nil
+}
+
+func (x *EraseOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *EraseOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
 // `check`: its output as JSON.
 type CheckOutput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2441,7 +2781,7 @@ type CheckOutput struct {
 
 func (x *CheckOutput) Reset() {
 	*x = CheckOutput{}
-	mi := &file_plugin_proto_msgTypes[43]
+	mi := &file_plugin_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2453,7 +2793,7 @@ func (x *CheckOutput) String() string {
 func (*CheckOutput) ProtoMessage() {}
 
 func (x *CheckOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[43]
+	mi := &file_plugin_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2466,7 +2806,7 @@ func (x *CheckOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckOutput.ProtoReflect.Descriptor instead.
 func (*CheckOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{43}
+	return file_plugin_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *CheckOutput) GetCheck() []byte {
@@ -2503,7 +2843,7 @@ type BindOutput struct {
 
 func (x *BindOutput) Reset() {
 	*x = BindOutput{}
-	mi := &file_plugin_proto_msgTypes[44]
+	mi := &file_plugin_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2515,7 +2855,7 @@ func (x *BindOutput) String() string {
 func (*BindOutput) ProtoMessage() {}
 
 func (x *BindOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[44]
+	mi := &file_plugin_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2528,7 +2868,7 @@ func (x *BindOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BindOutput.ProtoReflect.Descriptor instead.
 func (*BindOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{44}
+	return file_plugin_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *BindOutput) GetBind() []byte {
@@ -2565,7 +2905,7 @@ type UnbindOutput struct {
 
 func (x *UnbindOutput) Reset() {
 	*x = UnbindOutput{}
-	mi := &file_plugin_proto_msgTypes[45]
+	mi := &file_plugin_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2577,7 +2917,7 @@ func (x *UnbindOutput) String() string {
 func (*UnbindOutput) ProtoMessage() {}
 
 func (x *UnbindOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[45]
+	mi := &file_plugin_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2590,7 +2930,7 @@ func (x *UnbindOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnbindOutput.ProtoReflect.Descriptor instead.
 func (*UnbindOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{45}
+	return file_plugin_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *UnbindOutput) GetUnbind() []byte {
@@ -2627,7 +2967,7 @@ type CallOutput struct {
 
 func (x *CallOutput) Reset() {
 	*x = CallOutput{}
-	mi := &file_plugin_proto_msgTypes[46]
+	mi := &file_plugin_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2639,7 +2979,7 @@ func (x *CallOutput) String() string {
 func (*CallOutput) ProtoMessage() {}
 
 func (x *CallOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[46]
+	mi := &file_plugin_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2652,7 +2992,7 @@ func (x *CallOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallOutput.ProtoReflect.Descriptor instead.
 func (*CallOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{46}
+	return file_plugin_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *CallOutput) GetCall() []byte {
@@ -2689,7 +3029,7 @@ type ForwardOutput struct {
 
 func (x *ForwardOutput) Reset() {
 	*x = ForwardOutput{}
-	mi := &file_plugin_proto_msgTypes[47]
+	mi := &file_plugin_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2701,7 +3041,7 @@ func (x *ForwardOutput) String() string {
 func (*ForwardOutput) ProtoMessage() {}
 
 func (x *ForwardOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[47]
+	mi := &file_plugin_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2714,7 +3054,7 @@ func (x *ForwardOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForwardOutput.ProtoReflect.Descriptor instead.
 func (*ForwardOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{47}
+	return file_plugin_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *ForwardOutput) GetForward() []byte {
@@ -2751,7 +3091,7 @@ type GetOutput struct {
 
 func (x *GetOutput) Reset() {
 	*x = GetOutput{}
-	mi := &file_plugin_proto_msgTypes[48]
+	mi := &file_plugin_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2763,7 +3103,7 @@ func (x *GetOutput) String() string {
 func (*GetOutput) ProtoMessage() {}
 
 func (x *GetOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[48]
+	mi := &file_plugin_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2776,7 +3116,7 @@ func (x *GetOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOutput.ProtoReflect.Descriptor instead.
 func (*GetOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{48}
+	return file_plugin_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *GetOutput) GetGet() []byte {
@@ -2813,7 +3153,7 @@ type PutOutput struct {
 
 func (x *PutOutput) Reset() {
 	*x = PutOutput{}
-	mi := &file_plugin_proto_msgTypes[49]
+	mi := &file_plugin_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2825,7 +3165,7 @@ func (x *PutOutput) String() string {
 func (*PutOutput) ProtoMessage() {}
 
 func (x *PutOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[49]
+	mi := &file_plugin_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2838,7 +3178,7 @@ func (x *PutOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutOutput.ProtoReflect.Descriptor instead.
 func (*PutOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{49}
+	return file_plugin_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *PutOutput) GetPut() []byte {
@@ -2862,6 +3202,130 @@ func (x *PutOutput) GetCallId() string {
 	return ""
 }
 
+// `list`: its output as JSON.
+type ListOutput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	List  []byte                 `protobuf:"bytes,1,opt,name=list,proto3" json:"list,omitempty"`
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListOutput) Reset() {
+	*x = ListOutput{}
+	mi := &file_plugin_proto_msgTypes[56]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListOutput) ProtoMessage() {}
+
+func (x *ListOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[56]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListOutput.ProtoReflect.Descriptor instead.
+func (*ListOutput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{56}
+}
+
+func (x *ListOutput) GetList() []byte {
+	if x != nil {
+		return x.List
+	}
+	return nil
+}
+
+func (x *ListOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *ListOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+// `delete`: its output as JSON.
+type DeleteOutput struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Delete []byte                 `protobuf:"bytes,1,opt,name=delete,proto3" json:"delete,omitempty"`
+	// #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
+	ErrorJson     []byte `protobuf:"bytes,2,opt,name=error_json,json=errorJson,proto3" json:"error_json,omitempty"`
+	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteOutput) Reset() {
+	*x = DeleteOutput{}
+	mi := &file_plugin_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteOutput) ProtoMessage() {}
+
+func (x *DeleteOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_plugin_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteOutput.ProtoReflect.Descriptor instead.
+func (*DeleteOutput) Descriptor() ([]byte, []int) {
+	return file_plugin_proto_rawDescGZIP(), []int{57}
+}
+
+func (x *DeleteOutput) GetDelete() []byte {
+	if x != nil {
+		return x.Delete
+	}
+	return nil
+}
+
+func (x *DeleteOutput) GetErrorJson() []byte {
+	if x != nil {
+		return x.ErrorJson
+	}
+	return nil
+}
+
+func (x *DeleteOutput) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
 // `project`: its output as JSON.
 type ProjectOutput struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
@@ -2875,7 +3339,7 @@ type ProjectOutput struct {
 
 func (x *ProjectOutput) Reset() {
 	*x = ProjectOutput{}
-	mi := &file_plugin_proto_msgTypes[50]
+	mi := &file_plugin_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2887,7 +3351,7 @@ func (x *ProjectOutput) String() string {
 func (*ProjectOutput) ProtoMessage() {}
 
 func (x *ProjectOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[50]
+	mi := &file_plugin_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2900,7 +3364,7 @@ func (x *ProjectOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectOutput.ProtoReflect.Descriptor instead.
 func (*ProjectOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{50}
+	return file_plugin_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *ProjectOutput) GetProject() []byte {
@@ -2937,7 +3401,7 @@ type ReportOutput struct {
 
 func (x *ReportOutput) Reset() {
 	*x = ReportOutput{}
-	mi := &file_plugin_proto_msgTypes[51]
+	mi := &file_plugin_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2949,7 +3413,7 @@ func (x *ReportOutput) String() string {
 func (*ReportOutput) ProtoMessage() {}
 
 func (x *ReportOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[51]
+	mi := &file_plugin_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2962,7 +3426,7 @@ func (x *ReportOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportOutput.ProtoReflect.Descriptor instead.
 func (*ReportOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{51}
+	return file_plugin_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *ReportOutput) GetReport() []byte {
@@ -2999,7 +3463,7 @@ type CommitOutput struct {
 
 func (x *CommitOutput) Reset() {
 	*x = CommitOutput{}
-	mi := &file_plugin_proto_msgTypes[52]
+	mi := &file_plugin_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3011,7 +3475,7 @@ func (x *CommitOutput) String() string {
 func (*CommitOutput) ProtoMessage() {}
 
 func (x *CommitOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[52]
+	mi := &file_plugin_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3024,7 +3488,7 @@ func (x *CommitOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommitOutput.ProtoReflect.Descriptor instead.
 func (*CommitOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{52}
+	return file_plugin_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *CommitOutput) GetCommit() []byte {
@@ -3061,7 +3525,7 @@ type AuditOutput struct {
 
 func (x *AuditOutput) Reset() {
 	*x = AuditOutput{}
-	mi := &file_plugin_proto_msgTypes[53]
+	mi := &file_plugin_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3073,7 +3537,7 @@ func (x *AuditOutput) String() string {
 func (*AuditOutput) ProtoMessage() {}
 
 func (x *AuditOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[53]
+	mi := &file_plugin_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3086,7 +3550,7 @@ func (x *AuditOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditOutput.ProtoReflect.Descriptor instead.
 func (*AuditOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{53}
+	return file_plugin_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *AuditOutput) GetAudit() []byte {
@@ -3123,7 +3587,7 @@ type StepOutput struct {
 
 func (x *StepOutput) Reset() {
 	*x = StepOutput{}
-	mi := &file_plugin_proto_msgTypes[54]
+	mi := &file_plugin_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3135,7 +3599,7 @@ func (x *StepOutput) String() string {
 func (*StepOutput) ProtoMessage() {}
 
 func (x *StepOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[54]
+	mi := &file_plugin_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3148,7 +3612,7 @@ func (x *StepOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StepOutput.ProtoReflect.Descriptor instead.
 func (*StepOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{54}
+	return file_plugin_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *StepOutput) GetStep() []byte {
@@ -3185,7 +3649,7 @@ type ClosureOutput struct {
 
 func (x *ClosureOutput) Reset() {
 	*x = ClosureOutput{}
-	mi := &file_plugin_proto_msgTypes[55]
+	mi := &file_plugin_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3197,7 +3661,7 @@ func (x *ClosureOutput) String() string {
 func (*ClosureOutput) ProtoMessage() {}
 
 func (x *ClosureOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[55]
+	mi := &file_plugin_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3210,7 +3674,7 @@ func (x *ClosureOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClosureOutput.ProtoReflect.Descriptor instead.
 func (*ClosureOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{55}
+	return file_plugin_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *ClosureOutput) GetClosure() []byte {
@@ -3247,7 +3711,7 @@ type LeaseOutput struct {
 
 func (x *LeaseOutput) Reset() {
 	*x = LeaseOutput{}
-	mi := &file_plugin_proto_msgTypes[56]
+	mi := &file_plugin_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3259,7 +3723,7 @@ func (x *LeaseOutput) String() string {
 func (*LeaseOutput) ProtoMessage() {}
 
 func (x *LeaseOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[56]
+	mi := &file_plugin_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3272,7 +3736,7 @@ func (x *LeaseOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LeaseOutput.ProtoReflect.Descriptor instead.
 func (*LeaseOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{56}
+	return file_plugin_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *LeaseOutput) GetLease() []byte {
@@ -3312,7 +3776,7 @@ type TerminalFrame struct {
 
 func (x *TerminalFrame) Reset() {
 	*x = TerminalFrame{}
-	mi := &file_plugin_proto_msgTypes[57]
+	mi := &file_plugin_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3324,7 +3788,7 @@ func (x *TerminalFrame) String() string {
 func (*TerminalFrame) ProtoMessage() {}
 
 func (x *TerminalFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[57]
+	mi := &file_plugin_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3337,7 +3801,7 @@ func (x *TerminalFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TerminalFrame.ProtoReflect.Descriptor instead.
 func (*TerminalFrame) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{57}
+	return file_plugin_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *TerminalFrame) GetInputJson() []byte {
@@ -3380,7 +3844,7 @@ type DescribeOutput struct {
 
 func (x *DescribeOutput) Reset() {
 	*x = DescribeOutput{}
-	mi := &file_plugin_proto_msgTypes[58]
+	mi := &file_plugin_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3392,7 +3856,7 @@ func (x *DescribeOutput) String() string {
 func (*DescribeOutput) ProtoMessage() {}
 
 func (x *DescribeOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[58]
+	mi := &file_plugin_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3405,7 +3869,7 @@ func (x *DescribeOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DescribeOutput.ProtoReflect.Descriptor instead.
 func (*DescribeOutput) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{58}
+	return file_plugin_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *DescribeOutput) GetDescribe() []byte {
@@ -3433,7 +3897,7 @@ type StreamFrame struct {
 
 func (x *StreamFrame) Reset() {
 	*x = StreamFrame{}
-	mi := &file_plugin_proto_msgTypes[59]
+	mi := &file_plugin_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3445,7 +3909,7 @@ func (x *StreamFrame) String() string {
 func (*StreamFrame) ProtoMessage() {}
 
 func (x *StreamFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[59]
+	mi := &file_plugin_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3458,7 +3922,7 @@ func (x *StreamFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StreamFrame.ProtoReflect.Descriptor instead.
 func (*StreamFrame) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{59}
+	return file_plugin_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *StreamFrame) GetStreamJson() []byte {
@@ -3551,6 +4015,15 @@ const file_plugin_proto_rawDesc = "" +
 	"WriteInput\x12\x14\n" +
 	"\x05write\x18\x01 \x01(\fR\x05write\x12\x1f\n" +
 	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"O\n" +
+	"\x0eEnumerateInput\x12\x1c\n" +
+	"\tenumerate\x18\x01 \x01(\fR\tenumerate\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"C\n" +
+	"\n" +
+	"EraseInput\x12\x14\n" +
+	"\x05erase\x18\x01 \x01(\fR\x05erase\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
 	"headerJson\"C\n" +
 	"\n" +
 	"CheckInput\x12\x14\n" +
@@ -3579,6 +4052,14 @@ const file_plugin_proto_rawDesc = "" +
 	"headerJson\"=\n" +
 	"\bPutInput\x12\x10\n" +
 	"\x03put\x18\x01 \x01(\fR\x03put\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"@\n" +
+	"\tListInput\x12\x12\n" +
+	"\x04list\x18\x01 \x01(\fR\x04list\x12\x1f\n" +
+	"\vheader_json\x18\x02 \x01(\fR\n" +
+	"headerJson\"F\n" +
+	"\vDeleteInput\x12\x16\n" +
+	"\x06delete\x18\x01 \x01(\fR\x06delete\x12\x1f\n" +
 	"\vheader_json\x18\x02 \x01(\fR\n" +
 	"headerJson\"I\n" +
 	"\fProjectInput\x12\x18\n" +
@@ -3673,6 +4154,16 @@ const file_plugin_proto_rawDesc = "" +
 	"\x05write\x18\x01 \x01(\fR\x05write\x12\x1d\n" +
 	"\n" +
 	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"g\n" +
+	"\x0fEnumerateOutput\x12\x1c\n" +
+	"\tenumerate\x18\x01 \x01(\fR\tenumerate\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"[\n" +
+	"\vEraseOutput\x12\x14\n" +
+	"\x05erase\x18\x01 \x01(\fR\x05erase\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
 	"\acall_id\x18\x03 \x01(\tR\x06callId\"[\n" +
 	"\vCheckOutput\x12\x14\n" +
 	"\x05check\x18\x01 \x01(\fR\x05check\x12\x1d\n" +
@@ -3708,6 +4199,17 @@ const file_plugin_proto_rawDesc = "" +
 	"\acall_id\x18\x03 \x01(\tR\x06callId\"U\n" +
 	"\tPutOutput\x12\x10\n" +
 	"\x03put\x18\x01 \x01(\fR\x03put\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"X\n" +
+	"\n" +
+	"ListOutput\x12\x12\n" +
+	"\x04list\x18\x01 \x01(\fR\x04list\x12\x1d\n" +
+	"\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
+	"\acall_id\x18\x03 \x01(\tR\x06callId\"^\n" +
+	"\fDeleteOutput\x12\x16\n" +
+	"\x06delete\x18\x01 \x01(\fR\x06delete\x12\x1d\n" +
 	"\n" +
 	"error_json\x18\x02 \x01(\fR\terrorJson\x12\x17\n" +
 	"\acall_id\x18\x03 \x01(\tR\x06callId\"a\n" +
@@ -3762,7 +4264,7 @@ const file_plugin_proto_rawDesc = "" +
 	"\vStreamFrame\x12\x1f\n" +
 	"\vstream_json\x18\x01 \x01(\fR\n" +
 	"streamJson\x12\x17\n" +
-	"\acall_id\x18\x02 \x01(\tR\x06callId2\x8f\x11\n" +
+	"\acall_id\x18\x02 \x01(\tR\x06callId2\x93\x13\n" +
 	"\x06Charly\x12E\n" +
 	"\bvalidate\x12\x1b.charlyplugin.ValidateInput\x1a\x1c.charlyplugin.ValidateOutput\x12B\n" +
 	"\aresolve\x12\x1a.charlyplugin.ResolveInput\x1a\x1b.charlyplugin.ResolveOutput\x12B\n" +
@@ -3776,14 +4278,18 @@ const file_plugin_proto_rawDesc = "" +
 	"\x05venue\x12\x18.charlyplugin.VenueInput\x1a\x19.charlyplugin.VenueOutput\x12<\n" +
 	"\x05grant\x12\x18.charlyplugin.GrantInput\x1a\x19.charlyplugin.GrantOutput\x129\n" +
 	"\x04read\x12\x17.charlyplugin.ReadInput\x1a\x18.charlyplugin.ReadOutput\x12<\n" +
-	"\x05write\x12\x18.charlyplugin.WriteInput\x1a\x19.charlyplugin.WriteOutput\x12<\n" +
+	"\x05write\x12\x18.charlyplugin.WriteInput\x1a\x19.charlyplugin.WriteOutput\x12H\n" +
+	"\tenumerate\x12\x1c.charlyplugin.EnumerateInput\x1a\x1d.charlyplugin.EnumerateOutput\x12<\n" +
+	"\x05erase\x12\x18.charlyplugin.EraseInput\x1a\x19.charlyplugin.EraseOutput\x12<\n" +
 	"\x05check\x12\x18.charlyplugin.CheckInput\x1a\x19.charlyplugin.CheckOutput\x129\n" +
 	"\x04bind\x12\x17.charlyplugin.BindInput\x1a\x18.charlyplugin.BindOutput\x12?\n" +
 	"\x06unbind\x12\x19.charlyplugin.UnbindInput\x1a\x1a.charlyplugin.UnbindOutput\x129\n" +
 	"\x04call\x12\x17.charlyplugin.CallInput\x1a\x18.charlyplugin.CallOutput\x12B\n" +
 	"\aforward\x12\x1a.charlyplugin.ForwardInput\x1a\x1b.charlyplugin.ForwardOutput\x126\n" +
 	"\x03get\x12\x16.charlyplugin.GetInput\x1a\x17.charlyplugin.GetOutput\x126\n" +
-	"\x03put\x12\x16.charlyplugin.PutInput\x1a\x17.charlyplugin.PutOutput\x12B\n" +
+	"\x03put\x12\x16.charlyplugin.PutInput\x1a\x17.charlyplugin.PutOutput\x129\n" +
+	"\x04list\x12\x17.charlyplugin.ListInput\x1a\x18.charlyplugin.ListOutput\x12?\n" +
+	"\x06delete\x12\x19.charlyplugin.DeleteInput\x1a\x1a.charlyplugin.DeleteOutput\x12B\n" +
 	"\aproject\x12\x1a.charlyplugin.ProjectInput\x1a\x1b.charlyplugin.ProjectOutput\x12?\n" +
 	"\x06report\x12\x19.charlyplugin.ReportInput\x1a\x1a.charlyplugin.ReportOutput\x12?\n" +
 	"\x06commit\x12\x19.charlyplugin.CommitInput\x1a\x1a.charlyplugin.CommitOutput\x12<\n" +
@@ -3812,7 +4318,7 @@ func file_plugin_proto_rawDescGZIP() []byte {
 	return file_plugin_proto_rawDescData
 }
 
-var file_plugin_proto_msgTypes = make([]protoimpl.MessageInfo, 60)
+var file_plugin_proto_msgTypes = make([]protoimpl.MessageInfo, 68)
 var file_plugin_proto_goTypes = []any{
 	(*Empty)(nil),            // 0: charlyplugin.Empty
 	(*ValidateInput)(nil),    // 1: charlyplugin.ValidateInput
@@ -3831,49 +4337,57 @@ var file_plugin_proto_goTypes = []any{
 	(*GrantInput)(nil),       // 14: charlyplugin.GrantInput
 	(*ReadInput)(nil),        // 15: charlyplugin.ReadInput
 	(*WriteInput)(nil),       // 16: charlyplugin.WriteInput
-	(*CheckInput)(nil),       // 17: charlyplugin.CheckInput
-	(*BindInput)(nil),        // 18: charlyplugin.BindInput
-	(*UnbindInput)(nil),      // 19: charlyplugin.UnbindInput
-	(*CallInput)(nil),        // 20: charlyplugin.CallInput
-	(*ForwardInput)(nil),     // 21: charlyplugin.ForwardInput
-	(*GetInput)(nil),         // 22: charlyplugin.GetInput
-	(*PutInput)(nil),         // 23: charlyplugin.PutInput
-	(*ProjectInput)(nil),     // 24: charlyplugin.ProjectInput
-	(*ReportInput)(nil),      // 25: charlyplugin.ReportInput
-	(*CommitInput)(nil),      // 26: charlyplugin.CommitInput
-	(*AuditInput)(nil),       // 27: charlyplugin.AuditInput
-	(*StepInput)(nil),        // 28: charlyplugin.StepInput
-	(*ClosureInput)(nil),     // 29: charlyplugin.ClosureInput
-	(*LeaseInput)(nil),       // 30: charlyplugin.LeaseInput
-	(*ValidateOutput)(nil),   // 31: charlyplugin.ValidateOutput
-	(*ResolveOutput)(nil),    // 32: charlyplugin.ResolveOutput
-	(*MigrateOutput)(nil),    // 33: charlyplugin.MigrateOutput
-	(*BuildOutput)(nil),      // 34: charlyplugin.BuildOutput
-	(*TransitionOutput)(nil), // 35: charlyplugin.TransitionOutput
-	(*StatusOutput)(nil),     // 36: charlyplugin.StatusOutput
-	(*AdmitOutput)(nil),      // 37: charlyplugin.AdmitOutput
-	(*ActivateOutput)(nil),   // 38: charlyplugin.ActivateOutput
-	(*VenueOutput)(nil),      // 39: charlyplugin.VenueOutput
-	(*GrantOutput)(nil),      // 40: charlyplugin.GrantOutput
-	(*ReadOutput)(nil),       // 41: charlyplugin.ReadOutput
-	(*WriteOutput)(nil),      // 42: charlyplugin.WriteOutput
-	(*CheckOutput)(nil),      // 43: charlyplugin.CheckOutput
-	(*BindOutput)(nil),       // 44: charlyplugin.BindOutput
-	(*UnbindOutput)(nil),     // 45: charlyplugin.UnbindOutput
-	(*CallOutput)(nil),       // 46: charlyplugin.CallOutput
-	(*ForwardOutput)(nil),    // 47: charlyplugin.ForwardOutput
-	(*GetOutput)(nil),        // 48: charlyplugin.GetOutput
-	(*PutOutput)(nil),        // 49: charlyplugin.PutOutput
-	(*ProjectOutput)(nil),    // 50: charlyplugin.ProjectOutput
-	(*ReportOutput)(nil),     // 51: charlyplugin.ReportOutput
-	(*CommitOutput)(nil),     // 52: charlyplugin.CommitOutput
-	(*AuditOutput)(nil),      // 53: charlyplugin.AuditOutput
-	(*StepOutput)(nil),       // 54: charlyplugin.StepOutput
-	(*ClosureOutput)(nil),    // 55: charlyplugin.ClosureOutput
-	(*LeaseOutput)(nil),      // 56: charlyplugin.LeaseOutput
-	(*TerminalFrame)(nil),    // 57: charlyplugin.TerminalFrame
-	(*DescribeOutput)(nil),   // 58: charlyplugin.DescribeOutput
-	(*StreamFrame)(nil),      // 59: charlyplugin.StreamFrame
+	(*EnumerateInput)(nil),   // 17: charlyplugin.EnumerateInput
+	(*EraseInput)(nil),       // 18: charlyplugin.EraseInput
+	(*CheckInput)(nil),       // 19: charlyplugin.CheckInput
+	(*BindInput)(nil),        // 20: charlyplugin.BindInput
+	(*UnbindInput)(nil),      // 21: charlyplugin.UnbindInput
+	(*CallInput)(nil),        // 22: charlyplugin.CallInput
+	(*ForwardInput)(nil),     // 23: charlyplugin.ForwardInput
+	(*GetInput)(nil),         // 24: charlyplugin.GetInput
+	(*PutInput)(nil),         // 25: charlyplugin.PutInput
+	(*ListInput)(nil),        // 26: charlyplugin.ListInput
+	(*DeleteInput)(nil),      // 27: charlyplugin.DeleteInput
+	(*ProjectInput)(nil),     // 28: charlyplugin.ProjectInput
+	(*ReportInput)(nil),      // 29: charlyplugin.ReportInput
+	(*CommitInput)(nil),      // 30: charlyplugin.CommitInput
+	(*AuditInput)(nil),       // 31: charlyplugin.AuditInput
+	(*StepInput)(nil),        // 32: charlyplugin.StepInput
+	(*ClosureInput)(nil),     // 33: charlyplugin.ClosureInput
+	(*LeaseInput)(nil),       // 34: charlyplugin.LeaseInput
+	(*ValidateOutput)(nil),   // 35: charlyplugin.ValidateOutput
+	(*ResolveOutput)(nil),    // 36: charlyplugin.ResolveOutput
+	(*MigrateOutput)(nil),    // 37: charlyplugin.MigrateOutput
+	(*BuildOutput)(nil),      // 38: charlyplugin.BuildOutput
+	(*TransitionOutput)(nil), // 39: charlyplugin.TransitionOutput
+	(*StatusOutput)(nil),     // 40: charlyplugin.StatusOutput
+	(*AdmitOutput)(nil),      // 41: charlyplugin.AdmitOutput
+	(*ActivateOutput)(nil),   // 42: charlyplugin.ActivateOutput
+	(*VenueOutput)(nil),      // 43: charlyplugin.VenueOutput
+	(*GrantOutput)(nil),      // 44: charlyplugin.GrantOutput
+	(*ReadOutput)(nil),       // 45: charlyplugin.ReadOutput
+	(*WriteOutput)(nil),      // 46: charlyplugin.WriteOutput
+	(*EnumerateOutput)(nil),  // 47: charlyplugin.EnumerateOutput
+	(*EraseOutput)(nil),      // 48: charlyplugin.EraseOutput
+	(*CheckOutput)(nil),      // 49: charlyplugin.CheckOutput
+	(*BindOutput)(nil),       // 50: charlyplugin.BindOutput
+	(*UnbindOutput)(nil),     // 51: charlyplugin.UnbindOutput
+	(*CallOutput)(nil),       // 52: charlyplugin.CallOutput
+	(*ForwardOutput)(nil),    // 53: charlyplugin.ForwardOutput
+	(*GetOutput)(nil),        // 54: charlyplugin.GetOutput
+	(*PutOutput)(nil),        // 55: charlyplugin.PutOutput
+	(*ListOutput)(nil),       // 56: charlyplugin.ListOutput
+	(*DeleteOutput)(nil),     // 57: charlyplugin.DeleteOutput
+	(*ProjectOutput)(nil),    // 58: charlyplugin.ProjectOutput
+	(*ReportOutput)(nil),     // 59: charlyplugin.ReportOutput
+	(*CommitOutput)(nil),     // 60: charlyplugin.CommitOutput
+	(*AuditOutput)(nil),      // 61: charlyplugin.AuditOutput
+	(*StepOutput)(nil),       // 62: charlyplugin.StepOutput
+	(*ClosureOutput)(nil),    // 63: charlyplugin.ClosureOutput
+	(*LeaseOutput)(nil),      // 64: charlyplugin.LeaseOutput
+	(*TerminalFrame)(nil),    // 65: charlyplugin.TerminalFrame
+	(*DescribeOutput)(nil),   // 66: charlyplugin.DescribeOutput
+	(*StreamFrame)(nil),      // 67: charlyplugin.StreamFrame
 }
 var file_plugin_proto_depIdxs = []int32{
 	1,  // 0: charlyplugin.Charly.validate:input_type -> charlyplugin.ValidateInput
@@ -3888,64 +4402,72 @@ var file_plugin_proto_depIdxs = []int32{
 	14, // 9: charlyplugin.Charly.grant:input_type -> charlyplugin.GrantInput
 	15, // 10: charlyplugin.Charly.read:input_type -> charlyplugin.ReadInput
 	16, // 11: charlyplugin.Charly.write:input_type -> charlyplugin.WriteInput
-	17, // 12: charlyplugin.Charly.check:input_type -> charlyplugin.CheckInput
-	18, // 13: charlyplugin.Charly.bind:input_type -> charlyplugin.BindInput
-	19, // 14: charlyplugin.Charly.unbind:input_type -> charlyplugin.UnbindInput
-	20, // 15: charlyplugin.Charly.call:input_type -> charlyplugin.CallInput
-	21, // 16: charlyplugin.Charly.forward:input_type -> charlyplugin.ForwardInput
-	22, // 17: charlyplugin.Charly.get:input_type -> charlyplugin.GetInput
-	23, // 18: charlyplugin.Charly.put:input_type -> charlyplugin.PutInput
-	24, // 19: charlyplugin.Charly.project:input_type -> charlyplugin.ProjectInput
-	25, // 20: charlyplugin.Charly.report:input_type -> charlyplugin.ReportInput
-	26, // 21: charlyplugin.Charly.commit:input_type -> charlyplugin.CommitInput
-	27, // 22: charlyplugin.Charly.audit:input_type -> charlyplugin.AuditInput
-	28, // 23: charlyplugin.Charly.step:input_type -> charlyplugin.StepInput
-	29, // 24: charlyplugin.Charly.closure:input_type -> charlyplugin.ClosureInput
-	30, // 25: charlyplugin.Charly.lease:input_type -> charlyplugin.LeaseInput
-	5,  // 26: charlyplugin.Charly.realize:input_type -> charlyplugin.RealizeInput
-	10, // 27: charlyplugin.Charly.log:input_type -> charlyplugin.LogInput
-	12, // 28: charlyplugin.Charly.capture:input_type -> charlyplugin.CaptureInput
-	13, // 29: charlyplugin.Charly.restore:input_type -> charlyplugin.RestoreInput
-	57, // 30: charlyplugin.Charly.run:input_type -> charlyplugin.TerminalFrame
-	57, // 31: charlyplugin.Charly.exec:input_type -> charlyplugin.TerminalFrame
-	0,  // 32: charlyplugin.Charly.describe:input_type -> charlyplugin.Empty
-	0,  // 33: charlyplugin.Charly.shutdown:input_type -> charlyplugin.Empty
-	31, // 34: charlyplugin.Charly.validate:output_type -> charlyplugin.ValidateOutput
-	32, // 35: charlyplugin.Charly.resolve:output_type -> charlyplugin.ResolveOutput
-	33, // 36: charlyplugin.Charly.migrate:output_type -> charlyplugin.MigrateOutput
-	34, // 37: charlyplugin.Charly.build:output_type -> charlyplugin.BuildOutput
-	35, // 38: charlyplugin.Charly.transition:output_type -> charlyplugin.TransitionOutput
-	36, // 39: charlyplugin.Charly.status:output_type -> charlyplugin.StatusOutput
-	37, // 40: charlyplugin.Charly.admit:output_type -> charlyplugin.AdmitOutput
-	38, // 41: charlyplugin.Charly.activate:output_type -> charlyplugin.ActivateOutput
-	39, // 42: charlyplugin.Charly.venue:output_type -> charlyplugin.VenueOutput
-	40, // 43: charlyplugin.Charly.grant:output_type -> charlyplugin.GrantOutput
-	41, // 44: charlyplugin.Charly.read:output_type -> charlyplugin.ReadOutput
-	42, // 45: charlyplugin.Charly.write:output_type -> charlyplugin.WriteOutput
-	43, // 46: charlyplugin.Charly.check:output_type -> charlyplugin.CheckOutput
-	44, // 47: charlyplugin.Charly.bind:output_type -> charlyplugin.BindOutput
-	45, // 48: charlyplugin.Charly.unbind:output_type -> charlyplugin.UnbindOutput
-	46, // 49: charlyplugin.Charly.call:output_type -> charlyplugin.CallOutput
-	47, // 50: charlyplugin.Charly.forward:output_type -> charlyplugin.ForwardOutput
-	48, // 51: charlyplugin.Charly.get:output_type -> charlyplugin.GetOutput
-	49, // 52: charlyplugin.Charly.put:output_type -> charlyplugin.PutOutput
-	50, // 53: charlyplugin.Charly.project:output_type -> charlyplugin.ProjectOutput
-	51, // 54: charlyplugin.Charly.report:output_type -> charlyplugin.ReportOutput
-	52, // 55: charlyplugin.Charly.commit:output_type -> charlyplugin.CommitOutput
-	53, // 56: charlyplugin.Charly.audit:output_type -> charlyplugin.AuditOutput
-	54, // 57: charlyplugin.Charly.step:output_type -> charlyplugin.StepOutput
-	55, // 58: charlyplugin.Charly.closure:output_type -> charlyplugin.ClosureOutput
-	56, // 59: charlyplugin.Charly.lease:output_type -> charlyplugin.LeaseOutput
-	59, // 60: charlyplugin.Charly.realize:output_type -> charlyplugin.StreamFrame
-	59, // 61: charlyplugin.Charly.log:output_type -> charlyplugin.StreamFrame
-	59, // 62: charlyplugin.Charly.capture:output_type -> charlyplugin.StreamFrame
-	59, // 63: charlyplugin.Charly.restore:output_type -> charlyplugin.StreamFrame
-	57, // 64: charlyplugin.Charly.run:output_type -> charlyplugin.TerminalFrame
-	57, // 65: charlyplugin.Charly.exec:output_type -> charlyplugin.TerminalFrame
-	58, // 66: charlyplugin.Charly.describe:output_type -> charlyplugin.DescribeOutput
-	0,  // 67: charlyplugin.Charly.shutdown:output_type -> charlyplugin.Empty
-	34, // [34:68] is the sub-list for method output_type
-	0,  // [0:34] is the sub-list for method input_type
+	17, // 12: charlyplugin.Charly.enumerate:input_type -> charlyplugin.EnumerateInput
+	18, // 13: charlyplugin.Charly.erase:input_type -> charlyplugin.EraseInput
+	19, // 14: charlyplugin.Charly.check:input_type -> charlyplugin.CheckInput
+	20, // 15: charlyplugin.Charly.bind:input_type -> charlyplugin.BindInput
+	21, // 16: charlyplugin.Charly.unbind:input_type -> charlyplugin.UnbindInput
+	22, // 17: charlyplugin.Charly.call:input_type -> charlyplugin.CallInput
+	23, // 18: charlyplugin.Charly.forward:input_type -> charlyplugin.ForwardInput
+	24, // 19: charlyplugin.Charly.get:input_type -> charlyplugin.GetInput
+	25, // 20: charlyplugin.Charly.put:input_type -> charlyplugin.PutInput
+	26, // 21: charlyplugin.Charly.list:input_type -> charlyplugin.ListInput
+	27, // 22: charlyplugin.Charly.delete:input_type -> charlyplugin.DeleteInput
+	28, // 23: charlyplugin.Charly.project:input_type -> charlyplugin.ProjectInput
+	29, // 24: charlyplugin.Charly.report:input_type -> charlyplugin.ReportInput
+	30, // 25: charlyplugin.Charly.commit:input_type -> charlyplugin.CommitInput
+	31, // 26: charlyplugin.Charly.audit:input_type -> charlyplugin.AuditInput
+	32, // 27: charlyplugin.Charly.step:input_type -> charlyplugin.StepInput
+	33, // 28: charlyplugin.Charly.closure:input_type -> charlyplugin.ClosureInput
+	34, // 29: charlyplugin.Charly.lease:input_type -> charlyplugin.LeaseInput
+	5,  // 30: charlyplugin.Charly.realize:input_type -> charlyplugin.RealizeInput
+	10, // 31: charlyplugin.Charly.log:input_type -> charlyplugin.LogInput
+	12, // 32: charlyplugin.Charly.capture:input_type -> charlyplugin.CaptureInput
+	13, // 33: charlyplugin.Charly.restore:input_type -> charlyplugin.RestoreInput
+	65, // 34: charlyplugin.Charly.run:input_type -> charlyplugin.TerminalFrame
+	65, // 35: charlyplugin.Charly.exec:input_type -> charlyplugin.TerminalFrame
+	0,  // 36: charlyplugin.Charly.describe:input_type -> charlyplugin.Empty
+	0,  // 37: charlyplugin.Charly.shutdown:input_type -> charlyplugin.Empty
+	35, // 38: charlyplugin.Charly.validate:output_type -> charlyplugin.ValidateOutput
+	36, // 39: charlyplugin.Charly.resolve:output_type -> charlyplugin.ResolveOutput
+	37, // 40: charlyplugin.Charly.migrate:output_type -> charlyplugin.MigrateOutput
+	38, // 41: charlyplugin.Charly.build:output_type -> charlyplugin.BuildOutput
+	39, // 42: charlyplugin.Charly.transition:output_type -> charlyplugin.TransitionOutput
+	40, // 43: charlyplugin.Charly.status:output_type -> charlyplugin.StatusOutput
+	41, // 44: charlyplugin.Charly.admit:output_type -> charlyplugin.AdmitOutput
+	42, // 45: charlyplugin.Charly.activate:output_type -> charlyplugin.ActivateOutput
+	43, // 46: charlyplugin.Charly.venue:output_type -> charlyplugin.VenueOutput
+	44, // 47: charlyplugin.Charly.grant:output_type -> charlyplugin.GrantOutput
+	45, // 48: charlyplugin.Charly.read:output_type -> charlyplugin.ReadOutput
+	46, // 49: charlyplugin.Charly.write:output_type -> charlyplugin.WriteOutput
+	47, // 50: charlyplugin.Charly.enumerate:output_type -> charlyplugin.EnumerateOutput
+	48, // 51: charlyplugin.Charly.erase:output_type -> charlyplugin.EraseOutput
+	49, // 52: charlyplugin.Charly.check:output_type -> charlyplugin.CheckOutput
+	50, // 53: charlyplugin.Charly.bind:output_type -> charlyplugin.BindOutput
+	51, // 54: charlyplugin.Charly.unbind:output_type -> charlyplugin.UnbindOutput
+	52, // 55: charlyplugin.Charly.call:output_type -> charlyplugin.CallOutput
+	53, // 56: charlyplugin.Charly.forward:output_type -> charlyplugin.ForwardOutput
+	54, // 57: charlyplugin.Charly.get:output_type -> charlyplugin.GetOutput
+	55, // 58: charlyplugin.Charly.put:output_type -> charlyplugin.PutOutput
+	56, // 59: charlyplugin.Charly.list:output_type -> charlyplugin.ListOutput
+	57, // 60: charlyplugin.Charly.delete:output_type -> charlyplugin.DeleteOutput
+	58, // 61: charlyplugin.Charly.project:output_type -> charlyplugin.ProjectOutput
+	59, // 62: charlyplugin.Charly.report:output_type -> charlyplugin.ReportOutput
+	60, // 63: charlyplugin.Charly.commit:output_type -> charlyplugin.CommitOutput
+	61, // 64: charlyplugin.Charly.audit:output_type -> charlyplugin.AuditOutput
+	62, // 65: charlyplugin.Charly.step:output_type -> charlyplugin.StepOutput
+	63, // 66: charlyplugin.Charly.closure:output_type -> charlyplugin.ClosureOutput
+	64, // 67: charlyplugin.Charly.lease:output_type -> charlyplugin.LeaseOutput
+	67, // 68: charlyplugin.Charly.realize:output_type -> charlyplugin.StreamFrame
+	67, // 69: charlyplugin.Charly.log:output_type -> charlyplugin.StreamFrame
+	67, // 70: charlyplugin.Charly.capture:output_type -> charlyplugin.StreamFrame
+	67, // 71: charlyplugin.Charly.restore:output_type -> charlyplugin.StreamFrame
+	65, // 72: charlyplugin.Charly.run:output_type -> charlyplugin.TerminalFrame
+	65, // 73: charlyplugin.Charly.exec:output_type -> charlyplugin.TerminalFrame
+	66, // 74: charlyplugin.Charly.describe:output_type -> charlyplugin.DescribeOutput
+	0,  // 75: charlyplugin.Charly.shutdown:output_type -> charlyplugin.Empty
+	38, // [38:76] is the sub-list for method output_type
+	0,  // [0:38] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name
@@ -3962,7 +4484,7 @@ func file_plugin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_plugin_proto_rawDesc), len(file_plugin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   60,
+			NumMessages:   68,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

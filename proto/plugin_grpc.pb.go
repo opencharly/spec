@@ -38,6 +38,8 @@ const (
 	Charly_Grant_FullMethodName      = "/charlyplugin.Charly/grant"
 	Charly_Read_FullMethodName       = "/charlyplugin.Charly/read"
 	Charly_Write_FullMethodName      = "/charlyplugin.Charly/write"
+	Charly_Enumerate_FullMethodName  = "/charlyplugin.Charly/enumerate"
+	Charly_Erase_FullMethodName      = "/charlyplugin.Charly/erase"
 	Charly_Check_FullMethodName      = "/charlyplugin.Charly/check"
 	Charly_Bind_FullMethodName       = "/charlyplugin.Charly/bind"
 	Charly_Unbind_FullMethodName     = "/charlyplugin.Charly/unbind"
@@ -45,6 +47,8 @@ const (
 	Charly_Forward_FullMethodName    = "/charlyplugin.Charly/forward"
 	Charly_Get_FullMethodName        = "/charlyplugin.Charly/get"
 	Charly_Put_FullMethodName        = "/charlyplugin.Charly/put"
+	Charly_List_FullMethodName       = "/charlyplugin.Charly/list"
+	Charly_Delete_FullMethodName     = "/charlyplugin.Charly/delete"
 	Charly_Project_FullMethodName    = "/charlyplugin.Charly/project"
 	Charly_Report_FullMethodName     = "/charlyplugin.Charly/report"
 	Charly_Commit_FullMethodName     = "/charlyplugin.Charly/commit"
@@ -78,6 +82,8 @@ type CharlyClient interface {
 	Grant(ctx context.Context, in *GrantInput, opts ...grpc.CallOption) (*GrantOutput, error)
 	Read(ctx context.Context, in *ReadInput, opts ...grpc.CallOption) (*ReadOutput, error)
 	Write(ctx context.Context, in *WriteInput, opts ...grpc.CallOption) (*WriteOutput, error)
+	Enumerate(ctx context.Context, in *EnumerateInput, opts ...grpc.CallOption) (*EnumerateOutput, error)
+	Erase(ctx context.Context, in *EraseInput, opts ...grpc.CallOption) (*EraseOutput, error)
 	Check(ctx context.Context, in *CheckInput, opts ...grpc.CallOption) (*CheckOutput, error)
 	Bind(ctx context.Context, in *BindInput, opts ...grpc.CallOption) (*BindOutput, error)
 	Unbind(ctx context.Context, in *UnbindInput, opts ...grpc.CallOption) (*UnbindOutput, error)
@@ -85,6 +91,8 @@ type CharlyClient interface {
 	Forward(ctx context.Context, in *ForwardInput, opts ...grpc.CallOption) (*ForwardOutput, error)
 	Get(ctx context.Context, in *GetInput, opts ...grpc.CallOption) (*GetOutput, error)
 	Put(ctx context.Context, in *PutInput, opts ...grpc.CallOption) (*PutOutput, error)
+	List(ctx context.Context, in *ListInput, opts ...grpc.CallOption) (*ListOutput, error)
+	Delete(ctx context.Context, in *DeleteInput, opts ...grpc.CallOption) (*DeleteOutput, error)
 	Project(ctx context.Context, in *ProjectInput, opts ...grpc.CallOption) (*ProjectOutput, error)
 	Report(ctx context.Context, in *ReportInput, opts ...grpc.CallOption) (*ReportOutput, error)
 	Commit(ctx context.Context, in *CommitInput, opts ...grpc.CallOption) (*CommitOutput, error)
@@ -220,6 +228,24 @@ func (c *charlyClient) Write(ctx context.Context, in *WriteInput, opts ...grpc.C
 	return out, nil
 }
 
+func (c *charlyClient) Enumerate(ctx context.Context, in *EnumerateInput, opts ...grpc.CallOption) (*EnumerateOutput, error) {
+	out := new(EnumerateOutput)
+	err := c.cc.Invoke(ctx, Charly_Enumerate_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Erase(ctx context.Context, in *EraseInput, opts ...grpc.CallOption) (*EraseOutput, error) {
+	out := new(EraseOutput)
+	err := c.cc.Invoke(ctx, Charly_Erase_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *charlyClient) Check(ctx context.Context, in *CheckInput, opts ...grpc.CallOption) (*CheckOutput, error) {
 	out := new(CheckOutput)
 	err := c.cc.Invoke(ctx, Charly_Check_FullMethodName, in, out, opts...)
@@ -277,6 +303,24 @@ func (c *charlyClient) Get(ctx context.Context, in *GetInput, opts ...grpc.CallO
 func (c *charlyClient) Put(ctx context.Context, in *PutInput, opts ...grpc.CallOption) (*PutOutput, error) {
 	out := new(PutOutput)
 	err := c.cc.Invoke(ctx, Charly_Put_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) List(ctx context.Context, in *ListInput, opts ...grpc.CallOption) (*ListOutput, error) {
+	out := new(ListOutput)
+	err := c.cc.Invoke(ctx, Charly_List_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *charlyClient) Delete(ctx context.Context, in *DeleteInput, opts ...grpc.CallOption) (*DeleteOutput, error) {
+	out := new(DeleteOutput)
+	err := c.cc.Invoke(ctx, Charly_Delete_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -570,6 +614,8 @@ type CharlyServer interface {
 	Grant(context.Context, *GrantInput) (*GrantOutput, error)
 	Read(context.Context, *ReadInput) (*ReadOutput, error)
 	Write(context.Context, *WriteInput) (*WriteOutput, error)
+	Enumerate(context.Context, *EnumerateInput) (*EnumerateOutput, error)
+	Erase(context.Context, *EraseInput) (*EraseOutput, error)
 	Check(context.Context, *CheckInput) (*CheckOutput, error)
 	Bind(context.Context, *BindInput) (*BindOutput, error)
 	Unbind(context.Context, *UnbindInput) (*UnbindOutput, error)
@@ -577,6 +623,8 @@ type CharlyServer interface {
 	Forward(context.Context, *ForwardInput) (*ForwardOutput, error)
 	Get(context.Context, *GetInput) (*GetOutput, error)
 	Put(context.Context, *PutInput) (*PutOutput, error)
+	List(context.Context, *ListInput) (*ListOutput, error)
+	Delete(context.Context, *DeleteInput) (*DeleteOutput, error)
 	Project(context.Context, *ProjectInput) (*ProjectOutput, error)
 	Report(context.Context, *ReportInput) (*ReportOutput, error)
 	Commit(context.Context, *CommitInput) (*CommitOutput, error)
@@ -637,6 +685,12 @@ func (UnimplementedCharlyServer) Read(context.Context, *ReadInput) (*ReadOutput,
 func (UnimplementedCharlyServer) Write(context.Context, *WriteInput) (*WriteOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Write not implemented")
 }
+func (UnimplementedCharlyServer) Enumerate(context.Context, *EnumerateInput) (*EnumerateOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Enumerate not implemented")
+}
+func (UnimplementedCharlyServer) Erase(context.Context, *EraseInput) (*EraseOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Erase not implemented")
+}
 func (UnimplementedCharlyServer) Check(context.Context, *CheckInput) (*CheckOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Check not implemented")
 }
@@ -657,6 +711,12 @@ func (UnimplementedCharlyServer) Get(context.Context, *GetInput) (*GetOutput, er
 }
 func (UnimplementedCharlyServer) Put(context.Context, *PutInput) (*PutOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Put not implemented")
+}
+func (UnimplementedCharlyServer) List(context.Context, *ListInput) (*ListOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method List not implemented")
+}
+func (UnimplementedCharlyServer) Delete(context.Context, *DeleteInput) (*DeleteOutput, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Delete not implemented")
 }
 func (UnimplementedCharlyServer) Project(context.Context, *ProjectInput) (*ProjectOutput, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Project not implemented")
@@ -932,6 +992,42 @@ func _Charly_Write_Handler(srv interface{}, ctx context.Context, dec func(interf
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Charly_Enumerate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EnumerateInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Enumerate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Enumerate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Enumerate(ctx, req.(*EnumerateInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Erase_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EraseInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Erase(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Erase_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Erase(ctx, req.(*EraseInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Charly_Check_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CheckInput)
 	if err := dec(in); err != nil {
@@ -1054,6 +1150,42 @@ func _Charly_Put_Handler(srv interface{}, ctx context.Context, dec func(interfac
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(CharlyServer).Put(ctx, req.(*PutInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_List_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).List(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_List_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).List(ctx, req.(*ListInput))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charly_Delete_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteInput)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CharlyServer).Delete(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charly_Delete_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CharlyServer).Delete(ctx, req.(*DeleteInput))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1412,6 +1544,14 @@ var Charly_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Charly_Write_Handler,
 		},
 		{
+			MethodName: "enumerate",
+			Handler:    _Charly_Enumerate_Handler,
+		},
+		{
+			MethodName: "erase",
+			Handler:    _Charly_Erase_Handler,
+		},
+		{
 			MethodName: "check",
 			Handler:    _Charly_Check_Handler,
 		},
@@ -1438,6 +1578,14 @@ var Charly_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "put",
 			Handler:    _Charly_Put_Handler,
+		},
+		{
+			MethodName: "list",
+			Handler:    _Charly_List_Handler,
+		},
+		{
+			MethodName: "delete",
+			Handler:    _Charly_Delete_Handler,
 		},
 		{
 			MethodName: "project",

@@ -10,8 +10,8 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
-// host.go serves the host's `get`, `put` and `commit` methods for `state`, `config` and `record`
-// and host-supplied content on the one method-table service (D-PROTO-1). Charly's
+// host.go serves the host's `get`, `put`, `list`, `delete` and `commit` methods for `state`, `config` and
+// `record` and host-supplied content on the one method-table service (D-PROTO-1). Charly's
 // server delegates these rows here, so the serving logic lives once, beside the store.
 //
 // PERMISSION (D-PROTO-12, the §4.6 "Permitted when" column): a `state` get, put or commit is allowed
@@ -26,7 +26,7 @@ import (
 // gets the empty record `{}`, a present arm.
 //
 // The host supplies the content backend; a host without one refuses the content row. A request
-// for the `secret`, `document` or `release` row is refused here by that row's name.
+// for the `secret`, `document`, `release` or `local_document` row is refused here by that row's name.
 
 // Scope is what the host knows about the call a host request serves (D-PROTO-12).
 type Scope struct {
@@ -61,7 +61,7 @@ func (s *Store) ServeGet(scope *Scope, in *pb.GetInput) (*pb.GetOutput, error) {
 		return nil, callerror.Errorf("invalid", "decode #StoreKey: %v", err)
 	}
 	if key.Record != "" {
-		if err := climodel.DecodeGeneratedJSON("#StoreKey", in.GetGet(), &key); err != nil {
+		if err := climodel.DecodeReceivedJSON("#StoreKey", in.GetGet(), &key); err != nil {
 			return nil, callerror.Errorf("invalid", "decode #StoreKey: %v", err)
 		}
 		return s.getPluginRecord(scope, key.Record)
@@ -101,7 +101,7 @@ func (s *Store) ServePut(scope *Scope, in *pb.PutInput) (*pb.PutOutput, error) {
 		return nil, callerror.Errorf("invalid", "decode #PutInput: %v", err)
 	}
 	if put.Record != nil {
-		if err := climodel.DecodeGeneratedJSON("#PutInput", in.GetPut(), &put); err != nil {
+		if err := climodel.DecodeReceivedJSON("#PutInput", in.GetPut(), &put); err != nil {
 			return nil, callerror.Errorf("invalid", "decode #PutInput: %v", err)
 		}
 		name, ok := put.Key.(string)
@@ -111,11 +111,7 @@ func (s *Store) ServePut(scope *Scope, in *pb.PutInput) (*pb.PutOutput, error) {
 		return s.putPluginRecord(scope, spec.Name(name), *put.Record)
 	}
 	if put.State == nil {
-		row := ""
-		if put.Secret != "" {
-			row = "secret"
-		}
-		return nil, unserved(row)
+		return nil, unserved(unservedPut(put))
 	}
 	raw, err := json.Marshal(put.Key)
 	if err != nil {
@@ -137,6 +133,30 @@ func (s *Store) ServePut(scope *Scope, in *pb.PutInput) (*pb.PutOutput, error) {
 		return nil, callerror.Errorf("internal", "encode #PutOutput: %v", err)
 	}
 	return &pb.PutOutput{Put: out}, nil
+}
+
+// ServeList answers a host `list` (D-PROTO-20).
+func (s *Store) ServeList(scope *Scope, in *pb.ListInput) (*pb.ListOutput, error) {
+	var list spec.ListInput
+	if err := climodel.DecodeReceivedJSON("#ListInput", in.GetList(), &list); err != nil {
+		return nil, callerror.Errorf("invalid", "decode #ListInput: %v", err)
+	}
+	if list.Store != "record" {
+		return nil, unserved(list.Store)
+	}
+	return s.listPluginRecords(scope)
+}
+
+// ServeDelete answers a host `delete` (D-PROTO-20).
+func (s *Store) ServeDelete(scope *Scope, in *pb.DeleteInput) (*pb.DeleteOutput, error) {
+	var entry spec.DeleteInputWire
+	if err := climodel.DecodeReceivedJSON("#DeleteInput", in.GetDelete(), &entry); err != nil {
+		return nil, callerror.Errorf("invalid", "decode #DeleteInput: %v", err)
+	}
+	if entry.Record == "" {
+		return nil, unserved("secret")
+	}
+	return s.deletePluginRecord(scope, entry.Record)
 }
 
 // ServeCommit answers a host `commit`.
@@ -167,6 +187,19 @@ func unservedKey(key spec.StoreKeyWire) string {
 		return "document"
 	case key.Release != "":
 		return "release"
+	case key.LocalDocument != nil:
+		return "local_document"
+	}
+	return ""
+}
+
+// unservedPut names the row of a put no store here answers; it is empty when the put names none.
+func unservedPut(put spec.PutInputWire) string {
+	switch {
+	case put.Secret != "":
+		return "secret"
+	case put.LocalDocument != nil:
+		return "local_document"
 	}
 	return ""
 }

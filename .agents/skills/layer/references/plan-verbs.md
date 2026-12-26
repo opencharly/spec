@@ -52,9 +52,11 @@ of `run_as:` (see `references/substitution-and-order.md`).
 when the path exists, `{unless: <command>}` skips when the command succeeds. `background: true`
 keeps the process running.
 
-**`check:`** takes `retry:` (`until`, `attempt`, `interval`), `on:`, `exit_status:`, `stdout:`,
-`stderr:`, `expect_non_zero:` and `skip_exit:`. A matcher is exactly one comparison, such as
-`{contains: ok}` or `{equals: 0}`.
+**`check:`** takes `retry:` (`until`, `attempt`, `interval`), `on:`, `phase:`, `exit_status:` (a
+number), `stdout:`, `stderr:`, `expect_non_zero:` and `skip_exit:`. `stdout:` and `stderr:` take a
+matcher, exactly one comparison such as `{contains: ok}`. A check without `phase:` observes the built
+image when its verb can, and the deployment otherwise. With `on: {node: <deployment>}` it observes
+that deployment, so its phase is always `deployment` (D-VERB-7).
 
 A plugin verb's input is the verb's own key: `http: "http://127.0.0.1:8080/health"`, or a map
 where the verb takes several fields. See `/charly-check:check` for the check verbs.

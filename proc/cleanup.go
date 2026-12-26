@@ -56,7 +56,8 @@ var (
 // (providerRegistry.Close): a Ctrl-C'd / `systemctl stop`ped charly kills its
 // plugin servers instead of orphaning them (the 77h-orphan leak). Hooks run in
 // registration order; each MUST be best-effort and bounded (the handler is
-// synchronous). A nil fn is a no-op.
+// synchronous). A hook starts no command through Bind: Start would not
+// return. A nil fn is a no-op.
 func RegisterShutdownHook(fn func()) {
 	if fn == nil {
 		return
@@ -118,10 +119,12 @@ func runRegisteredCleanups() {
 }
 
 // InstallSignalHandler arms the global signal handler exactly once.
-// Subsequent calls are no-ops. On SIGTERM/SIGINT/SIGHUP it runs the
-// registered temp cleanups AND the registered shutdown hooks (plugin-client
-// reaping, etc.), then re-raises the signal so the process exits with the
-// conventional 128+signum status code.
+// Subsequent calls are no-ops. On SIGTERM/SIGINT/SIGHUP it stops every
+// command run through Bind (D-PROTO-8; each is in a process group of its
+// own, so the signal itself does not reach it), runs the registered temp
+// cleanups AND the registered shutdown hooks (plugin-client reaping, etc.),
+// then re-raises the signal so the process exits with the conventional
+// 128+signum status code.
 //
 // SIGKILL is not catchable (kernel-level). Leftover temps from a
 // SIGKILL'd charly are caught by the next invocation's SweepStaleTemps;
@@ -133,6 +136,7 @@ func InstallSignalHandler() {
 		signal.Notify(ch, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
 		go func() {
 			sig := <-ch
+			running.stopAll()
 			runRegisteredCleanups()
 			runShutdownHooks()
 			signal.Reset(sig)

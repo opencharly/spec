@@ -6,8 +6,8 @@ import (
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+
+	"github.com/opencharly/spec/internal/schematest"
 )
 
 // TestDeploymentKindShapes holds the eleven lifecycle shapes a deployment kind answers to
@@ -15,15 +15,8 @@ import (
 // contract refuses (a state no transition targets, a missing required field, a word outside a
 // closed set).
 func TestDeploymentKindShapes(t *testing.T) {
+	root := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	source, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	root := ctx.CompileString(source)
-	if err := root.Err(); err != nil {
-		t.Fatal(err)
-	}
 	digest := "sha256:" + strings.Repeat("a", 64)
 	node := `"identity":"web","body":{},"reference":{}`
 	cases := []struct {

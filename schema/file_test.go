@@ -6,18 +6,13 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 )
 
 // TestCandyFile: a candy's `file:` places each path from exactly one source (D-IR-4).
 func TestCandyFile(t *testing.T) {
-	conc, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatalf("concatenating the shipped schema: %v", err)
-	}
+	candy := schematest.Shipped(t).LookupPath(cue.ParsePath("#Candy"))
 	ctx := cuecontext.New()
-	candy := ctx.CompileString(conc).LookupPath(cue.ParsePath("#Candy"))
 	accepted := func(file string) error {
 		return candy.Unify(ctx.CompileString(`{description: "d", file: ` + file + `}`)).Validate(cue.Concrete(true))
 	}

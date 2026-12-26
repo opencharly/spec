@@ -14,6 +14,8 @@ import (
 
 	"google.golang.org/grpc"
 
+	"github.com/opencharly/spec/callerror"
+	"github.com/opencharly/spec/internal/boundtest"
 	pb "github.com/opencharly/spec/proto"
 )
 
@@ -24,6 +26,7 @@ type execStream struct {
 	venue     []*pb.TerminalFrame
 	sent      *[]*pb.TerminalFrame
 	stdinSeen chan struct{}
+	limit     <-chan time.Time
 }
 
 func (s *execStream) Send(f *pb.TerminalFrame) error {
@@ -40,7 +43,7 @@ func (s *execStream) Recv() (*pb.TerminalFrame, error) {
 	if s.stdinSeen != nil {
 		select {
 		case <-s.stdinSeen:
-		case <-time.After(5 * time.Second):
+		case <-s.limit:
 			return nil, errors.New("the executor never sent stdin")
 		}
 		s.stdinSeen = nil
@@ -60,10 +63,13 @@ type venueClient struct {
 	venue     []*pb.TerminalFrame
 	sent      []*pb.TerminalFrame
 	stdinSeen chan struct{}
+	limit     <-chan time.Time // for stdinSeen
+	call      context.Context  // of the last Exec
 }
 
-func (c *venueClient) Exec(context.Context, ...grpc.CallOption) (pb.Charly_ExecClient, error) {
-	return &execStream{venue: c.venue, sent: &c.sent, stdinSeen: c.stdinSeen}, nil
+func (c *venueClient) Exec(ctx context.Context, _ ...grpc.CallOption) (pb.Charly_ExecClient, error) {
+	c.call = ctx
+	return &execStream{venue: c.venue, sent: &c.sent, stdinSeen: c.stdinSeen, limit: c.limit}, nil
 }
 
 func arm(stream, data string) *pb.TerminalFrame {
@@ -142,7 +148,7 @@ func TestRunStreamRelaysToTheTerminal(t *testing.T) {
 }
 
 func TestRunInteractiveRelaysStdinAndTheTerminal(t *testing.T) {
-	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "ok"), exitFrame(7)}, stdinSeen: make(chan struct{}, 1)}
+	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "ok"), exitFrame(7)}, stdinSeen: make(chan struct{}, 1), limit: boundtest.Limit(t)}
 	var out, errOut strings.Builder
 	e := NewInProcExecutor(c, "web")
 	e.stdin, e.stdout, e.stderr = strings.NewReader("typed"), &out, &errOut
@@ -162,8 +168,34 @@ func TestExecRejectsAStreamWithoutAnExit(t *testing.T) {
 	}
 }
 
+// What is no #Stream message is `invalid` (D-PROTO-6): it ends the command, and does not pass for its output
+// or its exit status.
+func TestExecRefusesWhatIsNoStreamMessage(t *testing.T) {
+	for what, message := range map[string]string{
+		"an exit without a status": `{"exit":{}}`,
+		"a chunk without data":     `{"chunk":{"stream":"stdout"}}`,
+		"a stream of the agent":    `{"chunk":{"stream":"terminal","data":""}}`,
+		"an unknown arm":           `{"signal":{}}`,
+		"two arms":                 `{"exit":{"exit_status":0},"resize":{"height":1,"width":1}}`,
+		"one arm twice":            `{"exit":{"exit_status":1},"exit":{"exit_status":0}}`,
+		"two messages":             `{"exit":{"exit_status":0}}{"exit":{"exit_status":0}}`,
+		"no arm":                   `{}`,
+		"null":                     `null`,
+		"nothing":                  ``,
+	} {
+		c := &venueClient{venue: []*pb.TerminalFrame{{StreamJson: []byte(message)}, exitFrame(0)}}
+		_, _, _, err := NewInProcExecutor(c, "web").RunCapture(t.Context(), "true")
+		if said, ok := errors.AsType[*callerror.Error](err); !ok || said.Said.Code != "invalid" {
+			t.Errorf("%s: %v, want the error `invalid`", what, err)
+		}
+		if c.call.Err() == nil {
+			t.Errorf("%s: the command goes on after its message was refused", what)
+		}
+	}
+}
+
 func TestExecRelaysStdinAsChunks(t *testing.T) {
-	c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}, stdinSeen: make(chan struct{}, 1)}
+	c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}, stdinSeen: make(chan struct{}, 1), limit: boundtest.Limit(t)}
 	if _, err := NewInProcExecutor(c, "web").exec(context.Background(), "cat", "", strings.NewReader("hello"), nil, nil); err != nil {
 		t.Fatalf("exec: %v", err)
 	}

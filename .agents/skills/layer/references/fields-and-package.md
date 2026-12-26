@@ -28,7 +28,7 @@
 | `env_accept` | `[]EnvDependency` | Plaintext env vars this candy CAN optionally use. Opt-in allowlist for `env_provide` injection. |
 | `secret_accept` / `secret_require` | `[]EnvDependency` | Credential-backed env vars. Values live in credential store, never in charly.yml/quadlet. |
 | `mcp_provide` / `mcp_require` / `mcp_accept` | various | MCP server discovery analogous to `env_*`. |
-| `service` | `[]ServiceEntry` | Unified service list — see `references/service.md`. |
+| `service` | `map[string]Service` | The services by name — see `references/service.md`. |
 
 Details for the other collections live in the reference that owns each: `references/service.md`, `references/storage-and-network.md`, `references/security-and-secrets.md`.
 
@@ -44,6 +44,7 @@ migration consumes them.
 - `package:` is a list. Write a bare OS package name or
   `<manager>:<locator>`. Put settings in that manager's `{name, config}` mapping.
   Do not attach a manager prefix to an OS package merely to select its OS.
+  A list names each package once, with or without a config (D-CANDY-2).
 - `package_repo:` names each repository. Its fields are `url` and optional
   `gpgkey`, both URLs. Registry-specific metadata isn't implied by either URL.
 - `os_override:` uses the same content shape. The signed rule is that the most

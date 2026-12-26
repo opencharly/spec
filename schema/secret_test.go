@@ -6,8 +6,7 @@ import (
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -17,12 +16,8 @@ import (
 // not write. It does not compile on a tree without schema/secret.cue, because the Go types are
 // generated from it.
 func TestSecretDriverShapes(t *testing.T) {
+	root := schematest.Shipped(t)
 	ctx := cuecontext.New()
-	source, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	root := ctx.CompileString(source)
 	accept := func(def, value string, into any) {
 		t.Helper()
 		v := root.LookupPath(cue.ParsePath(def)).Unify(ctx.CompileString(value))

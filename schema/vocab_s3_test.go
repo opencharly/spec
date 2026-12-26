@@ -151,6 +151,9 @@ func scanVocabularyFull(t *testing.T) (map[string]vocabTable, []vocabSite, map[s
 						}
 					}
 				}
+				if table := publicWordTable(c); table != "" {
+					iterated = append(iterated, vocabSite{table: table, file: name, line: c.Pos().Line(), inside: inside})
+				}
 				call, ok := c.(*ast.CallExpr)
 				if !ok {
 					return true
@@ -182,6 +185,21 @@ func scanVocabularyFull(t *testing.T) (map[string]vocabTable, []vocabSite, map[s
 		}
 	}
 	return tables, sites, derived
+}
+
+// publicWordTable returns the table `x` for the identifier `#XWord`, the public name of `or(_xWord)`:
+// naming it cites the table as `or(_xWord)` does. It returns "" for any other node.
+func publicWordTable(n ast.Node) string {
+	id, ok := n.(*ast.Ident)
+	if !ok {
+		return ""
+	}
+	word, public := strings.CutPrefix(id.Name, "#")
+	word, isWord := strings.CutSuffix(word, "Word")
+	if !public || !isWord || word == "" {
+		return ""
+	}
+	return strings.ToLower(word[:1]) + word[1:]
 }
 
 // labelText renders a label/expression's identifier text.
@@ -369,30 +387,28 @@ func TestEveryTableIsCitedAndEveryCitationResolves(t *testing.T) {
 	}
 }
 
-// TestInjectedRowReachesTheDerivedList mutates EVERY table: a row appended to the
-// table must appear in the derived list, which is the only way a runtime test can see
-// that the list DERIVES rather than restates. Equality cannot see it — a hand-written
-// list has exactly the table's words — so each mutation also proves it APPLIED (the
-// injected word is absent before and present after).
+// TestInjectedRowReachesTheDerivedList adds a row to EVERY table: the row must appear in the
+// table's derived list, which is the only way a runtime test can see that the list DERIVES rather
+// than restates. Equality cannot see it — a hand-written list has exactly the table's words. Each
+// table gets a word of its own, so one compile answers for all of them, and each is shown to be
+// absent before and present after.
 func TestInjectedRowReachesTheDerivedList(t *testing.T) {
-	const injected = "probe_injected_word" // a #Word, as every row key of a table is
+	probe := func(table string) string { return "probe_row_of_" + table } // a #Word, as every row key of a table is
 	tables, _ := scanVocabulary(t)
 	base := concatSchema(t)
 	before := decodeLists(t, tables, base)
-	keys := make([]string, 0, len(tables))
-	for k := range tables {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	for _, name := range keys {
-		if contains(before[name], injected) {
-			t.Fatalf("the unmutated _%sWord already carries %q — the mutation would be unprovable here", name, injected)
+	var rows strings.Builder
+	for name := range tables {
+		if contains(before[name], probe(name)) {
+			t.Fatalf("the shipped _%sWord already carries %q — the added row would prove nothing", name, probe(name))
 		}
-		src := base + fmt.Sprintf("\n_%s: {%q: {}}\n", name, injected)
-		after := decodeLists(t, tables, src)
-		if !contains(after[name], injected) {
-			t.Errorf("a row was injected into _%s and its derived list did not gain %q — _%sWord does not derive from the table",
-				name, injected, name)
+		fmt.Fprintf(&rows, "\n_%s: {%q: {}}\n", name, probe(name))
+	}
+	after := decodeLists(t, tables, base+rows.String())
+	for name := range tables {
+		if !contains(after[name], probe(name)) {
+			t.Errorf("a row was added to _%s and its derived list did not gain %q — _%sWord does not derive from the table",
+				name, probe(name), name)
 		}
 	}
 }

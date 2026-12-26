@@ -5,27 +5,14 @@ import (
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
-)
 
-// compiled is the shipped schema with body appended.
-func compiled(t *testing.T, body string) cue.Value {
-	t.Helper()
-	source, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return cuecontext.New().CompileString(source + body)
-}
+	"github.com/opencharly/spec/internal/schematest"
+)
 
 // TestCreateFields holds the `create` fields core owns: a body of the kind is accepted, and a field of
 // another kind is refused (D-DEP-1, D-DEP-7).
 func TestCreateFields(t *testing.T) {
-	root := compiled(t, "")
-	if err := root.Err(); err != nil {
-		t.Fatal(err)
-	}
+	root := schematest.Shipped(t)
 	for _, c := range []struct {
 		def, body string
 		ok        bool
@@ -48,10 +35,7 @@ func TestCreateFields(t *testing.T) {
 // TestDeploymentFields holds the fields every deployment shares: an ephemeral deployment names its time
 // to live, no field picks a driver, and a word is snake_case (D-DEP-3, D-DRV-2, D-NAME-2).
 func TestDeploymentFields(t *testing.T) {
-	root := compiled(t, "")
-	if err := root.Err(); err != nil {
-		t.Fatal(err)
-	}
+	root := schematest.Shipped(t)
 	fields := root.LookupPath(cue.ParsePath("#DeploymentFields"))
 	for body, ok := range map[string]bool{
 		`{description: "a web server"}`:                                       true,
@@ -74,10 +58,7 @@ func TestDeploymentFields(t *testing.T) {
 
 // TestDeploymentDefaults holds what a body that leaves a field out means (D-DEF-3, D-PUB-1, D-VOL-2).
 func TestDeploymentDefaults(t *testing.T) {
-	root := compiled(t, "")
-	if err := root.Err(); err != nil {
-		t.Fatal(err)
-	}
+	root := schematest.Shipped(t)
 	for _, c := range []struct{ def, body, want string }{
 		{"#DeploymentFields", `{description: "d"}`, `{"description":"d","disposable":false,"preemptible":false,"resume":"always","update_gate":"full","concurrency":1}`},
 		{"#MachineFields", `{from: "web-box"}`, `{"from":"web-box","mount":{"default":{}}}`},
@@ -94,7 +75,7 @@ func TestDeploymentDefaults(t *testing.T) {
 // TestDeployEphemeral: a deployment that must be removed names its time to live, and nothing else
 // (D-DEP-3).
 func TestDeployEphemeral(t *testing.T) {
-	deploy := compiled(t, "").LookupPath(cue.ParsePath("#Deploy"))
+	deploy := schematest.Shipped(t).LookupPath(cue.ParsePath("#Deploy"))
 	for body, ok := range map[string]bool{
 		`{ephemeral: ttl: "30m"}`:                            true,
 		`{ephemeral: true}`:                                  false,
@@ -112,6 +93,7 @@ func TestDeployEphemeral(t *testing.T) {
 // TestDeploymentKindRowIsClosed: a row placed by an unknown word, reached through an unknown venue or
 // carrying an undeclared column does not compile, and a row that states none of them does (D-NEST-2).
 func TestDeploymentKindRowIsClosed(t *testing.T) {
+	def := schematest.Shipped(t).LookupPath(cue.ParsePath("#DeploymentKindRow"))
 	for row, ok := range map[string]bool{
 		`{create: {}}`: true,
 		`{create: {}, connect: ["shell", "ssh", "kvm"], top: ["connect"], admit: ["candy", "kubernetes"], content: true, connect_create: true}`: true,
@@ -121,9 +103,28 @@ func TestDeploymentKindRowIsClosed(t *testing.T) {
 		`{create: {}, inside: ["pod"]}`:           false,
 		`{top: ["create"]}`:                       false,
 	} {
-		err := compiled(t, "\n#TestRow: #DeploymentKindRow & "+row+"\n").LookupPath(cue.ParsePath("#TestRow")).Validate(cue.Concrete(true))
+		err := def.Unify(cuecontext.New().CompileString(row)).Validate(cue.Concrete(true))
 		if (err == nil) != ok {
 			t.Errorf("%s: accepted=%v, want %v: %v", row, err == nil, ok, err)
+		}
+	}
+}
+
+// TestAnEngineHostIsAHostOfAKind: a plugin's module cites the `host` of its row, and the row takes it and
+// no device it does not name (D-NEST-7).
+func TestAnEngineHostIsAHostOfAKind(t *testing.T) {
+	root := schematest.Shipped(t)
+	host := root.LookupPath(cue.ParsePath("#EngineHost"))
+	row := root.LookupPath(cue.ParsePath("#DeploymentKindRow")).FillPath(cue.ParsePath("host"), host)
+	if err := row.Validate(); !host.Exists() || err != nil {
+		t.Fatalf("#EngineHost as the host of a row: exists=%v, %v", host.Exists(), err)
+	}
+	for body, ok := range map[string]bool{
+		`{device: {fuse: {}, tun: {}}, isolation: userns: {}}`:          true,
+		`{device: {fuse: {}, tun: {}, kvm: {}}, isolation: userns: {}}`: false,
+	} {
+		if err := host.Unify(cuecontext.New().CompileString(body)).Validate(cue.Concrete(true)); (err == nil) != ok {
+			t.Errorf("%s: accepted=%v, want %v: %v", body, err == nil, ok, err)
 		}
 	}
 }

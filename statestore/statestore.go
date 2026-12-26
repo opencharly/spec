@@ -5,10 +5,10 @@
 // It lives in `spec` for the same reason `needsolver` and `storeroot` do: it is one implementation of a
 // concern the HOST must perform (D-LAW-3: core "reads, links, validates, routes, solves and stores"),
 // and `charly/` core may import `spec/*` only — never an sdk mechanism kit (IMPORT-PURITY). Plugins
-// never import it: they reach the store through the host's `get`/`put`/`state_commit` RPCs.
+// never import it: they reach the store through the host's `get`, `put`, `list`, `delete` and `commit` methods.
 //
 // THE CONTRACT IS NOT DEFINED HERE. spec.StateKey, spec.CommitInput, spec.StateRecord and
-// spec.Digest are generated from opencharly/spec's schema/store.cue (the DESIGN.cue:1415-1454 port);
+// spec.Digest are generated from opencharly/spec's schema/store.cue;
 // this package owns only the WRITE PATH — where a record lives, that a commit replaces a deployment's
 // records together, and that a stale commit is refused.
 //
@@ -43,10 +43,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 
+	"github.com/opencharly/spec/atomicfile"
 	"github.com/opencharly/spec/lock"
 	"github.com/opencharly/spec/spec"
 	"github.com/opencharly/spec/storeroot"
@@ -144,6 +145,25 @@ func (s *Store) putValue(identity spec.Ref, name spec.Name, value spec.Opaque) (
 		return "", err
 	}
 	return Digest(value)
+}
+
+func (s *Store) deleteValue(identity spec.Ref, name spec.Name) error {
+	if err := checkKey(identity, name); err != nil {
+		return err
+	}
+	release, err := s.lock(identity)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = release() }()
+	err = os.Remove(filepath.Join(s.identityDir(identity), string(name)+recordExt))
+	if errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("%w: %s", ErrNotFound, name)
+	}
+	if err != nil {
+		return fmt.Errorf("state: delete %s: %w", name, err)
+	}
+	return nil
 }
 
 // Revision returns the digest of identity's committed record set (P3). A deployment with no records
@@ -251,26 +271,35 @@ func (s *Store) read(identity spec.Ref, name spec.Name) (spec.Opaque, error) {
 
 // revision is the digest of identity's record set; the caller holds the identity's lock.
 func (s *Store) revision(identity spec.Ref) (spec.Digest, error) {
-	entries, err := os.ReadDir(s.identityDir(identity))
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return "", fmt.Errorf("state: list %s: %w", identity, err)
+	names, err := s.names(identity)
+	if err != nil {
+		return "", err
 	}
-	names := make([]string, 0, len(entries))
-	for _, e := range entries {
-		if n := e.Name(); !e.IsDir() && strings.HasSuffix(n, recordExt) {
-			names = append(names, strings.TrimSuffix(n, recordExt))
-		}
-	}
-	sort.Strings(names)
 	set := make(map[string]spec.Opaque, len(names))
 	for _, n := range names {
-		v, err := s.read(identity, spec.Name(n))
+		v, err := s.read(identity, n)
 		if err != nil {
 			return "", err
 		}
-		set[n] = v
+		set[string(n)] = v
 	}
 	return Digest(set)
+}
+
+// names are the names of identity's records, in their order; the caller holds the identity's lock.
+func (s *Store) names(identity spec.Ref) ([]spec.Name, error) {
+	entries, err := os.ReadDir(s.identityDir(identity))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("state: list %s: %w", identity, err)
+	}
+	names := make([]spec.Name, 0, len(entries))
+	for _, e := range entries {
+		if n := e.Name(); !e.IsDir() && strings.HasSuffix(n, recordExt) {
+			names = append(names, spec.Name(strings.TrimSuffix(n, recordExt)))
+		}
+	}
+	slices.Sort(names)
+	return names, nil
 }
 
 func writeRecord(dir string, name spec.Name, value spec.Opaque) error {
@@ -278,26 +307,8 @@ func writeRecord(dir string, name spec.Name, value spec.Opaque) error {
 	if err != nil {
 		return fmt.Errorf("state: encode %s: %w", name, err)
 	}
-	tmp, err := os.CreateTemp(dir, "."+string(name)+".*")
-	if err != nil {
-		return fmt.Errorf("state: stage %s: %w", name, err)
-	}
-	if _, err := tmp.Write(b); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmp.Name())
+	if err := atomicfile.Write(filepath.Join(dir, string(name)+recordExt), b, recordFileMode); err != nil {
 		return fmt.Errorf("state: write %s: %w", name, err)
-	}
-	if err := tmp.Close(); err != nil {
-		_ = os.Remove(tmp.Name())
-		return fmt.Errorf("state: write %s: %w", name, err)
-	}
-	if err := os.Chmod(tmp.Name(), recordFileMode); err != nil {
-		_ = os.Remove(tmp.Name())
-		return fmt.Errorf("state: write %s: %w", name, err)
-	}
-	if err := os.Rename(tmp.Name(), filepath.Join(dir, string(name)+recordExt)); err != nil {
-		_ = os.Remove(tmp.Name())
-		return fmt.Errorf("state: install %s: %w", name, err)
 	}
 	return nil
 }

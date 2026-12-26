@@ -7,8 +7,7 @@ import (
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
-	"github.com/opencharly/spec/schema"
-	"github.com/opencharly/spec/schemaconcat"
+	"github.com/opencharly/spec/internal/schematest"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -38,12 +37,8 @@ func TestSignedHarnessTemplate(t *testing.T) {
 	if catalog["retired"] != nil || projected.ByKind("agent") != nil {
 		t.Fatal("legacy agent body leaked into the harness catalog")
 	}
-	schemaSource, _, err := schemaconcat.ConcatSchema(schema.FS, ".", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	h := schematest.Shipped(t).LookupPath(cue.ParsePath("#Harness"))
 	c := cuecontext.New()
-	h := c.CompileString(schemaSource).LookupPath(cue.ParsePath("#Harness"))
 	if err := h.Unify(c.CompileBytes(raw)).Validate(cue.Concrete(true)); err != nil {
 		t.Fatal(err)
 	}
