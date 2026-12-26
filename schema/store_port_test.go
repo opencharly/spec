@@ -32,6 +32,7 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 		"config":         `{config: {}}`,
 		"record":         `{record: "cursor"}`,
 		"document":       `{document: {}}`,
+		"command":        `{command: {}}`,
 		"release":        `{release: "opencharly/plugin-box"}`,
 		"host_path":      `{host_path: "$CHARLY_DATA_HOME/volume/shop"}`,
 		"local_document": `{local_document: {}}`,
@@ -45,6 +46,7 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 		"two stores at once":                     `{secret: "a", config: {}}`,
 		"a state key without its name":           `{state: {identity: "comfyui"}}`,
 		"a document key that names a file":       `{document: "charly.yml"}`,
+		"a command key that names a word":        `{command: "box"}`,
 		"a release of no repository name":        `{release: "plugin-box"}`,
 		"a host path of another variable":        `{host_path: "$HOME/shop"}`,
 		"a host path that is relative":           `{host_path: "volume/shop"}`,
@@ -71,6 +73,7 @@ func TestPutInputArms(t *testing.T) {
 	for name, doc := range map[string]string{
 		"a config put (D-STORE-2)":                                        `{config: {a: 1}}`,
 		"a document put (D-PROTO-17)":                                     `{document: []}`,
+		"a command put (D-PROTO-25)":                                      `{command: []}`,
 		"a release put (D-PROTO-18)":                                      `{release: "v2026.356.0723"}`,
 		"a host path put (D-PROTO-24)":                                    `{host_path: "/x", key: "/x"}`,
 		"a state put without its key":                                     `{state: {port: 8189}}`,
