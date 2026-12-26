@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/status"
 
 	"github.com/opencharly/spec/callerror"
 	"github.com/opencharly/spec/exec"
@@ -90,7 +91,7 @@ func TestTheStatusAloneSaysThatARequestFailed(t *testing.T) {
 		if err := request(exec.NewInProcExecutor(host{}, "web")); err != nil {
 			t.Errorf("%s: a request with the status OK failed: %v", name, err)
 		}
-		over := callerror.Errorf("unavailable", "from the status").(*callerror.Error).GRPCStatus().Err() // as a socket gives it
+		over := status.Convert(callerror.Errorf("unavailable", "from the status")).Err() // as a socket gives it
 		failed := host{err: over}
 		if err := request(exec.NewInProcExecutor(failed, "web")); err == nil || err.Error() != "unavailable: from the status" {
 			t.Errorf("%s: %v, want the error of the status", name, err)
