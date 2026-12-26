@@ -3886,11 +3886,13 @@ func (x *DescribeOutput) GetErrorJson() []byte {
 	return nil
 }
 
-// One #Stream arm: a chunk (stdin/stdout/stderr), a resize, or an exit.
+// A streaming call's frame: one #Stream arm, or the row's output, which ends the stream.
 type StreamFrame struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	StreamJson    []byte                 `protobuf:"bytes,1,opt,name=stream_json,json=streamJson,proto3" json:"stream_json,omitempty"`
-	CallId        string                 `protobuf:"bytes,2,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// one #Stream arm, as JSON
+	StreamJson []byte `protobuf:"bytes,1,opt,name=stream_json,json=streamJson,proto3" json:"stream_json,omitempty"`
+	// the row's output, as JSON; set on the last frame, alone
+	ReplyJson     []byte `protobuf:"bytes,3,opt,name=reply_json,json=replyJson,proto3" json:"reply_json,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3932,11 +3934,11 @@ func (x *StreamFrame) GetStreamJson() []byte {
 	return nil
 }
 
-func (x *StreamFrame) GetCallId() string {
+func (x *StreamFrame) GetReplyJson() []byte {
 	if x != nil {
-		return x.CallId
+		return x.ReplyJson
 	}
-	return ""
+	return nil
 }
 
 var File_plugin_proto protoreflect.FileDescriptor
@@ -4260,11 +4262,12 @@ const file_plugin_proto_rawDesc = "" +
 	"\x0eDescribeOutput\x12\x1a\n" +
 	"\bdescribe\x18\x01 \x01(\fR\bdescribe\x12\x1d\n" +
 	"\n" +
-	"error_json\x18\x02 \x01(\fR\terrorJson\"G\n" +
+	"error_json\x18\x02 \x01(\fR\terrorJson\"S\n" +
 	"\vStreamFrame\x12\x1f\n" +
 	"\vstream_json\x18\x01 \x01(\fR\n" +
-	"streamJson\x12\x17\n" +
-	"\acall_id\x18\x02 \x01(\tR\x06callId2\x93\x13\n" +
+	"streamJson\x12\x1d\n" +
+	"\n" +
+	"reply_json\x18\x03 \x01(\fR\treplyJsonJ\x04\b\x02\x10\x032\x93\x13\n" +
 	"\x06Charly\x12E\n" +
 	"\bvalidate\x12\x1b.charlyplugin.ValidateInput\x1a\x1c.charlyplugin.ValidateOutput\x12B\n" +
 	"\aresolve\x12\x1a.charlyplugin.ResolveInput\x1a\x1b.charlyplugin.ResolveOutput\x12B\n" +
