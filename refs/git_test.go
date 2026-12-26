@@ -212,6 +212,43 @@ func TestPopulateSubmodules_UnreachableSubmoduleFailsLoudly(t *testing.T) {
 	}
 }
 
+// TestPopulateSubmodules_UndeclaredGitlinkFailsLoudly covers the gitlink whose
+// path .gitmodules does not name: the update fails, and the residue step cannot
+// name a module to look at, so both reasons are in the error.
+func TestPopulateSubmodules_UndeclaredGitlinkFailsLoudly(t *testing.T) {
+	dir := t.TempDir()
+	for _, args := range [][]string{
+		{"init", "-q", "-b", "main"},
+		{"-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "seed"},
+	} {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".gitmodules"),
+		[]byte("[submodule \"other\"]\n\tpath = other\n\turl = file:///nonexistent/other.git\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	reg := exec.Command("git", "update-index", "--add", "--cacheinfo",
+		"160000,0000000000000000000000000000000000000001,orphan")
+	reg.Dir = dir
+	if out, err := reg.CombinedOutput(); err != nil {
+		t.Fatalf("registering the gitlink: %v\n%s", err, out)
+	}
+
+	err := populateSubmodules(dir)
+	if err == nil {
+		t.Fatal("a gitlink that .gitmodules does not name must fail")
+	}
+	for _, want := range []string{"orphan", `no .gitmodules entry names the path "orphan"`} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error = %v, want it to contain %q", err, want)
+		}
+	}
+}
+
 // TestRepoCacheFresh_IncompleteExportIsStale is the self-heal gate: a cache whose
 // commit matches but whose CONTENT is incomplete must read as STALE, so it is
 // re-downloaded rather than served forever.

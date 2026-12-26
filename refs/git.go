@@ -448,12 +448,12 @@ func populateSubmodules(targetDir string) error {
 	return nil
 }
 
-// updateSubmodule fetches one submodule. When the fetch fails, it clears what a
-// stopped attempt of ours left there and fetches once more: a deadline that a git
-// process does not answer on its first signal ends in SIGKILL (proc.Bind), and
-// that leaves a stale lock in the module's gitdir or a module directory made only
-// in part. The update's own --force removes neither (opencharly/spec#980). The
-// second fetch is not blind: the residue is gone before it runs.
+// updateSubmodule fetches one submodule. When the fetch fails and left residue,
+// it clears what the stopped attempt of ours left there and fetches once more: a
+// deadline that a git process does not answer on its first signal ends in
+// SIGKILL (proc.Bind), and that leaves a stale lock in the module's gitdir or a
+// module directory made only in part. The update's own --force removes neither.
+// Any other failure (an unreachable host, a missing ref) is returned as it is.
 func updateSubmodule(targetDir, path string) error {
 	update := func() error {
 		_, err := runGitOp(true, targetDir, nil,
@@ -466,10 +466,59 @@ func updateSubmodule(targetDir, path string) error {
 	if err == nil {
 		return nil
 	}
+	residue, rerr := submoduleResidue(targetDir, path)
+	if rerr != nil {
+		return errors.Join(err, rerr)
+	}
+	if !residue {
+		return err
+	}
 	if cerr := clearSubmoduleResidue(targetDir, path); cerr != nil {
 		return errors.Join(err, cerr)
 	}
 	return update()
+}
+
+// submoduleResidue reports whether a stopped fetch left anything for the
+// submodule at path: a lock in its gitdir, or a gitdir without a HEAD (a module
+// made only in part). A whole, unlocked gitdir or no gitdir at all is no
+// residue of ours.
+func submoduleResidue(targetDir, path string) (bool, error) {
+	name, err := submoduleName(targetDir, path)
+	if err != nil {
+		return false, err
+	}
+	dir, err := submoduleGitdir(targetDir, name)
+	if err != nil {
+		return false, err
+	}
+	if _, err := os.Stat(dir); err != nil {
+		return false, nil // nothing was created for it
+	}
+	locks, err := filepath.Glob(filepath.Join(dir, "*.lock"))
+	if err != nil {
+		return false, err
+	}
+	if len(locks) > 0 {
+		return true, nil
+	}
+	if _, err := runGitOp(false, dir, nil, "rev-parse", "--verify", "HEAD"); err != nil {
+		return true, nil
+	}
+	return false, nil
+}
+
+// submoduleGitdir answers the path of the gitdir of the named submodule.
+func submoduleGitdir(targetDir, name string) (string, error) {
+	out, err := runGitOp(false, targetDir, nil, "rev-parse", "--git-path", "modules/"+name)
+	if err != nil {
+		return "", fmt.Errorf("finding the gitdir of submodule %q: %w", name, err)
+	}
+	dir := strings.TrimSpace(string(out))
+	if !filepath.IsAbs(dir) {
+		dir = filepath.Join(targetDir, dir)
+	}
+	return dir, nil
 }
 
 // clearSubmoduleResidue removes the gitdir and the worktree directory of one
@@ -482,13 +531,9 @@ func clearSubmoduleResidue(targetDir, path string) error {
 	if err != nil {
 		return err
 	}
-	out, err := runGitOp(false, targetDir, nil, "rev-parse", "--git-path", "modules/"+name)
+	dir, err := submoduleGitdir(targetDir, name)
 	if err != nil {
-		return fmt.Errorf("finding the gitdir of submodule %q: %w", path, err)
-	}
-	dir := strings.TrimSpace(string(out))
-	if !filepath.IsAbs(dir) {
-		dir = filepath.Join(targetDir, dir)
+		return err
 	}
 	for _, d := range []string{dir, filepath.Join(targetDir, path)} {
 		if err := os.RemoveAll(d); err != nil {

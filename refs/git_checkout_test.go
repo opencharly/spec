@@ -90,6 +90,10 @@ if [ "$3" = "-c" ] && [ "$7" = "submodule" ] && [ "$8" = "update" ]; then
       echo 'Empty reply from server' >&2
       exit 1
       ;;
+    always-fail)
+      echo 'connection reset by peer' >&2
+      exit 1
+      ;;
     wrong-head) "$TEST_GIT" -C 'box/debian distro' --git-dir="$(pwd)/.git/modules/box/debian distro" update-ref --no-deref HEAD "$TEST_WRONG_HEAD" ;;
   esac
   exit $?
@@ -109,8 +113,9 @@ exec "$TEST_GIT" "$@"
 		updates     int // one for each of the two submodules, and one for each retry
 	}{
 		{"", "", 2},
-		{"stopped-checkout", "", 3}, // the retry repairs what the attempt before it left
-		{"stopped-lock", "", 4},     // the cleanup of the residue lets the next update clone again
+		{"stopped-checkout", "", 3},                 // the retry repairs what the attempt before it left
+		{"stopped-lock", "", 4},                     // the cleanup of the residue lets the next update clone again
+		{"always-fail", "populating submodules", 4}, // no residue: the failure is returned, not retried
 		{"missing", "verifying submodule \"box/debian distro\" checkout", 2},
 		{"wrong-head", "submodule \"box/debian distro\" HEAD does not match pinned commit", 2},
 		{"missing-index", "verifying submodule \"box/debian distro\" index", 2},
