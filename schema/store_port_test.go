@@ -35,6 +35,7 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 		"config":         `{config: {}}`,
 		"record":         `{record: "cursor"}`,
 		"document":       `{document: {}}`,
+		"command":        `{command: {}}`,
 		"release":        `{release: "opencharly/plugin-box"}`,
 		"host_path":      `{host_path: "$CHARLY_DATA_HOME/volume/shop"}`,
 		"local_document": `{local_document: {}}`,
@@ -50,6 +51,7 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 		"two stores at once":                     `{secret: "a", config: {}}`,
 		"a state key without its name":           `{state: {identity: "comfyui"}}`,
 		"a document key that names a file":       `{document: "charly.yml"}`,
+		"a command key that names a word":        `{command: "box"}`,
 		"a release of no repository name":        `{release: "plugin-box"}`,
 		"a host path of another variable":        `{host_path: "$HOME/shop"}`,
 		"a host path that is relative":           `{host_path: "volume/shop"}`,
@@ -86,6 +88,7 @@ func TestPutInputArms(t *testing.T) {
 	readOnly := map[string]string{ // each value is one a get may answer
 		"config":         `{config: {a: 1}}`,
 		"document":       `{document: []}`,
+		"command":        `{command: []}`,
 		"release":        `{release: "v2026.356.0723"}`,
 		"host_path":      `{host_path: "/x"}`,
 		"plugin_package": `{plugin_package: {}}`,
