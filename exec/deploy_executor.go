@@ -145,12 +145,7 @@ func (ShellExecutor) GetFile(ctx context.Context, remotePath string, asRoot bool
 // env.d preamble — this is how a candy's own `check: command: printenv FOO`
 // sees the env its `env:` block declared (charly#814).
 func (s ShellExecutor) RunCapture(ctx context.Context, script string) (string, string, int, error) {
-	if s.MachineVenue {
-		script = s.withPreamble(script)
-	}
-	cmd := exec.CommandContext(ctx, "bash", "-c", script)
-	cmd.Env = append(os.Environ(), proc.EnvMapToPairs(s.Env)...)
-	return runCaptureBound(cmd)
+	return runCaptureBound(s.captureCmd(ctx, script))
 }
 
 // withPreamble is script after the venue user's env.d files, none of which changes a variable of Env.

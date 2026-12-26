@@ -322,7 +322,11 @@ func (n *NestedExecutor) RunCapture(ctx context.Context, script string) (string,
 	if n.Parent == nil {
 		return "", "", -1, fmt.Errorf("NestedExecutor: nil Parent")
 	}
-	stdout, stderr, exit, rerr := n.Parent.RunCapture(ctx, wrapped)
+	return n.classified(n.Parent.RunCapture(ctx, wrapped))
+}
+
+// classified is the result of a capture, in which a failure of the container engine itself is an error.
+func (n *NestedExecutor) classified(stdout, stderr string, exit int, rerr error) (string, string, int, error) {
 	// Container-setup infra classification (R44): only for CONTAINER jumps (podman/docker
 	// run+exec) — a host command's nonzero exit is never re-typed. When podman's OWN setup
 	// failed (exit-125, or a stderr signature: the probe container's mount/passwd-gen raced
@@ -348,10 +352,15 @@ func (n *NestedExecutor) RunCapture(ctx context.Context, script string) (string,
 // already comes from the image's ENV directives, and the container has no candy
 // env.d of its own to source.
 func (n *NestedExecutor) prepareJump(script string, asRoot bool) (string, error) {
+	return wrapWithJump(n.Jump, n.withPreamble(script), asRoot)
+}
+
+// withPreamble is script as the far side of the jump runs it.
+func (n *NestedExecutor) withPreamble(script string) string {
 	if n.Jump.Kind == JumpSSH {
-		script = WithMachineVenuePreamble(script)
+		return WithMachineVenuePreamble(script)
 	}
-	return wrapWithJump(n.Jump, script, asRoot)
+	return script
 }
 
 // ResolveHome returns $HOME for `user` inside the leaf environment of
