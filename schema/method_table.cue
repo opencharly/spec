@@ -47,7 +47,7 @@ method: {
 	enumerate:  {role: "driver", input: #EnumerateInput, output: #NameList} // D-PROTO-20: the names of the secrets it keeps for charly
 	erase:      {role: "driver", input: #SecretKey, output: #Done}
 	check:      {role: "verb", input: #CheckInput, output: #CheckOutput}
-	run:        {role: "subcommand", input: #RunInput, output: #Done, stream: true}
+	run:        {role: "subcommand", input: #RunInput, output: #Done, stream: true, permit: ["served_command"]} // D-PROTO-25
 	bind:       {role: "type", input: #BindInput, output: #BindOutput}
 	unbind:     {role: "type", input: #UnbindInput, output: #Done}
 	call:       {role: "api", input: #CallInput, output: #CallOutput}

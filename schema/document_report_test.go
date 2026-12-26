@@ -44,6 +44,16 @@ func TestReleaseStoreValue(t *testing.T) {
 	holds(t, `{"release":"v0.2026356.439"}`, false)
 }
 
+// TestCommandStoreValue: what the `command` store answers (D-PROTO-25).
+func TestCommandStoreValue(t *testing.T) {
+	const row = `"word":"box","summary":"Boxes","description":"Build a box","argument":{"type":"object"},"deadline":"6h","mutates":true`
+	holds(t, `{"command":[]}`, true)
+	holds(t, `{"command":[{`+row+`}]}`, true)
+	holds(t, `{"command":[{`+row+`,"namespace":"lab","path":"new project","place":["dir"],"rest":"tool"}]}`, true)
+	holds(t, `{"command":[{"word":"box","summary":"Boxes","description":"Build a box","deadline":"6h","mutates":true}]}`, false)
+	holds(t, `{"command":[{`+row+`,"path":"Build"}]}`, false)
+}
+
 // TestHostPathStoreValue: what the `host_path` store answers (D-PROTO-24).
 func TestHostPathStoreValue(t *testing.T) {
 	holds(t, `{"host_path":"/home/ann/.local/share/charly/volume/shop"}`, true)
