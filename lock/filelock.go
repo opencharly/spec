@@ -1,10 +1,5 @@
-// Package lock is the spec fabric slice for advisory file locking — a host primitive a
-// plugin physically cannot hold (a syscall.Flock over an on-disk lock file). RELOCATED from
-// sdk/kit (#55 fabric-primitive extraction). It carries the heavy syscall dependency in its
-// OWN slice (Rule 2: minimal imports) so a consumer that needs a lock never drags anything
-// else, and a consumer that needs nothing else never drags syscall. charly core inlines from
-// here; sdk/kit re-exports the same symbols so the compiled-in candy/plugin-preempt and other
-// plugin call sites are untouched.
+// Package lock is advisory file locking: a flock over a file on disk, which the kernel releases when its holder
+// ends.
 package lock
 
 import (
@@ -25,63 +20,61 @@ import (
 // lock. Callers detect it with errors.Is to render a precise "already in progress" message.
 var ErrLockBusy = errors.New("file lock held by another process")
 
-// lockTimeout bounds the BLOCKING acquire wait. Under heavy concurrent load (parallel bed runs), a
-// peer holding the lock can stall; an unbounded flock would hang the caller forever (the recurring
-// deploy-del stall). A package var (not a const) so a test can shorten it.
-//
-// It must exceed the longest LEGITIMATE hold, or a healthy peer is reported as a failure. The
-// per-image build lock is held across a whole `podman build`: a COLD image build measured up to
-// ~26 minutes in the check beds (pod-immich-ml/cachyos, 1529 s), while a cache-hit is seconds. The
-// original 2 m bound — chosen against the deploy-del stall, which is about a STUCK holder, not a
-// slow one — is shorter than one cold build, so a second builder of the SAME image failed HARD
-// (measured: `acquiring build lock for githubrunner: flock
-// $XDG_CACHE_HOME/charly/locks/image-<sha8>.lock: lock held by another process for > 2m0s`, check run
-// 2026.255.2310) although the correct behaviour is to QUEUE: the peer finishes and the waiter then
-// cache-hits. 30 m covers the longest measured cold build with headroom and stays BOUNDED.
+// lockTimeout bounds the wait of a blocking acquire. It is longer than a cold build of an image, the longest
+// legitimate hold, so a second builder of the same image waits for the first and then uses its result. It is a
+// variable so that a test can shorten it.
 var lockTimeout = 30 * time.Minute
 
-// lockWaitReportInterval is how often a WAITING blocking acquire reports what it is waiting on
-// (holder pid + command, elapsed, the bound). Without it a legitimate 26-minute queue is
-// indistinguishable from a hang — the report is the difference between a reported wait and a
-// silent stall. A package var (not a const) so a test can shorten it.
+// lockWaitReportInterval is how often a waiting acquire says what it waits for, so that a long wait does not look
+// like a hang. It is a variable so that a test can shorten it.
 var lockWaitReportInterval = 30 * time.Second
 
-// flockBoundedWithin acquires an exclusive flock, QUEUEING behind a contended lock: it polls
-// LOCK_NB, reports periodically what it is waiting on, and — if the lock is still held when
-// timeout elapses — fails with a message that NAMES the holder (pid + command, resolved from the
-// kernel; see holder.go) and says what to do.
+// flockWithin takes an exclusive flock on f and waits for it up to timeout. It takes f over: when it returns an
+// error, f is closed or will be. While it waits it reports the holder, and an error after timeout names it.
 //
-// The bounded POLL is deliberate on both counts: a blocking flock(2) cannot be given a deadline
-// portably, and an UNBOUNDED wait is exactly what the original bound was added to prevent (the
-// recurring deploy-del stall). So the wait is bounded-but-LONG for a legitimate slow holder (the
-// 30-minute image-build bound, passed by AcquireFileLock) and SHORT for a brief critical section
-// (a config-file read-modify-write, whose whole hold is milliseconds) — the latter so a contended
-// acquire fails FAST and LOUDLY instead of masquerading as a legitimate slow build for the full
-// image-build bound (the silent cross-bed deadlock of plan RCA issue #2).
-func flockBoundedWithin(f *os.File, path string, timeout time.Duration) error {
-	deadline := time.Now().Add(timeout)
+// The kernel wakes the waiter at each release (D-LAW-5). A waiter that looks for itself from time to time misses
+// the short gaps that a busy holder leaves, and can wait for ever. flock(2) takes no deadline, so the wait has a
+// goroutine of its own, which gives the lock back at once when it comes after the caller gave up.
+func flockWithin(f *os.File, path string, timeout time.Duration) error {
+	granted, gaveUp := make(chan struct{}), make(chan struct{})
+	failed := make(chan error, 1)
+	go func() {
+		if err := flock(f); err != nil {
+			failed <- errors.Join(fmt.Errorf("flock %s: %w", path, err), f.Close())
+			return
+		}
+		select {
+		case granted <- struct{}{}:
+		case <-gaveUp:
+			_ = f.Close()
+		}
+	}()
 	start := time.Now()
-	nextReport := start.Add(lockWaitReportInterval)
-	if lockWaitReportInterval > timeout {
-		nextReport = deadline
-	}
+	deadline := time.NewTimer(timeout)
+	defer deadline.Stop()
+	report := time.NewTicker(lockWaitReportInterval)
+	defer report.Stop()
 	for {
-		err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
-		if err == nil {
+		select {
+		case <-granted:
 			return nil
-		}
-		if err != syscall.EWOULDBLOCK {
-			return fmt.Errorf("flock %s: %w", path, err)
-		}
-		now := time.Now()
-		if now.After(deadline) {
+		case err := <-failed:
+			return err
+		case <-report.C:
+			fmt.Fprintf(os.Stderr, "charly: waiting %s for file lock %s — held by %s; giving up after %s\n", time.Since(start).Round(time.Second), path, holderDescription(path), timeout)
+		case <-deadline.C:
+			close(gaveUp)
 			return fmt.Errorf("flock %s: still held by %s after %s — that process is still running; wait for it to finish and retry (the kernel releases the lock when it exits, so there is nothing to clean up)", path, holderDescription(path), timeout)
 		}
-		if now.After(nextReport) {
-			fmt.Fprintf(os.Stderr, "charly: waiting %s for file lock %s — held by %s; giving up after %s\n", now.Sub(start).Round(time.Second), path, holderDescription(path), timeout)
-			nextReport = now.Add(lockWaitReportInterval)
+	}
+}
+
+// flock waits in the kernel for an exclusive lock on f. A signal to this process ends the call and not the wait.
+func flock(f *os.File) error {
+	for {
+		if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != syscall.EINTR {
+			return err
 		}
-		time.Sleep(50 * time.Millisecond)
 	}
 }
 
@@ -89,8 +82,8 @@ func flockBoundedWithin(f *os.File, path string, timeout time.Duration) error {
 // returns a release closure that unlocks + closes.
 //
 // blocking selects the contention behavior:
-//   - true  → LOCK_EX: QUEUE until the lock is free — reporting periodically what it is waiting on
-//     and failing after lockTimeout with the holder named (bounded, never hangs, never silent).
+//   - true  → LOCK_EX: wait until the lock is free, report from time to time what it waits for, and fail
+//     after lockTimeout with the holder named.
 //   - false → LOCK_EX|LOCK_NB: return ErrLockBusy immediately when another holder exists.
 //
 // The lock file is deliberately NOT unlinked on release (unlinking a held lock races a waiter
@@ -100,11 +93,9 @@ func AcquireFileLock(path string, blocking bool) (release func() error, err erro
 	return AcquireFileLockWithin(path, blocking, lockTimeout)
 }
 
-// AcquireFileLockWithin is AcquireFileLock with an explicit blocking bound (ignored when blocking
-// is false). It exists for a SHORT critical section — a config-file read-modify-write — so a
-// contended acquire fails FAST with a clear message instead of waiting the full 30-minute
-// image-build bound. flock is per-open-file-description, so a same-process contention (two beds in
-// one roster) is detected identically.
+// AcquireFileLockWithin is AcquireFileLock with a wait of its own, which counts only when blocking. It is for a
+// short critical section, such as the change of a configuration file: there, a long wait means that something is
+// wrong.
 func AcquireFileLockWithin(path string, blocking bool, timeout time.Duration) (release func() error, err error) {
 	if mkErr := os.MkdirAll(filepath.Dir(path), 0o755); mkErr != nil {
 		return nil, fmt.Errorf("create lock dir %s: %w", filepath.Dir(path), mkErr)
@@ -118,36 +109,12 @@ func AcquireFileLockWithin(path string, blocking bool, timeout time.Duration) (r
 			_ = f.Close()
 			return nil, fmt.Errorf("%s: %w", path, ErrLockBusy)
 		}
-	} else if flockErr := flockBoundedWithin(f, path, timeout); flockErr != nil {
-		_ = f.Close()
+	} else if flockErr := flockWithin(f, path, timeout); flockErr != nil {
 		return nil, flockErr
 	}
-	// Truncate but write NOTHING. The truncate is deliberate and is not dead code: O_CREATE|O_RDWR
-	// does not truncate, so without it a re-acquired lock retains the PREVIOUS holder's bytes —
-	// turning an empty file into a stale one, which is worse, because staleness reads as currency.
-	//
-	// Nothing is written because nothing reads it. This previously wrote "pid=%d", which was
-	// decorative for every caller: the ONE caller needing content (candy/plugin-box's
-	// build-activity lock) overwrites the file with its build CalVer immediately after acquiring,
-	// and the ONE reader (candy/plugin-clean's retention floor) reads only that. For the other
-	// twelve ACQUISITION SITES the line was read by nothing — while teaching every human who
-	// opened the file that this is a PIDFILE lock whose staleness must be reasoned about.
-	//
-	// It is not: the kernel releases an flock when the holder dies, so the file's PRESENCE proves
-	// nothing and its ABSENCE proves nothing. `ps` is the only discriminator, and the pid line
-	// misled three separate readers into reaching for the file instead.
-	//
-	// "Acquisition sites" is a named framing, chosen on purpose: eleven sites call
-	// AcquireFileLock directly, and two more acquire through the wrappers below
-	// (AcquireImageBuildLock from candy/plugin-build, AcquireVmDomainLock from
-	// candy/plugin-check) without ever naming it, so no grep on this identifier reaches them.
-	// A lock taken through a wrapper carried the line just the same, which is why the population
-	// this claim is about is acquisitions rather than direct calls.
-	//
-	// A WAITER that times out still names the holder — from the KERNEL, not from these bytes
-	// (holder.go: /proc/<pid>/fdinfo carries the inode + the flock). That is why the deletion
-	// stays deleted: the identity a waiter needs is published by the kernel, so writing it here
-	// would only resurrect the pidfile illusion the tests in this package pin shut.
+	// The file is empty while the lock is held, unless its holder writes something of its own into it: what an
+	// earlier holder wrote would look current. It holds no process id, because the presence of the file says
+	// nothing about the lock. A waiter gets the holder from the kernel (holder.go).
 	_ = f.Truncate(0)
 	return func() error {
 		_ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
@@ -155,12 +122,9 @@ func AcquireFileLockWithin(path string, blocking bool, timeout time.Duration) (r
 	}, nil
 }
 
-// ImageBuildLockPath is the pure per-image build-lock key derivation: the
-// user-cache lock file for an image ref, with the :tag stripped (preserving any
-// registry:port colon) so every CalVer build of one image shares ONE lock — a
-// shared intermediate built COLD once while distinct leaves fan out in parallel.
-// Shared across the module boundary (R3) so charly core's acquireImageBuildLock
-// AND the compiled-in candy/plugin-build DRIVE derive the byte-identical path.
+// ImageBuildLockPath is the lock file of an image reference. The tag is not part of it, so every version of one
+// image has one lock, and an intermediate image that several boxes share is built once. A port of the registry
+// stays.
 func ImageBuildLockPath(fullTag string) (string, error) {
 	ref := fullTag
 	if i := strings.LastIndex(ref, ":"); i > strings.LastIndex(ref, "/") {
