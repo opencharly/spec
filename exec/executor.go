@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/opencharly/spec/callerror"
+	"github.com/opencharly/spec/climodel"
 	pb "github.com/opencharly/spec/proto"
 	"github.com/opencharly/spec/spec"
 	"github.com/opencharly/spec/transport"
@@ -109,10 +110,9 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 		return -1, err
 	}
 	first := &pb.TerminalFrame{InputJson: input}
-	var callID spec.CallId
 	if h, ok := CallHeaderFromContext(ctx); ok {
 		first.HeaderJson = h.json()
-		first.CallId, callID = h.CallID, spec.CallId(h.CallID)
+		first.CallId = h.CallID
 	}
 	if err := stream.Send(first); err != nil {
 		return -1, err
@@ -124,8 +124,8 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 				n, rerr := stdin.Read(buf)
 				if n > 0 {
 					data := spec.Base64(base64.StdEncoding.EncodeToString(buf[:n]))
-					frame, ferr := StreamFrame(spec.StreamWire{Chunk: &spec.StreamChunk{Stream: "stdin", Data: data}, CallID: callID})
-					if ferr != nil || stream.Send(frame) != nil {
+					m, merr := json.Marshal(spec.StreamWire{Chunk: &spec.StreamChunk{Stream: "stdin", Data: data}})
+					if merr != nil || stream.Send(&pb.TerminalFrame{StreamJson: m}) != nil {
 						return
 					}
 				}
@@ -144,9 +144,9 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 		if rerr != nil {
 			return -1, rerr
 		}
-		m, merr := ReadStreamFrame(frame, callID)
-		if merr != nil {
-			return -1, fmt.Errorf("exec: %w", merr)
+		var m spec.StreamWire
+		if merr := climodel.DecodeReceivedJSON("#Stream", frame.GetStreamJson(), &m); merr != nil {
+			return -1, fmt.Errorf("exec: %w", callerror.Errorf("invalid", "%v", merr))
 		}
 		switch {
 		case m.Chunk != nil:

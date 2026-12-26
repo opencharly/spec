@@ -18,6 +18,3 @@ import "strings"
 	deadline!: #CallDuration
 	grace:     #CallDuration | *"10s"
 } @owner(core)
-
-// #CallFields — what every message of a call carries beside its body (D-PROTO-12).
-#CallFields: {call_id!: #CallId @go(CallID)} @owner(core)

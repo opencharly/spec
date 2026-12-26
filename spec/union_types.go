@@ -664,10 +664,9 @@ type CheckOn struct {
 	Node Ref       `yaml:"node,omitempty" json:"node,omitempty"`
 }
 
-// StreamWire is one #Stream message (D-PROTO-10): exactly one arm, and the id of the call.
+// StreamWire is one #Stream message (D-PROTO-10): exactly one arm.
 type StreamWire struct {
 	Chunk  *StreamChunk  `yaml:"chunk,omitempty" json:"chunk,omitempty"`
 	Resize *StreamResize `yaml:"resize,omitempty" json:"resize,omitempty"`
 	Exit   *StreamExit   `yaml:"exit,omitempty" json:"exit,omitempty"`
-	CallID CallId        `yaml:"call_id,omitempty" json:"call_id,omitempty"`
 }

@@ -3604,11 +3604,6 @@ type CallHeader struct {
 	Grace CallDuration `yaml:"grace,omitempty" json:"grace"`
 }
 
-// #CallFields — what every message of a call carries beside its body (D-PROTO-12).
-type CallFields struct {
-	CallID CallId `yaml:"call_id,omitempty" json:"call_id"`
-}
-
 // D-ROLE-7: caller-side inputs, before host resolution.
 type NodeRequest struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`

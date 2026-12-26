@@ -208,12 +208,12 @@ func TestStreamWireCoversEveryArm(t *testing.T) {
 	if err != nil {
 		t.Fatalf("iterate #StreamAlt: %v", err)
 	}
-	want := []string{"call_id"}
+	var want []string
 	for arms.Next() {
 		want = append(want, arms.Selector().Unquoted())
 	}
 	sort.Strings(want)
-	if got := jsonNames(reflect.TypeOf(spec.StreamWire{})); len(want) != 4 || !reflect.DeepEqual(got, want) {
+	if got := jsonNames(reflect.TypeOf(spec.StreamWire{})); len(want) != 3 || !reflect.DeepEqual(got, want) {
 		t.Errorf("StreamWire has the fields %v, and #Stream the arms %v", got, want)
 	}
 }
