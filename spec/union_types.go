@@ -607,6 +607,8 @@ type StoreKeyWire struct {
 	HostPath HostPath `yaml:"host_path,omitempty" json:"host_path,omitempty"`
 	// LocalDocument's key is the empty struct: a machine has one local document (D-PROTO-19).
 	LocalDocument *struct{} `yaml:"local_document,omitempty" json:"local_document,omitempty"`
+	// PluginPackage's key is the empty struct: the answer has each plugin D-STORE-9 names (D-PROTO-23).
+	PluginPackage *struct{} `yaml:"plugin_package,omitempty" json:"plugin_package,omitempty"`
 }
 
 // StoreValueWire is the Go shape of #StoreValue: the `get` output, the entry keyed by its store.
@@ -629,6 +631,8 @@ type StoreValueWire struct {
 	HostPath Directory `yaml:"host_path,omitempty" json:"host_path,omitempty"`
 	// LocalDocument is the whole local document with the digest of its content (D-PROTO-19).
 	LocalDocument *LocalDocument `yaml:"local_document,omitempty" json:"local_document,omitempty"`
+	// PluginPackage is a POINTER so a host without a plugin is still a present arm (D-PROTO-23).
+	PluginPackage *PluginPackageSet `yaml:"plugin_package,omitempty" json:"plugin_package,omitempty"`
 }
 
 // DocumentReport is the Go shape of #DocumentReport (schema/document_report.cue, D-PROTO-17): one

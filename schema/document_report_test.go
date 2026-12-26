@@ -44,6 +44,21 @@ func TestReleaseStoreValue(t *testing.T) {
 	holds(t, `{"release":"v0.2026356.439"}`, false)
 }
 
+// TestPluginPackageStoreValue: what the `plugin_package` store answers (D-PROTO-23).
+func TestPluginPackageStoreValue(t *testing.T) {
+	holds(t, `{"plugin_package":{"opencharly/plugin-candy":{"package":[]},"example.org/a/b":{"package":["tigervnc","openssh"]}}}`, true)
+	holds(t, `{"plugin_package":{}}`, true)
+	for name, doc := range map[string]string{
+		"a plugin without its packages":  `{"plugin_package":{"opencharly/plugin-vnc":{}}}`,
+		"a package twice":                `{"plugin_package":{"opencharly/plugin-vnc":{"package":["openssh","openssh"]}}}`,
+		"a package of a language":        `{"plugin_package":{"opencharly/plugin-vnc":{"package":["npm:tigervnc"]}}}`,
+		"a key that is no repository":    `{"plugin_package":{"vnc":{"package":[]}}}`,
+		"what the host has of a package": `{"plugin_package":{"opencharly/plugin-vnc":{"package":["openssh"],"installed":true}}}`,
+	} {
+		t.Run(name, func(t *testing.T) { holds(t, doc, false) })
+	}
+}
+
 // TestCommandStoreValue: what the `command` store answers (D-PROTO-25).
 func TestCommandStoreValue(t *testing.T) {
 	const row = `"word":"box","summary":"Boxes","description":"Build a box","argument":{"type":"object"},"deadline":"6h","mutates":true`

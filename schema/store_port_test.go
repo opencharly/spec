@@ -2,17 +2,20 @@ package schema_test
 
 // store_port_test.go — the host stores (store.cue):
 //
-//   - #StoreKey accepts the key of each row of spec's `_store` and refuses a foreign store word.
+//   - #StoreKey accepts the key of each row of spec's `_store` and refuses a foreign store word; the examples of the keys
+//     and of the values cover exactly those rows.
 //   - the HAND-WRITTEN Go wire structs (spec/union_types.go, the store section) carry exactly one field per row, so a row
 //     added to `_store` without its Go arm fails here rather than decoding to nothing.
-//   - #PutInput has no arm for a row a plugin never writes (`config`, `document`, `node`, `release`) and requires
+//   - #PutInput has no arm for a row a plugin never writes and requires
 //     a `key` for the non-addressed stores only (content is addressed by its digest).
 //   - #StoreKey, #PutInput and #DeleteInput admit exactly ONE store per message — two arms at once is refused.
 //   - #ListInput and #DeleteInput name only the stores a plugin may list (`secret` and `record`).
 
 import (
 	"encoding/json"
+	"maps"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -25,7 +28,7 @@ import (
 const stateKeyDoc = `{identity: "comfyui", name: "binding"}`
 
 func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
-	for name, doc := range map[string]string{
+	keys := map[string]string{
 		"content":        `{content: "sha256:` + strings.Repeat("a", 64) + `"}`,
 		"state":          `{state: ` + stateKeyDoc + `}`,
 		"secret":         `{secret: "comfy-api-token"}`,
@@ -37,7 +40,9 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 		"release":        `{release: "opencharly/plugin-box"}`,
 		"host_path":      `{host_path: "$CHARLY_DATA_HOME/volume/shop"}`,
 		"local_document": `{local_document: {}}`,
-	} {
+		"plugin_package": `{plugin_package: {}}`,
+	}
+	for name, doc := range keys {
 		if err := unifyConcrete(t, "#StoreKey", doc); err != nil {
 			t.Errorf("#StoreKey refused the %s arm %s: %v", name, doc, err)
 		}
@@ -55,32 +60,54 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 		"a host path of another variable":        `{host_path: "$HOME/shop"}`,
 		"a host path that is relative":           `{host_path: "volume/shop"}`,
 		"a local document key that names a file": `{local_document: "charly.yml"}`,
+		"a plugin package key that names one":    `{plugin_package: "opencharly/plugin-vnc"}`,
 	} {
 		if err := unifyConcrete(t, "#StoreKey", doc); err == nil {
 			t.Errorf("#StoreKey accepted %s: %s", name, doc)
 		}
 	}
+	stores, examples := slices.Sorted(maps.Keys(servedStores(t))), slices.Sorted(maps.Keys(keys))
+	if !slices.Equal(examples, stores) {
+		t.Errorf("the examples are of the stores %v, and the schema has %v", examples, stores)
+	}
 }
 
 func TestPutInputArms(t *testing.T) {
-	for name, doc := range map[string]string{
-		"content (addressed, no key)":                     `{content: "aGVsbG8="}`,
-		"state with its key":                              `{state: {port: 8189}, key: ` + stateKeyDoc + `}`,
-		"secret with its key":                             `{secret: "aGVsbG8=", key: "comfy-api-token"}`,
-		"a local document with the digest it was read at": `{local_document: {content: "e30=", read: "sha256:` + strings.Repeat("a", 64) + `"}, key: {}}`,
-		"an empty local document":                         `{local_document: {content: "", read: "sha256:` + strings.Repeat("a", 64) + `"}, key: {}}`,
-	} {
+	digest := "sha256:" + strings.Repeat("a", 64)
+	writable := map[string]string{ // content is addressed by its digest and has no key
+		"content":        `{content: "aGVsbG8="}`,
+		"state":          `{state: {port: 8189}, key: ` + stateKeyDoc + `}`,
+		"secret":         `{secret: "aGVsbG8=", key: "comfy-api-token"}`,
+		"record":         `{record: {at: 3}, key: "cursor"}`,
+		"local_document": `{local_document: {content: "e30=", read: "` + digest + `"}, key: {}}`,
+	}
+	for name, doc := range writable {
 		if err := unifyConcrete(t, "#PutInput", doc); err != nil {
 			t.Errorf("#PutInput refused %s: %v", name, err)
 		}
 	}
+	if err := unifyConcrete(t, "#PutInput", `{local_document: {content: "", read: "`+digest+`"}, key: {}}`); err != nil {
+		t.Errorf("#PutInput refused an empty local document: %v", err)
+	}
+	readOnly := map[string]string{ // each value is one a get may answer
+		"config":         `{config: {a: 1}}`,
+		"document":       `{document: []}`,
+		"command":        `{command: []}`,
+		"node":           `{node: {}}`,
+		"release":        `{release: "v2026.356.0723"}`,
+		"host_path":      `{host_path: "/x"}`,
+		"plugin_package": `{plugin_package: {}}`,
+	}
+	for name, doc := range readOnly {
+		if err := unifyConcrete(t, "#StoreValue", doc); err != nil {
+			t.Errorf("#StoreValue refused %s: %v", name, err)
+		}
+		withKey := strings.TrimSuffix(doc, "}") + `, key: {}}`
+		if unifyConcrete(t, "#PutInput", doc) == nil || unifyConcrete(t, "#PutInput", withKey) == nil {
+			t.Errorf("#PutInput accepted a put of %s", name)
+		}
+	}
 	for name, doc := range map[string]string{
-		"a config put (D-STORE-2)":                                        `{config: {a: 1}}`,
-		"a document put (D-PROTO-17)":                                     `{document: []}`,
-		"a node put (D-PROTO-21)":                                         `{node: {}}`,
-		"a command put (D-PROTO-25)":                                      `{command: []}`,
-		"a release put (D-PROTO-18)":                                      `{release: "v2026.356.0723"}`,
-		"a host path put (D-PROTO-24)":                                    `{host_path: "/x", key: "/x"}`,
 		"a state put without its key":                                     `{state: {port: 8189}}`,
 		"a secret put without its key":                                    `{secret: "aGVsbG8="}`,
 		"a content put carrying a key":                                    `{content: "aGVsbG8=", key: "x"}`,
@@ -91,6 +118,11 @@ func TestPutInputArms(t *testing.T) {
 	} {
 		if err := unifyConcrete(t, "#PutInput", doc); err == nil {
 			t.Errorf("#PutInput accepted %s: %s", name, doc)
+		}
+	}
+	for word, row := range servedStores(t) {
+		if strings.Contains(row, "put : false") == (readOnly[word] == "") || (readOnly[word] == "") == (writable[word] == "") {
+			t.Errorf("the store %s is %s, and no example says whether a plugin puts it", word, row)
 		}
 	}
 }

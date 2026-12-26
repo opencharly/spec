@@ -34,6 +34,7 @@ _store: {
 	release:  {key: #Repo, value: #Release, put: false, permit: ["always"]}          // D-PROTO-18: a repository's newest CalVer release
 	host_path: {key: #HostPath, value: #Directory, put: false, permit: ["always"]}   // D-PROTO-24: the directory a host path stands for
 	local_document: {key: {}, value: #LocalDocument, permit: ["served_command"]} // D-PROTO-19: the machine's own document, whole
+	plugin_package: {key: {}, value: #PluginPackageSet, put: false, permit: ["served_command"]} // D-PROTO-23: the OS packages the plugins need on this host
 } @go(-) @vocab(spec)
 _storeWord: [for w, _ in _store {w}]
 
@@ -68,6 +69,11 @@ _listStoreWord: [for w, r in _store if r.list {w}]
 // #LocalDocument — the local document and the digest of the content a `get` found, which the `put`
 // made from that `get` carries back (D-PROTO-19).
 #LocalDocument: {content!: #Base64, read!: #Digest}
+
+// #PluginPackageSet — what each plugin needs of the host, by the plugin's repository; an empty list where it needs
+// nothing (D-PROTO-23).
+#PluginPackageSet: {[#Repo]: #PluginPackage}
+#PluginPackage: {package!: [...#OsPackage] & list.UniqueItems()}
 
 // #PutOutput — every put returns the digest of the value it wrote, `local_document` that of its `content`.
 #PutOutput: {digest!: #Digest}

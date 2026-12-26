@@ -258,15 +258,21 @@ func storeRows(t *testing.T, where, src string) map[string]string {
 	return nil
 }
 
-// TestEveryStoreRowMatchesDesignCue holds each store spec has to the row of DESIGN.cue: its key, its value, whether a
-// plugin may put or list it, and who may ask for it (D-PROTO-13, D-ROLE-7).
-func TestEveryStoreRowMatchesDesignCue(t *testing.T) {
+// servedStores returns the rows of store.cue.
+func servedStores(t *testing.T) map[string]string {
+	t.Helper()
 	src, err := os.ReadFile("store.cue")
 	if err != nil {
 		t.Fatal(err)
 	}
+	return storeRows(t, "store.cue", string(src))
+}
+
+// TestEveryStoreRowMatchesDesignCue holds each store spec has to the row of DESIGN.cue: its key, its value, whether a
+// plugin may put or list it, and who may ask for it (D-PROTO-13, D-ROLE-7).
+func TestEveryStoreRowMatchesDesignCue(t *testing.T) {
 	want := storeRows(t, "DESIGN.cue", designCue(t))
-	for word, form := range storeRows(t, "store.cue", string(src)) {
+	for word, form := range servedStores(t) {
 		if form != want[word] {
 			t.Errorf("the store %s is %s, and DESIGN.cue has %q", word, form, want[word])
 		}
