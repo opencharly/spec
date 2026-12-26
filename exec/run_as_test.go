@@ -3,6 +3,7 @@ package exec
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"os/user"
@@ -88,15 +89,18 @@ func TestTheVariablesOfAVenueStandInNoCommandLine(t *testing.T) {
 
 // A command of another user that outlives its deadline ends with everything it started.
 func TestRunCaptureAsEndsAnotherUsersProcessesAtTheDeadline(t *testing.T) {
-	for _, name := range []string{"root", "nobody"} {
-		t.Run(name, func(t *testing.T) {
-			needsUser(t, name)
+	for _, c := range []struct {
+		name  string
+		input io.Reader
+	}{{"root", nil}, {"nobody", nil}, {"nobody", strings.NewReader("an input")}} {
+		t.Run(fmt.Sprintf("%s, input %t", c.name, c.input != nil), func(t *testing.T) {
+			needsUser(t, c.name)
 			const life = 5 * time.Minute // of the command: a call that returns earlier did not wait for it
 			child := boundtest.LongSleep(t, 7202, "sudo", "-n")
 			ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 			defer cancel()
 			start := time.Now()
-			_, _, _, _ = RunCaptureAs(ctx, ShellExecutor{}, fmt.Sprintf("%s & echo started; sleep %.0f", child, life.Seconds()), spec.Name(name))
+			_, _, _, _ = RunCaptureInputAs(ctx, ShellExecutor{}, fmt.Sprintf("%s & echo started; sleep %.0f", child, life.Seconds()), spec.Name(c.name), c.input)
 			if took := time.Since(start); took >= life {
 				t.Errorf("the command returned after %s: it ran to its end", took)
 			}

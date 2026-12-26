@@ -3767,7 +3767,7 @@ type TerminalFrame struct {
 	InputJson []byte `protobuf:"bytes,1,opt,name=input_json,json=inputJson,proto3" json:"input_json,omitempty"`
 	// the #CallHeader as JSON, on the first client message (D-PROTO-12)
 	HeaderJson []byte `protobuf:"bytes,4,opt,name=header_json,json=headerJson,proto3" json:"header_json,omitempty"`
-	// one #Stream arm, as JSON
+	// one #Stream arm, as JSON; on the first client message of `exec` an empty chunk of `stdin`, which says that the command has an input: the chunks after it, up to the end of the client's messages
 	StreamJson    []byte `protobuf:"bytes,2,opt,name=stream_json,json=streamJson,proto3" json:"stream_json,omitempty"`
 	CallId        string `protobuf:"bytes,3,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
