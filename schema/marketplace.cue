@@ -18,23 +18,22 @@ import "list"
 	settings?:    #MarketplaceSettings
 }
 #MarketplaceSettings: {enabled_family?: #NameSet} // the families a harness enables, by key
-// One entry of a family's `.mcp.json`: the server's own launch spec.
-#McpServerRow: {command?: #Text, arg?: #TextSet, env?: {[#EnvName]: #Text}, url?: #Url}
+// One entry of a family's `.mcp.json`: a server the harness starts, or one it reaches.
+#McpCommandFields: {arg?: [...#Text], env?: {[#EnvName]: #Text}}
+#McpServerAlt: {
+	command: {command!: #Text, #McpCommandFields...}
+	url:     {url!: #Url}
+} @go(-)
+#McpServer: or([for _, a in #McpServerAlt {a}]) // D-LAW-1
 #MarketplaceFamily: {
 	bundle!:      #Name // D-KIND-6: the family as a harness installs it: the first segment of `/<bundle>:<moniker>`
 	caption?:     #Text // the words a harness shows for the family
 	category:     *"development" | #SkillCategoryWord
-	mcp_server?:  {[#Name]: #McpServerRow}
+	mcp_server?:  {[#Name]: #McpServer} // the MCP servers the family ships to a harness
 	description?: #Text
 	keyword?:     #TextSet
 	profile?:     [...or(_profileWord)] & list.UniqueItems()
-	server?:      {[#Name]: #Server} // the MCP servers the family ships to a harness
 }
-#ServerAlt: {
-	url:  {url!: #Url}
-	argv: {argv!: [...#Text]}
-}
-#Server: or([for _, a in #ServerAlt {a}])
 
 // --- vocabulary tables (S3) --------------------------------------------------
 // Every closed set of words is a table keyed by word, `<x>Word` is derived from it,

@@ -47,9 +47,11 @@ migration consumes them.
   A list names each package once, with or without a config (D-CANDY-2).
 - `package_repo:` names each repository. Its fields are `url` and optional
   `gpgkey`, both URLs. Registry-specific metadata isn't implied by either URL.
-- `os_override:` uses the same content shape. The signed rule is that the most
-  specific declared key wins: an exact OS node before its family. A schema
-  acceptance test does not prove that an installed renderer applies this order.
+- `os_override:` uses the same content shape. Every key that matches the `os` adds
+  its content: the OS node's own name, its family, and the names it inherits. Of two
+  entries with one name, the most specific stands (D-SRC-2). So a package with another
+  name in each family stands under each family, and not in the candy's own `package:`.
+  A schema acceptance test does not prove that an installed renderer does this.
 
 This fragment is a candy body, not a complete document or an extra
 `candy:` wrapper. It demonstrates shape only.

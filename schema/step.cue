@@ -67,7 +67,6 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 #HarnessStepFields: {
 	harness?:  #Ref @ref(harness)
 	evidence?: [...or(_accessWord)] & list.UniqueItems()
-	fail_on?:  [...#Name] // the outcome names that count as a failure; anything else is a pass
 	artifact?: #AbsPath // the image the harness is shown; a judgement about a screen is still a harness step
 	image?:    [...#AbsPath] // further images shown beside `artifact`
 	mime?:     or(_imageTypeWord) // what the images are
@@ -79,13 +78,8 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	turn?: #Count // the turn ceiling for this run
 	cache?:    #AgentCache // reuse of a committed result between runs
 	checkout?: [...#Repo] // the repositories placed before the run
-	redo?:     #Redo      // what to do when the step fails: re-run it, and when to escalate
 	#StepFields...
 } @go(-)
-
-// The redo policy a harness step may carry: which outcomes trigger a re-run, how many times, and after
-// how many failures the run escalates instead of repeating itself.
-#Redo: {on_fail?: [...#Name], max?: #Count, escalate_after?: #Count}
 
 // D-VERB-5, D-VERB-1: one step alternative per intent (`_intent`): `run` carries its `command` and
 // `guard`; a check carries exactly one verb; the harness intents carry no verb. The loader selects
