@@ -7,7 +7,8 @@ package schema
 // #RunInput — the input of a subcommand's `run` method (D-PROTO-16): its arguments, and where the
 // command was typed. The owning plugin defines the fields of `config` (S10).
 #RunInput: {
-	config!:    #Opaque    // S10: the subcommand's arguments
+	config!:    #Opaque    // S10: the arguments, in the form D-CLI-8 gives them
 	directory!: #Directory // the working directory, or the one `-C` names
 	repo_root?: #Directory // the root of the call's project; absent when the command runs outside one
+	format: *"text" | "json" // D-CLI-4: the form of what the command prints
 } @owner(core)
