@@ -26,8 +26,8 @@ import (
 // gets the empty record `{}`, a present arm.
 //
 // The host supplies the content backend; a host without one refuses the content row. A request
-// for the `secret`, `document`, `command`, `release`, `host_path` or `local_document` row is refused here by that
-// row's name.
+// for the `secret`, `document`, `command`, `node`, `release`, `host_path` or `local_document` row is
+// refused here by that row's name.
 
 // Scope is what the host knows about the call a host request serves (D-PROTO-12).
 type Scope struct {
@@ -186,6 +186,8 @@ func unservedKey(key spec.StoreKeyWire) string {
 		return "secret"
 	case key.Document != nil:
 		return "document"
+	case key.Node != nil:
+		return "node"
 	case key.Command != nil:
 		return "command"
 	case key.Release != "":

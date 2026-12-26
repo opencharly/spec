@@ -4858,8 +4858,11 @@ type KeyWord string
 // A literal host path, or one relative to `~/` or to a root token (D-STORE-13).
 type HostPath string
 
-// A path under `to:`, relative to a root and never escaping it (D-PULL-1).
+// A path below a root names no variable and never leaves the root (D-SCH-7). The type says which root, so core
+// finds the files a node names by their type alone.
 type RelPath string
+
+type VolumePath string
 
 // A mount (D-VOL-2): how a pod or vm mounts one volume. Its key is a declared mount point, or any name
 // with its own `path`. `name` mounts a top-level volume node; without it the mount realizes an implicit
@@ -4903,7 +4906,7 @@ type PullAlt struct {
 	Url struct {
 		Url Url `yaml:"url,omitempty" json:"url"`
 
-		To RelPath `yaml:"to,omitempty" json:"to,omitempty"`
+		To VolumePath `yaml:"to,omitempty" json:"to,omitempty"`
 
 		Sha256 Sha256 `yaml:"sha256,omitempty" json:"sha256,omitempty"`
 
@@ -4929,7 +4932,7 @@ type PullAlt struct {
 	Source struct {
 		Source Ref `yaml:"source,omitempty" json:"source"`
 
-		To RelPath `yaml:"to,omitempty" json:"to,omitempty"`
+		To VolumePath `yaml:"to,omitempty" json:"to,omitempty"`
 	} `yaml:"source,omitempty" json:"source"`
 }
 
@@ -7876,6 +7879,28 @@ type LLMNamedToolChoice struct {
 	Function struct {
 		Name string `yaml:"name,omitempty" json:"name"`
 	} `yaml:"function,omitempty" json:"function"`
+}
+
+// D-PROTO-21: the nodes of the asked kinds, by their name in the load; `file` has each file of its repository that a
+// node names, by its path below that repository's root, and the digest its content has in the store.
+type NodeKey struct {
+	Kind []Word `yaml:"kind,omitempty" json:"kind"`
+}
+
+type NodeSet map[string]LoadNode
+
+type LoadNode struct {
+	Identity Ref `yaml:"identity,omitempty" json:"identity"`
+
+	Kind Word `yaml:"kind,omitempty" json:"kind"`
+
+	Body Opaque `yaml:"body,omitempty" json:"body"`
+
+	Reference map[string]Ref `yaml:"reference,omitempty" json:"reference"`
+
+	Image_registry ImageRegistry `yaml:"image_registry,omitempty" json:"image_registry,omitempty"`
+
+	File map[string]Digest `yaml:"file,omitempty" json:"file"`
 }
 
 // #LoadedDoc — one parsed document of a namespace's flattened file tree (root file OR a flat
