@@ -1,26 +1,13 @@
 package lock
 
-// holder.go — WHO holds a contended flock, discovered from the KERNEL rather than from the lock
-// file's bytes.
-//
-// A wait that ends in failure is only actionable if it can NAME the process being waited on, and
-// the lock file is deliberately content-free (see AcquireFileLock: the pid line was deleted because
-// nothing read it and it implied a staleness mechanism this lock does not have). The kernel
-// already publishes the answer: /proc/<pid>/fdinfo/<fd> carries the file's inode AND every lock
-// held through that descriptor — `lock:\t1: FLOCK  ADVISORY  WRITE <pid> <maj:min:ino> 0 EOF`. A
-// waiter matches the lock file's inode, resolves the owning pid, and reads that pid's command line.
-// No lock-file bytes, no pidfile illusion, and the answer is always CURRENT: a dead holder cannot
-// appear, because the kernel drops its flock on exit. A waiter that merely OPENED the file (not yet
-// holding it) has no `lock:` line and is therefore never mistaken for the holder.
-//
-// Best-effort by design: on a kernel without fdinfo locks, or a platform without /proc, the
-// description degrades to "another process (holder not identifiable on this platform)". The WAIT
-// itself is unaffected — this only changes the report.
+// holder.go names the process that holds a lock, for the report of a waiter. The kernel knows it, and a holder that
+// has ended is not in its answer. The lock file itself says nothing about its holder.
 
 import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -40,16 +27,12 @@ func holderDescription(path string) string {
 	return strings.Join(names, ", ")
 }
 
-// flockHolderPIDs returns the pids that hold an flock on path, matched by the lock file's inode.
-// Empty when the platform/kernel cannot answer (never an error: this is a diagnostic, and a waiter
-// must not fail differently because a diagnostic was unavailable).
+// flockHolderPIDs returns the processes that hold a flock on path, and none where the kernel does not say. It never
+// fails, because a report is no reason for a waiter to fail differently.
 //
-// It reads /proc/locks ONCE (a single file listing every kernel lock: `N: FLOCK ADVISORY WRITE
-// <pid> <maj>:<min>:<inode> START END`) rather than walking /proc/<pid>/fdinfo/* for every process.
-// The walk was O(processes × open-fds) — seconds of syscalls on a loaded host — and it ran INSIDE
-// the bounded-wait failure path, so a "bounded at 200ms" acquire could overshoot its own assertion
-// by seconds under concurrent load. /proc/locks is the kernel's own index, so the lookup is one
-// read regardless of host load (R1 root fix, not a widened assertion).
+// The kernel lists every lock in /proc/locks and hands the list out in parts. When other locks come and go between
+// two parts, a line can be missing. So a holder that is not in the list is looked for among the open files of the
+// processes. That is complete for the processes of this user, but too slow to be the first try.
 func flockHolderPIDs(path string) []int {
 	fi, err := os.Stat(path)
 	if err != nil {
@@ -59,31 +42,58 @@ func flockHolderPIDs(path string) []int {
 	if !ok {
 		return nil
 	}
+	if pids := listedHolderPIDs(st.Ino); len(pids) > 0 {
+		return pids
+	}
+	return openHolderPIDs(st.Ino)
+}
+
+func listedHolderPIDs(inode uint64) []int {
 	data, err := os.ReadFile("/proc/locks")
 	if err != nil {
 		return nil
 	}
-	// inode token in the lock line is `<major>:<minor>:<inode>`; compare the inode.
-	want := fmt.Sprintf("%d", st.Ino)
+	return holdersIn(string(data), inode)
+}
+
+func openHolderPIDs(inode uint64) []int {
+	files, err := filepath.Glob("/proc/[0-9]*/fdinfo/*")
+	if err != nil {
+		return nil
+	}
 	var pids []int
-	seen := map[int]bool{}
-	for _, line := range strings.Split(string(data), "\n") {
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			continue // the process has ended, or belongs to another user
+		}
+		for line := range strings.Lines(string(data)) {
+			if held, ok := strings.CutPrefix(line, "lock:"); ok {
+				pids = append(pids, holdersIn(held, inode)...)
+			}
+		}
+	}
+	slices.Sort(pids)
+	return slices.Compact(pids)
+}
+
+// holdersIn reads the holders of a flock on inode from lines such as
+// `1: FLOCK ADVISORY WRITE 1550021 08:01:52409469 0 EOF`. The line of a waiter has `->` before the FLOCK.
+func holdersIn(lines string, inode uint64) []int {
+	want := strconv.FormatUint(inode, 10)
+	var pids []int
+	for line := range strings.Lines(lines) {
 		fields := strings.Fields(line)
-		// `1: FLOCK ADVISORY WRITE 1550021 08:01:52409469 0 EOF` — 8 fields,
-		// with pid at index 4 and the dev:inode token at index 5.
 		if len(fields) < 6 || fields[1] != "FLOCK" {
 			continue
 		}
-		devInode := strings.Split(fields[5], ":")
-		if len(devInode) != 3 || devInode[2] != want {
+		device := strings.Split(fields[5], ":")
+		if len(device) != 3 || device[2] != want {
 			continue
 		}
-		pid, perr := strconv.Atoi(fields[4])
-		if perr != nil || seen[pid] {
-			continue
+		if pid, err := strconv.Atoi(fields[4]); err == nil && !slices.Contains(pids, pid) {
+			pids = append(pids, pid)
 		}
-		seen[pid] = true
-		pids = append(pids, pid)
 	}
 	return pids
 }
