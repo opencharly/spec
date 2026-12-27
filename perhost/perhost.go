@@ -1,7 +1,7 @@
 // Package perhost is THE single reader and writer of the per-host charly config
 // (~/.config/charly/charly.yml, honoring CHARLY_DEPLOY_CONFIG).
 //
-// The file is a SHARED document: the deploy overlay, the git-ref cache, the install ledger and the
+// The file is a SHARED document: the deploy overlay, the install ledger and the
 // system info all live in it as top-level sections, written by DIFFERENT charly commands that can
 // run CONCURRENTLY. Four independent copies of "take <path>.lock, read the yaml.Node, find-or-create
 // my key, marshal, tempfile+rename" grew here, and the copies disagreed about the contract in ways
@@ -133,7 +133,7 @@ func Apply(path string, mutate func(root *yaml.Node) (changed bool, err error)) 
 	return nil
 }
 
-// Get returns the value node at the given key path (e.g. Get(root, "cache", "git", "bypass")), or
+// Get returns the value node at the given key path (e.g. Get(root, "ledger", "deploys", "web")), or
 // nil when any step is absent or not a mapping.
 func Get(root *yaml.Node, keys ...string) *yaml.Node {
 	n := root

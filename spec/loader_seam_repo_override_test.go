@@ -8,8 +8,7 @@ import (
 // Compile-time pin of the override-precedence seam (charly #587's named follow-up wave):
 // this METHOD EXPRESSION type-checks ONLY IF ProjectLoader declares RepoOverrideDir with
 // exactly this signature — drop the method or change the shape and the spec package fails
-// to build. It is the interface analogue of TestRefsCollectSeams_LatestTagSeam's
-// compiles-only-if contract, for the seam that carries loaderkit's ONE CHARLY_REPO_OVERRIDE
+// to build. It is for the seam that carries loaderkit's ONE CHARLY_REPO_OVERRIDE
 // parse (sdk #251) to charly core, which may not import the sdk
 // (charly/import_purity_test.go) and reaches it through requireProjectLoader().
 var _ func(ProjectLoader, string) (string, bool, error) = ProjectLoader.RepoOverrideDir

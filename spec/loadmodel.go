@@ -51,11 +51,6 @@ type UnifiedFile struct {
 	Deploy   map[string]DeployNode `yaml:"deploy,omitempty" json:"deploy,omitempty"`
 	Provides *ProvidesConfig       `yaml:"provides,omitempty" json:"provides,omitempty"`
 
-	// Cache is the per-host LOCAL cache status (git metadata cache). Lives in the
-	// per-host charly.yml ($XDG_CONFIG_HOME/charly/charly.yml) — the single home for local
-	// system state — NOT in ad-hoc JSON files under $XDG_CACHE_HOME/charly/repos. Shape:
-	// schema/cache.cue #CacheConfig.
-	Cache *CacheConfig `yaml:"cache,omitempty" json:"cache,omitempty"`
 	// Ledger is the per-host INSTALL LEDGER (deploy/candy/step records). The
 	// unified home for what is installed on this host, replacing the per-deploy
 	// JSON files under ~/.config/charly/installed/. Shape: schema/ledger.cue

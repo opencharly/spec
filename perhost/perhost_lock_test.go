@@ -62,7 +62,7 @@ func TestUpdateWaitsForTheCallersLock(t *testing.T) {
 	done := make(chan error, 1)
 	go func() {
 		done <- Update(path, func(root *yaml.Node) (bool, error) {
-			return Set(root, scalar("v1"), "cache", "git", "bypass"), nil
+			return Set(root, scalar("v1"), "tool", "part", "flag"), nil
 		})
 	}()
 	select {

@@ -101,12 +101,6 @@
     },
     {
       "kind": "field",
-      "name": "DefaultBranches",
-      "replacedBy": "HeadBranch",
-      "why": "git's default branch is a repository's HEAD branch, named for what it is (DESIGN D-DEF-1, D-NAME-3)"
-    },
-    {
-      "kind": "field",
       "name": "HasDefault",
       "type": "CLIArg",
       "replacedBy": "Default",
@@ -155,12 +149,6 @@
       "name": "env_default",
       "replacedBy": "env",
       "why": "a template's env default is an env use's `default` (DESIGN D-DEF-1)"
-    },
-    {
-      "kind": "config-key",
-      "name": "default_branches",
-      "replacedBy": "head_branch",
-      "why": "git's default branch is a repository's HEAD branch (DESIGN D-DEF-1, D-NAME-3)"
     },
     {
       "kind": "config-key",
