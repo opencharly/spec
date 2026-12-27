@@ -8,6 +8,8 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 	"cuelang.org/go/cue/load"
+	pb "github.com/opencharly/spec/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 // DESIGN §4's method table, word for word: one row per method, plus the two control methods
@@ -23,7 +25,7 @@ func TestMethodTableIsDesigns(t *testing.T) {
 	}
 	slices.Sort(words)
 	want := []string{"activate", "admit", "audit", "bind", "build", "call", "capture", "check",
-		"closure", "commit", "delete", "enumerate", "erase", "exec", "forward", "get", "grant", "lease", "list", "log", "migrate", "project", "put", "read", "realize", "report",
+		"closure", "commit", "console", "copy", "delete", "enumerate", "erase", "exec", "forward", "get", "grant", "lease", "list", "log", "migrate", "project", "put", "read", "realize", "report",
 		"resolve", "restore", "run", "status", "step", "transition", "unbind", "validate", "venue", "write"}
 	if !slices.Equal(words, want) {
 		t.Fatalf("method table rows = %v, want DESIGN §4's %v", words, want)
@@ -37,7 +39,7 @@ func TestMethodTableIsDesigns(t *testing.T) {
 	var got []string
 	_ = streams.Decode(&got)
 	slices.Sort(got)
-	if wantStream := []string{"capture", "exec", "log", "realize", "restore", "run"}; !slices.Equal(got, wantStream) {
+	if wantStream := []string{"capture", "console", "copy", "exec", "log", "realize", "restore", "run"}; !slices.Equal(got, wantStream) {
 		t.Errorf("streaming methods = %v, want %v", got, wantStream)
 	}
 }
@@ -86,4 +88,25 @@ func loadCUE(t *testing.T, ctx *cue.Context, dir string) cue.Value {
 		t.Fatalf("build %s: %v", dir, err)
 	}
 	return v
+}
+
+// TestTheDirectionOfEachStream holds the RPC of every row to DESIGN's table of the streaming methods (D-PROTO-10):
+// the caller of `run`, `exec`, `copy` and `console` sends more than its input, and no other caller does.
+func TestTheDirectionOfEachStream(t *testing.T) {
+	table := loadCUE(t, cuecontext.New(), "../../schema").LookupPath(cue.ParsePath("method"))
+	rpcs := pb.File_plugin_proto.Services().ByName("Charly").Methods()
+	bothWays := []string{"run", "exec", "copy", "console"}
+	for it, _ := table.Fields(); it.Next(); {
+		word := it.Selector().Unquoted()
+		rpc := rpcs.ByName(protoreflect.Name(word))
+		if rpc == nil {
+			t.Errorf("%s has no RPC", word)
+			continue
+		}
+		streams, _ := it.Value().LookupPath(cue.ParsePath("stream")).Bool()
+		if rpc.IsStreamingServer() != streams || rpc.IsStreamingClient() != slices.Contains(bothWays, word) {
+			t.Errorf("%s: the caller streams %t and the plugin %t, want %t and %t", word,
+				rpc.IsStreamingClient(), rpc.IsStreamingServer(), slices.Contains(bothWays, word), streams)
+		}
+	}
 }

@@ -60,6 +60,8 @@ const (
 	Charly_Log_FullMethodName        = "/charlyplugin.Charly/log"
 	Charly_Capture_FullMethodName    = "/charlyplugin.Charly/capture"
 	Charly_Restore_FullMethodName    = "/charlyplugin.Charly/restore"
+	Charly_Copy_FullMethodName       = "/charlyplugin.Charly/copy"
+	Charly_Console_FullMethodName    = "/charlyplugin.Charly/console"
 	Charly_Run_FullMethodName        = "/charlyplugin.Charly/run"
 	Charly_Exec_FullMethodName       = "/charlyplugin.Charly/exec"
 	Charly_Describe_FullMethodName   = "/charlyplugin.Charly/describe"
@@ -104,6 +106,8 @@ type CharlyClient interface {
 	Log(ctx context.Context, in *LogInput, opts ...grpc.CallOption) (Charly_LogClient, error)
 	Capture(ctx context.Context, in *CaptureInput, opts ...grpc.CallOption) (Charly_CaptureClient, error)
 	Restore(ctx context.Context, in *RestoreInput, opts ...grpc.CallOption) (Charly_RestoreClient, error)
+	Copy(ctx context.Context, opts ...grpc.CallOption) (Charly_CopyClient, error)
+	Console(ctx context.Context, opts ...grpc.CallOption) (Charly_ConsoleClient, error)
 	Run(ctx context.Context, opts ...grpc.CallOption) (Charly_RunClient, error)
 	Exec(ctx context.Context, opts ...grpc.CallOption) (Charly_ExecClient, error)
 	// the plugin's identity and methods, read once on connect (D-PROTO-5): its module and the methods it serves for every key, each a method of that key's role
@@ -518,8 +522,70 @@ func (x *charlyRestoreClient) Recv() (*StreamFrame, error) {
 	return m, nil
 }
 
+func (c *charlyClient) Copy(ctx context.Context, opts ...grpc.CallOption) (Charly_CopyClient, error) {
+	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[4], Charly_Copy_FullMethodName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &charlyCopyClient{stream}
+	return x, nil
+}
+
+type Charly_CopyClient interface {
+	Send(*TerminalFrame) error
+	Recv() (*TerminalFrame, error)
+	grpc.ClientStream
+}
+
+type charlyCopyClient struct {
+	grpc.ClientStream
+}
+
+func (x *charlyCopyClient) Send(m *TerminalFrame) error {
+	return x.ClientStream.SendMsg(m)
+}
+
+func (x *charlyCopyClient) Recv() (*TerminalFrame, error) {
+	m := new(TerminalFrame)
+	if err := x.ClientStream.RecvMsg(m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+func (c *charlyClient) Console(ctx context.Context, opts ...grpc.CallOption) (Charly_ConsoleClient, error) {
+	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[5], Charly_Console_FullMethodName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &charlyConsoleClient{stream}
+	return x, nil
+}
+
+type Charly_ConsoleClient interface {
+	Send(*TerminalFrame) error
+	Recv() (*TerminalFrame, error)
+	grpc.ClientStream
+}
+
+type charlyConsoleClient struct {
+	grpc.ClientStream
+}
+
+func (x *charlyConsoleClient) Send(m *TerminalFrame) error {
+	return x.ClientStream.SendMsg(m)
+}
+
+func (x *charlyConsoleClient) Recv() (*TerminalFrame, error) {
+	m := new(TerminalFrame)
+	if err := x.ClientStream.RecvMsg(m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
 func (c *charlyClient) Run(ctx context.Context, opts ...grpc.CallOption) (Charly_RunClient, error) {
-	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[4], Charly_Run_FullMethodName, opts...)
+	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[6], Charly_Run_FullMethodName, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -550,7 +616,7 @@ func (x *charlyRunClient) Recv() (*TerminalFrame, error) {
 }
 
 func (c *charlyClient) Exec(ctx context.Context, opts ...grpc.CallOption) (Charly_ExecClient, error) {
-	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[5], Charly_Exec_FullMethodName, opts...)
+	stream, err := c.cc.NewStream(ctx, &Charly_ServiceDesc.Streams[7], Charly_Exec_FullMethodName, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -636,6 +702,8 @@ type CharlyServer interface {
 	Log(*LogInput, Charly_LogServer) error
 	Capture(*CaptureInput, Charly_CaptureServer) error
 	Restore(*RestoreInput, Charly_RestoreServer) error
+	Copy(Charly_CopyServer) error
+	Console(Charly_ConsoleServer) error
 	Run(Charly_RunServer) error
 	Exec(Charly_ExecServer) error
 	// the plugin's identity and methods, read once on connect (D-PROTO-5): its module and the methods it serves for every key, each a method of that key's role
@@ -750,6 +818,12 @@ func (UnimplementedCharlyServer) Capture(*CaptureInput, Charly_CaptureServer) er
 }
 func (UnimplementedCharlyServer) Restore(*RestoreInput, Charly_RestoreServer) error {
 	return status.Errorf(codes.Unimplemented, "method Restore not implemented")
+}
+func (UnimplementedCharlyServer) Copy(Charly_CopyServer) error {
+	return status.Errorf(codes.Unimplemented, "method Copy not implemented")
+}
+func (UnimplementedCharlyServer) Console(Charly_ConsoleServer) error {
+	return status.Errorf(codes.Unimplemented, "method Console not implemented")
 }
 func (UnimplementedCharlyServer) Run(Charly_RunServer) error {
 	return status.Errorf(codes.Unimplemented, "method Run not implemented")
@@ -1400,6 +1474,58 @@ func (x *charlyRestoreServer) Send(m *StreamFrame) error {
 	return x.ServerStream.SendMsg(m)
 }
 
+func _Charly_Copy_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(CharlyServer).Copy(&charlyCopyServer{stream})
+}
+
+type Charly_CopyServer interface {
+	Send(*TerminalFrame) error
+	Recv() (*TerminalFrame, error)
+	grpc.ServerStream
+}
+
+type charlyCopyServer struct {
+	grpc.ServerStream
+}
+
+func (x *charlyCopyServer) Send(m *TerminalFrame) error {
+	return x.ServerStream.SendMsg(m)
+}
+
+func (x *charlyCopyServer) Recv() (*TerminalFrame, error) {
+	m := new(TerminalFrame)
+	if err := x.ServerStream.RecvMsg(m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+func _Charly_Console_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(CharlyServer).Console(&charlyConsoleServer{stream})
+}
+
+type Charly_ConsoleServer interface {
+	Send(*TerminalFrame) error
+	Recv() (*TerminalFrame, error)
+	grpc.ServerStream
+}
+
+type charlyConsoleServer struct {
+	grpc.ServerStream
+}
+
+func (x *charlyConsoleServer) Send(m *TerminalFrame) error {
+	return x.ServerStream.SendMsg(m)
+}
+
+func (x *charlyConsoleServer) Recv() (*TerminalFrame, error) {
+	m := new(TerminalFrame)
+	if err := x.ServerStream.RecvMsg(m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
 func _Charly_Run_Handler(srv interface{}, stream grpc.ServerStream) error {
 	return srv.(CharlyServer).Run(&charlyRunServer{stream})
 }
@@ -1644,6 +1770,18 @@ var Charly_ServiceDesc = grpc.ServiceDesc{
 			StreamName:    "restore",
 			Handler:       _Charly_Restore_Handler,
 			ServerStreams: true,
+		},
+		{
+			StreamName:    "copy",
+			Handler:       _Charly_Copy_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
+		},
+		{
+			StreamName:    "console",
+			Handler:       _Charly_Console_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
 		},
 		{
 			StreamName:    "run",
