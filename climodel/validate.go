@@ -117,7 +117,8 @@ func receive(ctx *cue.Context, schemaValue cue.Value, definition string, payload
 	if err := oneValue(payload); err != nil {
 		return sent, held, fmt.Errorf("%s: %w", definition, err)
 	}
-	expr, err := cuejson.Extract(definition, payload)
+	// CUE takes no byte order mark within its text, and JSON has one only in a string, where its escape is the same.
+	expr, err := cuejson.Extract(definition, bytes.ReplaceAll(payload, []byte("\ufeff"), []byte(`\ufeff`)))
 	if err != nil {
 		return sent, held, fmt.Errorf("%s: %w", definition, err)
 	}

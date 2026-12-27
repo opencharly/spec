@@ -1,10 +1,12 @@
 package climodel
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"sync"
 	"testing"
+	"unicode/utf8"
 
 	"cuelang.org/go/cue/cuecontext"
 
@@ -94,4 +96,25 @@ func TestAMessageArrivesWhole(t *testing.T) {
 		})
 	}
 	reads.Wait()
+}
+
+// Every character that JSON takes in a string arrives as it is, also the byte order mark, which CUE takes in none of
+// its text. A key may have the mark too.
+func TestEveryCharacterOfAStringArrives(t *testing.T) {
+	var all strings.Builder
+	for r := rune(0x20); r <= utf8.MaxRune; r++ {
+		if utf8.ValidRune(r) && r != '"' && r != '\\' {
+			all.WriteRune(r)
+		}
+	}
+	for key, text := range map[string]string{"a": "\ufeff", "\ufeffb": "\ufeffa", `\` + "\ufeff": `\` + "\ufeff", "c": all.String()} {
+		payload, err := json.Marshal(map[string]string{key: text})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got map[string]string
+		if err := DecodeReceivedJSON("#Opaque", payload, &got); err != nil || got[key] != text {
+			t.Errorf("%+q, a text of %d bytes: %v", key, len(text), err)
+		}
+	}
 }
