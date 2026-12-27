@@ -48,7 +48,7 @@ func TestRunCaptureAsRunsAsTheNamedUser(t *testing.T) {
 			if want != me {
 				needsUser(t, name)
 			}
-			out, errs, exit, err := RunCaptureAs(t.Context(), ShellExecutor{}, "id -un; echo problem >&2; exit 7", spec.Name(name))
+			out, errs, exit, err := RunCaptureAs(t.Context(), ShellExecutor{}, "id -un; echo problem >&2; exit 7", spec.Account(name))
 			if err != nil || strings.TrimSpace(out) != want || strings.TrimSpace(errs) != "problem" || exit != 7 {
 				t.Errorf("stdout %q, stderr %q, exit %d, %v; want %s, problem, 7", out, errs, exit, err, want)
 			}
@@ -76,7 +76,7 @@ func TestTheVariablesOfAVenueStandInNoCommandLine(t *testing.T) {
 			if name != "" && name != me {
 				needsUser(t, name)
 			}
-			out, errs, _, err := RunCaptureAs(t.Context(), venue, `printf %s "$TOKEN|$LANE_ITEM|$charly_env_TOKEN"; cat /proc/[0-9]*/cmdline 2>/dev/null | tr '\0' ' ' | grep -c 'of two line[s]' >&2`, spec.Name(name))
+			out, errs, _, err := RunCaptureAs(t.Context(), venue, `printf %s "$TOKEN|$LANE_ITEM|$charly_env_TOKEN"; cat /proc/[0-9]*/cmdline 2>/dev/null | tr '\0' ' ' | grep -c 'of two line[s]' >&2`, spec.Account(name))
 			if err != nil || out != token+"|one|" || strings.TrimSpace(errs) != "0" {
 				t.Errorf("the command has %q, and %s command lines have the value; %v", out, strings.TrimSpace(errs), err)
 			}
@@ -100,7 +100,7 @@ func TestRunCaptureAsEndsAnotherUsersProcessesAtTheDeadline(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 			defer cancel()
 			start := time.Now()
-			_, _, _, _ = RunCaptureInputAs(ctx, ShellExecutor{}, fmt.Sprintf("%s & echo started; sleep %.0f", child, life.Seconds()), spec.Name(c.name), c.input)
+			_, _, _, _ = RunCaptureInputAs(ctx, ShellExecutor{}, fmt.Sprintf("%s & echo started; sleep %.0f", child, life.Seconds()), spec.Account(c.name), c.input)
 			if took := time.Since(start); took >= life {
 				t.Errorf("the command returned after %s: it ran to its end", took)
 			}

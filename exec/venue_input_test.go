@@ -54,7 +54,7 @@ func TestAnotherUserReadsTheInput(t *testing.T) {
 	for _, name := range []string{"root", "nobody"} {
 		t.Run(name, func(t *testing.T) {
 			needsUser(t, name)
-			stdout, stderr, exit, err := RunCaptureInputAs(t.Context(), ShellExecutor{}, "id -un; cat", spec.Name(name), strings.NewReader("a key"))
+			stdout, stderr, exit, err := RunCaptureInputAs(t.Context(), ShellExecutor{}, "id -un; cat", spec.Account(name), strings.NewReader("a key"))
 			if err != nil || exit != 0 || stdout != name+"\na key" {
 				t.Errorf("stdout %q, stderr %q, exit %d, error %v", stdout, stderr, exit, err)
 			}
