@@ -6526,26 +6526,6 @@ type InstallerSeedContext struct {
 	Answers map[string]string `yaml:"answer,omitempty" json:"answer,omitempty"`
 }
 
-// CUE schema for the `doc` KIND — the one documentation-site node of a repository: which
-// reference projections the site emits, which hand-authored trees the generated pages sit
-// beside, and the landing page's source. The site documents the project and what it imports
-// (D-PROTO-21). A `doc:` node is a top-level entity, `<name>: {doc: <#Doc body>}`, discovered by
-// the same walk that surfaces `skill:`, `hook:` and `marketplace:` entities, and served by
-// the documentation plugin (candy/plugin-docs).
-//
-//   - projection — the reference projections the site emits (all of them by default).
-//   - hand_authored — the hand-written trees of the site; the generator never writes them.
-//   - landing — the document the landing page is projected from.
-type Doc struct {
-	Description Text `yaml:"description,omitempty" json:"description"`
-
-	Projection []string `yaml:"projection,omitempty" json:"projection"`
-
-	HandAuthored []string `yaml:"hand_authored,omitempty" json:"hand_authored,omitempty"`
-
-	Landing Text `yaml:"landing,omitempty" json:"landing,omitempty"`
-}
-
 // #CredentialHealth is the credential-store health snapshot. Rendered into the
 // doctor "secret storage" checks by the plugin.
 type CredentialHealth struct {
