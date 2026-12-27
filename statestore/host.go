@@ -185,6 +185,8 @@ func unservedKey(key spec.StoreKeyWire) string {
 		return "secret"
 	case key.Grant != nil:
 		return "grant"
+	case key.Publication != nil:
+		return "publication"
 	case key.Document != nil:
 		return "document"
 	case key.Node != nil:

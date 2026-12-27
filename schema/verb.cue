@@ -60,21 +60,19 @@ _busWord: [for w, _ in _bus {w}]
 // `present` (exists and is active: installed, running, mounted, resolvable, up, listening), and a
 // matcher per attribute it observes (D-ROLE-5).
 #PresenceFields: {present: *true | bool}
-#FileCheck:        {path!: #AbsPath, #PresenceFields..., content?: #Matcher, mode?: #FileMode, owner?: #Name, group_of?: #Name, sha256?: #Matcher, size?: #Matcher, link_target?: #Matcher, filetype?: or(_fileTypeWord)}
-#PackageCheck: {name!: #Package, #PresenceFields..., version?: #Matcher, package_map?: {[#Name]: #Package}, revision?: #Matcher, hash?: #Matcher} // an OS or a manager package
-// `revision` and `hash` are a MANAGER package's own identity: a helm release's revision and the digest of
-// the values it was rendered from. An OS package names neither.
+#FileCheck:        {path!: #AbsPath, #PresenceFields..., content?: #Matcher, mode?: #FileMode, owner?: #Text, group_of?: #Text, sha256?: #Matcher, size?: #Matcher, link_target?: #Matcher, filetype?: or(_fileTypeWord)}
+#PackageCheck: {name!: #OsPackage, #PresenceFields..., version?: #Matcher, package_map?: {[#Name]: #OsPackage}} // D-VERB-2
 // `package_map` is the per-OS name override the check resolves BEFORE reading the package, so one
 // authored check spans operating systems whose package names differ (`openssh` here, `openssh-server` there).
-#ServiceCheck:     {name!: #Name, #PresenceFields..., enabled?: bool, scope?: *"system" | or(_scopeWord), none_failed?: bool, ignore?: #NameSet}
+#ServiceCheck:     {name!: #Text, #PresenceFields..., enabled?: bool, scope?: *"system" | #ScopeWord, none_failed?: bool, ignore?: #TextSet}
 #ProcessCheck:     {name!: #Text, #PresenceFields...}
 #PortCheck:        {port!: #Port, host?: #Hostname, #PresenceFields..., reachable?: bool}
-#UserCheck:        {name!: #Name, #PresenceFields..., uid?: #Count, gid?: #Count, group?: #NameSet, not_group?: #NameSet, home?: #AbsPath, shell?: #AbsPath, linger?: bool}
-#GroupCheck:       {name!: #Name, #PresenceFields..., gid?: #Count, user?: #NameSet}
+#UserCheck:        {name!: #Text, #PresenceFields..., uid?: #AccountNumber @go(Uid,optional=nillable), gid?: #AccountNumber @go(Gid,optional=nillable), group?: #TextSet, not_group?: #TextSet, home?: #AbsPath, shell?: #AbsPath, linger?: bool}
+#GroupCheck:       {name!: #Text, #PresenceFields..., gid?: #AccountNumber @go(Gid,optional=nillable), user?: #TextSet}
 #MountCheck:       {path!: #AbsPath, #PresenceFields..., fstype?: #Matcher, writable?: bool, opt?: #TextSet, source?: #Text}
 #KernelParamCheck: {name!: #Text, #PresenceFields..., value?: #Matcher}
 #DnsCheck:         {name!: #Hostname, #PresenceFields..., address?: #AddressChecks, server?: #Text}
-#InterfaceCheck:   {name!: #Name, #PresenceFields..., address?: #AddressChecks, mtu?: #Matcher}
+#InterfaceCheck:   {name!: #Text, #PresenceFields..., address?: #AddressChecks, mtu?: #Matcher}
 // D-VERB-8: an http check reaches a URL, or a provided endpoint by its name: the endpoint form takes
 // its scheme, host, port and path from that endpoint where the check runs, never from the author.
 #HttpRequestFields: {
@@ -136,8 +134,8 @@ _busWord: [for w, _ in _bus {w}]
 #McpCheckEndpoint: {endpoint!: #Name}
 // `name` absent lists the server's tools; present asserts that tool exists (D-NAME-1: a list-valued
 // observation keeps its singular key).
-#McpCheckTool: {endpoint!: #Name, name?: #Name}
-#McpCheckCall: {endpoint!: #Name, tool!: #Name, config?: #Opaque} // S10: the tool's own input
+#McpCheckTool: {endpoint!: #Name, name?: #Text}
+#McpCheckCall: {endpoint!: #Name, tool!: #Text, config?: #Opaque} // S10: the tool's own input
 // One observation of a screen, over whatever display transport the venue serves (VNC, SPICE, a
 // compositor, an IP-KVM): what it shows or holds. A recording is `instrument`; a judgement about a
 // screen is a `harness_check` whose `evidence` includes `display`. D-VERB-1: no operation presses a key,

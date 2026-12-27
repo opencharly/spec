@@ -105,7 +105,7 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 	input, err := json.Marshal(spec.ExecInput{
 		Identity: spec.Ref(e.identity),
 		Command:  []spec.Text{"sh", "-c", spec.Text(script)},
-		Run_as:   spec.Name(runAs),
+		Run_as:   spec.Account(runAs),
 	})
 	if err != nil {
 		return -1, err

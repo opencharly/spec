@@ -64,7 +64,7 @@ package schema
 		after?:     #NameSet
 		background: *false | bool
 		timeout:    *"60s" | #Duration
-		run_as?:    #Name
+		run_as?:    #Account
 	}
 	source: {
 		source!: #Ref @ref(source)
