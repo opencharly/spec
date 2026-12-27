@@ -3,6 +3,7 @@ package exec
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"google.golang.org/grpc"
@@ -68,12 +69,32 @@ func TestExecWithoutAnIdentityNamesNone(t *testing.T) {
 	}
 }
 
-func TestRunCaptureAsNamesTheUser(t *testing.T) {
-	c := &venueClient{venue: []*pb.TerminalFrame{{StreamJson: []byte(`{"exit":{"exit_status":0}}`)}}}
-	if _, _, _, err := NewInProcExecutor(c, "").RunCaptureAs(t.Context(), "id -un", "arch"); err != nil {
-		t.Fatal(err)
-	}
-	if got, want := string(c.sent[0].GetInputJson()), `{"command":["sh","-c","id -un"],"run_as":"arch"}`; got != want {
-		t.Errorf("sent %s, want %s", got, want)
+// The user of a command goes to core as the message of the caller has it: an account of the venue, and no name of
+// charly (D-NAME-2). Without one the command runs as the deployment's user.
+func TestACommandNamesItsUser(t *testing.T) {
+	check := spec.CheckInput{Run_as: "_www"}
+	for name, c := range map[string]struct {
+		call func(*Executor) error
+		user any
+	}{
+		"RunCaptureAs": {func(e *Executor) error {
+			_, _, _, err := e.RunCaptureAs(t.Context(), "id -un", check.Run_as)
+			return err
+		}, "_www"},
+		"RunCaptureInput": {func(e *Executor) error {
+			_, _, _, err := e.RunCaptureInput(t.Context(), "id -un", check.Run_as, strings.NewReader(""))
+			return err
+		}, "_www"},
+		"RunCapture":      {func(e *Executor) error { _, _, _, err := e.RunCapture(t.Context(), "id -un"); return err }, nil},
+		"GetFile as root": {func(e *Executor) error { _, err := e.GetFile(t.Context(), "/etc/x", true); return err }, "root"},
+		"GetFile":         {func(e *Executor) error { _, err := e.GetFile(t.Context(), "/etc/x", false); return err }, nil},
+	} {
+		core := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}}
+		if err := c.call(NewInProcExecutor(core, "web")); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+		if got := inputOf(t, core.sent)["run_as"]; got != c.user {
+			t.Errorf("%s runs as %v, want %v", name, got, c.user)
+		}
 	}
 }

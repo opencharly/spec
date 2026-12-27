@@ -32,44 +32,15 @@ func TestVerbIsExactlyOne(t *testing.T) {
 	}
 }
 
-// TestBrowserAndScreenChecksOnlyObserve: no operation of `cdp` or `display` changes state (D-VERB-1),
-// and a `cdp` check names the endpoint of its browser (D-CAP-8).
-func TestBrowserAndScreenChecksOnlyObserve(t *testing.T) {
-	for _, ok := range []string{
-		`{cdp: {status: {endpoint: "browser"}}}`,
-		`{cdp: {tab: {endpoint: "browser"}}}`,
-		`{cdp: {text: {endpoint: "browser", url: "http://127.0.0.1:8080/"}}}`,
-		`{cdp: {screenshot: {endpoint: "browser"}}}`,
-		`{display: {status: {}}}`,
-		`{display: {screenshot: {}}}`,
-		`{display: {window: {app_id: "foot"}}}`,
-		`{display: {clipboard: {}}}`,
-		`{display: {surface: {name: "bar"}}}`,
-		`{display: {screen: {name: "eDP-1"}}}`,
-	} {
-		if err := unifyDefFinal(t, "#Verb", ok); err != nil {
-			t.Errorf("%s was rejected: %v", ok, err)
+// TestAVerbOfAPluginHasNoInputHere: the module of its plugin says what `cdp`, `dbus` and `display` take (D-SCH-11). spec
+// keeps the word, and that such a check observes a deployment (D-VERB-7).
+func TestAVerbOfAPluginHasNoInputHere(t *testing.T) {
+	for _, verb := range []string{"cdp", "dbus", "display"} {
+		if err := unifyDef(t, "#Verb", `{`+verb+`: {anything: 1}, phase: "ready"}`); err != nil {
+			t.Errorf("%s was rejected: %v", verb, err)
 		}
-	}
-	for _, bad := range []string{
-		`{cdp: {status: {}}}`,
-		`{cdp: {tab: {}}}`,
-		`{cdp: {text: {url: "http://127.0.0.1:8080/"}}}`,
-		`{cdp: {screenshot: {}}}`,
-		`{cdp: {open: {url: "http://127.0.0.1:8080/"}}}`,
-		`{cdp: {session: {action: "start"}}}`,
-		`{display: {key: {key: "Return"}}}`,
-		`{display: {type: {text: "echo hello"}}}`,
-		`{display: {click: {x: 1, y: 1}}}`,
-		`{display: {mouse: {x: 1, y: 1}}}`,
-		`{display: {focus: {target: "foot"}}}`,
-		`{display: {close: {target: "foot"}}}`,
-		`{display: {minimize: {target: "foot"}}}`,
-		`{display: {clipboard: {action: "set", text: "hello"}}}`,
-		`{display: {exec: {command: "true"}}}`,
-	} {
-		if err := unifyDefFinal(t, "#Verb", bad); err == nil {
-			t.Errorf("%s must be rejected", bad)
+		if err := unifyDef(t, "#Verb", `{`+verb+`: {anything: 1}, phase: "artifact"}`); err == nil {
+			t.Errorf("a check of %s must not observe an artifact", verb)
 		}
 	}
 }

@@ -21,7 +21,7 @@ package schema
 // #Instrument is one recording attached to a run: what it records.
 #Instrument: {record!: or(_recorderWord)}
 
-_recorder: {display: {}, console: {}, log: {}, audio: {}} @vocab(spec)
+_recorder: {display: {}, console: {}, log: {}} @vocab(spec)
 _recorderWord: [for w, _ in _recorder {w}]
 
 // #EvidenceRow — ONE machine-written evidence-manifest row

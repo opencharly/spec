@@ -96,7 +96,7 @@ func (e *Executor) Venue(context.Context) (string, error) { return e.identity, n
 // exec runs script on the venue as runAs (empty: the deployment's user), relaying stdin and its end when
 // non-nil and writing chunks to stdout/stderr. It returns the exit status. A stdin that cannot be read ends the
 // command, which would take what it has for the whole input.
-func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+func (e *Executor) exec(ctx context.Context, script string, runAs spec.Account, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel() // a refused message ends the command too
 	stream, err := e.client.Exec(ctx)
@@ -106,7 +106,7 @@ func (e *Executor) exec(ctx context.Context, script, runAs string, stdin io.Read
 	input, err := json.Marshal(spec.ExecInput{
 		Identity: spec.Ref(e.identity),
 		Command:  []spec.Text{"sh", "-c", spec.Text(script)},
-		Run_as:   spec.Name(runAs),
+		Run_as:   runAs,
 	})
 	if err != nil {
 		return -1, err
@@ -206,12 +206,12 @@ func (e *Executor) RunUser(ctx context.Context, script string, _ []byte) error {
 
 // output runs script and returns what it wrote to stdout. A non-zero exit is an error with the status and what the
 // command said on stderr.
-func (e *Executor) output(ctx context.Context, script, runAs string) (string, error) {
+func (e *Executor) output(ctx context.Context, script string, runAs spec.Account) (string, error) {
 	return e.outputInput(ctx, script, runAs, nil)
 }
 
 // outputInput is output for a command that reads stdin.
-func (e *Executor) outputInput(ctx context.Context, script, runAs string, stdin io.Reader) (string, error) {
+func (e *Executor) outputInput(ctx context.Context, script string, runAs spec.Account, stdin io.Reader) (string, error) {
 	stdout, stderr, exit, err := e.execCollect(ctx, script, runAs, stdin)
 	if err != nil {
 		return "", err
@@ -235,7 +235,7 @@ func shellQuote(s string) string {
 // PutFile places content at a path on the venue, as root when ownerRoot is set. The content is the command's input
 // (D-PROTO-10) and never an argument: an argument holds 128 KiB at most, and every user of the venue reads it.
 func (e *Executor) PutFile(ctx context.Context, remotePath string, content []byte, mode uint32, ownerRoot bool) error {
-	user := ""
+	var user spec.Account
 	if ownerRoot {
 		user = "root"
 	}
@@ -251,14 +251,14 @@ func (e *Executor) RunCapture(ctx context.Context, script string) (stdout, stder
 }
 
 // RunCaptureAs is RunCapture as a user of the venue: the `run_as` of the step it serves (D-VERB-3).
-func (e *Executor) RunCaptureAs(ctx context.Context, script string, user spec.Name) (stdout, stderr string, exit int, err error) {
-	return e.execCollect(ctx, script, string(user), nil)
+func (e *Executor) RunCaptureAs(ctx context.Context, script string, user spec.Account) (stdout, stderr string, exit int, err error) {
+	return e.execCollect(ctx, script, user, nil)
 }
 
 // RunCaptureInput is RunCaptureAs with an input: the command reads it on its stdin, up to its end. A secret goes this
 // way, because every user of the venue can read the arguments of a command.
-func (e *Executor) RunCaptureInput(ctx context.Context, script string, user spec.Name, input io.Reader) (stdout, stderr string, exit int, err error) {
-	return e.execCollect(ctx, script, string(user), input)
+func (e *Executor) RunCaptureInput(ctx context.Context, script string, user spec.Account, input io.Reader) (stdout, stderr string, exit int, err error) {
+	return e.execCollect(ctx, script, user, input)
 }
 
 // RunInteractive runs a command wired to the operator's live terminal.
@@ -293,7 +293,7 @@ func (e *Executor) VenueRunSilent(ctx context.Context, script string) error {
 // GetFile reads a venue file back (asRoot reads it via sudo).
 func (e *Executor) GetFile(ctx context.Context, path string, asRoot bool) ([]byte, error) {
 	script := fmt.Sprintf("base64 < %s", shellQuote(path))
-	user := ""
+	var user spec.Account
 	if asRoot {
 		user = "root"
 	}
@@ -304,7 +304,7 @@ func (e *Executor) GetFile(ctx context.Context, path string, asRoot bool) ([]byt
 	return base64.StdEncoding.DecodeString(strings.TrimSpace(stdout))
 }
 
-func (e *Executor) execCollect(ctx context.Context, script, runAs string, stdin io.Reader) (stdout, stderr string, exit int, err error) {
+func (e *Executor) execCollect(ctx context.Context, script string, runAs spec.Account, stdin io.Reader) (stdout, stderr string, exit int, err error) {
 	var out, errOut strings.Builder
 	exit, err = e.exec(ctx, script, runAs, stdin, &out, &errOut)
 	return out.String(), errOut.String(), exit, err

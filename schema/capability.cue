@@ -30,7 +30,9 @@ import "list"
 #InitNeutral: string & !~"%[a-zA-Z(]" // D-CANDY-3
 #TextSet:     [...#Text] & list.UniqueItems()
 #Repo:        =~"^([a-z0-9-]+\\.[a-z0-9.-]+/)?[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/" // D-REF-3: owner/name on GitHub, host/owner/name elsewhere
-#RepoSet:     [...#Repo] & list.UniqueItems()
+
+// #Account is an account a system already has (D-NAME-2). It is never an option of a command and never a `${NAME}`.
+#Account: =~"^[^-$:\\s][^:\\s]*$"
 
 // #AccountNumber is the number of a user or a group in a check (D-VERB-11). `root` has 0.
 #AccountNumber: int & >=0

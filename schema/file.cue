@@ -3,7 +3,7 @@
 package schema
 
 // D-IR-8: whose the file is: `scope`, or an `owner` by name, never both (D-VAL-33).
-#FileFields: {mode?: #FileMode, scope?: #ScopeWord, owner?: #Name, linux_capability?: #NameSet} @go(-)
+#FileFields: {mode?: #FileMode, scope?: #ScopeWord, owner?: #Account, linux_capability?: #NameSet} @go(-)
 #FileAlt: { // D-IR-4
 	content:  {content!: string, #FileFields...}
 	copy:     {copy!: #RelPath, #FileFields...} // D-SCH-7

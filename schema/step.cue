@@ -5,7 +5,7 @@ import "list"
 
 #StepFields: {
 	id?:     #Name
-	run_as?: #Name
+	run_as?: #Account
 	timeout: *"60s" | #Duration
 } @go(-)
 

@@ -102,6 +102,8 @@ func TestAnUnservedRowIsRefusedByItsName(t *testing.T) {
 		"secret":  {Secret: "comfy-api-token"},
 		// D-VAL-31
 		"grant": {Grant: &spec.GrantKey{Identity: "web.db"}},
+		// D-PUB-4
+		"publication": {Publication: &spec.GrantKey{Identity: "web.db"}},
 		// D-PROTO-17, D-PROTO-18, D-PROTO-21
 		"document": {Document: &struct{}{}},
 		"node":     {Node: &spec.NodeKey{Kind: []spec.Word{"skill"}}},

@@ -365,8 +365,11 @@ type ActionCommand struct {
 
 	Guard Guard `yaml:"guard,omitempty" json:"guard"`
 
-	Run_as Name `yaml:"run_as,omitempty" json:"run_as,omitempty"`
+	Run_as Account `yaml:"run_as,omitempty" json:"run_as,omitempty"`
 }
+
+// #Account is an account a system already has (D-NAME-2). It is never an option of a command and never a `${NAME}`.
+type Account string
 
 type ActionFields struct {
 	Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
@@ -382,7 +385,7 @@ type FileEffectAlt struct {
 
 		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
 
-		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+		Owner Account `yaml:"owner,omitempty" json:"owner,omitempty"`
 
 		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
 	} `yaml:"content,omitempty" json:"content"`
@@ -394,7 +397,7 @@ type FileEffectAlt struct {
 
 		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
 
-		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+		Owner Account `yaml:"owner,omitempty" json:"owner,omitempty"`
 
 		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
 	} `yaml:"copy,omitempty" json:"copy"`
@@ -406,7 +409,7 @@ type FileEffectAlt struct {
 
 		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
 
-		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+		Owner Account `yaml:"owner,omitempty" json:"owner,omitempty"`
 
 		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
 	} `yaml:"dir,omitempty" json:"dir"`
@@ -418,7 +421,7 @@ type FileEffectAlt struct {
 
 		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
 
-		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+		Owner Account `yaml:"owner,omitempty" json:"owner,omitempty"`
 
 		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
 	} `yaml:"link,omitempty" json:"link"`
@@ -430,7 +433,7 @@ type FileEffectAlt struct {
 
 		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
 
-		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+		Owner Account `yaml:"owner,omitempty" json:"owner,omitempty"`
 
 		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
 	} `yaml:"download,omitempty" json:"download"`
@@ -442,7 +445,7 @@ type FileEffectAlt struct {
 
 		Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
 
-		Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+		Owner Account `yaml:"owner,omitempty" json:"owner,omitempty"`
 
 		Linux_capability NameSet `yaml:"linux_capability,omitempty" json:"linux_capability,omitempty"`
 	} `yaml:"extract,omitempty" json:"extract"`
@@ -4073,8 +4076,6 @@ type TextSet []Text
 
 type Repo string
 
-type RepoSet []Repo
-
 // #AccountNumber is the number of a user or a group in a check (D-VERB-11). `root` has 0.
 type AccountNumber int64
 
@@ -4575,7 +4576,7 @@ type CheckInput struct {
 
 	Venue VenueOutput `yaml:"venue,omitempty" json:"venue"`
 
-	Run_as Name `yaml:"run_as,omitempty" json:"run_as,omitempty"`
+	Run_as Account `yaml:"run_as,omitempty" json:"run_as,omitempty"`
 
 	Phase string `yaml:"phase,omitempty" json:"phase"`
 
@@ -4929,7 +4930,7 @@ type PullAlt struct {
 
 		Timeout Duration `yaml:"timeout,omitempty" json:"timeout,omitempty"`
 
-		Run_as Name `yaml:"run_as,omitempty" json:"run_as,omitempty"`
+		Run_as Account `yaml:"run_as,omitempty" json:"run_as,omitempty"`
 	} `yaml:"command,omitempty" json:"command"`
 
 	Source struct {
@@ -6045,6 +6046,12 @@ type GrantReport struct {
 	Unmet []GrantNamed `yaml:"unmet,omitempty" json:"unmet"`
 }
 
+// #PublicationSet is the value of the `publication` store: the address each published endpoint of a deployment is
+// reached at, by the name of the endpoint (D-PUB-4).
+type PublicationSet map[string]Address
+
+type Address string
+
 // The fields every deployment kind shares.
 type DeploymentFields struct {
 	Description Text `yaml:"description,omitempty" json:"description"`
@@ -6556,25 +6563,17 @@ type InstallerSeedContext struct {
 }
 
 // CUE schema for the `doc` KIND — the one documentation-site node of a repository: which
-// repositories the site documents beyond the project's own, which reference projections it
-// emits, which hand-authored trees the generated pages sit beside, and the landing page's
-// source. A `doc:` node is a top-level entity, `<name>: {doc: <#Doc body>}`, discovered by
+// reference projections the site emits, which hand-authored trees the generated pages sit
+// beside, and the landing page's source. The site documents the project and what it imports
+// (D-PROTO-21). A `doc:` node is a top-level entity, `<name>: {doc: <#Doc body>}`, discovered by
 // the same walk that surfaces `skill:`, `hook:` and `marketplace:` entities, and served by
 // the documentation plugin (candy/plugin-docs).
 //
-//   - release_repo / extra_repo — repositories documented beside the project's own
-//     closure, each resolved at its newest release when the site is generated (D-REF-7).
-//     A release repository is one the product ships; an extra repository is documented
-//     without being shipped.
 //   - projection — the reference projections the site emits (all of them by default).
 //   - hand_authored — the hand-written trees of the site; the generator never writes them.
 //   - landing — the document the landing page is projected from.
 type Doc struct {
 	Description Text `yaml:"description,omitempty" json:"description"`
-
-	ReleaseRepo []string `yaml:"release_repo,omitempty" json:"release_repo,omitempty"`
-
-	ExtraRepo []string `yaml:"extra_repo,omitempty" json:"extra_repo,omitempty"`
 
 	Projection []string `yaml:"projection,omitempty" json:"projection"`
 
@@ -8234,7 +8233,7 @@ type ExecInput struct {
 
 	Command []Text `yaml:"command,omitempty" json:"command"`
 
-	Run_as Name `yaml:"run_as,omitempty" json:"run_as,omitempty"`
+	Run_as Account `yaml:"run_as,omitempty" json:"run_as,omitempty"`
 }
 
 type ExecOutput struct {
@@ -8252,8 +8251,6 @@ type ForwardInput struct {
 type ForwardOutput struct {
 	Address Address `yaml:"address,omitempty" json:"address"`
 }
-
-type Address string
 
 type ProjectInput struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
@@ -12089,7 +12086,7 @@ type VenueSsh struct {
 
 	Port Port `yaml:"port,omitempty" json:"port,omitempty"`
 
-	User Name `yaml:"user,omitempty" json:"user,omitempty"`
+	User Account `yaml:"user,omitempty" json:"user,omitempty"`
 
 	Option map[string]Text `yaml:"option,omitempty" json:"option,omitempty"`
 
@@ -12234,9 +12231,9 @@ type FileCheck struct {
 
 	Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
 
-	Owner Name `yaml:"owner,omitempty" json:"owner,omitempty"`
+	Owner Text `yaml:"owner,omitempty" json:"owner,omitempty"`
 
-	Group_of Name `yaml:"group_of,omitempty" json:"group_of,omitempty"`
+	Group_of Text `yaml:"group_of,omitempty" json:"group_of,omitempty"`
 
 	Sha256 Matcher `yaml:"sha256,omitempty" json:"sha256,omitempty"`
 
@@ -12250,33 +12247,27 @@ type FileCheck struct {
 type PackageCheck struct {
 	Present bool `yaml:"present,omitempty" json:"present"`
 
-	Name Package `yaml:"name,omitempty" json:"name"`
+	Name OsPackage `yaml:"name,omitempty" json:"name"`
 
 	Version Matcher `yaml:"version,omitempty" json:"version,omitempty"`
 
-	Package_map map[string]Package `yaml:"package_map,omitempty" json:"package_map,omitempty"`
-
-	Revision Matcher `yaml:"revision,omitempty" json:"revision,omitempty"`
-
-	Hash Matcher `yaml:"hash,omitempty" json:"hash,omitempty"`
+	Package_map map[string]OsPackage `yaml:"package_map,omitempty" json:"package_map,omitempty"`
 }
 
-// `revision` and `hash` are a MANAGER package's own identity: a helm release's revision and the digest of
-// the values it was rendered from. An OS package names neither.
 // `package_map` is the per-OS name override the check resolves BEFORE reading the package, so one
 // authored check spans operating systems whose package names differ (`openssh` here, `openssh-server` there).
 type ServiceCheck struct {
 	Present bool `yaml:"present,omitempty" json:"present"`
 
-	Name Name `yaml:"name,omitempty" json:"name"`
+	Name Text `yaml:"name,omitempty" json:"name"`
 
 	Enabled bool `yaml:"enabled,omitempty" json:"enabled,omitempty"`
 
-	Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
+	Scope ScopeWord `yaml:"scope,omitempty" json:"scope,omitempty"`
 
 	None_failed bool `yaml:"none_failed,omitempty" json:"none_failed,omitempty"`
 
-	Ignore NameSet `yaml:"ignore,omitempty" json:"ignore,omitempty"`
+	Ignore TextSet `yaml:"ignore,omitempty" json:"ignore,omitempty"`
 }
 
 type ProcessCheck struct {
@@ -12298,15 +12289,15 @@ type PortCheck struct {
 type UserCheck struct {
 	Present bool `yaml:"present,omitempty" json:"present"`
 
-	Name Name `yaml:"name,omitempty" json:"name"`
+	Name Text `yaml:"name,omitempty" json:"name"`
 
-	Uid Count `yaml:"uid,omitempty" json:"uid,omitempty"`
+	Uid *AccountNumber `yaml:"uid,omitempty" json:"uid,omitempty"`
 
-	Gid Count `yaml:"gid,omitempty" json:"gid,omitempty"`
+	Gid *AccountNumber `yaml:"gid,omitempty" json:"gid,omitempty"`
 
-	Group NameSet `yaml:"group,omitempty" json:"group,omitempty"`
+	Group TextSet `yaml:"group,omitempty" json:"group,omitempty"`
 
-	Not_group NameSet `yaml:"not_group,omitempty" json:"not_group,omitempty"`
+	Not_group TextSet `yaml:"not_group,omitempty" json:"not_group,omitempty"`
 
 	Home AbsPath `yaml:"home,omitempty" json:"home,omitempty"`
 
@@ -12318,11 +12309,11 @@ type UserCheck struct {
 type GroupCheck struct {
 	Present bool `yaml:"present,omitempty" json:"present"`
 
-	Name Name `yaml:"name,omitempty" json:"name"`
+	Name Text `yaml:"name,omitempty" json:"name"`
 
-	Gid Count `yaml:"gid,omitempty" json:"gid,omitempty"`
+	Gid *AccountNumber `yaml:"gid,omitempty" json:"gid,omitempty"`
 
-	User NameSet `yaml:"user,omitempty" json:"user,omitempty"`
+	User TextSet `yaml:"user,omitempty" json:"user,omitempty"`
 }
 
 type MountCheck struct {
@@ -12362,7 +12353,7 @@ type AddressChecks []Matcher
 type InterfaceCheck struct {
 	Present bool `yaml:"present,omitempty" json:"present"`
 
-	Name Name `yaml:"name,omitempty" json:"name"`
+	Name Text `yaml:"name,omitempty" json:"name"`
 
 	Address AddressChecks `yaml:"address,omitempty" json:"address,omitempty"`
 
@@ -12383,13 +12374,13 @@ type ProtocolVerbAlt struct {
 	} `yaml:"kube,omitempty" json:"kube"`
 
 	Cdp struct {
-		Cdp CdpCheck `yaml:"cdp,omitempty" json:"cdp"`
+		Cdp Opaque `yaml:"cdp,omitempty" json:"cdp"`
 
 		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"cdp,omitempty" json:"cdp"`
 
 	Dbus struct {
-		Dbus DbusCheck `yaml:"dbus,omitempty" json:"dbus"`
+		Dbus Opaque `yaml:"dbus,omitempty" json:"dbus"`
 
 		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"dbus,omitempty" json:"dbus"`
@@ -12401,7 +12392,7 @@ type ProtocolVerbAlt struct {
 	} `yaml:"mcp,omitempty" json:"mcp"`
 
 	Display struct {
-		Display DisplayCheck `yaml:"display,omitempty" json:"display"`
+		Display Opaque `yaml:"display,omitempty" json:"display"`
 
 		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"display,omitempty" json:"display"`
@@ -12411,13 +12402,7 @@ type HttpCheck map[string]any
 
 type KubeCheck map[string]any
 
-type CdpCheck map[string]any
-
-type DbusCheck map[string]any
-
 type McpCheck map[string]any
-
-type DisplayCheck map[string]any
 
 type VerbAlt struct {
 	Command struct {
@@ -12505,13 +12490,13 @@ type VerbAlt struct {
 	} `yaml:"kube,omitempty" json:"kube"`
 
 	Cdp struct {
-		Cdp CdpCheck `yaml:"cdp,omitempty" json:"cdp"`
+		Cdp Opaque `yaml:"cdp,omitempty" json:"cdp"`
 
 		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"cdp,omitempty" json:"cdp"`
 
 	Dbus struct {
-		Dbus DbusCheck `yaml:"dbus,omitempty" json:"dbus"`
+		Dbus Opaque `yaml:"dbus,omitempty" json:"dbus"`
 
 		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"dbus,omitempty" json:"dbus"`
@@ -12523,7 +12508,7 @@ type VerbAlt struct {
 	} `yaml:"mcp,omitempty" json:"mcp"`
 
 	Display struct {
-		Display DisplayCheck `yaml:"display,omitempty" json:"display"`
+		Display Opaque `yaml:"display,omitempty" json:"display"`
 
 		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"display,omitempty" json:"display"`
@@ -12649,71 +12634,6 @@ type KubeCheckRaw struct {
 	Value Matcher `yaml:"value,omitempty" json:"value,omitempty"`
 }
 
-type CdpCheckAlt struct {
-	Status struct {
-		Status CdpCheckEndpoint `yaml:"status,omitempty" json:"status"`
-	} `yaml:"status,omitempty" json:"status"`
-
-	Tab struct {
-		Tab CdpCheckEndpoint `yaml:"tab,omitempty" json:"tab"`
-	} `yaml:"tab,omitempty" json:"tab"`
-
-	Text struct {
-		Text CdpCheckText `yaml:"text,omitempty" json:"text"`
-	} `yaml:"text,omitempty" json:"text"`
-
-	Screenshot struct {
-		Screenshot CdpCheckScreenshot `yaml:"screenshot,omitempty" json:"screenshot"`
-	} `yaml:"screenshot,omitempty" json:"screenshot"`
-}
-
-// D-CAP-8: the browser is reached by the name of the endpoint the stack provides for it. D-VERB-1: a
-// `url` is loaded in a page of the check's own, which is gone when the check ends; no open tab changes.
-type CdpCheckEndpoint struct {
-	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
-}
-
-type CdpCheckText struct {
-	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
-
-	Url Url `yaml:"url,omitempty" json:"url"`
-}
-
-type CdpCheckScreenshot struct {
-	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
-
-	Url Url `yaml:"url,omitempty" json:"url,omitempty"`
-}
-
-type DbusCheckAlt struct {
-	Name struct {
-		Name DbusCheckName `yaml:"name,omitempty" json:"name"`
-	} `yaml:"name,omitempty" json:"name"`
-
-	Property struct {
-		Property DbusCheckProperty `yaml:"property,omitempty" json:"property"`
-	} `yaml:"property,omitempty" json:"property"`
-}
-
-// `name` absent lists the bus's names; present asserts that name owns the bus (D-NAME-1).
-type DbusCheckName struct {
-	Bus string `yaml:"bus,omitempty" json:"bus,omitempty"`
-
-	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
-}
-
-type DbusCheckProperty struct {
-	Bus string `yaml:"bus,omitempty" json:"bus,omitempty"`
-
-	Service Text `yaml:"service,omitempty" json:"service"`
-
-	Path AbsPath `yaml:"path,omitempty" json:"path"`
-
-	Interface Text `yaml:"interface,omitempty" json:"interface"`
-
-	Name Text `yaml:"name,omitempty" json:"name"`
-}
-
 type McpCheckAlt struct {
 	Ping struct {
 		Ping McpCheckEndpoint `yaml:"ping,omitempty" json:"ping"`
@@ -12737,90 +12657,15 @@ type McpCheckEndpoint struct {
 type McpCheckTool struct {
 	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
 
-	Name Name `yaml:"name,omitempty" json:"name,omitempty"`
+	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
 }
 
 type McpCheckCall struct {
 	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
 
-	Tool Name `yaml:"tool,omitempty" json:"tool"`
+	Tool Text `yaml:"tool,omitempty" json:"tool"`
 
 	Config Opaque `yaml:"config,omitempty" json:"config,omitempty"`
-}
-
-// One observation of a screen, over whatever display transport the venue serves (VNC, SPICE, a
-// compositor, an IP-KVM): what it shows or holds. A recording is `instrument`; a judgement about a
-// screen is a `harness_check` whose `evidence` includes `display`. D-VERB-1: no operation presses a key,
-// moves a window or starts a program; an action on a screen is the command of a `run:` step.
-// D-VERB-4: one operation key per arm. These are the operations authored documents dispatch
-// through the display check; a compositor-specific operation stays with the compositor that owns it.
-type DisplayCheckAlt struct {
-	Status struct {
-		Status struct {
-		} `yaml:"status,omitempty" json:"status"`
-	} `yaml:"status,omitempty" json:"status"`
-
-	Screenshot struct {
-		Screenshot DisplayScreenshot `yaml:"screenshot,omitempty" json:"screenshot"`
-	} `yaml:"screenshot,omitempty" json:"screenshot"`
-
-	Window struct {
-		Window DisplayWindow `yaml:"window,omitempty" json:"window"`
-	} `yaml:"window,omitempty" json:"window"`
-
-	Clipboard struct {
-		Clipboard struct {
-		} `yaml:"clipboard,omitempty" json:"clipboard"`
-	} `yaml:"clipboard,omitempty" json:"clipboard"`
-
-	Surface struct {
-		Surface DisplaySurface `yaml:"surface,omitempty" json:"surface"`
-	} `yaml:"surface,omitempty" json:"surface"`
-
-	Screen struct {
-		Screen DisplayScreen `yaml:"screen,omitempty" json:"screen"`
-	} `yaml:"screen,omitempty" json:"screen"`
-}
-
-type DisplayScreenshot struct {
-	Artifact AbsPath `yaml:"artifact,omitempty" json:"artifact,omitempty"`
-
-	Artifact_min_bytes Count `yaml:"artifact_min_bytes,omitempty" json:"artifact_min_bytes,omitempty"`
-
-	Artifact_min_dimensions Text `yaml:"artifact_min_dimensions,omitempty" json:"artifact_min_dimensions,omitempty"`
-
-	Artifact_not_uniform bool `yaml:"artifact_not_uniform,omitempty" json:"artifact_not_uniform,omitempty"`
-
-	Artifact_contains_text Text `yaml:"artifact_contains_text,omitempty" json:"artifact_contains_text,omitempty"`
-}
-
-type DisplayWindow struct {
-	App_id Text `yaml:"app_id,omitempty" json:"app_id,omitempty"`
-
-	Title Text `yaml:"title,omitempty" json:"title,omitempty"`
-}
-
-// The compositor's own surfaces, named as CONCEPTS rather than as one compositor's operations: a
-// layer-shell surface (a bar, a background, an overlay, a launcher) and an output. The operation
-// that lists them is the compositor's; what the design asserts is the surface itself.
-type DisplaySurface struct {
-	Present bool `yaml:"present,omitempty" json:"present"`
-
-	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
-
-	Width Count `yaml:"width,omitempty" json:"width,omitempty"`
-
-	Height Count `yaml:"height,omitempty" json:"height,omitempty"`
-}
-
-type DisplayScreen struct {
-	Present bool `yaml:"present,omitempty" json:"present"`
-
-	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
-
-	Width Count `yaml:"width,omitempty" json:"width,omitempty"`
-
-	Height Count `yaml:"height,omitempty" json:"height,omitempty"`
 }
 
 // #VmBackendName — the CLOSED VM-backend PROVIDER vocabulary, with no
