@@ -12,9 +12,10 @@ import roles "github.com/opencharly/spec/schema"
 //
 // A request carries the call header (D-PROTO-12) and the row's input, under the row's own key
 // (S4); a reply carries the row's output, or the one #Error (D-PROTO-7); a `stream` row's RPC is
-// server-streaming and carries StreamFrame messages (D-PROTO-10), the last of them the reply.
+// server-streaming and carries StreamFrame messages (D-PROTO-10), the last of them the reply. The rows of
+// #TerminalRow stream both ways.
 
-#RowRequest: [for w, r in roles.method if w != "run" && w != "exec" {{
+#RowRequest: [for w, r in roles.method if !list.Contains(#TerminalRow, w) {{
 	name: strings.ToTitle(w) + "Input"
 	doc:  "`" + w + "`: its input as JSON, with the call header."
 	fields: [
@@ -23,7 +24,7 @@ import roles "github.com/opencharly/spec/schema"
 	]
 }}]
 
-#RowReply: [for w, r in roles.method if w != "run" && w != "exec" && !(r.stream || false) {{
+#RowReply: [for w, r in roles.method if !list.Contains(#TerminalRow, w) && !(r.stream || false) {{
 	name: strings.ToTitle(w) + "Output"
 	doc:  "`" + w + "`: its output as JSON."
 	fields: [
@@ -46,9 +47,15 @@ import roles "github.com/opencharly/spec/schema"
 
 #RowMessages: list.Concat([#RowRequest, #RowReply, [#TerminalFrame]])
 
-// A terminal row (DESIGN §4: `run` and `exec` are bidirectional terminals) carries the call in
-// ONE frame type: the first client message holds the row's input, every later one a #Stream arm
-// (chunk, resize, exit). The keeper chose this shape over losing stdin or adding an arm to #Stream.
+// The rows whose caller sends more than the input: `run` and `console` are bidirectional terminals,
+// `exec` takes the command's input, and `copy` takes the archive of an `into` (DESIGN's table of the
+// streaming methods).
+#TerminalRow: ["run", "exec", "copy", "console"]
+
+// A terminal row carries the call in ONE frame type: the first client message holds the row's input,
+// every later one a #Stream arm (chunk, resize, exit). The archive of a copy travels in chunks, of
+// `stdin` to the plugin and of `stdout` from it; the end of the messages is its end, and an error
+// instead of that end says that it is not whole. The keeper chose this shape over losing stdin or adding an arm to #Stream.
 #TerminalFrame: {
 	name: "TerminalFrame"
 	doc:  "A terminal call's frame: the row's input (first client message), or a #Stream arm."
@@ -78,18 +85,18 @@ import roles "github.com/opencharly/spec/schema"
 	name: "Charly"
 	doc:  "The one plugin service (D-PROTO-1). A plugin answers the rows of the roles it provides; core answers the host rows and relays every other request to its key's owner."
 	methods: list.Concat([
-		[for w, r in roles.method if w != "run" && w != "exec" && !(r.stream || false) {{
+		[for w, r in roles.method if !list.Contains(#TerminalRow, w) && !(r.stream || false) {{
 			name:     w
 			request:  strings.ToTitle(w) + "Input"
 			response: strings.ToTitle(w) + "Output"
 		}}],
-		[for w, r in roles.method if w != "run" && w != "exec" && (r.stream || false) {{
+		[for w, r in roles.method if !list.Contains(#TerminalRow, w) && (r.stream || false) {{
 			name:             w
 			request:          strings.ToTitle(w) + "Input"
 			response:         "StreamFrame"
 			server_streaming: true
 		}}],
-		[for w, _ in roles.method if w == "run" || w == "exec" {{
+		[for w, _ in roles.method if list.Contains(#TerminalRow, w) {{
 			name:             w
 			request:          "TerminalFrame"
 			response:         "TerminalFrame"
