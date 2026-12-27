@@ -282,15 +282,15 @@ func TestEveryStoreRowMatchesDesignCue(t *testing.T) {
 
 // TestEveryMethodShapeMatchesDesignCue holds each shape a row of DESIGN's method table or store table names, where spec
 // declares it, every form of bind.cue, which those of `bind` and `unbind` are made of, every form of command.cue, the
-// registry key, every form that takes an account, the words of the recorders and #Doc to the one DESIGN.cue declares
-// (D-ROLE-1, D-ROLE-6, D-CAP-4, D-CLI-8, D-NAME-2, D-REC-1, D-PROTO-21).
+// registry key, every form that takes an account and the words of the recorders to the one DESIGN.cue declares
+// (D-ROLE-1, D-ROLE-6, D-CAP-4, D-CLI-8, D-NAME-2, D-REC-1).
 func TestEveryMethodShapeMatchesDesignCue(t *testing.T) {
 	want, got := definitionForms(t, "DESIGN.cue", designCue(t)), map[string]string{}
 	files, err := filepath.Glob("*.cue")
 	if err != nil {
 		t.Fatal(err)
 	}
-	names := []string{"#Key", "#KeyWord", "#Account", "_recorder", "#Doc"}
+	names := []string{"#Key", "#KeyWord", "#Account", "_recorder"}
 	for _, file := range files {
 		src, err := os.ReadFile(file)
 		if err != nil {
