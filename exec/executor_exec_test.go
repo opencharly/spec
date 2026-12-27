@@ -1,6 +1,7 @@
 package exec
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -17,6 +18,7 @@ import (
 	"github.com/opencharly/spec/callerror"
 	"github.com/opencharly/spec/internal/boundtest"
 	pb "github.com/opencharly/spec/proto"
+	"github.com/opencharly/spec/spec"
 )
 
 // execStream is the client half of an `exec` call: it records what the executor sends and replays
@@ -27,6 +29,7 @@ type execStream struct {
 	sent      *[]*pb.TerminalFrame
 	stdinSeen chan struct{}
 	limit     <-chan time.Time
+	closed    chan struct{} // when non-nil, Recv waits until the executor ends its side of the stream
 }
 
 func (s *execStream) Send(f *pb.TerminalFrame) error {
@@ -40,6 +43,14 @@ func (s *execStream) Send(f *pb.TerminalFrame) error {
 	return nil
 }
 func (s *execStream) Recv() (*pb.TerminalFrame, error) {
+	if s.closed != nil {
+		select {
+		case <-s.closed:
+		case <-time.After(10 * time.Second):
+			return nil, errors.New("the executor never ended its side of the stream")
+		}
+		s.closed = nil
+	}
 	if s.stdinSeen != nil {
 		select {
 		case <-s.stdinSeen:
@@ -55,7 +66,16 @@ func (s *execStream) Recv() (*pb.TerminalFrame, error) {
 	s.venue = s.venue[1:]
 	return f, nil
 }
-func (s *execStream) CloseSend() error { return nil }
+func (s *execStream) CloseSend() error {
+	if s.closed != nil {
+		select {
+		case <-s.closed:
+		default:
+			close(s.closed)
+		}
+	}
+	return nil
+}
 
 // venueClient is a CharlyClient whose `exec` row is a scripted venue.
 type venueClient struct {
@@ -64,12 +84,17 @@ type venueClient struct {
 	sent      []*pb.TerminalFrame
 	stdinSeen chan struct{}
 	limit     <-chan time.Time // for stdinSeen
+	waitClose bool             // the venue answers only after the executor ended its side of the stream
 	call      context.Context  // of the last Exec
 }
 
 func (c *venueClient) Exec(ctx context.Context, _ ...grpc.CallOption) (pb.Charly_ExecClient, error) {
 	c.call = ctx
-	return &execStream{venue: c.venue, sent: &c.sent, stdinSeen: c.stdinSeen, limit: c.limit}, nil
+	s := &execStream{venue: c.venue, sent: &c.sent, stdinSeen: c.stdinSeen, limit: c.limit}
+	if c.waitClose {
+		s.closed = make(chan struct{})
+	}
+	return s, nil
 }
 
 func arm(stream, data string) *pb.TerminalFrame {
@@ -216,18 +241,36 @@ func TestExecRelaysStdinAsChunks(t *testing.T) {
 	}
 }
 
+// stdinOf returns the content the executor sent as the command's input: the chunks of `stdin` after the first frame.
+func stdinOf(t *testing.T, sent []*pb.TerminalFrame) []byte {
+	t.Helper()
+	var content []byte
+	for _, f := range sent[1:] {
+		var m spec.StreamWire
+		if err := json.Unmarshal(f.GetStreamJson(), &m); err != nil || m.Chunk == nil || m.Chunk.Stream != "stdin" {
+			t.Fatalf("a frame that is no chunk of stdin: %s", f.GetStreamJson())
+		}
+		data, err := base64.StdEncoding.DecodeString(string(m.Chunk.Data))
+		if err != nil {
+			t.Fatal(err)
+		}
+		content = append(content, data...)
+	}
+	return content
+}
+
 // TestPutFileShellQuotesThePath runs the generated script for real: a path naming `$`, a backtick,
 // a space and a quote lands verbatim, because the path never reaches the shell unquoted (D-SCH-7).
 func TestPutFileShellQuotesThePath(t *testing.T) {
 	dir := t.TempDir()
 	for _, name := range []string{"plain", "with space", "dollar$HOME", "back`tick", "quote'name"} {
 		path := dir + "/" + name
-		c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}}
+		c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}, waitClose: true}
 		if err := NewInProcExecutor(c, "web").PutFile(context.Background(), path, []byte("body"), 0o600, false); err != nil {
 			t.Fatalf("PutFile: %v", err)
 		}
 		script, _ := inputOf(t, c.sent)["command"].([]any)
-		if out, err := execScript(script[2].(string)); err != nil {
+		if out, err := execScript(script[2].(string), stdinOf(t, c.sent)); err != nil {
 			t.Fatalf("%s: the generated script failed: %v\n%s", name, err, out)
 		}
 		got, err := os.ReadFile(path)
@@ -237,14 +280,16 @@ func TestPutFileShellQuotesThePath(t *testing.T) {
 	}
 }
 
-// execScript runs a generated venue script with the local shell.
-func execScript(script string) (string, error) {
-	out, err := exec.Command("sh", "-c", script).CombinedOutput()
+// execScript runs a generated venue script with the local shell, with stdin as the command's input.
+func execScript(script string, stdin []byte) (string, error) {
+	cmd := exec.Command("sh", "-c", script)
+	cmd.Stdin = bytes.NewReader(stdin)
+	out, err := cmd.CombinedOutput()
 	return string(out), err
 }
 
 func TestPutFileAndGetFileUseTheVenue(t *testing.T) {
-	c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}}
+	c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}, waitClose: true}
 	if err := NewInProcExecutor(c, "web").PutFile(context.Background(), "/etc/x", []byte("hi"), 0o600, true); err != nil {
 		t.Fatalf("PutFile: %v", err)
 	}
@@ -253,8 +298,11 @@ func TestPutFileAndGetFileUseTheVenue(t *testing.T) {
 		t.Fatalf("PutFile run_as = %v, want root", in["run_as"])
 	}
 	script, _ := in["command"].([]any)
-	if len(script) != 3 || !strings.Contains(script[2].(string), base64.StdEncoding.EncodeToString([]byte("hi"))) {
-		t.Fatalf("PutFile script does not carry the content: %v", in["command"])
+	if len(script) != 3 || strings.Contains(script[2].(string), base64.StdEncoding.EncodeToString([]byte("hi"))) {
+		t.Fatalf("PutFile script carries the content in the command line: %v", in["command"])
+	}
+	if got := string(stdinOf(t, c.sent)); got != "hi" {
+		t.Fatalf("PutFile sent %q as the command's input, want hi", got)
 	}
 	c2 := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", base64.StdEncoding.EncodeToString([]byte("file"))), exitFrame(0)}}
 	got, err := NewInProcExecutor(c2, "web").GetFile(context.Background(), "/etc/x", false)

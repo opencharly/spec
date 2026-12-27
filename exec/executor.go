@@ -4,6 +4,7 @@
 package exec
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"encoding/base64"
@@ -206,7 +207,12 @@ func (e *Executor) RunUser(ctx context.Context, script string, _ []byte) error {
 // output runs script and returns what it wrote to stdout. A non-zero exit is an error with the status and what the
 // command said on stderr.
 func (e *Executor) output(ctx context.Context, script, runAs string) (string, error) {
-	stdout, stderr, exit, err := e.execCollect(ctx, script, runAs, nil)
+	return e.outputInput(ctx, script, runAs, nil)
+}
+
+// outputInput is output for a command that reads stdin.
+func (e *Executor) outputInput(ctx context.Context, script, runAs string, stdin io.Reader) (string, error) {
+	stdout, stderr, exit, err := e.execCollect(ctx, script, runAs, stdin)
 	if err != nil {
 		return "", err
 	}
@@ -226,17 +232,16 @@ func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'"'"'`) + "'"
 }
 
-// PutFile places content at a path on the venue, as root when ownerRoot is set.
+// PutFile places content at a path on the venue, as root when ownerRoot is set. The content is the command's input
+// (D-PROTO-10) and never an argument: an argument holds 128 KiB at most, and every user of the venue reads it.
 func (e *Executor) PutFile(ctx context.Context, remotePath string, content []byte, mode uint32, ownerRoot bool) error {
-	encoded := base64.StdEncoding.EncodeToString(content)
 	user := ""
 	if ownerRoot {
 		user = "root"
 	}
 	path := shellQuote(remotePath)
-	script := fmt.Sprintf("mkdir -p \"$(dirname -- %[1]s)\" && printf %%s %[2]s | base64 -d > %[1]s && chmod %[3]o %[1]s",
-		path, encoded, mode)
-	_, err := e.output(ctx, script, user)
+	script := fmt.Sprintf("mkdir -p \"$(dirname -- %[1]s)\" && cat > %[1]s && chmod %[2]o %[1]s", path, mode)
+	_, err := e.outputInput(ctx, script, user, bytes.NewReader(content))
 	return err
 }
 
