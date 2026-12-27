@@ -117,14 +117,46 @@ func receive(ctx *cue.Context, schemaValue cue.Value, definition string, payload
 	if err := oneValue(payload); err != nil {
 		return sent, held, fmt.Errorf("%s: %w", definition, err)
 	}
-	// CUE takes no byte order mark within its text, and JSON has one only in a string, where its escape is the same.
-	expr, err := cuejson.Extract(definition, bytes.ReplaceAll(payload, []byte("\ufeff"), []byte(`\ufeff`)))
+	value, err := asSent(payload)
 	if err != nil {
 		return sent, held, fmt.Errorf("%s: %w", definition, err)
 	}
-	sent = ctx.BuildExpr(expr)
+	sent = ctx.Encode(value, cue.NilIsAny(false))
 	held, err = hold(schemaValue, definition, sent)
 	return sent, held, err
+}
+
+// asSent is a JSON value for cue.Context.Encode. Text of CUE would change it: there a name is in the composed form of
+// Unicode, and a byte order mark is refused. A number is its literal, so a whole one stays apart from 1.0.
+func asSent(payload []byte) (any, error) {
+	decoder := json.NewDecoder(bytes.NewReader(payload))
+	decoder.UseNumber()
+	var value any
+	if err := decoder.Decode(&value); err != nil {
+		return nil, errors.New("no valid JSON")
+	}
+	return withLiterals(value)
+}
+
+func withLiterals(value any) (any, error) {
+	var err error
+	switch v := value.(type) {
+	case json.Number:
+		return cuejson.Extract("", []byte(v))
+	case []any:
+		for i := range v {
+			if v[i], err = withLiterals(v[i]); err != nil {
+				return nil, err
+			}
+		}
+	case map[string]any:
+		for name := range v {
+			if v[name], err = withLiterals(v[name]); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return value, nil
 }
 
 // oneValue refuses what is not one JSON value and an object that has a field twice, and says where.
