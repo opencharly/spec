@@ -244,7 +244,7 @@ func TestExecRelaysStdinAsChunks(t *testing.T) {
 // stdinOf returns the content the executor sent as the command's input: the chunks of `stdin` after the first frame.
 func stdinOf(t *testing.T, sent []*pb.TerminalFrame) []byte {
 	t.Helper()
-	var content []byte
+	chunks := make([][]byte, 0, max(len(sent)-1, 0))
 	for _, f := range sent[1:] {
 		var m spec.StreamWire
 		if err := json.Unmarshal(f.GetStreamJson(), &m); err != nil || m.Chunk == nil || m.Chunk.Stream != "stdin" {
@@ -254,9 +254,9 @@ func stdinOf(t *testing.T, sent []*pb.TerminalFrame) []byte {
 		if err != nil {
 			t.Fatal(err)
 		}
-		content = append(content, data...)
+		chunks = append(chunks, data)
 	}
-	return content
+	return bytes.Join(chunks, nil)
 }
 
 // TestPutFileShellQuotesThePath runs the generated script for real: a path naming `$`, a backtick,
