@@ -109,7 +109,8 @@ _access: {exec: {}, copy: {}, log: {}, console: {}, display: {}, forward: {}} @v
 _accessWord: [for w, _ in _access {w}]
 // D-VENUE-5: a plugin reaches each access through a method of its name; `display` through the
 // endpoint the venue output carries.
-_accessWay: {for w in _accessWord if w != "display" {(w): w & or([for m, _ in method {m}])}} @owner(core)
+_methodAccessWord: [for w, _ in _access if w != "display" {w}]
+_accessWay: {for w in _methodAccessWord {(w): w & or(_methodWord)}} @owner(core)
 // Every pluggable subsystem whose driver the local document chooses (D-DRV-1), and the `driver`
 // methods its drivers serve.
 // D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of D-DEF-1).

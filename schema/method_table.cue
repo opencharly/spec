@@ -17,6 +17,9 @@ _permitWord: [for w, _ in _permit {w}]
 // `get`, `put`, `list` and `delete` have theirs in the row of the store they name.
 #MethodRow: {#CallRow..., role!: or(_roleWord), permit: [...or(_permitWord)]}
 
+// Every method of the table.
+_methodWord: [for w, _ in method {w}]
+
 // #ServedRow — the rows a command's candy lists under `host`: the methods and the stores that permit
 // `served_command`.
 _servedMethodWord: [for w, r in method if list.Contains(r.permit, "served_command") {w}]

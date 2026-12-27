@@ -415,6 +415,21 @@ func TestInjectedRowReachesTheDerivedList(t *testing.T) {
 	}
 }
 
+// TestAnAccessWithoutAMethodIsRefused (D-VENUE-5): a plugin reaches an access through the method of its
+// name, so a row of _access that no method answers is an error of the schema. One that has its method is
+// none, which shows that the refusal is about the method.
+func TestAnAccessWithoutAMethodIsRefused(t *testing.T) {
+	base := concatSchema(t)
+	const access = "\n_access: {probe_access: {}}\n"
+	const method = "\nmethod: {probe_access: {role: \"driver\", input: {}, output: {}}}\n"
+	if err := cuecontext.New().CompileString(base + access + method).Err(); err != nil {
+		t.Fatalf("an access with its method is refused: %v", err)
+	}
+	if cuecontext.New().CompileString(base+access).Err() == nil {
+		t.Error("the schema takes an access that no method answers")
+	}
+}
+
 func contains(hay []string, needle string) bool {
 	for _, h := range hay {
 		if h == needle {
