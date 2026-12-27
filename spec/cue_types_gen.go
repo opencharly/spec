@@ -8660,7 +8660,7 @@ type Os struct {
 
 	Init OsInit `yaml:"init,omitempty" json:"init"`
 
-	Boot Boot `yaml:"boot,omitempty" json:"boot,omitempty,omitzero"`
+	Boot *Boot `yaml:"boot,omitempty" json:"boot,omitempty"`
 
 	// §16.4: the os of the stack's source owns every CONVERSION — the build vocabulary
 	// below is that ownership made checkable.
@@ -11215,7 +11215,7 @@ type SkillFields struct {
 
 	Trigger TextSet `yaml:"trigger,omitempty" json:"trigger,omitempty"`
 
-	Agent SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty,omitzero"`
+	Agent *SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
 
 	Owner Ref `yaml:"owner,omitempty" json:"owner,omitempty"`
 }
@@ -11237,7 +11237,7 @@ type Skill struct {
 
 	Trigger TextSet `yaml:"trigger,omitempty" json:"trigger,omitempty"`
 
-	Agent SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty,omitzero"`
+	Agent *SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
 
 	Owner Ref `yaml:"owner,omitempty" json:"owner,omitempty"`
 }
@@ -11358,7 +11358,7 @@ type StageAlt struct {
 
 	Timeout Duration `yaml:"timeout,omitempty" json:"timeout,omitempty"`
 
-	Retry Retry `yaml:"retry,omitempty" json:"retry,omitempty,omitzero"`
+	Retry *Retry `yaml:"retry,omitempty" json:"retry,omitempty"`
 
 	On_error string `yaml:"on_error,omitempty" json:"on_error,omitempty"`
 
@@ -11635,7 +11635,7 @@ type LabelSkillSpec struct {
 
 	Trigger TextSet `yaml:"trigger,omitempty" json:"trigger,omitempty"`
 
-	Agent SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty,omitzero"`
+	Agent *SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
 
 	Owner Ref `yaml:"owner,omitempty" json:"owner,omitempty"`
 }
@@ -11693,7 +11693,7 @@ type StepVerdict struct {
 
 	Message Text `yaml:"message,omitempty" json:"message,omitempty"`
 
-	Observed CheckOutput `yaml:"observed,omitempty" json:"observed,omitempty,omitzero"`
+	Observed *CheckOutput `yaml:"observed,omitempty" json:"observed,omitempty"`
 
 	Error *Error `yaml:"error,omitempty" json:"error,omitempty"`
 }
@@ -13795,7 +13795,7 @@ type WorkflowRunReply struct {
 
 	Output string `yaml:"output,omitempty" json:"output,omitempty"`
 
-	RequiresApproval WorkflowApproval `yaml:"requires_approval,omitempty" json:"requires_approval,omitempty,omitzero"`
+	RequiresApproval *WorkflowApproval `yaml:"requires_approval,omitempty" json:"requires_approval,omitempty"`
 
 	RequiresInput WorkflowInputRequest `yaml:"requires_input,omitempty" json:"requires_input,omitempty,omitzero"`
 
