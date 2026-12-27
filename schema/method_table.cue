@@ -17,6 +17,9 @@ _permitWord: [for w, _ in _permit {w}]
 // `get`, `put`, `list` and `delete` have theirs in the row of the store they name.
 #MethodRow: {#CallRow..., role!: or(_roleWord), permit: [...or(_permitWord)]}
 
+// Every method of the table.
+_methodWord: [for w, _ in method {w}]
+
 // #ServedRow — the rows a command's candy lists under `host`: the methods and the stores that permit
 // `served_command`.
 _servedMethodWord: [for w, r in method if list.Contains(r.permit, "served_command") {w}]
@@ -38,6 +41,8 @@ method: {
 	admit:      {role: "driver", input: #AdmitInput, output: #AdmitOutput}
 	activate:   {role: "driver", input: #ActivateInput, output: #Done}
 	log:        {role: "driver", input: #LogInput, output: #Done, stream: true, permit: ["project_node"]}
+	copy:       {role: "driver", input: #CopyInput, output: #Done, stream: true, permit: ["served_command"]}
+	console:    {role: "driver", input: #NodeInput, output: #Done, stream: true, permit: ["served_command"]}
 	venue:      {role: "driver", input: #NodeInput, output: #VenueOutput, permit: ["project_node"]}
 	capture:    {role: "driver", input: #CaptureInput, output: #CaptureOutput, stream: true, permit: ["served_command"]}
 	restore:    {role: "driver", input: #RestoreInput, output: #Done, stream: true, permit: ["served_command"]}
@@ -78,6 +83,8 @@ callerRequest: {
 	transition: #TransitionRequest
 	status:     #NodeRequest
 	log:        #LogRequest
+	copy:       #CopyRequest
+	console:    #NodeRequest
 	venue:      #NodeRequest
 	capture:    #CaptureRequest
 	restore:    #RestoreRequest

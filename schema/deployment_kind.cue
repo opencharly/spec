@@ -47,6 +47,14 @@ _targetStateWord: [for w, r in _state if r.target {w}]
 #AdmitOutput:   {revision!: #Digest, diagnostic: [...#Diagnostic]} @owner(core)
 #ActivateInput: {identity!: #Ref, revision!: #Digest} @owner(core)
 
+// D-VENUE-1: a copy goes one way, and its files travel on the call's stream as one tar archive.
+#CopyFieldsAlt: {
+	into: {into!: #AbsPath}
+	from: {from!: #AbsPath}
+} @go(-) @owner(core)
+#CopyFields: or([for _, a in #CopyFieldsAlt {a}]) @go(-)
+#CopyInput: {#NodeInput..., #CopyFields...} @go(-) @owner(core) // gengotypes: hand-written CopyInput (spec/union_types.go)
+
 #LogInput: {#NodeInput..., follow: *false | bool} @owner(core)
 
 // M5: a capture takes the deployment's filesystem, or also its processes; restore returns a

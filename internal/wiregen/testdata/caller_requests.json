@@ -7,6 +7,13 @@
     "capture": "filesystem",
     "identity": "pod.web"
   },
+  "console": {
+    "identity": "pod.web"
+  },
+  "copy": {
+    "from": "/var/log/web.log",
+    "identity": "pod.web"
+  },
   "log": {
     "follow": true,
     "identity": "pod.web"

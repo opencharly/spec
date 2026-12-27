@@ -72,6 +72,8 @@ var MethodPermits = map[string][]string{
 	"capture":    {"served_command"},
 	"closure":    {"always"},
 	"commit":     {"own_deployment"},
+	"console":    {"served_command"},
+	"copy":       {"served_command"},
 	"exec":       {"own_deployment", "served_command"},
 	"forward":    {"own_deployment", "served_command"},
 	"lease":      {"served_command"},

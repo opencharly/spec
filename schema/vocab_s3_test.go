@@ -404,12 +404,29 @@ func TestInjectedRowReachesTheDerivedList(t *testing.T) {
 		}
 		fmt.Fprintf(&rows, "\n_%s: {%q: {}}\n", name, probe(name))
 	}
+	// An access comes with the method that reaches it (D-VENUE-5), so its row does here too.
+	fmt.Fprintf(&rows, "\nmethod: {%q: {role: \"driver\", input: {}, output: {}}}\n", probe("access"))
 	after := decodeLists(t, tables, base+rows.String())
 	for name := range tables {
 		if !contains(after[name], probe(name)) {
 			t.Errorf("a row was added to _%s and its derived list did not gain %q — _%sWord does not derive from the table",
 				name, probe(name), name)
 		}
+	}
+}
+
+// TestAnAccessWithoutAMethodIsRefused (D-VENUE-5): a plugin reaches an access through the method of its
+// name, so a row of _access that no method answers is an error of the schema. One that has its method is
+// none, which shows that the refusal is about the method.
+func TestAnAccessWithoutAMethodIsRefused(t *testing.T) {
+	base := concatSchema(t)
+	const access = "\n_access: {probe_access: {}}\n"
+	const method = "\nmethod: {probe_access: {role: \"driver\", input: {}, output: {}}}\n"
+	if err := cuecontext.New().CompileString(base + access + method).Err(); err != nil {
+		t.Fatalf("an access with its method is refused: %v", err)
+	}
+	if cuecontext.New().CompileString(base+access).Err() == nil {
+		t.Error("the schema takes an access that no method answers")
 	}
 }
 

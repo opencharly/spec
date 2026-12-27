@@ -552,6 +552,8 @@ service Charly {
   rpc log(LogInput) returns (stream StreamFrame);
   rpc capture(CaptureInput) returns (stream StreamFrame);
   rpc restore(RestoreInput) returns (stream StreamFrame);
+  rpc copy(stream TerminalFrame) returns (stream TerminalFrame);
+  rpc console(stream TerminalFrame) returns (stream TerminalFrame);
   rpc run(stream TerminalFrame) returns (stream TerminalFrame);
   rpc exec(stream TerminalFrame) returns (stream TerminalFrame);
   // the plugin's identity and methods, read once on connect (D-PROTO-5): its module and the methods it serves for every key, each a method of that key's role

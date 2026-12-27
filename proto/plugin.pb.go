@@ -4267,7 +4267,7 @@ const file_plugin_proto_rawDesc = "" +
 	"\vstream_json\x18\x01 \x01(\fR\n" +
 	"streamJson\x12\x1d\n" +
 	"\n" +
-	"reply_json\x18\x03 \x01(\fR\treplyJsonJ\x04\b\x02\x10\x032\x93\x13\n" +
+	"reply_json\x18\x03 \x01(\fR\treplyJsonJ\x04\b\x02\x10\x032\xa2\x14\n" +
 	"\x06Charly\x12E\n" +
 	"\bvalidate\x12\x1b.charlyplugin.ValidateInput\x1a\x1c.charlyplugin.ValidateOutput\x12B\n" +
 	"\aresolve\x12\x1a.charlyplugin.ResolveInput\x1a\x1b.charlyplugin.ResolveOutput\x12B\n" +
@@ -4303,7 +4303,9 @@ const file_plugin_proto_rawDesc = "" +
 	"\arealize\x12\x1a.charlyplugin.RealizeInput\x1a\x19.charlyplugin.StreamFrame0\x01\x12:\n" +
 	"\x03log\x12\x16.charlyplugin.LogInput\x1a\x19.charlyplugin.StreamFrame0\x01\x12B\n" +
 	"\acapture\x12\x1a.charlyplugin.CaptureInput\x1a\x19.charlyplugin.StreamFrame0\x01\x12B\n" +
-	"\arestore\x12\x1a.charlyplugin.RestoreInput\x1a\x19.charlyplugin.StreamFrame0\x01\x12C\n" +
+	"\arestore\x12\x1a.charlyplugin.RestoreInput\x1a\x19.charlyplugin.StreamFrame0\x01\x12D\n" +
+	"\x04copy\x12\x1b.charlyplugin.TerminalFrame\x1a\x1b.charlyplugin.TerminalFrame(\x010\x01\x12G\n" +
+	"\aconsole\x12\x1b.charlyplugin.TerminalFrame\x1a\x1b.charlyplugin.TerminalFrame(\x010\x01\x12C\n" +
 	"\x03run\x12\x1b.charlyplugin.TerminalFrame\x1a\x1b.charlyplugin.TerminalFrame(\x010\x01\x12D\n" +
 	"\x04exec\x12\x1b.charlyplugin.TerminalFrame\x1a\x1b.charlyplugin.TerminalFrame(\x010\x01\x12=\n" +
 	"\bdescribe\x12\x13.charlyplugin.Empty\x1a\x1c.charlyplugin.DescribeOutput\x124\n" +
@@ -4427,50 +4429,54 @@ var file_plugin_proto_depIdxs = []int32{
 	10, // 31: charlyplugin.Charly.log:input_type -> charlyplugin.LogInput
 	12, // 32: charlyplugin.Charly.capture:input_type -> charlyplugin.CaptureInput
 	13, // 33: charlyplugin.Charly.restore:input_type -> charlyplugin.RestoreInput
-	65, // 34: charlyplugin.Charly.run:input_type -> charlyplugin.TerminalFrame
-	65, // 35: charlyplugin.Charly.exec:input_type -> charlyplugin.TerminalFrame
-	0,  // 36: charlyplugin.Charly.describe:input_type -> charlyplugin.Empty
-	0,  // 37: charlyplugin.Charly.shutdown:input_type -> charlyplugin.Empty
-	35, // 38: charlyplugin.Charly.validate:output_type -> charlyplugin.ValidateOutput
-	36, // 39: charlyplugin.Charly.resolve:output_type -> charlyplugin.ResolveOutput
-	37, // 40: charlyplugin.Charly.migrate:output_type -> charlyplugin.MigrateOutput
-	38, // 41: charlyplugin.Charly.build:output_type -> charlyplugin.BuildOutput
-	39, // 42: charlyplugin.Charly.transition:output_type -> charlyplugin.TransitionOutput
-	40, // 43: charlyplugin.Charly.status:output_type -> charlyplugin.StatusOutput
-	41, // 44: charlyplugin.Charly.admit:output_type -> charlyplugin.AdmitOutput
-	42, // 45: charlyplugin.Charly.activate:output_type -> charlyplugin.ActivateOutput
-	43, // 46: charlyplugin.Charly.venue:output_type -> charlyplugin.VenueOutput
-	44, // 47: charlyplugin.Charly.grant:output_type -> charlyplugin.GrantOutput
-	45, // 48: charlyplugin.Charly.read:output_type -> charlyplugin.ReadOutput
-	46, // 49: charlyplugin.Charly.write:output_type -> charlyplugin.WriteOutput
-	47, // 50: charlyplugin.Charly.enumerate:output_type -> charlyplugin.EnumerateOutput
-	48, // 51: charlyplugin.Charly.erase:output_type -> charlyplugin.EraseOutput
-	49, // 52: charlyplugin.Charly.check:output_type -> charlyplugin.CheckOutput
-	50, // 53: charlyplugin.Charly.bind:output_type -> charlyplugin.BindOutput
-	51, // 54: charlyplugin.Charly.unbind:output_type -> charlyplugin.UnbindOutput
-	52, // 55: charlyplugin.Charly.call:output_type -> charlyplugin.CallOutput
-	53, // 56: charlyplugin.Charly.forward:output_type -> charlyplugin.ForwardOutput
-	54, // 57: charlyplugin.Charly.get:output_type -> charlyplugin.GetOutput
-	55, // 58: charlyplugin.Charly.put:output_type -> charlyplugin.PutOutput
-	56, // 59: charlyplugin.Charly.list:output_type -> charlyplugin.ListOutput
-	57, // 60: charlyplugin.Charly.delete:output_type -> charlyplugin.DeleteOutput
-	58, // 61: charlyplugin.Charly.project:output_type -> charlyplugin.ProjectOutput
-	59, // 62: charlyplugin.Charly.report:output_type -> charlyplugin.ReportOutput
-	60, // 63: charlyplugin.Charly.commit:output_type -> charlyplugin.CommitOutput
-	61, // 64: charlyplugin.Charly.audit:output_type -> charlyplugin.AuditOutput
-	62, // 65: charlyplugin.Charly.step:output_type -> charlyplugin.StepOutput
-	63, // 66: charlyplugin.Charly.closure:output_type -> charlyplugin.ClosureOutput
-	64, // 67: charlyplugin.Charly.lease:output_type -> charlyplugin.LeaseOutput
-	67, // 68: charlyplugin.Charly.realize:output_type -> charlyplugin.StreamFrame
-	67, // 69: charlyplugin.Charly.log:output_type -> charlyplugin.StreamFrame
-	67, // 70: charlyplugin.Charly.capture:output_type -> charlyplugin.StreamFrame
-	67, // 71: charlyplugin.Charly.restore:output_type -> charlyplugin.StreamFrame
-	65, // 72: charlyplugin.Charly.run:output_type -> charlyplugin.TerminalFrame
-	65, // 73: charlyplugin.Charly.exec:output_type -> charlyplugin.TerminalFrame
-	66, // 74: charlyplugin.Charly.describe:output_type -> charlyplugin.DescribeOutput
-	0,  // 75: charlyplugin.Charly.shutdown:output_type -> charlyplugin.Empty
-	38, // [38:76] is the sub-list for method output_type
-	0,  // [0:38] is the sub-list for method input_type
+	65, // 34: charlyplugin.Charly.copy:input_type -> charlyplugin.TerminalFrame
+	65, // 35: charlyplugin.Charly.console:input_type -> charlyplugin.TerminalFrame
+	65, // 36: charlyplugin.Charly.run:input_type -> charlyplugin.TerminalFrame
+	65, // 37: charlyplugin.Charly.exec:input_type -> charlyplugin.TerminalFrame
+	0,  // 38: charlyplugin.Charly.describe:input_type -> charlyplugin.Empty
+	0,  // 39: charlyplugin.Charly.shutdown:input_type -> charlyplugin.Empty
+	35, // 40: charlyplugin.Charly.validate:output_type -> charlyplugin.ValidateOutput
+	36, // 41: charlyplugin.Charly.resolve:output_type -> charlyplugin.ResolveOutput
+	37, // 42: charlyplugin.Charly.migrate:output_type -> charlyplugin.MigrateOutput
+	38, // 43: charlyplugin.Charly.build:output_type -> charlyplugin.BuildOutput
+	39, // 44: charlyplugin.Charly.transition:output_type -> charlyplugin.TransitionOutput
+	40, // 45: charlyplugin.Charly.status:output_type -> charlyplugin.StatusOutput
+	41, // 46: charlyplugin.Charly.admit:output_type -> charlyplugin.AdmitOutput
+	42, // 47: charlyplugin.Charly.activate:output_type -> charlyplugin.ActivateOutput
+	43, // 48: charlyplugin.Charly.venue:output_type -> charlyplugin.VenueOutput
+	44, // 49: charlyplugin.Charly.grant:output_type -> charlyplugin.GrantOutput
+	45, // 50: charlyplugin.Charly.read:output_type -> charlyplugin.ReadOutput
+	46, // 51: charlyplugin.Charly.write:output_type -> charlyplugin.WriteOutput
+	47, // 52: charlyplugin.Charly.enumerate:output_type -> charlyplugin.EnumerateOutput
+	48, // 53: charlyplugin.Charly.erase:output_type -> charlyplugin.EraseOutput
+	49, // 54: charlyplugin.Charly.check:output_type -> charlyplugin.CheckOutput
+	50, // 55: charlyplugin.Charly.bind:output_type -> charlyplugin.BindOutput
+	51, // 56: charlyplugin.Charly.unbind:output_type -> charlyplugin.UnbindOutput
+	52, // 57: charlyplugin.Charly.call:output_type -> charlyplugin.CallOutput
+	53, // 58: charlyplugin.Charly.forward:output_type -> charlyplugin.ForwardOutput
+	54, // 59: charlyplugin.Charly.get:output_type -> charlyplugin.GetOutput
+	55, // 60: charlyplugin.Charly.put:output_type -> charlyplugin.PutOutput
+	56, // 61: charlyplugin.Charly.list:output_type -> charlyplugin.ListOutput
+	57, // 62: charlyplugin.Charly.delete:output_type -> charlyplugin.DeleteOutput
+	58, // 63: charlyplugin.Charly.project:output_type -> charlyplugin.ProjectOutput
+	59, // 64: charlyplugin.Charly.report:output_type -> charlyplugin.ReportOutput
+	60, // 65: charlyplugin.Charly.commit:output_type -> charlyplugin.CommitOutput
+	61, // 66: charlyplugin.Charly.audit:output_type -> charlyplugin.AuditOutput
+	62, // 67: charlyplugin.Charly.step:output_type -> charlyplugin.StepOutput
+	63, // 68: charlyplugin.Charly.closure:output_type -> charlyplugin.ClosureOutput
+	64, // 69: charlyplugin.Charly.lease:output_type -> charlyplugin.LeaseOutput
+	67, // 70: charlyplugin.Charly.realize:output_type -> charlyplugin.StreamFrame
+	67, // 71: charlyplugin.Charly.log:output_type -> charlyplugin.StreamFrame
+	67, // 72: charlyplugin.Charly.capture:output_type -> charlyplugin.StreamFrame
+	67, // 73: charlyplugin.Charly.restore:output_type -> charlyplugin.StreamFrame
+	65, // 74: charlyplugin.Charly.copy:output_type -> charlyplugin.TerminalFrame
+	65, // 75: charlyplugin.Charly.console:output_type -> charlyplugin.TerminalFrame
+	65, // 76: charlyplugin.Charly.run:output_type -> charlyplugin.TerminalFrame
+	65, // 77: charlyplugin.Charly.exec:output_type -> charlyplugin.TerminalFrame
+	66, // 78: charlyplugin.Charly.describe:output_type -> charlyplugin.DescribeOutput
+	0,  // 79: charlyplugin.Charly.shutdown:output_type -> charlyplugin.Empty
+	40, // [40:80] is the sub-list for method output_type
+	0,  // [0:40] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name

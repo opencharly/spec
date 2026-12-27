@@ -1031,7 +1031,7 @@ _volumeBackingWord: [for w, _ in _volumeBacking {w}]
 #VolumeBackingWord: or(_volumeBackingWord)
 // #DeployStorage.access — the volume's ACCESS MODE (single-writer / many-readers / many-writers).
 // Named `_volumeAccessMode`, not `_access`: DESIGN.cue spends `_access` on the §17.7 VENUE accesses
-// (exec, copy, log, console, display, forward, power), and one name cannot mean two closed sets.
+// (exec, copy, log, console, display, forward), and one name cannot mean two closed sets.
 _volumeAccessMode: {"single-writer": {}, "many-readers": {}, "many-writers": {}} @vocab(spec)
 _volumeAccessModeWord: [for w, _ in _volumeAccessMode {w}]
 // #KubernetesDeploy.workload
