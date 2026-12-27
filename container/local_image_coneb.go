@@ -21,13 +21,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"sort"
 	"strings"
 	"time"
 
-	"github.com/opencharly/spec/cache"
 	"github.com/opencharly/spec/calver"
 	"github.com/opencharly/spec/proc"
 	"github.com/opencharly/spec/spec"
@@ -100,101 +98,9 @@ type LocalImageInfo struct {
 	Created int64
 }
 
-// ListLocalImages returns all images in the engine's local storage, CACHED
-// persistently (the image list does not change often — only a build or pull
-// mutates it). The first call after the TTL expires re-fetches with user
-// feedback; every subsequent call within the TTL reads the cache, so `charly
-// status` is sub-second after the first run. Package-level var for testability
+// ListLocalImages returns all images in the engine's local storage. A package-level var for testability
 // (same pattern as LocalImageExists, DetectEngine).
-var ListLocalImages = cachedListLocalImages
-
-// imageCacheTTL is how long a cached image list is trusted before a re-fetch.
-// The images change only on build/pull, so a 5-minute TTL makes consecutive
-// status runs fast while still seeing new images within a few minutes.
-const imageCacheTTL = 5 * time.Minute
-
-// cachedListLocalImages is the persistent-cache wrapper: it reads the cached
-// image list from the charly dir store when fresh, else re-fetches via
-// `{podman,docker} images --format json` and caches the result.
-func cachedListLocalImages(engine string) ([]LocalImageInfo, error) {
-	store, err := imageCacheStore()
-	if err != nil {
-		return nil, err
-	}
-	if images, ok := readImageCache(store, engine); ok {
-		return images, nil
-	}
-	fmt.Fprintf(os.Stderr, "charly: listing local images (first run — may take a moment)...\n")
-	started := time.Now()
-	images, err := defaultListLocalImages(engine)
-	if err != nil {
-		return nil, err
-	}
-	// Report what it cost. A store that has grown to thousands of tags makes this call
-	// slow on EVERY cache miss, and without this line the only symptom is that charly
-	// seems to pause — the number is what tells an operator to prune.
-	if el := time.Since(started); el > 2*time.Second {
-		fmt.Fprintf(os.Stderr, "charly: listed %d local images in %s — consider pruning the image store\n",
-			len(images), el.Round(time.Millisecond))
-	}
-	if err := writeImageCache(store, engine, images); err != nil {
-		return nil, err
-	}
-	return images, nil
-}
-
-// InvalidateImageCache clears the persistent image-list cache. Called by the
-// build and deploy commands (charly box build / deploy add / update) — every
-// operation that creates or pulls an image — so the next status run re-fetches
-// the fresh image list instead of serving a stale cache.
-func InvalidateImageCache() error {
-	store, err := imageCacheStore()
-	if err != nil {
-		return err
-	}
-	if err := store.Clear(); err != nil {
-		return fmt.Errorf("clearing the image-list cache: %w", err)
-	}
-	return nil
-}
-
-// imageCacheStore opens the persistent image-list Store under the charly dir
-// ($XDG_CACHE_HOME/charly/images/).
-func imageCacheStore() (*cache.Layout, error) {
-	return cache.OpenNamedLayout("images")
-}
-
-// imageCacheValue is the cached image list for one engine.
-type imageCacheValue struct {
-	Engine string           `json:"engine"`
-	Images []LocalImageInfo `json:"images"`
-}
-
-// readImageCache returns the cached image list if fresh for engine, else (nil,
-// false). A corrupt/absent entry is a cache miss.
-func readImageCache(store *cache.Layout, engine string) ([]LocalImageInfo, bool) {
-	e, ok := store.Get(engine)
-	if !ok || !e.FreshTTL(imageCacheTTL) {
-		return nil, false
-	}
-	var v imageCacheValue
-	if !e.Decode(&v) || v.Engine != engine {
-		return nil, false
-	}
-	return v.Images, true
-}
-
-// writeImageCache persists the image list.
-func writeImageCache(store *cache.Layout, engine string, images []LocalImageInfo) error {
-	raw, err := json.Marshal(imageCacheValue{Engine: engine, Images: images})
-	if err != nil {
-		return fmt.Errorf("caching the image list: %w", err)
-	}
-	if err := store.Put(engine, cache.Entry{Payload: raw}); err != nil {
-		return fmt.Errorf("caching the image list: %w", err)
-	}
-	return nil
-}
+var ListLocalImages = defaultListLocalImages
 
 // listLocalImagesTimeout bounds the image enumeration. `podman images --format json`
 // walks the whole local store, so its cost scales with the store, not with what the
@@ -533,30 +439,6 @@ func ResolveLocalImage(engine, input string) (LocalImageResolution, error) {
 		return LocalImageResolution{}, err
 	}
 	labelCands, nameCands := gatherResolverCandidates(images, shortName, requestedTag)
-
-	// A MISS against the CACHED list is the one answer staleness can get wrong in the
-	// harmful direction. ListLocalImages serves a 5-minute persistent cache; a stale HIT
-	// still names an image that exists, but a stale MISS reports "not available locally"
-	// for an image that was built seconds ago.
-	//
-	// That is not hypothetical. In a group bed with two image-backed members the phase
-	// order is: build A, check A, build B, check B. Checking A repopulates the cache from
-	// a snapshot taken BEFORE B was tagged, so checking B — a separate process, and now a
-	// cache HIT — cannot see its OWN freshly built image, and the bed dies with
-	// `image "<box>:<tag>" is not available locally`. Reproduced deterministically on
-	// consecutive runs: the passing member logs a cache miss, the failing one logs none.
-	//
-	// So confirm a miss against reality before believing it: drop the cache and gather
-	// once more. The cost is one enumeration on a path that was already about to fail,
-	// and it cannot mask a real absence — the second gather is authoritative.
-	if len(labelCands) == 0 && len(nameCands) == 0 {
-		if err := InvalidateImageCache(); err != nil {
-			return LocalImageResolution{}, err
-		}
-		if fresh, ferr := ListLocalImages(engine); ferr == nil {
-			labelCands, nameCands = gatherResolverCandidates(fresh, shortName, requestedTag)
-		}
-	}
 
 	cands := labelCands
 	if len(cands) == 0 {

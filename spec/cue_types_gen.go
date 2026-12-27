@@ -4635,18 +4635,6 @@ type TagInfo struct {
 	InUse bool `yaml:"in_use,omitempty" json:"in_use"`
 }
 
-// #CacheStoreInfo is one named `spec/cache` ArtifactStore's GC outcome (the
-// `cache` category, `charly clean --cache`).
-type CacheStoreInfo struct {
-	Name string `yaml:"name,omitempty" json:"name"`
-
-	Entries int64 `yaml:"entries,omitempty" json:"entries"`
-
-	RemovedBlobs int64 `yaml:"removed_blobs,omitempty" json:"removed_blobs"`
-
-	RemovedBytes int64 `yaml:"removed_bytes,omitempty" json:"removed_bytes"`
-}
-
 // #RetentionReply is the verb:retention reply: the removed (or would-remove,
 // under dry_run) image refs, build-candy dirs, and check-run paths, plus the
 // effective retention counts, for the caller to present.
@@ -4682,8 +4670,6 @@ type RetentionReply struct {
 	DeepIDs []string `yaml:"deep_ids,omitempty" json:"deep_ids,omitempty"`
 
 	DeepBytes int64 `yaml:"deep_bytes,omitempty" json:"deep_bytes,omitempty"`
-
-	CacheStores []CacheStoreInfo `yaml:"cache_stores,omitempty" json:"cache_stores,omitempty"`
 
 	TagGroups []TagInfo `yaml:"tag_groups,omitempty" json:"tag_groups,omitempty"`
 
@@ -8403,33 +8389,10 @@ type UserInfo struct {
 	Home string `yaml:"home,omitempty" json:"home,omitempty"`
 }
 
-// #CacheTransferRequest — the verb:oci cache-push / cache-pull wire input: a
-// named spec/cache ArtifactStore's OCI Image Layout directory and the registry
-// reference it moves to/from. Single-sourced here (R3) so candy/plugin-oci's
-// transport legs and candy/plugin-cache's `charly cache push/pull` leaves share
-// ONE decoded type instead of two hand-written copies that can drift.
-type CacheTransferRequest struct {
-	Dir string `yaml:"dir,omitempty" json:"dir"`
-
-	Ref string `yaml:"ref,omitempty" json:"ref"`
-
-	Insecure bool `yaml:"insecure,omitempty" json:"insecure,omitempty"`
-}
-
-// #CacheTransferReply — the transport result: the resolved digest and the number
-// of entry manifests (cache keys) moved, plus the canonicalised ref.
-type CacheTransferReply struct {
-	Digest string `yaml:"digest,omitempty" json:"digest,omitempty"`
-
-	Entries int `yaml:"entries,omitempty" json:"entries,omitempty"`
-
-	Ref string `yaml:"ref,omitempty" json:"ref,omitempty"`
-}
-
 // #PluginArtifactTransferRequest — the verb:oci plugin-push / plugin-pull wire
 // input: the OCI Image Layout directory the plugin artifact is emitted to or
 // materialized in, and the registry reference it moves to/from. ONE pair for both
-// legs, exactly the #CacheTransferRequest/#CacheTransferReply precedent (R3):
+// legs:
 // plugin-oci's transport legs and their consumers decode ONE type instead of two
 // hand-written copies that can drift.
 //

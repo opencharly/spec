@@ -90,15 +90,6 @@ package schema
 	in_use!:  bool   @go(InUse)
 }
 
-// #CacheStoreInfo is one named `spec/cache` ArtifactStore's GC outcome (the
-// `cache` category, `charly clean --cache`).
-#CacheStoreInfo: {
-	name!:          string @go(Name)
-	entries!:       int    @go(Entries)
-	removed_blobs!: int    @go(RemovedBlobs)
-	removed_bytes!: int    @go(RemovedBytes)
-}
-
 // #RetentionReply is the verb:retention reply: the removed (or would-remove,
 // under dry_run) image refs, build-candy dirs, and check-run paths, plus the
 // effective retention counts, for the caller to present.
@@ -128,7 +119,6 @@ package schema
 	check_paths?: [...string] @go(CheckPaths)
 	deep_ids?: [...string] @go(DeepIDs)
 	deep_bytes?: int @go(DeepBytes)
-	cache_stores?: [...#CacheStoreInfo] @go(CacheStores)
 	tag_groups?: [...#TagInfo] @go(TagGroups)
 
 	retention?:       #Retention @go(Retention,optional=nillable)

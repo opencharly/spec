@@ -16,9 +16,7 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
-	"time"
 
-	"github.com/opencharly/spec/cache"
 	execc "github.com/opencharly/spec/exec"
 )
 
@@ -43,31 +41,9 @@ func ContainerImage(engine, containerName string) string {
 	return ref
 }
 
-// InspectImageLabels reads a local image's OCI labels via engine inspect. Pure container-storage
-// probe: no charly-core coupling. CACHED persistently — the labels are image METADATA (they do
-// not change unless the image is rebuilt), so the first call after the TTL expires re-fetches and
-// every subsequent call within the TTL reads the cache. The LIVE container state (podman ps) is
-// never cached.
+// InspectImageLabels reads the labels of a local image from the engine, each time it is called: a rebuild gives
+// the same name another image.
 func InspectImageLabels(engine, imageRef string) (map[string]string, error) {
-	store, err := imageLabelsCacheStore()
-	if err != nil {
-		return nil, err
-	}
-	key := engine + "|" + imageRef
-	if labels, ok := readImageLabelsCache(store, key); ok {
-		return labels, nil
-	}
-	labels, err := inspectImageLabelsUncached(engine, imageRef)
-	if err != nil {
-		return nil, err
-	}
-	if err := writeImageLabelsCache(store, key, labels); err != nil {
-		return nil, err
-	}
-	return labels, nil
-}
-
-func inspectImageLabelsUncached(engine, imageRef string) (map[string]string, error) {
 	binary := EngineBinary(engine)
 	cmd := exec.Command(binary, "inspect", "--format", "{{json .Config.Labels}}", imageRef)
 	output, err := cmd.Output()
@@ -85,42 +61,4 @@ func inspectImageLabelsUncached(engine, imageRef string) (map[string]string, err
 		return nil, fmt.Errorf("parsing labels from %s: %w", imageRef, err)
 	}
 	return labels, nil
-}
-
-// imageLabelsCacheTTL is how long a cached image-label map is trusted. The
-// labels are image metadata — they change only on a rebuild — so a 5-minute
-// TTL makes consecutive status runs fast while still seeing a rebuilt image
-// within a few minutes.
-const imageLabelsCacheTTL = 5 * time.Minute
-
-// imageLabelsCacheStore opens the image-label Store under the charly dir
-// ($XDG_CACHE_HOME/charly/labels/).
-func imageLabelsCacheStore() (*cache.Layout, error) {
-	return cache.OpenNamedLayout("labels")
-}
-
-// readImageLabelsCache returns the cached labels for key if fresh, else (nil,
-// false). A corrupt/absent entry is a cache miss.
-func readImageLabelsCache(store *cache.Layout, key string) (map[string]string, bool) {
-	e, ok := store.Get(key)
-	if !ok || !e.FreshTTL(imageLabelsCacheTTL) {
-		return nil, false
-	}
-	var labels map[string]string
-	if !e.Decode(&labels) {
-		return nil, false
-	}
-	return labels, true
-}
-
-// writeImageLabelsCache persists the labels.
-func writeImageLabelsCache(store *cache.Layout, key string, labels map[string]string) error {
-	raw, err := json.Marshal(labels)
-	if err != nil {
-		return fmt.Errorf("caching image labels: %w", err)
-	}
-	if err := store.Put(key, cache.Entry{Payload: raw}); err != nil {
-		return fmt.Errorf("caching image labels: %w", err)
-	}
-	return nil
 }
