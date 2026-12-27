@@ -32,7 +32,7 @@ var reJSONOnlyTag = regexp.MustCompile("`json:\"([^\"]*?)(,omitzero)?\"`")
 // (`json:"name,omitzero"`). The org's yaml library (go.yaml.in/yaml/v4) refuses any
 // tag flag but omitempty, flow and inline with an error, and every generated type is also read and
 // written as YAML, so the contract writes the optional field as `,omitempty` in both
-// tags — the form every committed cue_types_gen.go carries.
+// tags. Only the json tag of a field that may be a struct has `,omitzero` behind it.
 var reJSONOmitZero = regexp.MustCompile(`json:"([^",]*),omitzero"`)
 
 // reBareYamlKey matches a yaml tag whose value is a bare key with no options. A
