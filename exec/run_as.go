@@ -16,13 +16,13 @@ import (
 // needs no sudo. Everywhere else the session changes to it with `sudo -n`, and a venue that does not
 // allow that fails the command. The variables of a ShellExecutor go along: sudo is told their names, and has their
 // values from the environment.
-func RunCaptureAs(ctx context.Context, ex spec.CheckExecutor, script string, name spec.Name) (stdout, stderr string, exit int, err error) {
+func RunCaptureAs(ctx context.Context, ex spec.CheckExecutor, script string, name spec.Account) (stdout, stderr string, exit int, err error) {
 	ex, script = asUser(ex, script, name, proc.SudoScriptLine)
 	return ex.RunCapture(ctx, script)
 }
 
 // asUser is the venue and the script that run script as name; sudoLine writes the line that asks sudo.
-func asUser(ex spec.CheckExecutor, script string, name spec.Name, sudoLine func(sudo []string, shell, script string) string) (spec.CheckExecutor, string) {
+func asUser(ex spec.CheckExecutor, script string, name spec.Account, sudoLine func(sudo []string, shell, script string) string) (spec.CheckExecutor, string) {
 	if name == "" {
 		return ex, script
 	}

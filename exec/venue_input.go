@@ -20,7 +20,7 @@ type inputExecutor interface {
 // RunCaptureInputAs is RunCaptureAs with an input, which the command reads on its stdin up to its end; without one it is
 // RunCaptureAs. The input may still be read when the call returns, so the caller ends it then. An input that cannot be
 // read ends the command: it must not take a part for the whole.
-func RunCaptureInputAs(ctx context.Context, ex spec.CheckExecutor, script string, name spec.Name, input io.Reader) (stdout, stderr string, exit int, err error) {
+func RunCaptureInputAs(ctx context.Context, ex spec.CheckExecutor, script string, name spec.Account, input io.Reader) (stdout, stderr string, exit int, err error) {
 	if input == nil {
 		return RunCaptureAs(ctx, ex, script, name)
 	}
