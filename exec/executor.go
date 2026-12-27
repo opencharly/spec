@@ -326,11 +326,8 @@ func (e *Executor) Forward(ctx context.Context, host spec.Hostname, port spec.Po
 	if err := callerror.Received(err, nil); err != nil {
 		return "", err
 	}
-	var out spec.ForwardOutput
-	if err := json.Unmarshal(r.GetForward(), &out); err != nil {
-		return "", fmt.Errorf("decode #ForwardOutput: %w", err)
-	}
-	return out.Address, nil
+	out, err := received[spec.ForwardOutput]("#ForwardOutput", r.GetForward())
+	return out.Address, err
 }
 
 // Get is the host `get` (DESIGN §4.6): one entry by its store key.
@@ -343,11 +340,33 @@ func (e *Executor) Get(ctx context.Context, key spec.StoreKeyWire) (spec.StoreVa
 	if err := callerror.Received(err, nil); err != nil {
 		return spec.StoreValueWire{}, err
 	}
-	var out spec.StoreValueWire
-	if err := json.Unmarshal(r.GetGet(), &out); err != nil {
-		return spec.StoreValueWire{}, fmt.Errorf("decode #StoreValue: %w", err)
+	if err := sameStore(in, r.GetGet()); err != nil {
+		return spec.StoreValueWire{}, err
+	}
+	return received[spec.StoreValueWire]("#StoreValue", r.GetGet())
+}
+
+// received is an answer of the host, held to its definition (D-PROTO-6).
+func received[T any](definition string, answer []byte) (T, error) {
+	var out T
+	if err := climodel.DecodeReceivedJSON(definition, answer, &out); err != nil {
+		return *new(T), callerror.Errorf("invalid", "the answer of the host: %s", err)
 	}
 	return out, nil
+}
+
+// sameStore refuses a value of another store than the key names. A key and its value have the name of the store.
+func sameStore(key, value []byte) error {
+	var asked, got map[string]json.RawMessage
+	if err := errors.Join(json.Unmarshal(key, &asked), json.Unmarshal(value, &got)); err != nil {
+		return callerror.Errorf("invalid", "the answer of the host: #StoreValue: %s", err)
+	}
+	for store := range asked {
+		if _, ok := got[store]; !ok {
+			return callerror.Errorf("invalid", "the answer of the host: #StoreValue: it has no `%s`, which was asked for", store)
+		}
+	}
+	return nil
 }
 
 // Put is the host `put` (DESIGN §4.6): one value written to the store its arm names.
@@ -360,11 +379,7 @@ func (e *Executor) Put(ctx context.Context, input spec.PutInputWire) (spec.PutOu
 	if err := callerror.Received(err, nil); err != nil {
 		return spec.PutOutput{}, err
 	}
-	var out spec.PutOutput
-	if err := json.Unmarshal(r.GetPut(), &out); err != nil {
-		return spec.PutOutput{}, fmt.Errorf("decode #PutOutput: %w", err)
-	}
-	return out, nil
+	return received[spec.PutOutput]("#PutOutput", r.GetPut())
 }
 
 // List is the host `list` (D-PROTO-20): the names of the entries of a store.
@@ -377,11 +392,7 @@ func (e *Executor) List(ctx context.Context, store spec.ListInput) (spec.NameLis
 	if err := callerror.Received(err, nil); err != nil {
 		return spec.NameList{}, err
 	}
-	var out spec.NameList
-	if err := json.Unmarshal(r.GetList(), &out); err != nil {
-		return spec.NameList{}, fmt.Errorf("decode #NameList: %w", err)
-	}
-	return out, nil
+	return received[spec.NameList]("#NameList", r.GetList())
 }
 
 // Delete is the host `delete` (D-PROTO-20): one entry removed, named as a Get names it.

@@ -157,14 +157,14 @@ func TestGetAndPutCarryTheServedCallHeader(t *testing.T) {
 // TestGetReturnsTheCallersOwnConfigSection: a plugin's `get {config: {}}` comes back keyed by the
 // config store, carrying the section the host resolved for it (DESIGN §4.6, D-STORE-2).
 func TestGetReturnsTheCallersOwnConfigSection(t *testing.T) {
-	own := spec.Opaque{"retention": map[string]any{"image": float64(3)}}
+	own := spec.Opaque{"retention": map[string]any{"image": int64(3)}}
 	e := newHostStore(t, &statestore.Scope{Config: own})
 	v, err := e.Get(context.Background(), spec.StoreKeyWire{Config: &struct{}{}})
 	if err != nil {
 		t.Fatalf("Get config: %v", err)
 	}
 	if v.Config == nil || !reflect.DeepEqual(*v.Config, own) {
-		t.Fatalf("Get config = %+v, want the caller's section %v", v, own)
+		t.Fatalf("Get config = %#v, want the caller's section %#v", *v.Config, own)
 	}
 }
 
