@@ -207,9 +207,10 @@ func tokens(src []byte) string {
 // citedName matches a definition or a hidden field where a form cites it.
 var citedName = regexp.MustCompile(`[#_]\w+`)
 
-// TestEveryOperationTableMatchesDesignCue holds the operations of each verb (D-VERB-4), a table named
-// `#<Verb>CheckAlt`, and every form of verb.cue such a table reaches, to the ones DESIGN.cue declares.
-func TestEveryOperationTableMatchesDesignCue(t *testing.T) {
+// TestEveryCheckMatchesDesignCue holds what a check writes for each verb, named `#<Verb>Check`, the operations of a
+// verb (D-VERB-4), a table named `#<Verb>CheckAlt`, and every form of verb.cue these reach, to the ones DESIGN.cue
+// declares. The check of a port is not among them: its endpoint (D-VERB-10) is not in the contract yet.
+func TestEveryCheckMatchesDesignCue(t *testing.T) {
 	src, err := os.ReadFile("verb.cue")
 	if err != nil {
 		t.Fatal(err)
@@ -217,12 +218,12 @@ func TestEveryOperationTableMatchesDesignCue(t *testing.T) {
 	got, want := definitionForms(t, "verb.cue", string(src)), definitionForms(t, "DESIGN.cue", designCue(t))
 	var names []string
 	for name := range got {
-		if strings.HasSuffix(name, "CheckAlt") {
+		if name != "#PortCheck" && (strings.HasSuffix(name, "Check") || strings.HasSuffix(name, "CheckAlt")) {
 			names = append(names, name)
 		}
 	}
 	if len(names) == 0 {
-		t.Fatal("verb.cue declares no operation table — the test would compare nothing")
+		t.Fatal("verb.cue declares no check — the test would compare nothing")
 	}
 	seen := map[string]bool{}
 	for len(names) > 0 {
@@ -280,15 +281,16 @@ func TestEveryStoreRowMatchesDesignCue(t *testing.T) {
 }
 
 // TestEveryMethodShapeMatchesDesignCue holds each shape a row of DESIGN's method table or store table names, where spec
-// declares it, every form of bind.cue, which those of `bind` and `unbind` are made of, every form of command.cue and
-// the registry key to the one DESIGN.cue declares (D-ROLE-1, D-ROLE-6, D-CAP-4, D-CLI-8).
+// declares it, every form of bind.cue, which those of `bind` and `unbind` are made of, every form of command.cue, the
+// registry key, every form that takes an account, the words of the recorders and #Doc to the one DESIGN.cue declares
+// (D-ROLE-1, D-ROLE-6, D-CAP-4, D-CLI-8, D-NAME-2, D-REC-1, D-PROTO-21).
 func TestEveryMethodShapeMatchesDesignCue(t *testing.T) {
 	want, got := definitionForms(t, "DESIGN.cue", designCue(t)), map[string]string{}
 	files, err := filepath.Glob("*.cue")
 	if err != nil {
 		t.Fatal(err)
 	}
-	names := []string{"#Key", "#KeyWord"}
+	names := []string{"#Key", "#KeyWord", "#Account", "_recorder", "#Doc"}
 	for _, file := range files {
 		src, err := os.ReadFile(file)
 		if err != nil {
@@ -298,6 +300,11 @@ func TestEveryMethodShapeMatchesDesignCue(t *testing.T) {
 		maps.Copy(got, forms)
 		if file == "bind.cue" || file == "command.cue" {
 			names = slices.AppendSeq(names, maps.Keys(forms))
+		}
+	}
+	for name, form := range want {
+		if _, declared := got[name]; declared && slices.Contains(citedName.FindAllString(form, -1), "#Account") {
+			names = append(names, name)
 		}
 	}
 	for _, table := range []string{"_method", "_store"} {

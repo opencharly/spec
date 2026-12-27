@@ -185,7 +185,7 @@ import "struct"
 #CheckInput: {
 	config!:      #Opaque & struct.MinFields(1) & struct.MaxFields(1) @go(,type=Opaque) // S10: the verb's word without its namespace, and what the check writes for it
 	venue!:       #VenueOutput
-	run_as?:      #Name
+	run_as?:      #Account
 	phase!:       or(_phaseWord)
 	os?:          [...#Name]
 	dial_timeout: *"3s" | #Duration

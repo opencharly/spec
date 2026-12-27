@@ -19,8 +19,6 @@ const minimalDoc = `{description: "The generated half of the documentation site.
 // fullDoc is the complete authored node.
 const fullDoc = `{
 	description:   "The generated half of the documentation site."
-	release_repo:  ["opencharly/plugin-review", "opencharly/plugin-pipeline"]
-	extra_repo:    ["opencharly/plugin-gh"]
 	projection:    ["registry", "recipe"]
 	hand_authored: ["dock", "forge"]
 	landing:       "README.md"
@@ -44,6 +42,7 @@ func TestDoc_ValidatesFullNode(t *testing.T) {
 func TestDoc_RejectsUnknownFields(t *testing.T) {
 	for _, tc := range []struct{ name, patch string }{
 		{"top level", `{description: "d", bogus: true}`},
+		{"a repository, which the project imports", `{description: "d", extra_repo: ["opencharly/plugin-gh"]}`},
 		{"a sources block", `{description: "d", sources: {release_repos: ["plugin-review"]}}`},
 		{"a projections block", `{description: "d", projections: {cli: true}}`},
 		{"a gates block", `{description: "d", gates: {prune: true}}`},
@@ -62,9 +61,6 @@ func TestDoc_RejectsInvalidValues(t *testing.T) {
 	for _, tc := range []struct{ name, patch string }{
 		{"a projection word outside the table", `{description: "d", projection: ["providers"]}`},
 		{"a duplicate projection word", `{description: "d", projection: ["cli", "cli"]}`},
-		{"a bare repository name", `{description: "d", release_repo: ["plugin-review"]}`},
-		{"a github.com-prefixed repository", `{description: "d", release_repo: ["github.com/opencharly/plugin-review"]}`},
-		{"a duplicate repository", `{description: "d", extra_repo: ["opencharly/plugin-gh", "opencharly/plugin-gh"]}`},
 		{"landing as a bool", `{description: "d", landing: true}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

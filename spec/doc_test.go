@@ -32,8 +32,6 @@ import (
 const authoredDocNode = `site:
     doc:
         description: The generated half of the documentation site.
-        release_repo: [opencharly/plugin-review, opencharly/plugin-pipeline]
-        extra_repo: [opencharly/plugin-gh]
         projection: [registry, recipe]
         hand_authored: [dock, forge]
         landing: README.md
@@ -94,12 +92,6 @@ func TestDoc_GeneratedTypeRoundTrips(t *testing.T) {
 	}
 	if d.Description != "The generated half of the documentation site." {
 		t.Errorf("description = %q", d.Description)
-	}
-	if !reflect.DeepEqual(d.ReleaseRepo, []string{"opencharly/plugin-review", "opencharly/plugin-pipeline"}) {
-		t.Errorf("release_repo = %v", d.ReleaseRepo)
-	}
-	if !reflect.DeepEqual(d.ExtraRepo, []string{"opencharly/plugin-gh"}) {
-		t.Errorf("extra_repo = %v", d.ExtraRepo)
 	}
 	if !reflect.DeepEqual(d.Projection, []string{"registry", "recipe"}) {
 		t.Errorf("projection = %v", d.Projection)

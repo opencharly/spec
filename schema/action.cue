@@ -30,4 +30,4 @@ package schema
 #ActionService:     {name!: #Name, #Service...} @owner(spec)
 #ActionUser:        {name!: #Name, #User...} @owner(spec)
 #ActionEnv:         {name!: #EnvName, value!: #InitNeutral, append: *false | bool} @owner(spec) // `append`: after what the variable holds
-#ActionCommand:     {command!: #Text, guard!: #Guard, run_as?: #Name} @owner(spec)
+#ActionCommand:     {command!: #Text, guard!: #Guard, run_as?: #Account} @owner(spec)

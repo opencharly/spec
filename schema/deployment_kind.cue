@@ -80,6 +80,9 @@ _targetStateWord: [for w, r in _state if r.target {w}]
 #GrantReported: {#GrantItem..., node!: #Ref} @owner(core)
 #GrantNamed:    {need!: #Text, node!: #Ref} @owner(core) // `need` names a need or a use, as in a `#GrantItem`
 #GrantReport:   {item: [...#GrantReported], unbound: [...#GrantNamed], unmet: [...#GrantNamed]} @owner(core)
+// #PublicationSet is the value of the `publication` store: the address each published endpoint of a deployment is
+// reached at, by the name of the endpoint (D-PUB-4).
+#PublicationSet: {[#Name]: #Address} @owner(core)
 
 // The fields every deployment kind shares.
 #DeploymentFields: { // D-DRV-2: no driver field — the driver is the local document's

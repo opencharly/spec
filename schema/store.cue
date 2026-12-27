@@ -29,6 +29,7 @@ _store: {
 	record:  {key: #Name, value: #Opaque, list: true, permit: ["always"]}                    // S10: the calling plugin's own records (D-PROTO-14)
 	config:  {key: {}, value: #Opaque, put: false, permit: ["always"]}           // S10: the caller's own section, under its own schema (D-STORE-2)
 	grant:   {key: #GrantKey, value: #GrantReport, put: false, permit: ["project_node"]} // D-HW-2, D-HW-3: what a node's driver grants and what it cannot
+	publication: {key: #GrantKey, value: #PublicationSet, put: false, permit: ["project_node"]} // D-PUB-4: the addresses a deployment is reached at
 	document: {key: {}, value: [...#DocumentReport], put: false, permit: ["always"]} // D-PROTO-17: the places of nodes and repository references
 	node:     {key: #NodeKey, value: #NodeSet, put: false, permit: ["served_command"]} // D-PROTO-21: the nodes of the whole load, by kind, and their files
 	command:  {key: {}, value: [...#CommandReport], put: false, permit: ["served_command"]} // D-PROTO-25: every command of the call
