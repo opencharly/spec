@@ -19,6 +19,8 @@ package schemaparams
 //
 //   - a field that has a default and refuses Go's zero value is left out of a message when
 //     nobody set it (unsetIsDefault);
+//   - a reference has the Go name that its definition gives itself (emitTypeReference);
+//   - an optional struct that nobody set is left out of a message: omitempty alone keeps one, so its tag has omitzero too;
 //   - a collection with a pattern for its keys is a map (patternMapElem);
 //   - an imported CUE package is NOT generated into a sibling Go package of its own; it is
 //     REFERENCED through the Go package that owns its shapes (gohome.go), because the
@@ -211,6 +213,10 @@ type typeFacts struct {
 	// isNillable records whether the generated Go type can be compared to nil, such
 	// that @go(,optional=nillable) can avoid wrapping it in a pointer.
 	isNillable bool
+
+	// isWrittenByHand is set for a reference to a definition whose Go type is not generated, @go(-): then the other
+	// facts are those of the type that the generator would have made.
+	isWrittenByHand bool
 }
 
 func (g *generatedDef) printf(format string, args ...any) {
@@ -288,6 +294,10 @@ func (g *generator) emitType(val cue.Value, optionalStg optionalStrategy) (typeF
 		}
 		g.def.printf("%s", buf.Bytes())
 		facts.isTypeOverride = true
+		switch expr.(type) {
+		case *goast.StarExpr, *goast.ArrayType, *goast.MapType:
+			facts.isNillable = true
+		}
 		return facts, nil
 	}
 
@@ -495,6 +505,9 @@ func (g *generator) emitStructKind(val cue.Value, optionalStg optionalStrategy) 
 		omitZero := ""
 		if optional || unsetIsDefault(sel, fieldVal) {
 			omitZero = ",omitzero"
+			if fieldVal.IncompleteKind()&cue.StructKind != 0 && (!fieldFacts.isNillable || fieldFacts.isWrittenByHand) && g.def.src[ptrOffset] != '*' {
+				omitZero = ",omitempty,omitzero"
+			}
 		}
 		g.def.printf(" `json:\"%s%s\"`", cueName, omitZero)
 		g.def.printf("\n\n")
@@ -739,6 +752,12 @@ func (g *generator) emitTypeReference(val cue.Value) (bool, typeFacts, error) {
 	if name == "" {
 		return false, typeFacts{}, nil // Not a path we are generating.
 	}
+	definition := root.LookupPath(path)
+	goAttr := goValueAttr(definition)
+	goName, _ := goAttr.String(0)
+	if goName != "" && goName != "-" {
+		name = goName
+	}
 
 	var facts typeFacts
 	inProgress := false
@@ -751,11 +770,12 @@ func (g *generator) emitTypeReference(val cue.Value) (bool, typeFacts, error) {
 			return false, typeFacts{}, err
 		}
 	} else {
-		def, err := g.genDef(path, root.LookupPath(path))
+		def, err := g.genDef(path, definition)
 		if err != nil {
 			return false, typeFacts{}, err
 		}
 		facts = def.facts
+		facts.isWrittenByHand = goName == "-"
 		inProgress = def.inProgress
 	}
 	// We generate types depth-first; if the type referenced here is still in progress,

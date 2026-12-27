@@ -5,7 +5,8 @@
 // `cue_types_gen.go` in this org carries yaml tags too — so the generation
 // pipeline has a THIRD step after concatenation (`schemaconcat`) and generation
 // (`schemaparams`): normalize the struct tags — an optional field's `,omitzero`
-// becomes `,omitempty`, every json tag is doubled with a yaml tag of the same name,
+// becomes `,omitempty`, every json tag is doubled with a yaml tag of the same name
+// (without the `,omitzero` that an optional struct has beside its `,omitempty`),
 // and a bare yaml key gains `,omitempty`.
 //
 // That step used to live only inside `schemagen`, which no other module
@@ -25,7 +26,7 @@ import "regexp"
 // beside it. The leading backtick is what makes it "json-only": inside an already
 // normalized `yaml:"x" json:"x"` the json part is preceded by a space, so a second
 // pass cannot double it. That is what makes Normalize idempotent.
-var reJSONOnlyTag = regexp.MustCompile("`json:\"([^\"]*)\"`")
+var reJSONOnlyTag = regexp.MustCompile("`json:\"([^\"]*?)(,omitzero)?\"`")
 
 // reJSONOmitZero matches the option `cue exp gengotypes` gives an optional field
 // (`json:"name,omitzero"`). The org's yaml library (go.yaml.in/yaml/v4) refuses any
@@ -41,10 +42,10 @@ var reBareYamlKey = regexp.MustCompile(`yaml:"([a-zA-Z][^",]*)"`)
 
 // Normalize rewrites a gengotypes-generated Go file's struct tags: an optional
 // field's `,omitzero` becomes `,omitempty`, every json-only tag gains a yaml tag of
-// the same name, and every bare yaml key gains `,omitempty`. It is idempotent, and it touches nothing but those two tag forms —
+// the same name without an `,omitzero`, and every bare yaml key gains `,omitempty`. It is idempotent, and it touches nothing but those two tag forms —
 // so a caller can normalize a generated file repeatedly without churn.
 func Normalize(src []byte) []byte {
 	out := reJSONOmitZero.ReplaceAll(src, []byte(`json:"${1},omitempty"`))
-	out = reJSONOnlyTag.ReplaceAll(out, []byte("`yaml:\"${1}\" json:\"${1}\"`"))
+	out = reJSONOnlyTag.ReplaceAll(out, []byte("`yaml:\"${1}\" json:\"${1}${2}\"`"))
 	return reBareYamlKey.ReplaceAll(out, []byte(`yaml:"${1},omitempty"`))
 }
