@@ -12374,13 +12374,13 @@ type ProtocolVerbAlt struct {
 	} `yaml:"kube,omitempty" json:"kube"`
 
 	Cdp struct {
-		Cdp CdpCheck `yaml:"cdp,omitempty" json:"cdp"`
+		Cdp Opaque `yaml:"cdp,omitempty" json:"cdp"`
 
 		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"cdp,omitempty" json:"cdp"`
 
 	Dbus struct {
-		Dbus DbusCheck `yaml:"dbus,omitempty" json:"dbus"`
+		Dbus Opaque `yaml:"dbus,omitempty" json:"dbus"`
 
 		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"dbus,omitempty" json:"dbus"`
@@ -12392,7 +12392,7 @@ type ProtocolVerbAlt struct {
 	} `yaml:"mcp,omitempty" json:"mcp"`
 
 	Display struct {
-		Display DisplayCheck `yaml:"display,omitempty" json:"display"`
+		Display Opaque `yaml:"display,omitempty" json:"display"`
 
 		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"display,omitempty" json:"display"`
@@ -12402,13 +12402,7 @@ type HttpCheck map[string]any
 
 type KubeCheck map[string]any
 
-type CdpCheck map[string]any
-
-type DbusCheck map[string]any
-
 type McpCheck map[string]any
-
-type DisplayCheck map[string]any
 
 type VerbAlt struct {
 	Command struct {
@@ -12496,13 +12490,13 @@ type VerbAlt struct {
 	} `yaml:"kube,omitempty" json:"kube"`
 
 	Cdp struct {
-		Cdp CdpCheck `yaml:"cdp,omitempty" json:"cdp"`
+		Cdp Opaque `yaml:"cdp,omitempty" json:"cdp"`
 
 		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"cdp,omitempty" json:"cdp"`
 
 	Dbus struct {
-		Dbus DbusCheck `yaml:"dbus,omitempty" json:"dbus"`
+		Dbus Opaque `yaml:"dbus,omitempty" json:"dbus"`
 
 		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"dbus,omitempty" json:"dbus"`
@@ -12514,7 +12508,7 @@ type VerbAlt struct {
 	} `yaml:"mcp,omitempty" json:"mcp"`
 
 	Display struct {
-		Display DisplayCheck `yaml:"display,omitempty" json:"display"`
+		Display Opaque `yaml:"display,omitempty" json:"display"`
 
 		Phase string `yaml:"phase,omitempty" json:"phase,omitempty"`
 	} `yaml:"display,omitempty" json:"display"`
@@ -12640,71 +12634,6 @@ type KubeCheckRaw struct {
 	Value Matcher `yaml:"value,omitempty" json:"value,omitempty"`
 }
 
-type CdpCheckAlt struct {
-	Status struct {
-		Status CdpCheckEndpoint `yaml:"status,omitempty" json:"status"`
-	} `yaml:"status,omitempty" json:"status"`
-
-	Tab struct {
-		Tab CdpCheckEndpoint `yaml:"tab,omitempty" json:"tab"`
-	} `yaml:"tab,omitempty" json:"tab"`
-
-	Text struct {
-		Text CdpCheckText `yaml:"text,omitempty" json:"text"`
-	} `yaml:"text,omitempty" json:"text"`
-
-	Screenshot struct {
-		Screenshot CdpCheckScreenshot `yaml:"screenshot,omitempty" json:"screenshot"`
-	} `yaml:"screenshot,omitempty" json:"screenshot"`
-}
-
-// D-CAP-8: the browser is reached by the name of the endpoint the stack provides for it. D-VERB-1: a
-// `url` is loaded in a page of the check's own, which is gone when the check ends; no open tab changes.
-type CdpCheckEndpoint struct {
-	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
-}
-
-type CdpCheckText struct {
-	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
-
-	Url Url `yaml:"url,omitempty" json:"url"`
-}
-
-type CdpCheckScreenshot struct {
-	Endpoint Name `yaml:"endpoint,omitempty" json:"endpoint"`
-
-	Url Url `yaml:"url,omitempty" json:"url,omitempty"`
-}
-
-type DbusCheckAlt struct {
-	Name struct {
-		Name DbusCheckName `yaml:"name,omitempty" json:"name"`
-	} `yaml:"name,omitempty" json:"name"`
-
-	Property struct {
-		Property DbusCheckProperty `yaml:"property,omitempty" json:"property"`
-	} `yaml:"property,omitempty" json:"property"`
-}
-
-// `name` absent lists the bus's names; present asserts that name owns the bus (D-NAME-1).
-type DbusCheckName struct {
-	Bus string `yaml:"bus,omitempty" json:"bus,omitempty"`
-
-	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
-}
-
-type DbusCheckProperty struct {
-	Bus string `yaml:"bus,omitempty" json:"bus,omitempty"`
-
-	Service Text `yaml:"service,omitempty" json:"service"`
-
-	Path AbsPath `yaml:"path,omitempty" json:"path"`
-
-	Interface Text `yaml:"interface,omitempty" json:"interface"`
-
-	Name Text `yaml:"name,omitempty" json:"name"`
-}
-
 type McpCheckAlt struct {
 	Ping struct {
 		Ping McpCheckEndpoint `yaml:"ping,omitempty" json:"ping"`
@@ -12737,81 +12666,6 @@ type McpCheckCall struct {
 	Tool Text `yaml:"tool,omitempty" json:"tool"`
 
 	Config Opaque `yaml:"config,omitempty" json:"config,omitempty"`
-}
-
-// One observation of a screen, over whatever display transport the venue serves (VNC, SPICE, a
-// compositor, an IP-KVM): what it shows or holds. A recording is `instrument`; a judgement about a
-// screen is a `harness_check` whose `evidence` includes `display`. D-VERB-1: no operation presses a key,
-// moves a window or starts a program; an action on a screen is the command of a `run:` step.
-// D-VERB-4: one operation key per arm. These are the operations authored documents dispatch
-// through the display check; a compositor-specific operation stays with the compositor that owns it.
-type DisplayCheckAlt struct {
-	Status struct {
-		Status struct {
-		} `yaml:"status,omitempty" json:"status"`
-	} `yaml:"status,omitempty" json:"status"`
-
-	Screenshot struct {
-		Screenshot DisplayScreenshot `yaml:"screenshot,omitempty" json:"screenshot"`
-	} `yaml:"screenshot,omitempty" json:"screenshot"`
-
-	Window struct {
-		Window DisplayWindow `yaml:"window,omitempty" json:"window"`
-	} `yaml:"window,omitempty" json:"window"`
-
-	Clipboard struct {
-		Clipboard struct {
-		} `yaml:"clipboard,omitempty" json:"clipboard"`
-	} `yaml:"clipboard,omitempty" json:"clipboard"`
-
-	Surface struct {
-		Surface DisplaySurface `yaml:"surface,omitempty" json:"surface"`
-	} `yaml:"surface,omitempty" json:"surface"`
-
-	Screen struct {
-		Screen DisplayScreen `yaml:"screen,omitempty" json:"screen"`
-	} `yaml:"screen,omitempty" json:"screen"`
-}
-
-type DisplayScreenshot struct {
-	Artifact AbsPath `yaml:"artifact,omitempty" json:"artifact,omitempty"`
-
-	Artifact_min_bytes Count `yaml:"artifact_min_bytes,omitempty" json:"artifact_min_bytes,omitempty"`
-
-	Artifact_min_dimensions Text `yaml:"artifact_min_dimensions,omitempty" json:"artifact_min_dimensions,omitempty"`
-
-	Artifact_not_uniform bool `yaml:"artifact_not_uniform,omitempty" json:"artifact_not_uniform,omitempty"`
-
-	Artifact_contains_text Text `yaml:"artifact_contains_text,omitempty" json:"artifact_contains_text,omitempty"`
-}
-
-type DisplayWindow struct {
-	App_id Text `yaml:"app_id,omitempty" json:"app_id,omitempty"`
-
-	Title Text `yaml:"title,omitempty" json:"title,omitempty"`
-}
-
-// The compositor's own surfaces, named as CONCEPTS rather than as one compositor's operations: a
-// layer-shell surface (a bar, a background, an overlay, a launcher) and an output. The operation
-// that lists them is the compositor's; what the design asserts is the surface itself.
-type DisplaySurface struct {
-	Present bool `yaml:"present,omitempty" json:"present"`
-
-	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
-
-	Width Count `yaml:"width,omitempty" json:"width,omitempty"`
-
-	Height Count `yaml:"height,omitempty" json:"height,omitempty"`
-}
-
-type DisplayScreen struct {
-	Present bool `yaml:"present,omitempty" json:"present"`
-
-	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
-
-	Width Count `yaml:"width,omitempty" json:"width,omitempty"`
-
-	Height Count `yaml:"height,omitempty" json:"height,omitempty"`
 }
 
 // #VmBackendName — the CLOSED VM-backend PROVIDER vocabulary, with no
