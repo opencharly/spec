@@ -286,3 +286,47 @@ func TestRealizeWireCoversEveryArm(t *testing.T) {
 		}
 	}
 }
+
+// TestCopyTypesHaveTheFieldsOfTheirDefinitions holds the hand-written Go types of a copy to the schema: the
+// fields are those of the definition, and what the type writes the definition takes (D-VENUE-1).
+func TestCopyTypesHaveTheFieldsOfTheirDefinitions(t *testing.T) {
+	schema := compileShipped(t)
+	for _, c := range []struct {
+		def   string
+		typ   any
+		base  []string
+		sends []any
+	}{
+		{"#CopyRequest", spec.CopyRequest{}, []string{"identity"}, []any{
+			spec.CopyRequest{Identity: "web", Into: "/srv"}, spec.CopyRequest{Identity: "web", From: "/srv"}}},
+		{"#CopyInput", spec.CopyInput{}, jsonNames(reflect.TypeOf(spec.NodeInput{})), []any{
+			spec.CopyInput{Identity: "web", Body: spec.Opaque{}, Reference: map[string]spec.Resolved{}, Into: "/srv"},
+			spec.CopyInput{Identity: "web", Body: spec.Opaque{}, Reference: map[string]spec.Resolved{}, From: "/srv"}}},
+	} {
+		arms, err := schema.LookupPath(cue.ParsePath("#CopyFieldsAlt")).Fields()
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := append([]string{}, c.base...)
+		for arms.Next() {
+			want = append(want, arms.Selector().Unquoted())
+		}
+		sort.Strings(want)
+		if got := jsonNames(reflect.TypeOf(c.typ)); !reflect.DeepEqual(got, want) {
+			t.Errorf("%T has the fields %v, and %s %v", c.typ, got, c.def, want)
+		}
+		def := schema.LookupPath(cue.ParsePath(c.def))
+		for _, v := range c.sends {
+			doc, err := json.Marshal(v)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := unifiesWith(def, string(doc)); err != nil {
+				t.Errorf("%s refuses what %T writes, %s: %v", c.def, v, doc, err)
+			}
+		}
+		if doc, _ := json.Marshal(c.typ); unifiesWith(def, string(doc)) == nil {
+			t.Errorf("%s takes a copy without a direction: %s", c.def, doc)
+		}
+	}
+}

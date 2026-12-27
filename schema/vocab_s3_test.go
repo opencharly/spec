@@ -404,6 +404,8 @@ func TestInjectedRowReachesTheDerivedList(t *testing.T) {
 		}
 		fmt.Fprintf(&rows, "\n_%s: {%q: {}}\n", name, probe(name))
 	}
+	// An access comes with the method that reaches it (D-VENUE-5), so its row does here too.
+	fmt.Fprintf(&rows, "\nmethod: {%q: {role: \"driver\", input: {}, output: {}}}\n", probe("access"))
 	after := decodeLists(t, tables, base+rows.String())
 	for name := range tables {
 		if !contains(after[name], probe(name)) {

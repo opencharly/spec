@@ -23,7 +23,7 @@ func TestMethodTableIsDesigns(t *testing.T) {
 	}
 	slices.Sort(words)
 	want := []string{"activate", "admit", "audit", "bind", "build", "call", "capture", "check",
-		"closure", "commit", "delete", "enumerate", "erase", "exec", "forward", "get", "grant", "lease", "list", "log", "migrate", "project", "put", "read", "realize", "report",
+		"closure", "commit", "console", "copy", "delete", "enumerate", "erase", "exec", "forward", "get", "grant", "lease", "list", "log", "migrate", "project", "put", "read", "realize", "report",
 		"resolve", "restore", "run", "status", "step", "transition", "unbind", "validate", "venue", "write"}
 	if !slices.Equal(words, want) {
 		t.Fatalf("method table rows = %v, want DESIGN §4's %v", words, want)
@@ -37,7 +37,7 @@ func TestMethodTableIsDesigns(t *testing.T) {
 	var got []string
 	_ = streams.Decode(&got)
 	slices.Sort(got)
-	if wantStream := []string{"capture", "exec", "log", "realize", "restore", "run"}; !slices.Equal(got, wantStream) {
+	if wantStream := []string{"capture", "console", "copy", "exec", "log", "realize", "restore", "run"}; !slices.Equal(got, wantStream) {
 		t.Errorf("streaming methods = %v, want %v", got, wantStream)
 	}
 }

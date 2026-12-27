@@ -577,6 +577,24 @@ type VolumePlaceWire struct {
 	EngineVolume Text      `yaml:"engine_volume,omitempty" json:"engine_volume,omitempty"`
 }
 
+// CopyRequest is the Go shape of #CopyRequest: a copy a command asks core for (D-VENUE-1). Exactly one
+// of Into and From is set, a path in the deployment: Into unpacks the call's stream there, From sends
+// what is there.
+type CopyRequest struct {
+	Identity Ref     `yaml:"identity" json:"identity"`
+	Into     AbsPath `yaml:"into,omitempty" json:"into,omitempty"`
+	From     AbsPath `yaml:"from,omitempty" json:"from,omitempty"`
+}
+
+// CopyInput is the Go shape of #CopyInput: the copy as its driver receives it, with the node.
+type CopyInput struct {
+	Identity  Ref                 `yaml:"identity" json:"identity"`
+	Body      Opaque              `yaml:"body" json:"body"`
+	Reference map[string]Resolved `yaml:"reference" json:"reference"`
+	Into      AbsPath             `yaml:"into,omitempty" json:"into,omitempty"`
+	From      AbsPath             `yaml:"from,omitempty" json:"from,omitempty"`
+}
+
 // ── the host service's keyed alternatives (schema/store.cue) ──
 //
 // #StoreKey, #StoreValue, #PutInput and #DeleteInput are each a disjunction of one-key structs

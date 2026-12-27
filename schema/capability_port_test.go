@@ -93,9 +93,12 @@ func TestTheCapabilityVocabulariesAreDesigns(t *testing.T) {
 		t.Error("#DriverRow accepted `single-writer` as a venue access — that is a VOLUME access mode, " +
 			"so _access/_accessWord in schema/deploy.cue was merged with DESIGN.cue's venue accesses")
 	}
-	for _, a := range []string{"exec", "copy", "log", "console", "display", "forward", "power"} {
+	if err := unifiesWith(driver, `{subsystem: "vm", access: ["power"]}`); err == nil {
+		t.Error("#DriverRow accepted `power` as a venue access; a deployment is started and stopped through `transition` (D-VENUE-5)")
+	}
+	for _, a := range []string{"exec", "copy", "log", "console", "display", "forward"} {
 		if err := unifiesWith(driver, `{subsystem: "pod", access: ["`+a+`"]}`); err != nil {
-			t.Errorf("#DriverRow refused %q, one of the seven venue accesses (D-VENUE): %v", a, err)
+			t.Errorf("#DriverRow refused %q, one of the venue accesses (D-VENUE): %v", a, err)
 		}
 	}
 }
