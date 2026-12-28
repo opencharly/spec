@@ -282,7 +282,7 @@ func TestStopHandsTheForegroundTerminalToTheChild(t *testing.T) {
 		if err := Bind(cmd, time.Second).Run(); err != nil {
 			t.Fatalf("Run: %v", err)
 		}
-		fmt.Printf("terminal-given-back=%v\n", isForegroundTerminal(os.Stdin))
+		fmt.Printf("terminal-given-back=%v\n", IsForegroundTerminal(os.Stdin))
 		return
 	}
 	if _, err := exec.LookPath("script"); err != nil {
