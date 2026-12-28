@@ -1,7 +1,7 @@
 package schema
 
 // The inputs and outputs of `bind` and `unbind`, which the owner of a capability type serves (D-CAP-4). A
-// binding is state and never authored. `spec/needsolver` decides which provide a need is bound to (D-CAP-3).
+// binding is state and never authored. Core's one solver decides which provide a need is bound to (D-CAP-3).
 
 // #BindNeed — the entry under `need:` or `use:`.
 #BindNeed: {

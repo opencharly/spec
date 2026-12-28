@@ -67,7 +67,7 @@ import "list"
 	after?:      [...#StageName] // the stages this one runs AFTER — the ordering edge (D-FLOW-1)
 	when?:       #StageWhen      // the stage runs when every named parameter matches
 	timeout?:    #Duration
-	retry?:      #Retry
+	retry?:      #Retry @go(,optional=nillable)
 	on_error:    *"fail" | "continue"
 	lane?:       #Lane
 	concurrency: *1 | #Count // how many lanes, deployments or candies run at once

@@ -482,12 +482,12 @@ type TargetHop struct {
 
 	Command []string `yaml:"command,omitempty" json:"command,omitempty"`
 
-	Env StrMap `yaml:"env,omitempty" json:"env,omitempty"`
+	Env StrMap `yaml:"env,omitempty" json:"env,omitempty,omitzero"`
 
 	// Transport-native argv options expressed as deterministic key/value
 	// data. SSH renders these as repeated `-o key=value` arguments; no shell
 	// interpolation is involved.
-	Options StrMap `yaml:"options,omitempty" json:"options,omitempty"`
+	Options StrMap `yaml:"options,omitempty" json:"options,omitempty,omitzero"`
 }
 
 type TargetSpec struct {
@@ -508,7 +508,7 @@ type ProcessLaunch struct {
 
 	WorkingDir string `yaml:"working_dir,omitempty" json:"working_dir,omitempty"`
 
-	Env StrMap `yaml:"env,omitempty" json:"env,omitempty"`
+	Env StrMap `yaml:"env,omitempty" json:"env,omitempty,omitzero"`
 }
 
 type AgentRuntimeCapability struct {
@@ -542,7 +542,7 @@ type AgentSession struct {
 
 	StorageRef string `yaml:"storage_ref,omitempty" json:"storage_ref,omitempty"`
 
-	Metadata StrMap `yaml:"metadata,omitempty" json:"metadata,omitempty"`
+	Metadata StrMap `yaml:"metadata,omitempty" json:"metadata,omitempty,omitzero"`
 
 	TerminalProfile *TerminalProfile `yaml:"terminal_profile,omitempty" json:"terminal_profile,omitempty"`
 }
@@ -554,7 +554,7 @@ type TerminalProfile struct {
 
 	WorkingDir string `yaml:"working_dir,omitempty" json:"working_dir,omitempty"`
 
-	Env StrMap `yaml:"env,omitempty" json:"env,omitempty"`
+	Env StrMap `yaml:"env,omitempty" json:"env,omitempty,omitzero"`
 
 	Cols int64 `yaml:"cols,omitempty" json:"cols,omitempty"`
 
@@ -623,7 +623,7 @@ type AgentTeamMember struct {
 
 	Role string `yaml:"role,omitempty" json:"role,omitempty"`
 
-	Target TargetSpec `yaml:"target,omitempty" json:"target,omitempty"`
+	Target TargetSpec `yaml:"target,omitempty" json:"target,omitempty,omitzero"`
 
 	TerminalProfile *TerminalProfile `yaml:"terminal_profile,omitempty" json:"terminal_profile,omitempty"`
 }
@@ -678,7 +678,7 @@ type AgentFederationRecord struct {
 
 	UpdatedAt string `yaml:"updated_at,omitempty" json:"updated_at"`
 
-	Metadata StrMap `yaml:"metadata,omitempty" json:"metadata,omitempty"`
+	Metadata StrMap `yaml:"metadata,omitempty" json:"metadata,omitempty,omitzero"`
 }
 
 type Incident struct {
@@ -1204,7 +1204,7 @@ type NodeDefault struct {
 
 	Mount map[string]Mount `yaml:"mount,omitempty" json:"mount,omitempty"`
 
-	Placement Placement `yaml:"placement,omitempty" json:"placement,omitempty"`
+	Placement Placement `yaml:"placement,omitempty" json:"placement,omitempty,omitzero"`
 
 	Need Need `yaml:"need,omitempty" json:"need,omitempty"`
 
@@ -1480,7 +1480,7 @@ type BoxMetadata struct {
 
 	Alias []CollectedAlias `yaml:"alias,omitempty" json:"alias,omitempty"`
 
-	Security Security `yaml:"security,omitempty" json:"security,omitempty"`
+	Security Security `yaml:"security,omitempty" json:"security,omitempty,omitzero"`
 
 	Network string `yaml:"network,omitempty" json:"network,omitempty"`
 
@@ -1655,7 +1655,7 @@ type BakedLabelSet struct {
 
 	Alias []CollectedAlias `yaml:"alias,omitempty" json:"alias,omitempty"`
 
-	Security Security `yaml:"security,omitempty" json:"security,omitempty"`
+	Security Security `yaml:"security,omitempty" json:"security,omitempty,omitzero"`
 
 	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
 
@@ -1724,8 +1724,7 @@ type BakedLabelSet struct {
 }
 
 // The stored artifact is identified by its signed form and content digest.
-// The generated Go name keeps it distinct from the in-process install step's
-// legacy path-bearing ArtifactRef. The CUE contract name remains unchanged.
+// Its Go type is WireArtifactRef, because an install step has a Go type ArtifactRef, with paths.
 type WireArtifactRef struct {
 	Form string `yaml:"form,omitempty" json:"form"`
 
@@ -1828,9 +1827,9 @@ type Builder struct {
 
 	CacheMount []CacheMount `yaml:"cache_mount,omitempty" json:"cache_mount,omitempty"`
 
-	Env StrMap `yaml:"env,omitempty" json:"env,omitempty"`
+	Env StrMap `yaml:"env,omitempty" json:"env,omitempty,omitzero"`
 
-	RuntimeEnv StrMap `yaml:"runtime_env,omitempty" json:"runtime_env,omitempty"`
+	RuntimeEnv StrMap `yaml:"runtime_env,omitempty" json:"runtime_env,omitempty,omitzero"`
 
 	ManylinuxFix string `yaml:"manylinux_fix,omitempty" json:"manylinux_fix,omitempty"`
 
@@ -2036,7 +2035,7 @@ type ResolvedDistro struct {
 
 	Version string `yaml:"version,omitempty" json:"version,omitempty"`
 
-	Bootstrap Bootstrap `yaml:"bootstrap,omitempty" json:"bootstrap,omitempty"`
+	Bootstrap Bootstrap `yaml:"bootstrap,omitempty" json:"bootstrap,omitempty,omitzero"`
 
 	Workarounds []string `yaml:"workaround,omitempty" json:"workaround,omitempty"`
 
@@ -2260,7 +2259,7 @@ type BuildResolveReply struct {
 	// stderr: `charly box validate` printed the init-dependency warning and then reported
 	// "0 warnings", because the namespaced-box fill happens under THIS reply (OpResolve) while the
 	// summary is built from OpValidate's own diagnostics (opencharly/sdk#519).
-	Diagnostics Diagnostics `yaml:"diagnostics,omitempty" json:"diagnostics,omitempty"`
+	Diagnostics Diagnostics `yaml:"diagnostics,omitempty" json:"diagnostics,omitempty,omitzero"`
 
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
 }
@@ -3726,7 +3725,7 @@ type Candy struct {
 	// `#EnvDependency & {…}` would otherwise make gengotypes emit an anonymous
 	// struct). mcp_* keep the base shape (an MCP server name is not env-var-
 	// constrained).
-	EnvProvides StrMap `yaml:"env_provide,omitempty" json:"env_provide,omitempty"`
+	EnvProvides StrMap `yaml:"env_provide,omitempty" json:"env_provide,omitempty,omitzero"`
 
 	EnvRequire []EnvDependency `yaml:"env_require,omitempty" json:"env_require,omitempty"`
 
@@ -4376,7 +4375,7 @@ type VerifyChecksRequest struct {
 
 	Dir string `yaml:"dir,omitempty" json:"dir,omitempty"`
 
-	Venue VenueDescriptor `yaml:"venue,omitempty" json:"venue,omitempty"`
+	Venue VenueDescriptor `yaml:"venue,omitempty" json:"venue,omitempty,omitzero"`
 }
 
 // #VenueDescriptor is the SELF-CONTAINED, serializable description of a
@@ -4903,7 +4902,7 @@ type DocumentDefault struct {
 
 	Mount map[string]Mount `yaml:"mount,omitempty" json:"mount,omitempty"`
 
-	Placement Placement `yaml:"placement,omitempty" json:"placement,omitempty"`
+	Placement Placement `yaml:"placement,omitempty" json:"placement,omitempty,omitzero"`
 
 	Need Need `yaml:"need,omitempty" json:"need,omitempty"`
 
@@ -5407,7 +5406,7 @@ type Iterate struct {
 
 	Note *bool `yaml:"note,omitempty" json:"note,omitempty"`
 
-	Env StrMap `yaml:"env,omitempty" json:"env,omitempty"`
+	Env StrMap `yaml:"env,omitempty" json:"env,omitempty,omitzero"`
 
 	MCPEndpoint *string `yaml:"mcp_endpoint,omitempty" json:"mcp_endpoint,omitempty"`
 }
@@ -5916,7 +5915,7 @@ type CaptureInput struct {
 }
 
 type CaptureOutput struct {
-	Artifact ArtifactRef `yaml:"artifact,omitempty" json:"artifact"`
+	Artifact WireArtifactRef `yaml:"artifact,omitempty" json:"artifact"`
 
 	Process Digest `yaml:"process,omitempty" json:"process,omitempty"`
 }
@@ -5928,7 +5927,7 @@ type RestoreInput struct {
 
 	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
 
-	Artifact ArtifactRef `yaml:"artifact,omitempty" json:"artifact"`
+	Artifact WireArtifactRef `yaml:"artifact,omitempty" json:"artifact"`
 
 	Process Digest `yaml:"process,omitempty" json:"process,omitempty"`
 }
@@ -6048,7 +6047,7 @@ type MachineFields struct {
 
 	Mount map[string]Mount `yaml:"mount,omitempty" json:"mount"`
 
-	Placement Placement `yaml:"placement,omitempty" json:"placement,omitempty"`
+	Placement Placement `yaml:"placement,omitempty" json:"placement,omitempty,omitzero"`
 
 	Config Opaque `yaml:"config,omitempty" json:"config,omitempty"`
 }
@@ -6270,7 +6269,7 @@ type Session struct {
 	// Its `id` is what a displaymanager's `session:` must match, and that cross-check is
 	// enforced at load: an autologin naming a session file nothing installed is a black
 	// screen at boot with nothing in any log.
-	SessionDesktop SessionDesktop `yaml:"session_desktop,omitempty" json:"session_desktop,omitempty"`
+	SessionDesktop SessionDesktop `yaml:"session_desktop,omitempty" json:"session_desktop,omitempty,omitzero"`
 
 	// theme_render lets a session pull colours from a theme entity by name, so a compositor
 	// config can be themed without the theme knowing the compositor exists.
@@ -6301,7 +6300,7 @@ type DisplayManager struct {
 	// session is the #SessionDesktop.id to start. Cross-checked at load.
 	Session string `yaml:"session,omitempty" json:"session"`
 
-	Autologin AutoLogin `yaml:"autologin,omitempty" json:"autologin,omitempty"`
+	Autologin AutoLogin `yaml:"autologin,omitempty" json:"autologin,omitempty,omitzero"`
 
 	Numlock string `yaml:"numlock,omitempty" json:"numlock,omitempty"`
 
@@ -6346,7 +6345,7 @@ type DesktopEntry struct {
 	// browser_arg are extra flags for the url form.
 	BrowserArgs []string `yaml:"browser_arg,omitempty" json:"browser_arg,omitempty"`
 
-	Icon DesktopIcon `yaml:"icon,omitempty" json:"icon,omitempty"`
+	Icon DesktopIcon `yaml:"icon,omitempty" json:"icon,omitempty,omitzero"`
 
 	// categories is CLOSED to the freedesktop registered main categories. A typo here does
 	// not error anywhere — the entry silently vanishes from every menu — which is exactly
@@ -6359,7 +6358,7 @@ type DesktopEntry struct {
 	// renderer's window rules, which is this kind's reason to exist.
 	StartupWMClass string `yaml:"startup_wm_class,omitempty" json:"startup_wm_class,omitempty"`
 
-	Window DesktopWindow `yaml:"window,omitempty" json:"window,omitempty"`
+	Window DesktopWindow `yaml:"window,omitempty" json:"window,omitempty,omitzero"`
 
 	Terminal bool `yaml:"terminal,omitempty" json:"terminal,omitempty"`
 
@@ -6394,7 +6393,7 @@ type Distro struct {
 
 	Version string `yaml:"version,omitempty" json:"version,omitempty"`
 
-	Bootstrap Bootstrap `yaml:"bootstrap,omitempty" json:"bootstrap,omitempty"`
+	Bootstrap Bootstrap `yaml:"bootstrap,omitempty" json:"bootstrap,omitempty,omitzero"`
 
 	Workarounds []string `yaml:"workaround,omitempty" json:"workaround,omitempty"`
 
@@ -6823,7 +6822,7 @@ type EngineStartPlanRequest struct {
 
 	Volumes []string `yaml:"volumes,omitempty" json:"volumes,omitempty"`
 
-	Env StrMap `yaml:"env,omitempty" json:"env,omitempty"`
+	Env StrMap `yaml:"env,omitempty" json:"env,omitempty,omitzero"`
 
 	EnvFiles []string `yaml:"env_files,omitempty" json:"env_files,omitempty"`
 
@@ -6872,14 +6871,14 @@ type EngineUnitRequest struct {
 
 	WorkingDir string `yaml:"working_dir,omitempty" json:"working_dir,omitempty"`
 
-	Env StrMap `yaml:"env,omitempty" json:"env,omitempty"`
+	Env StrMap `yaml:"env,omitempty" json:"env,omitempty,omitzero"`
 
 	// engine_specific carries whatever engine-specific extras a future unit
 	// generator needs (a quadlet-only knob, an engine-specific ordering hint, …).
 	// It is a declared CARRIER: the systemd-unit servant builds ExecStart from
 	// start_argv and does not read it today, and podman's quadlet is emitted by
 	// podman's OWN generator, not this op.
-	EngineSpecific StrMap `yaml:"engine_specific,omitempty" json:"engine_specific,omitempty"`
+	EngineSpecific StrMap `yaml:"engine_specific,omitempty" json:"engine_specific,omitempty,omitzero"`
 }
 
 type EngineUnitReply struct {
@@ -7106,7 +7105,7 @@ type Harness struct {
 	OutputFormat Text `yaml:"output_format,omitempty" json:"output_format,omitempty"`
 
 	// How often progress is sampled, and how long with none ends the run.
-	Progress HarnessProgress `yaml:"progress,omitempty" json:"progress,omitempty"`
+	Progress HarnessProgress `yaml:"progress,omitempty" json:"progress,omitempty,omitzero"`
 }
 
 type HarnessProgress struct {
@@ -7131,7 +7130,7 @@ type Hook struct {
 
 	Matcher Text `yaml:"matcher,omitempty" json:"matcher,omitempty"`
 
-	When Matcher `yaml:"when,omitempty" json:"when,omitempty"`
+	When Matcher `yaml:"when,omitempty" json:"when,omitempty,omitzero"`
 
 	Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
 
@@ -7598,7 +7597,7 @@ type KubeVirtConsoleEndpoint struct {
 
 // #KubeVirtResolveResult decodes a resolve-console reply.
 type KubeVirtResolveResult struct {
-	Endpoint KubeVirtConsoleEndpoint `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
+	Endpoint KubeVirtConsoleEndpoint `yaml:"endpoint,omitempty" json:"endpoint,omitempty,omitzero"`
 
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
 }
@@ -7741,7 +7740,7 @@ type LLMSpec struct {
 	Headers map[string]string `yaml:"headers,omitempty" json:"headers,omitempty"`
 
 	// params: the general request parameters (see #LLMParams).
-	Params LLMParams `yaml:"params,omitempty" json:"params,omitempty"`
+	Params LLMParams `yaml:"params,omitempty" json:"params,omitempty,omitzero"`
 }
 
 // #LLMParams is the general OpenAI chat-completions request-parameter block.
@@ -7774,17 +7773,17 @@ type LLMParams struct {
 
 	// response_format: the structured-output contract (text | json_object |
 	// json_schema).
-	Response_format LLMResponseFormat `yaml:"response_format,omitempty" json:"response_format,omitempty"`
+	Response_format LLMResponseFormat `yaml:"response_format,omitempty" json:"response_format,omitempty,omitzero"`
 
 	// reasoning_effort: thinking control for reasoning models ("none" disables
 	// thinking where the server honours it).
 	Reasoning_effort string `yaml:"reasoning_effort,omitempty" json:"reasoning_effort,omitempty"`
 
 	// reasoning: the object form of the same control (ollama accepts either).
-	Reasoning LLMReasoning `yaml:"reasoning,omitempty" json:"reasoning,omitempty"`
+	Reasoning LLMReasoning `yaml:"reasoning,omitempty" json:"reasoning,omitempty,omitzero"`
 
 	// stream_options: streaming response options.
-	Stream_options LLMStreamOptions `yaml:"stream_options,omitempty" json:"stream_options,omitempty"`
+	Stream_options LLMStreamOptions `yaml:"stream_options,omitempty" json:"stream_options,omitempty,omitzero"`
 
 	// parallel_tool_calls: permit the model to emit several tool calls per turn.
 	Parallel_tool_calls *bool `yaml:"parallel_tool_calls,omitempty" json:"parallel_tool_calls,omitempty"`
@@ -7825,7 +7824,7 @@ type LLMResponseFormat struct {
 		Schema map[string]any/* CUE top */ `yaml:"schema,omitempty" json:"schema"`
 
 		Strict bool `yaml:"strict,omitempty" json:"strict,omitempty"`
-	} `yaml:"json_schema,omitempty" json:"json_schema,omitempty"`
+	} `yaml:"json_schema,omitempty" json:"json_schema,omitempty,omitzero"`
 }
 
 // #LLMReasoning — the object form of the reasoning/thinking control.
@@ -7865,6 +7864,10 @@ type LoadNode struct {
 	Image_registry ImageRegistry `yaml:"image_registry,omitempty" json:"image_registry,omitempty"`
 
 	File map[string]Digest `yaml:"file,omitempty" json:"file"`
+
+	Repo Repo `yaml:"repo,omitempty" json:"repo"`
+
+	Rev Rev `yaml:"rev,omitempty" json:"rev,omitempty"`
 }
 
 // #LoadedDoc — one parsed document of a namespace's flattened file tree (root file OR a flat
@@ -7878,7 +7881,7 @@ type LoadedDoc struct {
 	// (`yaml.Unmarshal(directives, &sub)`), honoring the custom YAML unmarshalers on import/discover.
 	Directives []byte `yaml:"directives,omitempty" json:"directives,omitempty"`
 
-	Project ParsedProject `yaml:"project,omitempty" json:"project,omitempty"`
+	Project ParsedProject `yaml:"project,omitempty" json:"project,omitempty,omitzero"`
 
 	SrcDir string `yaml:"srcDir,omitempty" json:"srcDir,omitempty"`
 
@@ -7955,7 +7958,7 @@ type NamespaceMount struct {
 
 	RefID int64 `yaml:"refID,omitempty" json:"refID,omitempty"`
 
-	Project LoadedProject `yaml:"project,omitempty" json:"project,omitempty"`
+	Project LoadedProject `yaml:"project,omitempty" json:"project,omitempty,omitzero"`
 }
 
 // #LoadedProject — the whole WALK result of one project (root OR a mounted namespace): a stable
@@ -8000,7 +8003,7 @@ type Marketplace struct {
 
 	Family map[string]MarketplaceFamily `yaml:"family,omitempty" json:"family"`
 
-	Settings MarketplaceSettings `yaml:"settings,omitempty" json:"settings,omitempty"`
+	Settings MarketplaceSettings `yaml:"settings,omitempty" json:"settings,omitempty,omitzero"`
 }
 
 type MarketplaceFamily struct {
@@ -8041,7 +8044,7 @@ type RealizationFields struct {
 
 	Reference map[string]Resolved `yaml:"reference,omitempty" json:"reference"`
 
-	Artifact ArtifactRef `yaml:"artifact,omitempty" json:"artifact,omitempty"`
+	Artifact WireArtifactRef `yaml:"artifact,omitempty" json:"artifact,omitempty,omitzero"`
 
 	Ir []Action `yaml:"ir,omitempty" json:"ir,omitempty"`
 
@@ -8055,7 +8058,7 @@ type RealizationFields struct {
 }
 
 type RealizeInput struct {
-	Artifact ArtifactRef `yaml:"artifact,omitempty" json:"artifact,omitempty"`
+	Artifact WireArtifactRef `yaml:"artifact,omitempty" json:"artifact,omitempty,omitzero"`
 
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
 
@@ -8075,7 +8078,7 @@ type RealizeInput struct {
 }
 
 type AdmitInput struct {
-	Artifact ArtifactRef `yaml:"artifact,omitempty" json:"artifact,omitempty"`
+	Artifact WireArtifactRef `yaml:"artifact,omitempty" json:"artifact,omitempty,omitzero"`
 
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
 
@@ -8588,7 +8591,7 @@ type Os struct {
 
 	Init OsInit `yaml:"init,omitempty" json:"init"`
 
-	Boot Boot `yaml:"boot,omitempty" json:"boot,omitempty"`
+	Boot *Boot `yaml:"boot,omitempty" json:"boot,omitempty"`
 
 	// §16.4: the os of the stack's source owns every CONVERSION — the build vocabulary
 	// below is that ownership made checkable.
@@ -8596,7 +8599,7 @@ type Os struct {
 
 	Inherit_package []Package `yaml:"inherit_package,omitempty" json:"inherit_package,omitempty"`
 
-	Bootstrap OsBootstrap `yaml:"bootstrap,omitempty" json:"bootstrap,omitempty"`
+	Bootstrap OsBootstrap `yaml:"bootstrap,omitempty" json:"bootstrap,omitempty,omitzero"`
 
 	Workaround Text `yaml:"workaround,omitempty" json:"workaround,omitempty"`
 
@@ -8604,13 +8607,13 @@ type Os struct {
 
 	Base_user Name `yaml:"base_user,omitempty" json:"base_user,omitempty"`
 
-	Bootstrapper OsBootstrapper `yaml:"bootstrapper,omitempty" json:"bootstrapper,omitempty"`
+	Bootstrapper OsBootstrapper `yaml:"bootstrapper,omitempty" json:"bootstrapper,omitempty,omitzero"`
 
 	Bootloader Name `yaml:"bootloader,omitempty" json:"bootloader,omitempty"`
 
-	Disk_layout OsDiskLayout `yaml:"disk_layout,omitempty" json:"disk_layout,omitempty"`
+	Disk_layout OsDiskLayout `yaml:"disk_layout,omitempty" json:"disk_layout,omitempty,omitzero"`
 
-	Installer OsInstaller `yaml:"installer,omitempty" json:"installer,omitempty"`
+	Installer OsInstaller `yaml:"installer,omitempty" json:"installer,omitempty,omitzero"`
 }
 
 // #PackageManager is the word of an operating system's package manager, such as `dnf`.
@@ -8748,9 +8751,9 @@ type Sidecar struct {
 
 	// env / parameter are map[string]string — values MUST be strings (quote
 	// YAML bools/numbers). parameter "" is the "deploy must supply" sentinel.
-	Env StrMap `yaml:"env,omitempty" json:"env,omitempty"`
+	Env StrMap `yaml:"env,omitempty" json:"env,omitempty,omitzero"`
 
-	Parameter StrMap `yaml:"parameter,omitempty" json:"parameter,omitempty"`
+	Parameter StrMap `yaml:"parameter,omitempty" json:"parameter,omitempty,omitzero"`
 
 	Secret []SidecarSecret `yaml:"secret,omitempty" json:"secret,omitempty"`
 
@@ -9598,9 +9601,9 @@ type PodAttachOpts struct {
 
 	Tty bool `yaml:"tty,omitempty" json:"tty"`
 
-	Shell PodShellOpts `yaml:"shell,omitempty" json:"shell,omitempty"`
+	Shell PodShellOpts `yaml:"shell,omitempty" json:"shell,omitempty,omitzero"`
 
-	CmdOpts PodCmdOpts `yaml:"cmd_opts,omitempty" json:"cmd_opts,omitempty"`
+	CmdOpts PodCmdOpts `yaml:"cmd_opts,omitempty" json:"cmd_opts,omitempty,omitzero"`
 }
 
 // #PodLogsOpts carries `charly logs [-f]`'s parameters (K4/F12 inversion), replacing the former
@@ -10005,7 +10008,7 @@ type CheckBedMember struct {
 type DeployCompileRequest struct {
 	Dir string `yaml:"dir,omitempty" json:"dir"`
 
-	BoxView ResolvedBoxView `yaml:"box_view,omitempty" json:"box_view,omitempty"`
+	BoxView ResolvedBoxView `yaml:"box_view,omitempty" json:"box_view,omitempty,omitzero"`
 
 	Order []string `yaml:"order,omitempty" json:"order,omitempty"`
 
@@ -10321,7 +10324,7 @@ type PodConfigSetupRequest struct {
 // candy/plugin-pod prints it in the charly CLI's own stdio (the out-of-process plugin's stdout
 // is go-plugin-discarded).
 type PodConfigSetupReply struct {
-	SidecarList SidecarList `yaml:"sidecar_list,omitempty" json:"sidecar_list,omitempty"`
+	SidecarList SidecarList `yaml:"sidecar_list,omitempty" json:"sidecar_list,omitempty,omitzero"`
 }
 
 // #SidecarList is the sidecar-template-library introspection list — the `charly config
@@ -10639,7 +10642,7 @@ type DeployTargetDispatchRequest struct {
 // dispatch on this target, mirroring the pre-S3b `t.exec = exec` reassignment inside apply()),
 // nothing for the rest (success is "no error").
 type DeployTargetDispatchReply struct {
-	Status DeployTargetStatus `yaml:"status,omitempty" json:"status,omitempty"`
+	Status DeployTargetStatus `yaml:"status,omitempty" json:"status,omitempty,omitzero"`
 
 	Output string `yaml:"output,omitempty" json:"output,omitempty"`
 
@@ -11125,7 +11128,7 @@ type SkillFields struct {
 
 	Trigger TextSet `yaml:"trigger,omitempty" json:"trigger,omitempty"`
 
-	Agent SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
+	Agent *SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
 
 	Owner Ref `yaml:"owner,omitempty" json:"owner,omitempty"`
 }
@@ -11147,7 +11150,7 @@ type Skill struct {
 
 	Trigger TextSet `yaml:"trigger,omitempty" json:"trigger,omitempty"`
 
-	Agent SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
+	Agent *SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
 
 	Owner Ref `yaml:"owner,omitempty" json:"owner,omitempty"`
 }
@@ -11268,19 +11271,19 @@ type StageAlt struct {
 
 	Timeout Duration `yaml:"timeout,omitempty" json:"timeout,omitempty"`
 
-	Retry Retry `yaml:"retry,omitempty" json:"retry,omitempty"`
+	Retry *Retry `yaml:"retry,omitempty" json:"retry,omitempty"`
 
 	On_error string `yaml:"on_error,omitempty" json:"on_error,omitempty"`
 
-	Lane Lane `yaml:"lane,omitempty" json:"lane,omitempty"`
+	Lane Lane `yaml:"lane,omitempty" json:"lane,omitempty,omitzero"`
 
 	Concurrency Count `yaml:"concurrency,omitempty" json:"concurrency,omitempty"`
 
-	Step StageStep `yaml:"step,omitempty" json:"step,omitempty"`
+	Step StageStep `yaml:"step,omitempty" json:"step,omitempty,omitzero"`
 
-	Pipeline StagePipeline `yaml:"pipeline,omitempty" json:"pipeline,omitempty"`
+	Pipeline StagePipeline `yaml:"pipeline,omitempty" json:"pipeline,omitempty,omitzero"`
 
-	Deployment StageDeployment `yaml:"deployment,omitempty" json:"deployment,omitempty"`
+	Deployment StageDeployment `yaml:"deployment,omitempty" json:"deployment,omitempty,omitzero"`
 
 	// candy — a stage that checks candies on their check instances, at most `concurrency:` at once
 	// (D-CHK-3). Authored as DESIGN writes it, the ref list directly on the stage
@@ -11288,7 +11291,7 @@ type StageAlt struct {
 	// plain list.
 	Candy []StageRef `yaml:"candy,omitempty" json:"candy,omitempty"`
 
-	Ask StageAsk `yaml:"ask,omitempty" json:"ask,omitempty"`
+	Ask StageAsk `yaml:"ask,omitempty" json:"ask,omitempty,omitzero"`
 }
 
 // The payload arms (every arm but `candy`, which is the list itself): the scheduling fields live on
@@ -11315,7 +11318,7 @@ type StageAsk struct {
 }
 
 type Answer struct {
-	Expect Matcher `yaml:"expect,omitempty" json:"expect,omitempty"`
+	Expect Matcher `yaml:"expect,omitempty" json:"expect,omitempty,omitzero"`
 
 	Unanswered string `yaml:"unanswered,omitempty" json:"unanswered,omitempty"`
 }
@@ -11434,7 +11437,7 @@ type StatusNestedNode struct {
 type StatusSubstrateReply struct {
 	Rows []DeploymentStatus `yaml:"rows,omitempty" json:"rows,omitempty"`
 
-	Single DeploymentStatus `yaml:"single,omitempty" json:"single,omitempty"`
+	Single DeploymentStatus `yaml:"single,omitempty" json:"single,omitempty,omitzero"`
 }
 
 // #SubstrateStatusRequest — the per-substrate COLLECTOR request the host sends to the substrate
@@ -11470,7 +11473,7 @@ type SubstrateStatusRequest struct {
 type SubstrateStatusReply struct {
 	Rows []DeploymentStatus `yaml:"rows,omitempty" json:"rows,omitempty"`
 
-	Single DeploymentStatus `yaml:"single,omitempty" json:"single,omitempty"`
+	Single DeploymentStatus `yaml:"single,omitempty" json:"single,omitempty,omitzero"`
 }
 
 // The document a run step renders: the schema it is checked against, the value the schema shapes, and
@@ -11545,7 +11548,7 @@ type LabelSkillSpec struct {
 
 	Trigger TextSet `yaml:"trigger,omitempty" json:"trigger,omitempty"`
 
-	Agent SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
+	Agent *SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
 
 	Owner Ref `yaml:"owner,omitempty" json:"owner,omitempty"`
 }
@@ -11603,7 +11606,7 @@ type StepVerdict struct {
 
 	Message Text `yaml:"message,omitempty" json:"message,omitempty"`
 
-	Observed CheckOutput `yaml:"observed,omitempty" json:"observed,omitempty"`
+	Observed *CheckOutput `yaml:"observed,omitempty" json:"observed,omitempty"`
 
 	Error *Error `yaml:"error,omitempty" json:"error,omitempty"`
 }
@@ -11922,7 +11925,7 @@ type ValidateProjectRequest struct {
 type ValidateProjectReply struct {
 	Project *ResolvedProject `yaml:"project,omitempty" json:"project,omitempty"`
 
-	Diagnostics Diagnostics `yaml:"diagnostics,omitempty" json:"diagnostics,omitempty"`
+	Diagnostics Diagnostics `yaml:"diagnostics,omitempty" json:"diagnostics,omitempty,omitzero"`
 }
 
 // #ValidateWordSetsRequest — the plugin-supplied inventory the host answers registry-D over.
@@ -12116,7 +12119,7 @@ type FileCheck struct {
 
 	Path AbsPath `yaml:"path,omitempty" json:"path"`
 
-	Content Matcher `yaml:"content,omitempty" json:"content,omitempty"`
+	Content Matcher `yaml:"content,omitempty" json:"content,omitempty,omitzero"`
 
 	Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
 
@@ -12124,11 +12127,11 @@ type FileCheck struct {
 
 	Group_of Text `yaml:"group_of,omitempty" json:"group_of,omitempty"`
 
-	Sha256 Matcher `yaml:"sha256,omitempty" json:"sha256,omitempty"`
+	Sha256 Matcher `yaml:"sha256,omitempty" json:"sha256,omitempty,omitzero"`
 
-	Size Matcher `yaml:"size,omitempty" json:"size,omitempty"`
+	Size Matcher `yaml:"size,omitempty" json:"size,omitempty,omitzero"`
 
-	Link_target Matcher `yaml:"link_target,omitempty" json:"link_target,omitempty"`
+	Link_target Matcher `yaml:"link_target,omitempty" json:"link_target,omitempty,omitzero"`
 
 	Filetype string `yaml:"filetype,omitempty" json:"filetype,omitempty"`
 }
@@ -12138,7 +12141,7 @@ type PackageCheck struct {
 
 	Name OsPackage `yaml:"name,omitempty" json:"name"`
 
-	Version Matcher `yaml:"version,omitempty" json:"version,omitempty"`
+	Version Matcher `yaml:"version,omitempty" json:"version,omitempty,omitzero"`
 
 	Package_map map[string]OsPackage `yaml:"package_map,omitempty" json:"package_map,omitempty"`
 }
@@ -12210,7 +12213,7 @@ type MountCheck struct {
 
 	Path AbsPath `yaml:"path,omitempty" json:"path"`
 
-	Fstype Matcher `yaml:"fstype,omitempty" json:"fstype,omitempty"`
+	Fstype Matcher `yaml:"fstype,omitempty" json:"fstype,omitempty,omitzero"`
 
 	Writable bool `yaml:"writable,omitempty" json:"writable,omitempty"`
 
@@ -12224,7 +12227,7 @@ type KernelParamCheck struct {
 
 	Name Text `yaml:"name,omitempty" json:"name"`
 
-	Value Matcher `yaml:"value,omitempty" json:"value,omitempty"`
+	Value Matcher `yaml:"value,omitempty" json:"value,omitempty,omitzero"`
 }
 
 type DnsCheck struct {
@@ -12246,7 +12249,7 @@ type InterfaceCheck struct {
 
 	Address AddressChecks `yaml:"address,omitempty" json:"address,omitempty"`
 
-	Mtu Matcher `yaml:"mtu,omitempty" json:"mtu,omitempty"`
+	Mtu Matcher `yaml:"mtu,omitempty" json:"mtu,omitempty,omitzero"`
 }
 
 type ProtocolVerbAlt struct {
@@ -12420,7 +12423,7 @@ type HttpRequestFields struct {
 
 	Status int64 `yaml:"status,omitempty" json:"status,omitempty"`
 
-	Body Matcher `yaml:"body,omitempty" json:"body,omitempty"`
+	Body Matcher `yaml:"body,omitempty" json:"body,omitempty,omitzero"`
 
 	Header map[string]Matcher `yaml:"header,omitempty" json:"header,omitempty"`
 
@@ -12441,7 +12444,7 @@ type HttpCheckAlt struct {
 
 		Status int64 `yaml:"status,omitempty" json:"status,omitempty"`
 
-		Body Matcher `yaml:"body,omitempty" json:"body,omitempty"`
+		Body Matcher `yaml:"body,omitempty" json:"body,omitempty,omitzero"`
 
 		Header map[string]Matcher `yaml:"header,omitempty" json:"header,omitempty"`
 
@@ -12461,7 +12464,7 @@ type HttpCheckAlt struct {
 
 		Status int64 `yaml:"status,omitempty" json:"status,omitempty"`
 
-		Body Matcher `yaml:"body,omitempty" json:"body,omitempty"`
+		Body Matcher `yaml:"body,omitempty" json:"body,omitempty,omitzero"`
 
 		Header map[string]Matcher `yaml:"header,omitempty" json:"header,omitempty"`
 
@@ -12514,13 +12517,13 @@ type KubeCheckResource struct {
 
 	Ready bool `yaml:"ready,omitempty" json:"ready"`
 
-	Value Matcher `yaml:"value,omitempty" json:"value,omitempty"`
+	Value Matcher `yaml:"value,omitempty" json:"value,omitempty,omitzero"`
 }
 
 type KubeCheckRaw struct {
 	Path Text `yaml:"path,omitempty" json:"path"`
 
-	Value Matcher `yaml:"value,omitempty" json:"value,omitempty"`
+	Value Matcher `yaml:"value,omitempty" json:"value,omitempty,omitzero"`
 }
 
 type McpCheckAlt struct {
@@ -13095,7 +13098,7 @@ type LibvirtGraphics struct {
 
 	AutoPort string `yaml:"autoport,omitempty" json:"autoport,omitempty"`
 
-	Listen LibvirtGraphicsListeners `yaml:"listen,omitempty" json:"listen,omitempty"`
+	Listen LibvirtGraphicsListeners `yaml:"listen,omitempty" json:"listen,omitempty,omitzero"`
 
 	Passwd string `yaml:"passwd,omitempty" json:"passwd,omitempty"`
 
@@ -13457,7 +13460,7 @@ type VmBoxMetadata struct {
 	// source — provenance: which #VmSource kind produced the disk artifact and from
 	// what. The generic BoxRef resolver (cutover task 4) routes every arm onto its
 	// existing primitive from this record.
-	Source VmBoxSource `yaml:"source,omitempty" json:"source,omitempty"`
+	Source VmBoxSource `yaml:"source,omitempty" json:"source,omitempty,omitzero"`
 
 	// description — human-facing description of the box.
 	Description string `yaml:"description,omitempty" json:"description,omitempty"`
@@ -13592,7 +13595,7 @@ type VmDisplayEndpoint struct {
 
 // #VmResolveResult decodes a resolve-spice/resolve-vnc reply.
 type VmResolveResult struct {
-	Endpoint VmDisplayEndpoint `yaml:"endpoint,omitempty" json:"endpoint,omitempty"`
+	Endpoint VmDisplayEndpoint `yaml:"endpoint,omitempty" json:"endpoint,omitempty,omitzero"`
 
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
 
@@ -13647,7 +13650,7 @@ type WorkflowSchedule struct {
 type WorkflowTrigger struct {
 	Manual bool `yaml:"manual,omitempty" json:"manual,omitempty"`
 
-	Schedule WorkflowSchedule `yaml:"schedule,omitempty" json:"schedule,omitempty"`
+	Schedule WorkflowSchedule `yaml:"schedule,omitempty" json:"schedule,omitempty,omitzero"`
 }
 
 // #WorkflowStepResult — the OUTCOME of one step. Recorded in the run state (and in
@@ -13668,7 +13671,7 @@ type WorkflowStepResult struct {
 
 	Stderr string `yaml:"stderr,omitempty" json:"stderr,omitempty"`
 
-	Output any `yaml:"output,omitempty" json:"output,omitempty"`
+	Output any `yaml:"output,omitempty" json:"output,omitempty,omitzero"`
 
 	DurationMs int64 `yaml:"duration_ms,omitempty" json:"duration_ms,omitempty"`
 
@@ -13705,9 +13708,9 @@ type WorkflowRunReply struct {
 
 	Output string `yaml:"output,omitempty" json:"output,omitempty"`
 
-	RequiresApproval WorkflowApproval `yaml:"requires_approval,omitempty" json:"requires_approval,omitempty"`
+	RequiresApproval *WorkflowApproval `yaml:"requires_approval,omitempty" json:"requires_approval,omitempty"`
 
-	RequiresInput WorkflowInputRequest `yaml:"requires_input,omitempty" json:"requires_input,omitempty"`
+	RequiresInput WorkflowInputRequest `yaml:"requires_input,omitempty" json:"requires_input,omitempty,omitzero"`
 
 	ResumeToken string `yaml:"resume_token,omitempty" json:"resume_token,omitempty"`
 
@@ -13731,7 +13734,7 @@ type WorkflowInputRequest struct {
 	// The SUBJECT the gate was shown — the engine's own resolved value (the gate's
 	// `stdin`, else the previous step's output), so a caller can render what the
 	// question is about without re-deriving it. IR-only, like the approval fields.
-	Subject any `yaml:"subject,omitempty" json:"subject,omitempty"`
+	Subject any `yaml:"subject,omitempty" json:"subject,omitempty,omitzero"`
 }
 
 // #WorkflowResumeRequest — answer a pending approval/input gate. `token` resumes by

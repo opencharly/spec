@@ -82,7 +82,7 @@ _firmwareWord: [for w, _ in _firmware {w}]
 	version?:         #Text
 	package_manager!: #PackageManager
 	init!:            #OsInit // D-CANDY-3: the os owns the init
-	boot?:            #Boot
+	boot?:            #Boot @go(,optional=nillable) // set and empty is a disk form that boots under UEFI
 
 	// §16.4: the os of the stack's source owns every CONVERSION — the build vocabulary
 	// below is that ownership made checkable.
