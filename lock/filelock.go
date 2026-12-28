@@ -61,10 +61,10 @@ func flockWithin(f *os.File, path string, timeout time.Duration) error {
 		case err := <-failed:
 			return err
 		case <-report.C:
-			fmt.Fprintf(os.Stderr, "charly: waiting %s for file lock %s — held by %s; giving up after %s\n", time.Since(start).Round(time.Second), path, holderDescription(path), timeout)
+			fmt.Fprintf(os.Stderr, "charly: waiting %s for file lock %s — held by %s; giving up after %s\n", time.Since(start).Round(time.Second), path, Holder(path), timeout)
 		case <-deadline.C:
 			close(gaveUp)
-			return fmt.Errorf("flock %s: still held by %s after %s — that process is still running; wait for it to finish and retry (the kernel releases the lock when it exits, so there is nothing to clean up)", path, holderDescription(path), timeout)
+			return fmt.Errorf("flock %s: still held by %s after %s — that process is still running; wait for it to finish and retry (the kernel releases the lock when it exits, so there is nothing to clean up)", path, Holder(path), timeout)
 		}
 	}
 }
