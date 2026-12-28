@@ -170,7 +170,7 @@ func (c *AddressChecks) UnmarshalJSON(data []byte) error {
 type VmSource struct {
 	Kind             string     `yaml:"kind" json:"kind"`
 	URL              string     `yaml:"url,omitempty" json:"url,omitempty"`
-	Checksum         VmChecksum `yaml:"checksum,omitempty" json:"checksum,omitempty"`
+	Checksum         VmChecksum `yaml:"checksum,omitempty" json:"checksum,omitempty,omitzero"`
 	Cache            string     `yaml:"cache,omitempty" json:"cache,omitempty"`
 	BaseUser         string     `yaml:"base_user,omitempty" json:"base_user,omitempty"`
 	Box              string     `yaml:"box,omitempty" json:"box,omitempty"`

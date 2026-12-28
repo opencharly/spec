@@ -77,6 +77,10 @@ func TestNormalizeWritesAnOptionalFieldAsOmitempty(t *testing.T) {
 	if strings.Contains(got, "omitzero") {
 		t.Fatalf("Normalize left an omitzero flag:\n%s", got)
 	}
+	both := string(Normalize([]byte("type T struct {\n\tS U `json:\"s,omitempty,omitzero\"`\n}\n")))
+	if want := "`yaml:\"s,omitempty\" json:\"s,omitempty,omitzero\"`"; !strings.Contains(both, want) || string(Normalize([]byte(both))) != both {
+		t.Errorf("an optional struct has the tag %s, want %s", both, want)
+	}
 	type foo struct {
 		Name string `yaml:"name,omitempty" json:"name,omitempty"`
 	}

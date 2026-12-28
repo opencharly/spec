@@ -15,6 +15,7 @@ package schemaparams
 //     import).
 
 import (
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -38,6 +39,8 @@ func TestGenerateNoImportIsByteIdenticalToGengotypes(t *testing.T) {
 	}
 	dir := filepath.Join("testdata", "twin", "schema")
 	want := gengotypesOracle(t, dir, "params", cue)
+	// The one optional struct of the twin: omitempty alone would send it when nobody set it.
+	want = bytes.Replace(want, []byte(`json:"config,omitempty"`), []byte(`json:"config,omitempty,omitzero"`), 1)
 	got, err := Generate(dir, "params")
 	if err != nil {
 		t.Fatalf("Generate: %v", err)

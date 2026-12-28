@@ -149,8 +149,8 @@ the `*_gen.go` files** — change the `*.cue` source and regenerate.
 
 The params generator is lossy: every CUE disjunction degrades to `any` /
 `map[string]any` / an empty struct (Go cannot express a disjunction), and field
-names get a naive `leadingCap + underscores-preserved` mapping. Two annotation
-classes in the `*.cue` source fix this — both are **inert for runtime validation**
+names get a naive `leadingCap + underscores-preserved` mapping. Three annotation
+classes in the `*.cue` source fix this — all are **inert for runtime validation**
 (CUE attributes never participate in unification). Schema comments that name
 `gengotypes` describe this mapping: the generator is a faithful in-process port of
 `cue exp gengotypes` v0.18.0 (`schemaparams/gotypes.go`), so each statement still holds:
@@ -158,6 +158,8 @@ classes in the `*.cue` source fix this — both are **inert for runtime validati
 - **Field renames** — `@go(<GoName>)` makes the generated Go field name match the
   hand-written charly param struct (`http` → `HTTP`, `cap_add` → `CapAdd`,
   `kernel-param` → `KernelParam`, …). The wire (JSON/YAML) key is preserved.
+- **Type names** — `@go(<GoName>)` on a definition names its Go type, and each field that
+  refers to the definition has that type, in this package and in a plugin's.
 - **Union-type suppression + redirect** — the handful of disjunction defs whose
   faithful Go shape charly relies on are annotated `@go(-)` (suppressing the lossy
   generated type) and hand-written in `spec/union_types.go` (the SAME
