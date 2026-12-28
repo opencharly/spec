@@ -19,7 +19,7 @@ package schema
 	family!:      #Name
 	category:     *"development" | #SkillCategoryWord
 	trigger?:     #TextSet
-	agent?:       #SkillAgent
+	agent?:       #SkillAgent @go(,optional=nillable) // set and empty is an agent definition too
 	owner?:       #Ref @ref(candy, box) // the candy whose composed chain carries the skill's file and its `skill` label (DESIGN §16.6)
 }
 #Skill: {#SkillFields...}

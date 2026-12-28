@@ -24,6 +24,6 @@ _stepOutcomeWord: [for w, _ in _stepOutcome {w}]
 	step!:     #Count
 	outcome!:  or(_stepOutcomeWord)
 	message?:  #Text
-	observed?: #CheckOutput
+	observed?: #CheckOutput @go(,optional=nillable) // empty is a check that ended with 0 and printed nothing
 	error?:    #Error @go(Error,type=*Error)
 }

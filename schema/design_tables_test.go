@@ -281,9 +281,9 @@ func TestEveryStoreRowMatchesDesignCue(t *testing.T) {
 }
 
 // TestEveryMethodShapeMatchesDesignCue holds each shape a row of DESIGN's method table or store table names, where spec
-// declares it, every form of bind.cue, which those of `bind` and `unbind` are made of, every form of command.cue, the
-// registry key, every form that takes an account and the words of the recorders to the one DESIGN.cue declares
-// (D-ROLE-1, D-ROLE-6, D-CAP-4, D-CLI-8, D-NAME-2, D-REC-1).
+// declares it, every form of bind.cue, which those of `bind` and `unbind` are made of, every form of command.cue and
+// load_node.cue, the registry key, every form that takes an account and the words of the recorders to the one DESIGN.cue declares
+// (D-ROLE-1, D-ROLE-6, D-CAP-4, D-CLI-8, D-NAME-2, D-PROTO-21, D-REC-1).
 func TestEveryMethodShapeMatchesDesignCue(t *testing.T) {
 	want, got := definitionForms(t, "DESIGN.cue", designCue(t)), map[string]string{}
 	files, err := filepath.Glob("*.cue")
@@ -298,7 +298,7 @@ func TestEveryMethodShapeMatchesDesignCue(t *testing.T) {
 		}
 		forms := definitionForms(t, file, string(src))
 		maps.Copy(got, forms)
-		if file == "bind.cue" || file == "command.cue" {
+		if file == "bind.cue" || file == "command.cue" || file == "load_node.cue" {
 			names = slices.AppendSeq(names, maps.Keys(forms))
 		}
 	}

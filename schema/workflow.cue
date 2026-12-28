@@ -155,7 +155,7 @@ package schema
 #WorkflowRunReply: {
 	status!:            or(_workflowRunReplyStatusWord)
 	output?:            string
-	requires_approval?: #WorkflowApproval @go(RequiresApproval)
+	requires_approval?: #WorkflowApproval @go(RequiresApproval,optional=nillable)
 	requires_input?:    #WorkflowInputRequest @go(RequiresInput)
 	resume_token?:      string & !="" @go(ResumeToken)
 	cost?:              number & >=0

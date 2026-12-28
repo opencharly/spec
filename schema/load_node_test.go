@@ -11,18 +11,24 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
-// D-PROTO-21: a node of the load has what a rule sees of it, and the digest of each file it names.
+// D-PROTO-21: a node of the load has what a rule sees of it, the digest of each file it names, and where its project is from.
 func TestLoadNodeIsAKindNodeWithItsFiles(t *testing.T) {
 	const node = `identity: "deploy", kind: "skill", body: {location: "s/SKILL.md"}, reference: {}`
+	const from = `, repo: "opencharly/layer-cue"`
 	digest := `"sha256:` + strings.Repeat("a", 64) + `"`
 	for doc, accepted := range map[string]bool{
-		`{` + node + `, file: {"s/SKILL.md": ` + digest + `, "s/references/a.md": ` + digest + `}}`: true,
-		`{` + node + `, file: {}}`:                              true,
-		`{` + node + `}`:                                        false, // no file
-		`{` + node + `, file: {"s/SKILL.md": "aGVsbG8="}}`:      false, // a content where its digest belongs
-		`{` + node + `, file: {"../SKILL.md": ` + digest + `}}`: false,
-		`{` + node + `, file: {"/etc/issue": ` + digest + `}}`:  false,
-		`{` + node + `, file: {}, repo_root: "/srv/x"}`:         false, // no plugin gets the repository of an import
+		`{` + node + from + `, file: {"s/SKILL.md": ` + digest + `, "s/references/a.md": ` + digest + `}}`: true,
+		`{` + node + from + `, file: {}}`:                                         true,
+		`{` + node + from + `, rev: "` + strings.Repeat("a", 40) + `", file: {}}`: true,
+		`{` + node + from + `, rev: "v2026.361.612", file: {}}`:                   false, // a tag, which can name another commit tomorrow
+		`{` + node + from + `, rev: "", file: {}}`:                                false, // a project without a rev has no field
+		`{` + node + `, file: {}}`:                                                false, // no repository
+		`{` + node + `, repo: "layer-cue", file: {}}`:                             false,
+		`{` + node + from + `}`:                                                   false, // no file
+		`{` + node + from + `, file: {"s/SKILL.md": "aGVsbG8="}}`:                 false, // a content where its digest belongs
+		`{` + node + from + `, file: {"../SKILL.md": ` + digest + `}}`:            false,
+		`{` + node + from + `, file: {"/etc/issue": ` + digest + `}}`:             false,
+		`{` + node + from + `, file: {}, repo_root: "/srv/x"}`:                    false, // no plugin gets the directory of an import
 	} {
 		if err := unifyConcrete(t, "#LoadNode", doc); (err == nil) != accepted {
 			t.Errorf("#LoadNode of %s: %v, want accepted = %v", doc, err, accepted)
