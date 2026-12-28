@@ -792,20 +792,6 @@ func writeStrListMap(b *bytes.Buffer, name, doc string, m map[string][]string) {
 // writeFieldCovers emits the cover table (S9, D-DEF-6): each named-entry map's field
 // label to the declaration kind and name its entry default expands over. The resolver
 // reads it as DATA, so core names no capability word (D-CORE-2).
-func writeDrivers(b *bytes.Buffer, rows map[string]string) {
-	b.WriteString("// Drivers is the driver table (DESIGN §17.6, D-DRV-3): each driver word's row. A driver plugin reads its row\n// here.\n")
-	b.WriteString("var Drivers = map[string]DriverRow{\n")
-	words := make([]string, 0, len(rows))
-	for word := range rows {
-		words = append(words, word)
-	}
-	sort.Strings(words)
-	for _, word := range words {
-		fmt.Fprintf(b, "\t%q: %s,\n", word, rows[word])
-	}
-	b.WriteString("}\n\n")
-}
-
 func writeFieldCovers(b *bytes.Buffer, covers map[string]fieldCover) {
 	fmt.Fprintf(b, "// FieldCovers is %s\n",
 		"the schema's @covers markings (S9, D-DEF-6): each named-entry map's field label and the declaration kind and name its entry default expands over. The one resolver reads this table, so the expansion is schema data and core names no capability word (D-CORE-2).")
@@ -817,6 +803,21 @@ func writeFieldCovers(b *bytes.Buffer, covers map[string]fieldCover) {
 	sort.Strings(keys)
 	for _, k := range keys {
 		fmt.Fprintf(b, "\t%q: {Kind: %q, Name: %q},\n", k, covers[k].kind, covers[k].name)
+	}
+	b.WriteString("}\n\n")
+}
+
+// writeDrivers emits `spec.Drivers`, the driver table (§17.6, D-DRV-3), one `DriverRow` per driver word.
+func writeDrivers(b *bytes.Buffer, rows map[string]string) {
+	b.WriteString("// Drivers is the driver table (DESIGN §17.6, D-DRV-3): each driver word's row. A driver plugin reads its row\n// here.\n")
+	b.WriteString("var Drivers = map[string]DriverRow{\n")
+	words := make([]string, 0, len(rows))
+	for word := range rows {
+		words = append(words, word)
+	}
+	sort.Strings(words)
+	for _, word := range words {
+		fmt.Fprintf(b, "\t%q: %s,\n", word, rows[word])
 	}
 	b.WriteString("}\n\n")
 }
