@@ -217,7 +217,9 @@ func TestNestedExecutor_ThreeLevelNesting_DelimitersUnique(t *testing.T) {
 	// in `<<'<delim>'` form on the heredoc-opening line and don't
 	// start with the delim text). Three nesting levels → three
 	// distinct close-delims at line start, each appearing exactly
-	// once (the matching close for its open).
+	// once (the matching close for its open). Also verify each
+	// distinct close-delim's open delim appears exactly once
+	// elsewhere in the script (in `<<'<delim>'` form).
 	closeDelims := map[string]int{}
 	for line := range strings.SplitSeq(final, "\n") {
 		l := strings.TrimSpace(line)
@@ -232,6 +234,11 @@ func TestNestedExecutor_ThreeLevelNesting_DelimitersUnique(t *testing.T) {
 	for d, n := range closeDelims {
 		if n != 1 {
 			t.Errorf("close-delim %q appears %d times, want 1", d, n)
+		}
+		// And its matching open should appear exactly once.
+		openMarker := "<<'" + d + "'"
+		if got := strings.Count(final, openMarker); got != 1 {
+			t.Errorf("open marker %q appears %d times, want 1", openMarker, got)
 		}
 	}
 }
