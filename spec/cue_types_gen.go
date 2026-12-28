@@ -11742,7 +11742,8 @@ type LocalDocument struct {
 // nothing (D-PROTO-23).
 type PluginPackageSet map[string]PluginPackage
 
-// #PutOutput — every put returns the digest of the value it wrote, `local_document` that of its `content`.
+// #PutOutput — every put returns the digest of the value it wrote, `local_document` that of its `content` and
+// `artifact` its key.
 type PutOutput struct {
 	Digest Digest `yaml:"digest,omitempty" json:"digest"`
 }

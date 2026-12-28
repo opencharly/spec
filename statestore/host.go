@@ -181,6 +181,8 @@ func denied(identity spec.Ref) error {
 // unservedKey names the row of a key no store here answers; it is empty when the key names none.
 func unservedKey(key spec.StoreKeyWire) string {
 	switch {
+	case key.Artifact != "":
+		return "artifact"
 	case key.Secret != "":
 		return "secret"
 	case key.Grant != nil:
@@ -208,6 +210,8 @@ func unservedKey(key spec.StoreKeyWire) string {
 // unservedPut names the row of a put no store here answers; it is empty when the put names none.
 func unservedPut(put spec.PutInputWire) string {
 	switch {
+	case put.Artifact != "":
+		return "artifact"
 	case put.Secret != nil:
 		return "secret"
 	case put.LocalDocument != nil:
