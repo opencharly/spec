@@ -1,10 +1,15 @@
 package climodel
 
 import (
+	"encoding/json"
 	"fmt"
+	"maps"
+	"math/big"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"unicode/utf8"
 
 	"cuelang.org/go/cue/cuecontext"
 
@@ -31,6 +36,9 @@ func TestARefusedMessageNamesThePlaceAndNotTheValue(t *testing.T) {
 		"another type":                 {`{"disk":{"path":["hunter2"]}}`, "#LimitCheck: disk.path: it has a value the definition does not allow"},
 		"a required field left out":    {`{"disk":{"unit":"byte"}}`, "#LimitCheck: disk.path: field is required but not present"},
 		"a number out of its range":    {`{"disk":{"path":"/","count":-7}}`, "#LimitCheck: disk.count: it has a value the definition does not allow"},
+		"a number CUE has not":         {`{"disk":{"path":"/","count":1e200000}}`, "#LimitCheck: disk.count: it has a value the definition does not allow"},
+		"only such a number":           {`1e200000`, "#LimitCheck: it has a value the definition does not allow"},
+		"one in a list":                {`{"a-b":[{"c":1e200000}]}`, `#LimitCheck: "a-b".c: it has a value the definition does not allow`},
 		"a fraction for a whole":       {`{"disk":{"path":"/","count":1.0}}`, "#LimitCheck: disk.count: it has a value the definition does not allow"},
 		"a field twice with one value": {`{"disk":{"path":"/","path":"/"}}`, "#LimitCheck: no valid JSON, or a field twice at /disk/path"},
 		"null":                         {`null`, "#LimitCheck: it has a value the definition does not allow"},
@@ -94,4 +102,47 @@ func TestAMessageArrivesWhole(t *testing.T) {
 		})
 	}
 	reads.Wait()
+}
+
+// What JSON takes in a string arrives as it was sent, in a value and in a name: also the byte order mark, which CUE takes
+// in none of its text, and an accent apart from its letter, which CUE joins with it there.
+func TestAStringArrivesAsItWasSent(t *testing.T) {
+	var all strings.Builder
+	for r := rune(0); r <= utf8.MaxRune; r++ {
+		if utf8.ValidRune(r) {
+			all.WriteRune(r)
+		}
+	}
+	const apart, joined = "e\u0301", "\u00e9"
+	for _, sent := range []map[string]string{
+		{"\ufeffb": "\ufeffa"}, {`\` + "\ufeff": `\` + "\ufeff"}, {"c": all.String()}, {apart: apart}, {joined: joined}, {apart: "a", joined: "b"},
+	} {
+		payload, err := json.Marshal(sent)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got map[string]string
+		if err := DecodeReceivedJSON("#Opaque", payload, &got); err != nil || !maps.Equal(got, sent) {
+			t.Errorf("%d bytes with the names %+q: %v, and the names %+q", len(payload), slices.Collect(maps.Keys(sent)), err, slices.Collect(maps.Keys(got)))
+		}
+	}
+}
+
+// A number arrives with its value, and null as null. A whole one is no float, and one with a point is no whole one.
+func TestANumberArrivesAsItWasSent(t *testing.T) {
+	var got map[string]any
+	if err := DecodeReceivedJSON("#Opaque", []byte(`{"n":[3,-7,3.0,1e3,-0.5,9223372036854775808,null,[],{"in":[1]}]}`), &got); err != nil {
+		t.Fatal(err)
+	}
+	large, _ := new(big.Int).SetString("9223372036854775808", 10)
+	want := []any{int64(3), int64(-7), 3.0, 1e3, -0.5, large, nil, []any{}, map[string]any{"in": []any{int64(1)}}}
+	list, _ := got["n"].([]any)
+	if len(list) != len(want) {
+		t.Fatalf("%v, want %v", got, want)
+	}
+	for i := range want {
+		if fmt.Sprintf("%T %v", list[i], list[i]) != fmt.Sprintf("%T %v", want[i], want[i]) {
+			t.Errorf("%d: %T %v, want %T %v", i, list[i], list[i], want[i], want[i])
+		}
+	}
 }
