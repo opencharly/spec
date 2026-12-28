@@ -181,13 +181,33 @@ func TestSSHExecutorMachineVenueUserNotRoot(t *testing.T) {
 	}
 }
 
+// TestEachRunOnAGuestHasTheEnvironmentOfItsUser, with an input and without one, also where another venue is before it.
+func TestEachRunOnAGuestHasTheEnvironmentOfItsUser(t *testing.T) {
+	config := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", config)
+	if err := os.MkdirAll(filepath.Join(config, "charly", "env.d"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(config, "charly", "env.d", "a.env"), []byte("export CHARLY_ENVD_PROBE=\"${CHARLY_ENVD_PROBE}1\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for name, venue := range inputVenues(t) {
+		want := map[string]string{"a guest": "1", "a container in a guest": "1", "a guest behind a guest": "11"}[name] // the stand-ins hand the variables on
+		for _, input := range []io.Reader{nil, strings.NewReader("")} {
+			if out, stderr, _, err := captureAs(t.Context(), venue, `printf %s "$CHARLY_ENVD_PROBE"`, "", input); err != nil || out != want {
+				t.Errorf("%s, input %t: %q, want %q; %s, %v", name, input != nil, out, want, stderr, err)
+			}
+		}
+	}
+}
+
 // TestNestedExecutorPrepareJumpEnvPreamble proves the nested-in-guest case: a JumpSSH
 // payload is prefixed with the env.d preamble (so it lands INSIDE the guest, where the
 // guest user's env.d lives), while a JumpContainerExec payload is NOT (a container's env
 // comes from the image's ENV directives, and it has no candy env.d to source).
 func TestNestedExecutorPrepareJumpEnvPreamble(t *testing.T) {
 	sshJump := &NestedExecutor{Parent: ShellExecutor{}, Jump: NestedJump{Kind: JumpSSH, Target: "user@guest:2222"}}
-	out, err := sshJump.prepareJump("printenv FOO", false)
+	out, err := sshJump.prepareJump(sshJump.Jump, "printenv FOO", false)
 	if err != nil {
 		t.Fatalf("prepareJump(JumpSSH): %v", err)
 	}
@@ -199,7 +219,7 @@ func TestNestedExecutorPrepareJumpEnvPreamble(t *testing.T) {
 	}
 
 	containerJump := &NestedExecutor{Parent: ShellExecutor{}, Jump: NestedJump{Kind: JumpContainerExec, Engine: "podman", Target: "charly-pod"}}
-	out, err = containerJump.prepareJump("printenv FOO", false)
+	out, err = containerJump.prepareJump(containerJump.Jump, "printenv FOO", false)
 	if err != nil {
 		t.Fatalf("prepareJump(JumpContainerExec): %v", err)
 	}

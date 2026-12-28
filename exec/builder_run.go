@@ -104,7 +104,7 @@ func BuilderRun(ctx context.Context, opts spec.BuilderRunOpts) ([]byte, error) {
 	}
 
 	cmd := exec.CommandContext(ctx, engine, args...)
-	cmd.Stdin = strings.NewReader(opts.ScriptBody)
+	cmd.Stdin = strings.NewReader(withoutInput(opts.ScriptBody))
 	// Stream stdout+stderr live to the operator's terminal AND
 	// capture into a buffer so the caller has the full output for
 	// post-step diagnostics (e.g. failure detection when an exit-0
@@ -139,7 +139,7 @@ func BuildBuilderRunArgs(opts spec.BuilderRunOpts) []string {
 	} else {
 		args = append(args, "--user", fmt.Sprintf("%d:%d", uid, gid))
 	}
-	args = append(args, "-i") // bash -c reads the script from stdin
+	args = append(args, "-i") // bash reads the script from stdin
 
 	// Deterministic bind-mount ordering so dry-run output is
 	// reproducible. Sorted by container path.

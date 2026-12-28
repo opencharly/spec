@@ -12,7 +12,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"strings"
 
 	"github.com/opencharly/spec/callerror"
@@ -28,25 +27,6 @@ import (
 type Executor struct {
 	client   pb.CharlyClient
 	identity string
-	// stdin, stdout and stderr are the terminal a `run`/`exec` relay reads and writes; a nil field is
-	// this process's own, so an installed plugin uses its real terminal and a test its buffers.
-	stdin          io.Reader
-	stdout, stderr io.Writer
-}
-
-// terminal resolves the relay's endpoints, defaulting each to this process's own.
-func (e *Executor) terminal() (io.Reader, io.Writer, io.Writer) {
-	in, out, errw := e.stdin, e.stdout, e.stderr
-	if in == nil {
-		in = os.Stdin
-	}
-	if out == nil {
-		out = os.Stdout
-	}
-	if errw == nil {
-		errw = os.Stderr
-	}
-	return in, out, errw
 }
 
 // ExecutorFromHost returns the plugin-side executor for identity over the process's one client of
@@ -93,10 +73,10 @@ func ExecutorForInvoke(ctx context.Context, identity string) (*Executor, error) 
 // Venue names the deployment this executor operates on.
 func (e *Executor) Venue(context.Context) (string, error) { return e.identity, nil }
 
-// exec runs script on the venue as runAs (empty: the deployment's user), relaying stdin and its end when
-// non-nil and writing chunks to stdout/stderr. It returns the exit status. A stdin that cannot be read ends the
-// command, which would take what it has for the whole input.
-func (e *Executor) exec(ctx context.Context, script string, runAs spec.Account, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+// Run runs script on the venue as runAs (empty: the deployment's user) and returns its exit status. The command reads
+// stdio.In up to its end, and what it writes goes to stdio.Out and stdio.Err when it arrives. An input that cannot be
+// read ends the command, which would take what it has for the whole input.
+func (e *Executor) Run(ctx context.Context, script string, runAs spec.Account, stdio spec.Stdio) (int, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel() // a refused message ends the command too
 	stream, err := e.client.Exec(ctx)
@@ -116,7 +96,7 @@ func (e *Executor) exec(ctx context.Context, script string, runAs spec.Account, 
 		first.HeaderJson = h.json()
 		first.CallId = h.CallID
 	}
-	if stdin != nil { // an empty chunk says that an input follows; without it the command has none
+	if stdio.In != nil { // an empty chunk says that an input follows; without it the command has none
 		m, err := json.Marshal(spec.StreamWire{Chunk: &spec.StreamChunk{Stream: "stdin"}})
 		if err != nil {
 			return -1, err
@@ -127,11 +107,11 @@ func (e *Executor) exec(ctx context.Context, script string, runAs spec.Account, 
 		return -1, err
 	}
 	unread := make(chan error, 1)
-	if stdin != nil {
+	if stdio.In != nil {
 		go func() {
 			buf := make([]byte, 32*1024)
 			for {
-				n, rerr := stdin.Read(buf)
+				n, rerr := stdio.In.Read(buf)
 				if n > 0 {
 					data := spec.Base64(base64.StdEncoding.EncodeToString(buf[:n]))
 					m, merr := json.Marshal(spec.StreamWire{Chunk: &spec.StreamChunk{Stream: "stdin", Data: data}})
@@ -171,16 +151,19 @@ func (e *Executor) exec(ctx context.Context, script string, runAs spec.Account, 
 		}
 		switch {
 		case m.Chunk != nil:
-			w := stdout
+			w := stdio.Out
 			if m.Chunk.Stream == "stderr" {
-				w = stderr
+				w = stdio.Err
 			}
 			data, derr := base64.StdEncoding.DecodeString(string(m.Chunk.Data))
 			if derr != nil {
 				return -1, fmt.Errorf("exec: %w", callerror.Errorf("invalid", "#StreamChunk.data: %v", derr))
 			}
-			if w != nil {
-				_, _ = w.Write(data)
+			if w == nil {
+				continue
+			}
+			if _, err := w.Write(data); err != nil { // nobody reads it any more, so the command has no use
+				return -1, fmt.Errorf("write the output of the command: %w", err)
 			}
 		case m.Exit != nil:
 			exit, sawExit = int(m.Exit.Exit_status), true
@@ -261,18 +244,6 @@ func (e *Executor) RunCaptureInput(ctx context.Context, script string, user spec
 	return e.execCollect(ctx, script, user, input)
 }
 
-// RunInteractive runs a command wired to the operator's live terminal.
-func (e *Executor) RunInteractive(ctx context.Context, script string) (int, error) {
-	in, out, errw := e.terminal()
-	return e.exec(ctx, script, "", in, out, errw)
-}
-
-// RunStream runs a command streaming stdout/stderr live, with no stdin.
-func (e *Executor) RunStream(ctx context.Context, script string) (int, error) {
-	_, out, errw := e.terminal()
-	return e.exec(ctx, script, "", nil, out, errw)
-}
-
 // VenueHasTool reports whether tool is on PATH on the venue.
 func (e *Executor) VenueHasTool(ctx context.Context, tool string) bool {
 	_, _, exit, err := e.RunCapture(ctx, "command -v "+tool+" >/dev/null 2>&1")
@@ -306,7 +277,7 @@ func (e *Executor) GetFile(ctx context.Context, path string, asRoot bool) ([]byt
 
 func (e *Executor) execCollect(ctx context.Context, script string, runAs spec.Account, stdin io.Reader) (stdout, stderr string, exit int, err error) {
 	var out, errOut strings.Builder
-	exit, err = e.exec(ctx, script, runAs, stdin, &out, &errOut)
+	exit, err = e.Run(ctx, script, runAs, spec.Stdio{In: stdin, Out: &out, Err: &errOut})
 	return out.String(), errOut.String(), exit, err
 }
 

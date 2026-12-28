@@ -46,14 +46,7 @@ func VenueFromDescriptor(d spec.VenueDescriptor) (spec.DeployExecutor, error) {
 // container-engine CLI (podman / docker / containerd); empty defaults to podman (matching the
 // historical default).
 func ContainerChainFromDescriptor(engine, containerName string) spec.DeployExecutor {
-	jump := NestedJump{Kind: JumpContainerExec, Engine: engine, Target: containerName}
-	// Deterministic exec user/HOME: read the running container's
-	// OCI-spec User + HOME once at chain construction so every exec hop passes
-	// them explicitly, immune to the engine's exec user/HOME resolution race
-	// for containers created during a concurrent bed window. Best-effort — an
-	// unreadable container falls back to the engine's own resolution.
-	jump.User, jump.Home = containerExecUserHome(jump.engineBinary(), containerName)
-	return &NestedExecutor{Parent: ShellExecutor{}, Jump: jump}
+	return newContainerVenue(ShellExecutor{}, NestedJump{Kind: JumpContainerExec, Engine: engine, Target: containerName})
 }
 
 // DescriptorFromExecutor is the pure INVERSE of VenueFromDescriptor: it derives a serializable
@@ -76,10 +69,10 @@ func ContainerChainFromDescriptor(engine, containerName string) spec.DeployExecu
 //
 // The "container" arm (K1-unblock W3 Unit B) recognizes the ONE enumerable *NestedExecutor shape
 // deploykit.ContainerChain always produces — Parent a plain ShellExecutor{}, a single
-// JumpContainerExec hop, no ExtraArgs — the venue every plain pod/container check
+// JumpContainerExec hop, no ExtraArgs and no Namespace — the venue every plain pod/container check
 // runs against (the check-runner family's most common case, needed so a plugin-constructed
 // ContainerChain venue can round-trip to the host over InvokeProvider's VenueDescriptor seam). Any
-// OTHER *NestedExecutor shape (a different Parent, JumpSSH/JumpVirshConsole, non-empty ExtraArgs —
+// OTHER *NestedExecutor shape (a different Parent, JumpSSH/JumpVirshConsole, non-empty ExtraArgs, a Namespace —
 // i.e. genuine multi-hop composition) falls through to the zero-value default, unchanged.
 func DescriptorFromExecutor(exec spec.DeployExecutor) spec.VenueDescriptor {
 	switch e := exec.(type) {
@@ -89,7 +82,7 @@ func DescriptorFromExecutor(exec spec.DeployExecutor) spec.VenueDescriptor {
 		return spec.VenueDescriptor{Kind: "ssh", User: e.User, Host: e.Host, Port: e.Port, Args: e.Args, ConnectTimeout: e.ConnectTimeout}
 	case *NestedExecutor:
 		if _, ok := e.Parent.(ShellExecutor); ok {
-			if len(e.Jump.ExtraArgs) == 0 && isContainerKind(e.Jump.Kind) {
+			if len(e.Jump.ExtraArgs) == 0 && e.Jump.Namespace == "" && isContainerKind(e.Jump.Kind) {
 				// Engine is echoed VERBATIM (including empty) so this stays the pure
 				// inverse of VenueFromDescriptor: desc{Engine:""} round-trips to ""
 				// rather than being normalized to "podman" here. The podman default

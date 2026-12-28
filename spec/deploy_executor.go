@@ -15,11 +15,15 @@ import (
 	"io"
 )
 
-// ErrNotSupported is returned by RunInteractive/RunStream on a venue that cannot host a
-// LIVE-STDIO session (a capture-only / non-interactive executor). Callers surface it as
-// "shell/logs not supported on this substrate" — an explicit, compile-forced failure, never
-// a silent no-op (F12; the honest form of the executor-matrix ErrNotSupported path).
-var ErrNotSupported = errors.New("live-stdio (interactive/stream) not supported on this venue")
+// ErrNotSupported is what a venue answers that cannot do what it is asked for.
+var ErrNotSupported = errors.New("not supported on this venue")
+
+// Stdio is what a command reads and where its output goes. A command without In has no input, and output without a
+// writer is dropped. Out and Err are written at the same time, so one writer for both must allow that.
+type Stdio struct {
+	In       io.Reader
+	Out, Err io.Writer
+}
 
 // Process is one exact-argv, full-duplex child running in a deployment venue.
 // It is deliberately a behaviour contract rather than a wire shape: target
@@ -38,8 +42,8 @@ type Process interface {
 
 // ProcessExecutor is an optional capability implemented by deployment
 // executors that can host a bidirectional process. Keeping it separate from
-// DeployExecutor preserves compatibility with capture-only executors and test
-// doubles. Callers must return ErrNotSupported when this capability is absent.
+// DeployExecutor leaves out the venues that only run a script. Callers must
+// return ErrNotSupported when this capability is absent.
 type ProcessExecutor interface {
 	StartProcess(ctx context.Context, launch ProcessLaunch) (Process, error)
 }
@@ -119,22 +123,15 @@ type DeployExecutor interface {
 	// `charly check` scoring.
 	RunCapture(ctx context.Context, script string) (stdout, stderr string, exit int, err error)
 
-	// RunInteractive runs a command on the venue wired to the operator's LIVE TTY:
-	// stdin/stdout/stderr are INHERITED from the host charly process (the reverse-channel
-	// server runs IN that process, so os.Std* IS the operator's terminal). The child
-	// (`podman exec -it` / `ssh -t`) owns the PTY, resize (SIGWINCH), and Ctrl-C. Blocks
-	// until the session ends; returns its exit code. NOT ctx-deadlined — the TTY owns its
-	// lifetime (the hostBuildCli doctrine). Stdio NEVER crosses the plugin wire — only the
-	// script + the exit code (F12; the live-stdio sibling of RunCapture). Consumers: `charly
-	// shell` (-it) and `charly cmd` (-i, stdin piped). A venue that cannot host an interactive
-	// session returns ErrNotSupported.
-	RunInteractive(ctx context.Context, script string) (exit int, err error)
-
-	// RunStream runs a command on the venue streaming stdout/stderr LIVE to the operator
-	// (inherited os.Stdout/os.Stderr; NO stdin). Blocks until exit. Same host-holds-the-
-	// terminal semantics as RunInteractive (F12). Consumer: `charly logs --follow`. Returns
-	// ErrNotSupported on a venue that cannot stream.
-	RunStream(ctx context.Context, script string) (exit int, err error)
+	// RunWith runs a command on the venue and returns its status. The command reads stdio.In up to its end, and what
+	// it writes goes to stdio.Out and stdio.Err when it writes it: a command that is cut off leaves what it wrote
+	// until then. The input may still be read when the call returns, so the caller ends it then. A stream that breaks
+	// ends the command, and its error is the result: a command must not take a part of its input for the whole, and
+	// nobody reads the output any more. The call waits for a write, however slow the writer is, so a writer has to end
+	// with ctx. On a guest it is the connection that ends: a command that writes nothing goes on there, and one that
+	// reads its input sees the end of it. In a container, a command that ignores the signal goes on. RunCapture is
+	// RunWith without an input, and keeps the output.
+	RunWith(ctx context.Context, script string, stdio Stdio) (exit int, err error)
 
 	// Kind returns a coarse classification of the venue used by the test
 	// runner for reporting and skip decisions. Values:
@@ -171,7 +168,7 @@ type BuilderRunOpts struct {
 	Engine       string // container engine WORD (podman/docker/containerd), never the binary; empty → podman. BuilderRun resolves it via spec.EngineBinaries (containerd → nerdctl).
 	BuilderImage string // full image ref, e.g. "ghcr.io/opencharly/fedora-builder:latest"
 	CandyDir     string // absolute path to candy source (bind-mounted as /work)
-	ScriptBody   string // shell script contents to pass to bash -c
+	ScriptBody   string // shell script contents; its commands have no input
 
 	// ResolveImage + EnsureImage inject the image-presence behavior that used to
 	// read *Config directly (Config stays a charly kernel type; the executor is an

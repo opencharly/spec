@@ -37,7 +37,7 @@ func needsUser(t *testing.T, name string) {
 }
 
 // A command runs as the user it names, and its output, error output and status come back.
-func TestRunCaptureAsRunsAsTheNamedUser(t *testing.T) {
+func TestRunAsRunsAsTheNamedUser(t *testing.T) {
 	me := currentUser(t)
 	for _, name := range []string{"", me, "root", "nobody"} {
 		t.Run("name="+name, func(t *testing.T) {
@@ -48,9 +48,12 @@ func TestRunCaptureAsRunsAsTheNamedUser(t *testing.T) {
 			if want != me {
 				needsUser(t, name)
 			}
-			out, errs, exit, err := RunCaptureAs(t.Context(), ShellExecutor{}, "id -un; echo problem >&2; exit 7", spec.Account(name))
+			out, errs, exit, err := captureAs(t.Context(), ShellExecutor{}, "id -un; echo problem >&2; exit 7", spec.Account(name), nil)
 			if err != nil || strings.TrimSpace(out) != want || strings.TrimSpace(errs) != "problem" || exit != 7 {
 				t.Errorf("stdout %q, stderr %q, exit %d, %v; want %s, problem, 7", out, errs, exit, err, want)
+			}
+			if o, e, x, err := RunCaptureAs(t.Context(), ShellExecutor{}, "id -un; echo problem >&2; exit 7", spec.Account(name)); err != nil || o != out || e != errs || x != exit {
+				t.Errorf("RunCaptureAs: stdout %q, stderr %q, exit %d, %v", o, e, x, err)
 			}
 		})
 	}
@@ -76,7 +79,7 @@ func TestTheVariablesOfAVenueStandInNoCommandLine(t *testing.T) {
 			if name != "" && name != me {
 				needsUser(t, name)
 			}
-			out, errs, _, err := RunCaptureAs(t.Context(), venue, `printf %s "$TOKEN|$LANE_ITEM|$charly_env_TOKEN"; cat /proc/[0-9]*/cmdline 2>/dev/null | tr '\0' ' ' | grep -c 'of two line[s]' >&2`, spec.Account(name))
+			out, errs, _, err := captureAs(t.Context(), venue, `printf %s "$TOKEN|$LANE_ITEM|$charly_env_TOKEN"; cat /proc/[0-9]*/cmdline 2>/dev/null | tr '\0' ' ' | grep -c 'of two line[s]' >&2`, spec.Account(name), nil)
 			if err != nil || out != token+"|one|" || strings.TrimSpace(errs) != "0" {
 				t.Errorf("the command has %q, and %s command lines have the value; %v", out, strings.TrimSpace(errs), err)
 			}
@@ -88,7 +91,7 @@ func TestTheVariablesOfAVenueStandInNoCommandLine(t *testing.T) {
 }
 
 // A command of another user that outlives its deadline ends with everything it started.
-func TestRunCaptureAsEndsAnotherUsersProcessesAtTheDeadline(t *testing.T) {
+func TestRunAsEndsAnotherUsersProcessesAtTheDeadline(t *testing.T) {
 	for _, c := range []struct {
 		name  string
 		input io.Reader
@@ -100,7 +103,7 @@ func TestRunCaptureAsEndsAnotherUsersProcessesAtTheDeadline(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 			defer cancel()
 			start := time.Now()
-			_, _, _, _ = RunCaptureInputAs(ctx, ShellExecutor{}, fmt.Sprintf("%s & echo started; sleep %.0f", child, life.Seconds()), spec.Account(c.name), c.input)
+			_, _ = RunAs(ctx, ShellExecutor{}, fmt.Sprintf("%s & echo started; sleep %.0f", child, life.Seconds()), spec.Account(c.name), spec.Stdio{In: c.input})
 			if took := time.Since(start); took >= life {
 				t.Errorf("the command returned after %s: it ran to its end", took)
 			}
@@ -116,16 +119,16 @@ type recordingShell struct {
 	script string
 }
 
-func (r *recordingShell) RunCapture(_ context.Context, script string) (string, string, int, error) {
+func (r *recordingShell) RunWith(_ context.Context, script string, _ spec.Stdio) (int, error) {
 	r.script = script
-	return "", "", 0, nil
+	return 0, nil
 }
 
 // In a container the engine changes the user; the image's sudo is not asked.
-func TestRunCaptureAsInAContainerAsksTheEngine(t *testing.T) {
+func TestRunAsInAContainerAsksTheEngine(t *testing.T) {
 	host := &recordingShell{}
 	venue := &NestedExecutor{Parent: host, Jump: NestedJump{Kind: JumpContainerExec, Target: "web", User: "1000:1000", Home: "/home/user"}}
-	if _, _, _, err := RunCaptureAs(t.Context(), venue, "id -un", "postgres"); err != nil {
+	if _, _, _, err := captureAs(t.Context(), venue, "id -un", "postgres", nil); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(host.script, "podman exec -i --user 'postgres' ") || strings.Contains(host.script, "sudo") || strings.Contains(host.script, "HOME=") {
@@ -134,7 +137,7 @@ func TestRunCaptureAsInAContainerAsksTheEngine(t *testing.T) {
 	if venue.Jump.User != "1000:1000" || venue.Jump.Home != "/home/user" {
 		t.Errorf("the venue itself changed: %+v", venue.Jump)
 	}
-	if _, _, _, err := RunCaptureAs(t.Context(), venue, "id -un", ""); err != nil {
+	if _, _, _, err := captureAs(t.Context(), venue, "id -un", "", nil); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(host.script, "--user '1000:1000'") {
