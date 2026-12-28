@@ -6,6 +6,13 @@ import (
 	"time"
 )
 
+// The primitives every shape uses.
+type Word string
+
+type Ref string
+
+type Digest string
+
 // D-IR-2: an install step declares its idempotence: `creates` or `unless`. A pull command
 // carries the same guard (D-PULL-1).
 type GuardAlt struct {
@@ -22,8 +29,6 @@ type GuardAlt struct {
 type AbsPath string
 
 type Text string
-
-type Ref string
 
 // #CheckOnSet — a candy's `on:`: the entries its checks run on, none named twice (D-CHK-1).
 type CheckOnSet []CheckOn
@@ -46,7 +51,7 @@ type NameSet []Name
 //
 // The primitives it names are DESIGN.cue's too, byte for byte, because a port that re-spells a
 // primitive is not a port; the ones the module already declares are REUSED, never re-declared:
-// #Word and #Ref (audit.cue), #Text (stage.cue), #Count (stage.cue), #Size (00_common.cue),
+// #Word and #Ref (00_common.cue), #Text (stage.cue), #Count (stage.cue), #Size (00_common.cue),
 // #AbsPath and #SecretUse (secret.cue).
 //
 // Every mechanism word here has one meaning in this module. CUE unifies two definitions of one
@@ -454,8 +459,6 @@ type FileEffectAlt struct {
 type FileMode string
 
 type ScopeWord string
-
-type Digest string
 
 type Download struct {
 	Url Url `yaml:"url,omitempty" json:"url"`
@@ -940,73 +943,6 @@ type ArbiterInvokeReply struct {
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
 }
 
-// ── the primitives this contract names, ported from DESIGN.cue ──
-//
-// These audit primitives are ported from DESIGN.cue. Audit namespaces use the shared
-// #Namespace rule in document_name.cue so audit and document names have the same exclusions.
-type Word string
-
-type Timestamp string
-
-type AuditEventWord string
-
-type AuditOutcomeWord string
-
-// A record says a value was there WITHOUT holding it (D-AUDIT-3): "an audit that holds a secret is a
-// leak with a timestamp". The shape is a bare marker — there is no field a value could occupy, which
-// is a stronger guarantee than validating a string that is supposed to be a name.
-type Redacted struct {
-	Redacted bool `yaml:"redacted,omitempty" json:"redacted"`
-}
-
-// #AuditDetail is one structured item of context. `value?` is the ONLY place a value could appear,
-// and its type admits nothing but the marker above.
-type AuditDetail struct {
-	Code string `yaml:"code,omitempty" json:"code"`
-
-	Text Text `yaml:"text,omitempty" json:"text"`
-
-	Value *Redacted `yaml:"value,omitempty" json:"value,omitempty"`
-}
-
-// #AuditEvent is ONE act and its outcome.
-type AuditEvent struct {
-	// at is when it happened.
-	At Timestamp `yaml:"at,omitempty" json:"at"`
-
-	// event is what kind of act it was — the five words above.
-	Event string `yaml:"event,omitempty" json:"event"`
-
-	// outcome is how it ended, as a WORD: ok, refused, or failed. A refused act is recorded (D-AUDIT-1
-	// covers "every authority decision", including a denied one) — an append-only record of successes
-	// alone cannot explain an incident.
-	Outcome string `yaml:"outcome,omitempty" json:"outcome"`
-
-	// identity is WHO acted (D-AUDIT-2) — ONE field for a mutation and an authority decision alike,
-	// because "authority is the grant of a need, not a separate concept" (M4).
-	Identity Ref `yaml:"identity,omitempty" json:"identity"`
-
-	// target? is what was acted on.
-	Target Ref `yaml:"target,omitempty" json:"target,omitempty"`
-
-	// action? is a charly verb or mutation word (D-AUDIT-5), never a foreign system's own verb.
-	Action Word `yaml:"action,omitempty" json:"action,omitempty"`
-
-	// namespace? is where it held.
-	Namespace Namespace `yaml:"namespace,omitempty" json:"namespace,omitempty"`
-
-	// revision? is the digest the act produced or addressed.
-	Revision Digest `yaml:"revision,omitempty" json:"revision,omitempty"`
-
-	// detail? is bounded: an unbounded record is an unbounded disk cost on a path every mutation
-	// takes.
-	Detail []AuditDetail `yaml:"detail,omitempty" json:"detail,omitempty"`
-}
-
-type Namespace TopName
-
-type TopName string
-
 // #BindNeed — the entry under `need:` or `use:`.
 type BindNeed struct {
 	Type Word `yaml:"type,omitempty" json:"type"`
@@ -1198,7 +1134,7 @@ type Provide Opaque
 
 // D-DEF-2: the node form of a default — a partial of the fields a pod or vm writes. A box's, a candy's, a
 // cluster's and a document's `default:` all have this one shape. It never defaults identity or
-// authorization (`from`, `connect`, `disposable`, `preemptible`, `ephemeral`): those are not fields of it.
+// authorization (`from`, `connect`, `disposable`, `ephemeral`): those are not fields of it.
 type NodeDefault struct {
 	Publish map[string]Publication `yaml:"publish,omitempty" json:"publish,omitempty"`
 
@@ -4180,8 +4116,6 @@ type NativeRow struct {
 
 type IsolationWord string
 
-type OutboundWord string
-
 type CaptureWord string
 
 type LeaseModeWord string
@@ -4207,8 +4141,6 @@ type DriverRow struct {
 	Capture []string `yaml:"capture,omitempty" json:"capture,omitempty"`
 
 	Grant map[string]string `yaml:"grant,omitempty" json:"grant,omitempty"`
-
-	Outbound []OutboundWord `yaml:"outbound,omitempty" json:"outbound,omitempty"`
 
 	Bind []string `yaml:"bind,omitempty" json:"bind,omitempty"`
 
@@ -6142,10 +6074,6 @@ type DeploymentFields struct {
 
 	Disposable bool `yaml:"disposable,omitempty" json:"disposable"`
 
-	Preemptible bool `yaml:"preemptible,omitempty" json:"preemptible"`
-
-	Resume string `yaml:"resume,omitempty" json:"resume,omitempty"`
-
 	Update_gate string `yaml:"update_gate,omitempty" json:"update_gate,omitempty"`
 
 	Concurrency Count `yaml:"concurrency,omitempty" json:"concurrency,omitempty"`
@@ -6670,6 +6598,10 @@ type CredentialHealth struct {
 	IndexMissing []string `yaml:"index_missing,omitempty" json:"index_missing,omitempty"`
 }
 
+type TopName string
+
+type Namespace TopName
+
 type NodePlace struct {
 	Name Ref `yaml:"name,omitempty" json:"name"`
 
@@ -6696,7 +6628,15 @@ type Error struct {
 
 	Request CallId `yaml:"request,omitempty" json:"request,omitempty"`
 
-	Detail []AuditDetail `yaml:"detail,omitempty" json:"detail,omitempty"`
+	Detail []ErrorDetail `yaml:"detail,omitempty" json:"detail,omitempty"`
+}
+
+type ErrorDetail struct {
+	Code string `yaml:"code,omitempty" json:"code"`
+
+	Text Text `yaml:"text,omitempty" json:"text"`
+
+	Value *Redacted `yaml:"value,omitempty" json:"value,omitempty"`
 }
 
 // The signed result of a method that performs an effect and returns no body.
@@ -7049,6 +6989,10 @@ type EngineDescribeReply struct {
 	Capability *EngineCapability `yaml:"capability,omitempty" json:"capability,omitempty"`
 
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
+}
+
+type Redacted struct {
+	Redacted bool `yaml:"redacted,omitempty" json:"redacted"`
 }
 
 type Position struct {
@@ -7735,87 +7679,6 @@ type KubeVirtResolveResult struct {
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
 }
 
-// #LeaseProcess — the process that last advanced a record: its id, its start time and the boot it
-// started in, the three facts D-HW-14's test of a dead process reads.
-type LeaseProcess struct {
-	Id int64 `yaml:"id,omitempty" json:"id"`
-
-	Started Text `yaml:"started,omitempty" json:"started"`
-
-	Boot Text `yaml:"boot,omitempty" json:"boot"`
-}
-
-// #LeaseState — the durable record, one per leased resource of a claim: who claims the resource
-// at which mode, which process owns the claim, how far it has progressed, and each running holder
-// it means to stop, listed before any is stopped.
-type LeaseState struct {
-	Claimant Name `yaml:"claimant,omitempty" json:"claimant"`
-
-	Resource Name `yaml:"resource,omitempty" json:"resource"`
-
-	Mode string `yaml:"mode,omitempty" json:"mode"`
-
-	Process LeaseProcess `yaml:"process,omitempty" json:"process"`
-
-	Progress string `yaml:"progress,omitempty" json:"progress"`
-
-	Outcome string `yaml:"outcome,omitempty" json:"outcome,omitempty"`
-
-	Holder []Ref `yaml:"holder,omitempty" json:"holder"`
-}
-
-// #LeaseRecover — recovery (D-HW-13): the request carries nothing, core derives every record.
-type LeaseRecover struct {
-	Recover struct {
-	} `yaml:"recover,omitempty" json:"recover"`
-}
-
-// #LeaseEndInput — the named end of one claimant (D-HW-14).
-type LeaseEndInput struct {
-	Claimant Name `yaml:"claimant,omitempty" json:"claimant"`
-}
-
-// #LeaseEnd — the named end, the only key that holds a claimant.
-type LeaseEnd struct {
-	End LeaseEndInput `yaml:"end,omitempty" json:"end"`
-}
-
-// #LeaseInputAlt — one alternative per request key (S4); #LeaseInput is their union.
-type LeaseInputAlt struct {
-	Recover LeaseRecover `yaml:"recover,omitempty" json:"recover"`
-
-	End LeaseEnd `yaml:"end,omitempty" json:"end"`
-}
-
-type LeaseInput map[string]any
-
-// #LeaseOutput — the records that remain, the holders the call resumed, and every holder it
-// reported without touching, left or held back, each with its reason.
-type LeaseOutput struct {
-	Lease []LeaseReport `yaml:"lease,omitempty" json:"lease"`
-
-	Resumed []Ref `yaml:"resumed,omitempty" json:"resumed"`
-
-	Left []LeaseLeft `yaml:"left,omitempty" json:"left"`
-}
-
-// #LeaseReport — one record and, when it is stranded, the reason core derived when reporting.
-type LeaseReport struct {
-	State LeaseState `yaml:"state,omitempty" json:"state"`
-
-	Stranded Text `yaml:"stranded,omitempty" json:"stranded,omitempty"`
-}
-
-// #LeaseLeft — one holder the call reported without touching, with the claimant whose record
-// listed it and the reason.
-type LeaseLeft struct {
-	Claimant Name `yaml:"claimant,omitempty" json:"claimant"`
-
-	Holder Ref `yaml:"holder,omitempty" json:"holder"`
-
-	Reason Text `yaml:"reason,omitempty" json:"reason"`
-}
-
 // #LedgerConfig is the top-level `ledger:` block. `deploys` maps deploy-id →
 // #DeployRecord; `candies` maps candy name → #CandyRecord.
 type LedgerConfig struct {
@@ -8232,15 +8095,11 @@ type ValidateOutput struct {
 	Diagnostic []Diagnostic `yaml:"diagnostic,omitempty" json:"diagnostic"`
 }
 
-// D-SCH-5: `tag` or `rev` is what the document's entry gave, absent for a built-in plugin; `referrer` is every node that references this one.
+// D-SCH-5: `referrer` is every node that references this one.
 type MigrateInput struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
 
 	Body Opaque `yaml:"body,omitempty" json:"body"`
-
-	Tag RepositoryTag `yaml:"tag,omitempty" json:"tag,omitempty"`
-
-	Rev Rev `yaml:"rev,omitempty" json:"rev,omitempty"`
 
 	Referrer []KindNode `yaml:"referrer,omitempty" json:"referrer"`
 }
@@ -8320,10 +8179,6 @@ type ProjectInput struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
 }
 
-type AuditInput struct {
-	Event AuditEvent `yaml:"event,omitempty" json:"event"`
-}
-
 // D-CAP-9: what one binding of each bound capability type carries, and whether a driver applies it.
 type BoundRow struct {
 	Applied bool `yaml:"applied,omitempty" json:"applied"`
@@ -8397,8 +8252,7 @@ type CallRow struct {
 	Stream bool `yaml:"stream,omitempty" json:"stream"`
 }
 
-// #MethodRow — a row of the method table (S11). A row that states no permission core alone calls;
-// `get`, `put`, `list` and `delete` have theirs in the row of the store they name.
+// #MethodRow — a row of the method table (S11).
 type MethodRow struct {
 	Input any/* CUE top */ `yaml:"input,omitempty" json:"input"`
 
@@ -8407,8 +8261,6 @@ type MethodRow struct {
 	Stream bool `yaml:"stream,omitempty" json:"stream"`
 
 	Role string `yaml:"role,omitempty" json:"role"`
-
-	Permit []string `yaml:"permit,omitempty" json:"permit"`
 }
 
 // #NodeInput — the node a method is called with: the input of `resolve`, `status` and `venue`, and the base of every method input that adds to it.

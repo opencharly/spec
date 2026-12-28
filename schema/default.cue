@@ -89,7 +89,7 @@ package schema
 
 // D-DEF-2: the node form of a default — a partial of the fields a pod or vm writes. A box's, a candy's, a
 // cluster's and a document's `default:` all have this one shape. It never defaults identity or
-// authorization (`from`, `connect`, `disposable`, `preemptible`, `ephemeral`): those are not fields of it.
+// authorization (`from`, `connect`, `disposable`, `ephemeral`): those are not fields of it.
 #NodeDefault: {
 	publish?:     {[#Name]: #Publication} @go(Publish,type=map[string]Publication) @covers(provide=endpoint) // D-DEF-6: its entry default covers the provided endpoints
 	mount?:       *{default: {}} | {[#Name]: #Mount} @go(Mount,type=map[string]Mount) @covers(declare=mount) // D-DEF-6: covers the mount points the composed candies declare; D-VOL-2: the schema's own step mounts every one

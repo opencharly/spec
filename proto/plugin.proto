@@ -221,13 +221,6 @@ message CommitInput {
   bytes header_json = 2;
 }
 
-// `audit`: its input as JSON, with the call header.
-message AuditInput {
-  bytes audit = 1;
-  // #CallHeader as JSON
-  bytes header_json = 2;
-}
-
 // `step`: its input as JSON, with the call header.
 message StepInput {
   bytes step = 1;
@@ -238,13 +231,6 @@ message StepInput {
 // `closure`: its input as JSON, with the call header.
 message ClosureInput {
   bytes closure = 1;
-  // #CallHeader as JSON
-  bytes header_json = 2;
-}
-
-// `lease`: its input as JSON, with the call header.
-message LeaseInput {
-  bytes lease = 1;
   // #CallHeader as JSON
   bytes header_json = 2;
 }
@@ -457,14 +443,6 @@ message CommitOutput {
   string call_id = 3;
 }
 
-// `audit`: its output as JSON.
-message AuditOutput {
-  bytes audit = 1;
-  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
-  bytes error_json = 2;
-  string call_id = 3;
-}
-
 // `step`: its output as JSON.
 message StepOutput {
   bytes step = 1;
@@ -476,14 +454,6 @@ message StepOutput {
 // `closure`: its output as JSON.
 message ClosureOutput {
   bytes closure = 1;
-  // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
-  bytes error_json = 2;
-  string call_id = 3;
-}
-
-// `lease`: its output as JSON.
-message LeaseOutput {
-  bytes lease = 1;
   // #Error as JSON, of an existing plugin. A failed call ends with the status of its code (callerror).
   bytes error_json = 2;
   string call_id = 3;
@@ -544,10 +514,8 @@ service Charly {
   rpc project(ProjectInput) returns (ProjectOutput);
   rpc report(ReportInput) returns (ReportOutput);
   rpc commit(CommitInput) returns (CommitOutput);
-  rpc audit(AuditInput) returns (AuditOutput);
   rpc step(StepInput) returns (StepOutput);
   rpc closure(ClosureInput) returns (ClosureOutput);
-  rpc lease(LeaseInput) returns (LeaseOutput);
   rpc realize(RealizeInput) returns (stream StreamFrame);
   rpc log(LogInput) returns (stream StreamFrame);
   rpc capture(CaptureInput) returns (stream StreamFrame);

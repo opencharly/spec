@@ -15,10 +15,10 @@ func TestResolveKeeperDriver(t *testing.T) {
 	}{
 		{name: "no override", doc: map[string]any{}, pod: "podman"},
 		{name: "empty override", doc: map[string]any{"driver": map[string]any{}}, pod: "podman"},
-		{name: "native override", doc: map[string]any{"driver": map[string]any{"pod": "bubblewrap"}}, pod: "bubblewrap"},
+		{name: "native override", doc: map[string]any{"driver": map[string]any{"pod": "docker"}}, pod: "docker"},
 		{name: "null override", doc: map[string]any{"driver": nil}, wantErr: true},
 		{name: "unrecognized driver", doc: map[string]any{"driver": map[string]any{"pod": "invented"}}, wantErr: true},
-		{name: "driver of wrong subsystem", doc: map[string]any{"driver": map[string]any{"vm": "bubblewrap"}}, wantErr: true},
+		{name: "driver of wrong subsystem", doc: map[string]any{"driver": map[string]any{"vm": "docker"}}, wantErr: true},
 		{name: "non-document", doc: nil, wantErr: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

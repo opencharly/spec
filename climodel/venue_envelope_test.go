@@ -17,7 +17,7 @@ func TestCanonicalVenueDefaults(t *testing.T) {
 		wire, path, want string
 	}{
 		{`{"ssh":{"host":"fixture.invalid"},"access":[]}`, "ssh.port", "22"},
-		{`{"container":{"driver":"bubblewrap","name":"fixture"},"access":[]}`, "container.namespace", `"default"`},
+		{`{"container":{"driver":"docker","name":"fixture"},"access":[]}`, "container.namespace", `"default"`},
 		{`{"kube":{"context":"fixture"},"access":[]}`, "kube.namespace", `"default"`},
 	}
 	def := generatedSchema.value.LookupPath(cue.ParsePath("#VenueOutput"))

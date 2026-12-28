@@ -70,24 +70,24 @@ func TestServeStateRoundTripUnderAPermittingScope(t *testing.T) {
 	}
 }
 
-// TestStateIsDeniedOutsideTheCallersKind is D-PROTO-12: a request with no scope, or naming a
-// deployment the caller's plugin does not own, is denied — and denied BEFORE the store is touched.
-func TestStateIsDeniedOutsideTheCallersKind(t *testing.T) {
+// TestStateIsRefusedOutsideTheCallersKind is D-ROLE-7: a request with no scope, or naming a
+// deployment the caller's plugin does not own, is refused — and refused BEFORE the store is touched.
+func TestStateIsRefusedOutsideTheCallersKind(t *testing.T) {
 	s := open(t)
 	key := spec.StateKey{Identity: "openwebui", Name: "binding"}
 	for name, sc := range map[string]*statestore.Scope{"no scope": nil, "another deployment's kind": ownsComfyui(), "a scope with no owner func": {}} {
-		if _, err := s.ServeGet(sc, &pb.GetInput{Get: mustJSON(t, spec.StoreKeyWire{State: &key})}); status.Code(err) != codes.PermissionDenied {
-			t.Errorf("%s: get code %v (%v), want PermissionDenied", name, status.Code(err), err)
+		if _, err := s.ServeGet(sc, &pb.GetInput{Get: mustJSON(t, spec.StoreKeyWire{State: &key})}); status.Code(err) != codes.InvalidArgument {
+			t.Errorf("%s: get code %v (%v), want InvalidArgument", name, status.Code(err), err)
 		}
-		if _, err := s.ServePut(sc, &pb.PutInput{Put: mustJSON(t, spec.PutInputWire{State: &spec.Opaque{}, Key: key})}); status.Code(err) != codes.PermissionDenied {
-			t.Errorf("%s: put code %v (%v), want PermissionDenied", name, status.Code(err), err)
+		if _, err := s.ServePut(sc, &pb.PutInput{Put: mustJSON(t, spec.PutInputWire{State: &spec.Opaque{}, Key: key})}); status.Code(err) != codes.InvalidArgument {
+			t.Errorf("%s: put code %v (%v), want InvalidArgument", name, status.Code(err), err)
 		}
-		if _, err := s.ServeCommit(sc, &pb.CommitInput{Commit: mustJSON(t, spec.CommitInput{Identity: "openwebui"})}); status.Code(err) != codes.PermissionDenied {
-			t.Errorf("%s: commit code %v (%v), want PermissionDenied", name, status.Code(err), err)
+		if _, err := s.ServeCommit(sc, &pb.CommitInput{Commit: mustJSON(t, spec.CommitInput{Identity: "openwebui"})}); status.Code(err) != codes.InvalidArgument {
+			t.Errorf("%s: commit code %v (%v), want InvalidArgument", name, status.Code(err), err)
 		}
 	}
 	if _, err := s.Get(key); err == nil {
-		t.Fatal("a denied put wrote a record")
+		t.Fatal("a refused put wrote a record")
 	}
 }
 
@@ -165,7 +165,7 @@ func TestAnEmptyStateRecordIsServedAsAPresentArm(t *testing.T) {
 }
 
 // TestTheConfigRowServesTheCallersOwnSection: a `config` get answers exactly the section the host
-// resolved for the caller (D-STORE-2), permitted with no deployment scope (§4.6 "`config`: always").
+// resolved for the caller (D-STORE-2), with no deployment scope.
 func TestTheConfigRowServesTheCallersOwnSection(t *testing.T) {
 	s := open(t)
 	own := spec.Opaque{"retention": map[string]any{"image": float64(3)}}

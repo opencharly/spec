@@ -11,7 +11,7 @@ func TestDecodeVenueOutputJSON(t *testing.T) {
 		name, wire string
 		ok         bool
 	}{
-		{"container", `{"container":{"driver":"bubblewrap","name":"room"},"access":["exec","log","console"]}`, true},
+		{"container", `{"container":{"driver":"docker","name":"room"},"access":["exec","log","console"]}`, true},
 		{"ssh", `{"ssh":{"host":"fixture.invalid","option":{"ServerAliveInterval":"30"}},"access":["exec"]}`, true},
 		{"ssh_port", `{"ssh":{"host":"fixture.invalid","port":2222},"access":["exec"]}`, true},
 		{"ssh_fractional_port", `{"ssh":{"host":"fixture.invalid","port":22.5},"access":["exec"]}`, false},
@@ -19,7 +19,7 @@ func TestDecodeVenueOutputJSON(t *testing.T) {
 		{"kvm", `{"kvm":{"address":"fixture.invalid:5900"},"access":["console"]}`, true},
 		{"kube", `{"kube":{"context":"fixture"},"access":["log"]}`, true},
 		{"script", `{"script":{},"access":[]}`, true},
-		{"recursive", `{"container":{"driver":"bubblewrap","name":"room"},"access":["exec"],"via":{"ssh":{"host":"fixture.invalid"},"access":["exec"],"via":{"shell":{},"access":["exec"]}}}`, true},
+		{"recursive", `{"container":{"driver":"docker","name":"room"},"access":["exec"],"via":{"ssh":{"host":"fixture.invalid"},"access":["exec"],"via":{"shell":{},"access":["exec"]}}}`, true},
 		{"no_access", `{"shell":{}}`, false},
 		{"duplicate_access", `{"shell":{},"access":["exec","exec"]}`, false},
 		{"unknown_access", `{"shell":{},"access":["unlisted"]}`, false},

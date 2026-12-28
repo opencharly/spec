@@ -49,7 +49,7 @@ func DiagnosticText(d spec.Diagnostic) string {
 // statusOf is the gRPC code of each word of `_errorCode`.
 var statusOf = map[string]codes.Code{
 	"invalid": codes.InvalidArgument, "not_found": codes.NotFound, "unmet": codes.FailedPrecondition,
-	"conflict": codes.Aborted, "unavailable": codes.Unavailable, "denied": codes.PermissionDenied,
+	"conflict": codes.Aborted, "unavailable": codes.Unavailable,
 	"cancelled": codes.Canceled, "deadline": codes.DeadlineExceeded, "internal": codes.Internal,
 }
 
