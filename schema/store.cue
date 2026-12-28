@@ -52,7 +52,7 @@ _storeWord: [for w, _ in _store {w}]
 
 // #PutInput — a put names its store by the value it writes, and its key unless the store is
 // addressed; every put returns the digest of its value, `local_document` that of its `content` and `artifact` its key
-// (D-PROTO-13).
+// (D-PROTO-13, D-PROTO-19, D-PROTO-22).
 #PutInputAlt: {for s, r in _store if r.put {(s): {(s)!: r.value, if !r.addressed {key!: r.key}}}} @go(-)
 #PutInput: or([for _, a in #PutInputAlt {a}]) @go(PutInput,type=PutInputWire)
 
