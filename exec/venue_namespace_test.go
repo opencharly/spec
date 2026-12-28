@@ -144,6 +144,29 @@ func TestNothingRunsInAContainerThatIsNotThere(t *testing.T) {
 	}
 }
 
+// TestAStatusOfAGuestIsNoFailureOfAnEngine: 125 is podman's own for a container that it cannot run, and a status like any
+// other of a command on a guest.
+func TestAStatusOfAGuestIsNoFailureOfAnEngine(t *testing.T) {
+	inputVenues(t)
+	guest := &NestedExecutor{Parent: ShellExecutor{}, Jump: NestedJump{Kind: JumpSSH, Target: "guest"}}
+	if _, _, exit, err := guest.RunCapture(within(t), "echo 'Error: no such container' >&2; exit 125"); err != nil || exit != 125 {
+		t.Errorf("exit %d, error %v", exit, err)
+	}
+}
+
+// TestAVenueWithoutAParentRunsNothing, and it does not panic.
+func TestAVenueWithoutAParentRunsNothing(t *testing.T) {
+	alone := &NestedExecutor{Jump: NestedJump{Kind: JumpContainerExec, Engine: "podman", Target: "web"}}
+	for name, err := range map[string]error{
+		"RunUser":   alone.RunUser(within(t), "true", spec.EmitOpts{}),
+		"RunSystem": alone.RunSystem(within(t), "true", spec.EmitOpts{}),
+	} {
+		if err == nil || !strings.Contains(err.Error(), "nil Parent") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
 // TestAContainerIsAskedForItsUserWhereItIs: behind the guest it runs on, once, and as a container, for an image may have
 // its name.
 func TestAContainerIsAskedForItsUserWhereItIs(t *testing.T) {
