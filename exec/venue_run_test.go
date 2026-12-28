@@ -320,7 +320,7 @@ func TestTheGraceBeginsWithTheCut(t *testing.T) {
 		began = time.Now()
 		cut()
 	})})
-	if took := time.Since(began); err == nil || took > 7*time.Second {
+	if took := time.Since(began); err == nil || took >= 2*captureGrace { // as long as two of them, one after the other
 		t.Errorf("it took %s, %v", took, err)
 	}
 }

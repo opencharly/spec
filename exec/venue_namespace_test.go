@@ -3,6 +3,7 @@ package exec
 import (
 	"context"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -213,6 +214,28 @@ case "$1" in inspect) echo '1000:1000|HOME=/home/user' ;; esac`)
 		if called, err := os.ReadFile(calls); err != nil || !strings.HasPrefix(string(called), "exec -i --user nobody ") || strings.Contains(string(called), "HOME=") {
 			t.Errorf("%s: %q, %v", name, called, err)
 		}
+	}
+}
+
+// TestAProgramInAContainerRunsAsItsUser, with the HOME of that user, as a script does.
+func TestAProgramInAContainerRunsAsItsUser(t *testing.T) {
+	anEngine(t, "podman", `case "$1" in inspect) echo '1000:1000|HOME=/home/user' ;; *) echo "$*" ;; esac`)
+	process, err := ContainerChainFromDescriptor("podman", "charly-web").(spec.ProcessExecutor).StartProcess(within(t), spec.ProcessLaunch{Argv: []string{"true"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = process.Close() }()
+	if ran, err := io.ReadAll(process.Stdout()); err != nil || !strings.HasPrefix(string(ran), "exec -i --user 1000:1000 --env HOME=/home/user ") {
+		t.Errorf("%q, %v", ran, err)
+	}
+}
+
+// TestAnotherAccountBehindAGuestIsOneOfTheMachine (D-VERB-3): ssh keeps its own, and sudo changes to it there.
+func TestAnotherAccountBehindAGuestIsOneOfTheMachine(t *testing.T) {
+	anEngine(t, "ssh", `cat; echo "$*"`)
+	venue := &NestedExecutor{Parent: ShellExecutor{}, Jump: NestedJump{Kind: JumpSSH, Target: "test@guest"}}
+	if ran, _, exit, err := RunCaptureAs(within(t), venue, "true", "nobody"); exit != 0 || err != nil || !strings.Contains(ran, "nobody") || !strings.Contains(ran, "test@guest") {
+		t.Errorf("%q, %d, %v", ran, exit, err)
 	}
 }
 
