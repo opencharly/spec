@@ -2,7 +2,7 @@
 // records (D-PROTO-14) under the state root. The host supplies the owner for each
 // call and the store keeps the two namespaces separate.
 //
-// It lives in `spec` for the same reason `needsolver` and `storeroot` do: it is one implementation of a
+// It lives in `spec` for the same reason `storeroot` does: it is one implementation of a
 // concern the HOST must perform (D-LAW-3: core "reads, links, validates, routes, solves and stores"),
 // and `charly/` core may import `spec/*` only — never an sdk mechanism kit (IMPORT-PURITY). Plugins
 // never import it: they reach the store through the host's `get`, `put`, `list`, `delete` and `commit` methods.
