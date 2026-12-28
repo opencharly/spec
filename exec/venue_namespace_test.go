@@ -189,6 +189,33 @@ esac`)
 	}
 }
 
+// TestACommandAsAnotherAccountAsksForNoUser (D-VERB-3): in a container that would be asked for its own user, the named
+// account runs the command.
+func TestACommandAsAnotherAccountAsksForNoUser(t *testing.T) {
+	calls := filepath.Join(t.TempDir(), "calls")
+	anEngine(t, "podman", `echo "$*" >> `+calls+`
+case "$1" in inspect) echo '1000:1000|HOME=/home/user' ;; esac`)
+	for name, run := range map[string]func(spec.DeployExecutor) (int, error){
+		"a run": func(ex spec.DeployExecutor) (int, error) {
+			return RunAs(within(t), ex, "true", "nobody", spec.Stdio{})
+		},
+		"its output": func(ex spec.DeployExecutor) (int, error) {
+			_, _, exit, err := RunCaptureAs(within(t), ex, "true", "nobody")
+			return exit, err
+		},
+	} {
+		if err := os.WriteFile(calls, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if exit, err := run(ContainerChainFromDescriptor("podman", "charly-web")); exit != 0 || err != nil {
+			t.Errorf("%s: %d, %v", name, exit, err)
+		}
+		if called, err := os.ReadFile(calls); err != nil || !strings.HasPrefix(string(called), "exec -i --user nobody ") || strings.Contains(string(called), "HOME=") {
+			t.Errorf("%s: %q, %v", name, called, err)
+		}
+	}
+}
+
 // TestAnEngineThatHangsEndsWithTheCall (D-PROTO-8), and so does what it has started. It is asked for the user of the
 // container first.
 func TestAnEngineThatHangsEndsWithTheCall(t *testing.T) {
