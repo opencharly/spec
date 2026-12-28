@@ -117,7 +117,7 @@ func receive(ctx *cue.Context, schemaValue cue.Value, definition string, payload
 	if err := oneValue(payload); err != nil {
 		return sent, held, fmt.Errorf("%s: %w", definition, err)
 	}
-	value, err := asSent(payload)
+	value, err := asSent(ctx, payload)
 	if err != nil {
 		return sent, held, fmt.Errorf("%s: %w", definition, err)
 	}
@@ -128,30 +128,39 @@ func receive(ctx *cue.Context, schemaValue cue.Value, definition string, payload
 
 // asSent is a JSON value for cue.Context.Encode. Text of CUE would change it: there a name is in the composed form of
 // Unicode, and a byte order mark is refused. A number is its literal, so a whole one stays apart from 1.0.
-func asSent(payload []byte) (any, error) {
+func asSent(ctx *cue.Context, payload []byte) (any, error) {
 	decoder := json.NewDecoder(bytes.NewReader(payload))
 	decoder.UseNumber()
 	var value any
 	if err := decoder.Decode(&value); err != nil {
 		return nil, errors.New("no valid JSON")
 	}
-	return withLiterals(value)
+	return withLiterals(ctx, value, nil)
 }
 
-func withLiterals(value any) (any, error) {
+// withLiterals is value with each number as CUE reads it. at is the place of value in the message.
+func withLiterals(ctx *cue.Context, value any, at []cue.Selector) (any, error) {
 	var err error
 	switch v := value.(type) {
 	case json.Number:
-		return cuejson.Extract("", []byte(v))
+		literal, err := cuejson.Extract("", []byte(v))
+		if err != nil {
+			return nil, err
+		}
+		number := ctx.BuildExpr(literal)
+		if number.Err() != nil { // CUE has a largest exponent, and would name the whole message for it
+			return nil, errors.New(placed(cue.MakePath(at...).String(), refusedValue))
+		}
+		return number, nil
 	case []any:
 		for i := range v {
-			if v[i], err = withLiterals(v[i]); err != nil {
+			if v[i], err = withLiterals(ctx, v[i], at); err != nil {
 				return nil, err
 			}
 		}
 	case map[string]any:
 		for name := range v {
-			if v[name], err = withLiterals(v[name]); err != nil {
+			if v[name], err = withLiterals(ctx, v[name], append(slices.Clip(at), cue.Str(name))); err != nil {
 				return nil, err
 			}
 		}
@@ -224,6 +233,17 @@ func hold(schemaValue cue.Value, definition string, input cue.Value) (cue.Value,
 	return held, nil
 }
 
+// refusedValue says that a value is wrong and not which it is.
+const refusedValue = "it has a value the definition does not allow"
+
+// placed is a reason with the place in the message it is about, if that is not the whole.
+func placed(at, reason string) string {
+	if at == "" {
+		return reason
+	}
+	return at + ": " + reason
+}
+
 // refused names the places CUE reports, and never the value there, which may be a secret (D-SEC-1). Where a
 // definition has several forms, CUE reports the forms too; the places inside them say what is wrong.
 func refused(definition string, refusal error) error {
@@ -238,11 +258,9 @@ func refused(definition string, refusal error) error {
 		}
 		reason, values := e.Msg()
 		if len(values) > 0 {
-			reason = "it has a value the definition does not allow"
+			reason = refusedValue
 		}
-		if at := strings.Join(path, "."); at != "" {
-			reason = at + ": " + reason
-		}
+		reason = placed(strings.Join(path, "."), reason)
 		if !slices.Contains(wrong, reason) {
 			wrong = append(wrong, reason)
 		}
