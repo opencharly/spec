@@ -85,6 +85,8 @@ func TestDefinitionsTakeWhatDesignTakes(t *testing.T) {
 		{"D-CLI-8: one command", "#Command", `{deadline: "60s", argument: {deep?: bool}}`, true},
 		{"D-CLI-8: subcommands", "#Command", `{build: {deadline: "6h", mutates: true, argument: {box?: string}, place: ["box"]}, "new project": {deadline: "60s", argument: {}}}`, true},
 		{"D-CLI-8: the rest of the line", "#CommandRow", `{deadline: "60s", argument: {tool: [...string]}, rest: "tool"}`, true},
+		{"D-CLI-8: a command that takes the keys of its terminal", "#CommandRow", `{deadline: "60s", interactive: true, argument: {}}`, true},
+		{"D-CLI-8: interactive is yes or no", "#CommandRow", `{deadline: "60s", interactive: "yes", argument: {}}`, false},
 		{"D-CLI-8: a subcommand in capitals", "#CommandTable", `{Build: {deadline: "60s", argument: {}}}`, false},
 		{"D-CLI-8: a row without a deadline", "#CommandRow", `{argument: {}}`, false},
 		{"D-CLI-8: a row without arguments", "#CommandRow", `{deadline: "60s"}`, false},
