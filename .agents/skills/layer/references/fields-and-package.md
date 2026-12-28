@@ -14,7 +14,7 @@
 | `provide: {endpoint: …}` | `{name: {port, transport, protocol, path, host}}` | The candy's **endpoints** (DESIGN D-CAP-8) — the box's guest ports, by name; every box composing the candy inherits them, and they ride into the `ai.opencharly.endpoint` label. A deployment publishes them by name (`publish: {<endpoint>: {port: N \| auto, address}}`, D-PUB-1); a check reaches one by name (D-VERB-8). There is no candy `port:` list. |
 | `route` | `{host, port}` | Traefik reverse proxy route. |
 | `package` | list | A bare OS package name, a manager locator, or a manager locator with its config. |
-| `package_repo` | map | Named repositories, each with a URL and optional key URL. |
+| `package_repo` | map | Named repositories, each with a URL and optional key URL. An apt URL names the suite and the component. |
 | `os_override` | map | The same content keyed by an OS family or exact OS node. |
 | `localpkg` | — | Not a schema field. A candy carrying a `localpkg:` map (format→source-dir) is a hard schema violation (`charly migrate` deletes it). The OS-tracked package install is driven by the embedded build vocabulary's `format.<fmt>.local_pkg:` block (`install_template`/`probe`/`download_template`), which the sdk's localpkg machinery (`sdk/deploykit/localpkg.go`) uses to install the charly package: a PRODUCTION deploy/image DOWNLOADS the published package from the per-distro repo (`download_template`), while the DEV path (`--dev-local-pkg`) builds it via the `charly release-package` plugin (nFPM) from the in-development binary. The `charly` layer installs the binary via a `copy: bin/charly` file entry. |
 | `volume` | `[]{name, path}` | Persistent named volumes. |
@@ -46,7 +46,21 @@ migration consumes them.
   Do not attach a manager prefix to an OS package merely to select its OS.
   A list names each package once, with or without a config (D-CANDY-2).
 - `package_repo:` names each repository. Its fields are `url` and optional
-  `gpgkey`, both URLs. Registry-specific metadata isn't implied by either URL.
+  `gpgkey`, both URLs. There is no field for anything else: what `url` names
+  depends on the package manager of the system.
+
+  | Manager | `url` is |
+  |---|---|
+  | `apt` | the directory of one component: `<base>/dists/<suite>/<component>` |
+  | `dnf`, `zypper` | the `baseurl` that a vendor's `.repo` file has inside, never the address of that file |
+  | `pacman` | the `Server` |
+
+  An apt address is split at its last `/dists/`: the last part is the component,
+  what stands between is the suite. Two components are two entries, each with
+  the `gpgkey`. The schema accepts any URL. The renderer (`ospackage.Repository`
+  of `sdk`) refuses an apt address without a suite or a component and puts no
+  default in its place, so a repository that has no `dists/` directory cannot be
+  written here.
 - `os_override:` uses the same content shape. Every key that matches the `os` adds
   its content: the OS node's own name, its family, and the names it inherits. Of two
   entries with one name, the most specific stands (D-SRC-2). So a package with another
@@ -69,6 +83,11 @@ os_override:
       tools:
         url: https://example.invalid/repo
         gpgkey: https://example.invalid/key
+  debian:
+    package_repo:
+      nodesource:
+        url: https://deb.nodesource.com/node_22.x/dists/nodistro/main
+        gpgkey: https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key
 ```
 
 Older documents require the owning migration. Do not rename the old repository
