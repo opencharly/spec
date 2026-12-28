@@ -4816,6 +4816,8 @@ type CommandRow struct {
 
 	Mutates bool `yaml:"mutates,omitempty" json:"mutates"`
 
+	Interactive bool `yaml:"interactive,omitempty" json:"interactive"`
+
 	Argument Opaque `yaml:"argument,omitempty" json:"argument"`
 
 	Place []ArgumentName `yaml:"place,omitempty" json:"place,omitempty"`
