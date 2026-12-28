@@ -17,7 +17,7 @@ func TestDecodeCheckInputJSON(t *testing.T) {
 		ok         bool
 	}{
 		{"shell", `{"config":{"port":{"port":22,"present":true}},"venue":{"shell":{},"access":["exec"]},"phase":"deployment","dial_timeout":"3s"}`, true},
-		{"recursive_ssh_port_2222", `{"config":{"command":"true"},"venue":{"container":{"driver":"bubblewrap","name":"room"},"access":["exec"],"via":{"ssh":{"host":"fixture.invalid","port":2222},"access":["exec"]}},"run_as":"arch","phase":"deployment","dial_timeout":"3s"}`, true},
+		{"recursive_ssh_port_2222", `{"config":{"command":"true"},"venue":{"container":{"driver":"docker","name":"room"},"access":["exec"],"via":{"ssh":{"host":"fixture.invalid","port":2222},"access":["exec"]}},"run_as":"arch","phase":"deployment","dial_timeout":"3s"}`, true},
 		{"context", `{"config":{"status":{}},"venue":{"shell":{},"access":["exec"]},"phase":"artifact","os":["fedora-43","fedora"],"dial_timeout":"3s","endpoint":{"page":{"host":"127.0.0.1","port":8080,"transport":"tcp","protocol":"http","path":"/"}}}`, true},
 		{"display_venue", `{"config":{"status":{}},"venue":{"shell":{},"access":["exec","display"],"display":{"socket":"/run/vnc.sock","secret":"vmi-ticket"}},"phase":"deployment","dial_timeout":"3s"}`, true},
 		{"missing_venue", `{"config":{"status":{}},"phase":"deployment"}`, false},

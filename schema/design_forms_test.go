@@ -110,9 +110,7 @@ func TestDefinitionsTakeWhatDesignTakes(t *testing.T) {
 		{"D-PROTO-15: a stage's variables", "#StepInput", `{node: "web", step: [` + check + `}], env: {RUN: "1"}}`, true},
 		{"D-PROTO-15: env holds text", "#StepInput", `{node: "web", step: [], env: {RUN: 1}}`, false},
 
-		{"D-SCH-5: the release the entry gave", "#MigrateInput", `{identity: "web", body: {}, tag: "v2026.351.1835", referrer: []}`, true},
-		{"D-SCH-5: a built-in plugin", "#MigrateInput", `{identity: "web", body: {}, referrer: []}`, true},
-		{"D-SCH-5: a tag that is none", "#MigrateInput", `{identity: "web", body: {}, tag: "a b", referrer: []}`, false},
+		{"D-SCH-5: a body to migrate", "#MigrateInput", `{identity: "web", body: {}, referrer: []}`, true},
 		{"D-SCH-5: the referrers taken over", "#MigrateOutput", `{body: {}, change: ["took web-check over"], absorb: ["web-check"]}`, true},
 		{"D-SCH-5: absorb names nodes", "#MigrateOutput", `{body: {}, change: [], absorb: ["Web Check"]}`, false},
 	} {

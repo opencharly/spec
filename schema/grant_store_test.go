@@ -16,7 +16,7 @@ func TestTheGrantStoreReportsWhatADriverGrantsAndWhatItCannot(t *testing.T) {
 		`{item: [], unbound: [{need: "device.kvm"}], unmet: []}`:                                                        false,
 		`{item: [], unbound: [], unmet: [{node: "web"}]}`:                                                               false,
 		`{item: [], unbound: [], unmet: [{need: "gpu.amd", node: "web", grant: {}}]}`:                                   false,
-		`{item: [], unbound: [], unmet: [], denied: []}`:                                                                false,
+		`{item: [], unbound: [], unmet: [], refused: []}`:                                                               false,
 	} {
 		if err := unifyConcrete(t, "#StoreValue", `{grant: `+doc+`}`); (err == nil) != valid {
 			t.Errorf("%s: %v, want valid %t", doc, err, valid)

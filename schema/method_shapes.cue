@@ -6,8 +6,8 @@ package schema
 #RealizeInput:      {#RealizationFields...}
 #AdmitInput:        {#RealizationFields...}
 #ValidateOutput:    {diagnostic: [...#Diagnostic]}
-// D-SCH-5: `tag` or `rev` is what the document's entry gave, absent for a built-in plugin; `referrer` is every node that references this one.
-#MigrateInput:      {identity!: #Ref, body!: #Opaque, tag?: #RepositoryTag, rev?: #Rev, referrer: [...#KindNode]} // S10
+// D-SCH-5: `referrer` is every node that references this one.
+#MigrateInput:      {identity!: #Ref, body!: #Opaque, referrer: [...#KindNode]} // S10
 #MigrateOutput:     {body!: #Opaque, change: [...#Text], absorb: [...#Ref]} // S10; `absorb`: the referrers this body takes over, which core removes
 #CallInput:         {request!: #Opaque}                                                                                                                   // S10
 #CallOutput:        {reply!: #Opaque}                                                                                                                     // S10
@@ -27,7 +27,6 @@ package schema
 #ForwardOutput: {address!: #Address}
 
 #ProjectInput: {identity!: #Ref}
-#AuditInput:   {event!: #AuditEvent}
 
 // D-CAP-9: what one binding of each bound capability type carries, and whether a driver applies it.
 #BoundRow:      {applied: *false | bool, bound!: _}

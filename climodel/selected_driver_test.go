@@ -12,18 +12,18 @@ func TestSelectedDriverContract(t *testing.T) {
 		name, wire string
 		accept     bool
 	}{
-		{"native_pod", `{"pod":"bubblewrap"}`, true},
+		{"native_pod", `{"pod":"docker"}`, true},
 		{"other_pod", `{"pod":"containerd"}`, true},
 		{"vm_row", `{"vm":"qemu"}`, true},
 		{"cluster_row", `{"kubernetes":"kind"}`, true},
 		{"wrong_driver", `{"pod":"qemu"}`, false},
-		{"wrong_subsystem", `{"vm":"bubblewrap"}`, false},
-		{"multiple_selection", `{"pod":"bubblewrap","vm":"qemu"}`, false},
-		{"unknown_subsystem", `{"engine":"bubblewrap"}`, false},
-		{"stray_field", `{"pod":"bubblewrap","engine":"bubblewrap"}`, false},
+		{"wrong_subsystem", `{"vm":"docker"}`, false},
+		{"multiple_selection", `{"pod":"docker","vm":"qemu"}`, false},
+		{"unknown_subsystem", `{"engine":"docker"}`, false},
+		{"stray_field", `{"pod":"docker","engine":"docker"}`, false},
 		{"empty", `{}`, false},
 		{"null", `null`, false},
-		{"scalar", `"bubblewrap"`, false},
+		{"scalar", `"docker"`, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var selected spec.SelectedDriver

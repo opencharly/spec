@@ -54,61 +54,13 @@ var CapabilityTypes = []string{
 	"storage",
 	"isolation",
 	"privilege",
-	"outbound",
 	"driver_api",
-	"host",
 	"kind",
 	"driver",
 	"verb",
 	"subcommand",
 	"type",
 	"api",
-}
-
-// MethodPermits is who may ask core for each method (`permit` of the method table, D-ROLE-7). A method with no entry core alone calls; `get`, `put`, `list` and `delete` have none here, because StorePermits has theirs.
-var MethodPermits = map[string][]string{
-	"audit":      {"always"},
-	"build":      {"served_command"},
-	"capture":    {"served_command"},
-	"closure":    {"always"},
-	"commit":     {"own_deployment"},
-	"console":    {"served_command"},
-	"copy":       {"served_command"},
-	"exec":       {"own_deployment", "served_command"},
-	"forward":    {"own_deployment", "served_command"},
-	"lease":      {"served_command"},
-	"log":        {"project_node"},
-	"migrate":    {"served_command"},
-	"project":    {"project_node"},
-	"realize":    {"served_command"},
-	"report":     {"always"},
-	"resolve":    {"project_node"},
-	"restore":    {"served_command"},
-	"run":        {"served_command"},
-	"status":     {"project_node"},
-	"step":       {"served_command"},
-	"transition": {"served_command"},
-	"validate":   {"project_node"},
-	"venue":      {"project_node"},
-}
-
-// StorePermits is who may `get`, `put`, `list` and `delete` in each store that has the method (`permit` of the store table, D-ROLE-7).
-var StorePermits = map[string][]string{
-	"artifact":       {"always"},
-	"command":        {"served_command"},
-	"config":         {"always"},
-	"content":        {"always"},
-	"document":       {"always"},
-	"grant":          {"project_node"},
-	"host_path":      {"always"},
-	"local_document": {"served_command"},
-	"node":           {"served_command"},
-	"plugin_package": {"served_command"},
-	"publication":    {"project_node"},
-	"record":         {"always"},
-	"release":        {"always"},
-	"secret":         {"own_deployment", "served_command"},
-	"state":          {"own_deployment"},
 }
 
 // DocDirectives is the reserved document directives (#NodeDoc top-level keys).

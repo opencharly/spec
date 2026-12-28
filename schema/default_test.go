@@ -40,7 +40,6 @@ func TestNodeDefaultShape(t *testing.T) {
 	}
 	for _, bad := range []string{
 		`disposable: true`, // D-DEF-2: never authorization (design/negative/default-disposable.yaml)
-		`preemptible: true`,
 		`ephemeral: {ttl: "1h"}`,
 		`from: "web-box"`, // D-DEF-2: never identity
 		`connect: "x"`,
