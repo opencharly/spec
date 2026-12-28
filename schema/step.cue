@@ -124,7 +124,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	step?:    [...#LabelStep]
 	mount?:   [...#LabelMount]
 	alias?:   {[#Name]: #Alias}
-	skill?:   [...#LabelSkill] @go(Skill,type=[]LabelSkillSpec)
+	skill?:   [...#LabelSkill]
 }
 
 // D-DEP-8: a deployment's checks observe the deployment.
