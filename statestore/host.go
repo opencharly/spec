@@ -208,7 +208,7 @@ func unservedKey(key spec.StoreKeyWire) string {
 // unservedPut names the row of a put no store here answers; it is empty when the put names none.
 func unservedPut(put spec.PutInputWire) string {
 	switch {
-	case put.Secret != "":
+	case put.Secret != nil:
 		return "secret"
 	case put.LocalDocument != nil:
 		return "local_document"

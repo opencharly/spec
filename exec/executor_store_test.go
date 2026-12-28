@@ -164,7 +164,7 @@ func TestGetReturnsTheCallersOwnConfigSection(t *testing.T) {
 		t.Fatalf("Get config: %v", err)
 	}
 	if v.Config == nil || !reflect.DeepEqual(*v.Config, own) {
-		t.Fatalf("Get config = %#v, want the caller's section %#v", *v.Config, own)
+		t.Fatalf("Get config = %+v, want the caller's section %#v", v, own)
 	}
 }
 

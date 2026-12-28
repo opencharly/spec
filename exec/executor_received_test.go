@@ -41,6 +41,10 @@ func TestAnAnswerIsHeldToItsDefinition(t *testing.T) {
 		_, err := e.Get(t.Context(), spec.StoreKeyWire{PluginPackage: &struct{}{}})
 		return err
 	}
+	secret := func(e *exec.Executor) error {
+		_, err := e.Get(t.Context(), spec.StoreKeyWire{Secret: "db"})
+		return err
+	}
 	put := func(e *exec.Executor) error { _, err := e.Put(t.Context(), spec.PutInputWire{}); return err }
 	list := func(e *exec.Executor) error {
 		_, err := e.List(t.Context(), spec.ListInput{Store: "record"})
@@ -56,6 +60,8 @@ func TestAnAnswerIsHeldToItsDefinition(t *testing.T) {
 		{"get", get, `{"plugin_package":{}}`, ""},
 		{"get", get, `{}`, "#StoreValue: it has no `plugin_package`, which was asked for"},
 		{"get", get, `{"state":{}}`, "#StoreValue: it has no `plugin_package`, which was asked for"},
+		{"get secret", secret, `{"secret":""}`, ""},
+		{"get secret", secret, `{}`, "#StoreValue: it has no `secret`, which was asked for"},
 		{"get", get, `[]`, "#StoreValue: "},
 		{"get", get, `{"plugin_package":null}`, "#StoreValue: "},
 		{"get", get, `{"plugin_package":{},"state":{}}`, "#StoreValue: "},
