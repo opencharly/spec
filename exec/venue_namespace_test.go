@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -141,6 +142,17 @@ func TestNothingRunsInAContainerThatIsNotThere(t *testing.T) {
 		if _, err := ex.GetFile(ctx, "/x", false, dry); err != nil {
 			t.Errorf("a dry run asks %s: %v", engine, err)
 		}
+	}
+}
+
+// TestAProgramThatDoesNotStartHasNoStatus: the error names it, so that a check does not take it for one that failed.
+func TestAProgramThatDoesNotStartHasNoStatus(t *testing.T) {
+	if _, _, exit, err := RunCaptureCmd(exec.CommandContext(within(t), "/no/such/program")); exit != -1 || !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("exit %d, error %v", exit, err)
+	}
+	nowhere := &NestedExecutor{Parent: ShellExecutor{}, Jump: NestedJump{Kind: JumpSSH, Target: "test@"}}
+	if _, _, exit, err := nowhere.RunCapture(within(t), "true"); exit != -1 || err == nil || !strings.Contains(err.Error(), "test@") {
+		t.Errorf("a guest without a name: exit %d, error %v", exit, err)
 	}
 }
 
