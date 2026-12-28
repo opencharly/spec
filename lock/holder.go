@@ -1,7 +1,7 @@
 package lock
 
-// holder.go names the process that holds a lock, for the report of a waiter. The kernel knows it, and a holder that
-// has ended is not in its answer. The lock file itself says nothing about its holder.
+// holder.go names the process that holds a lock, for the report of a waiter or of a caller that does not wait. The
+// kernel knows it, and a holder that has ended is not in its answer. The lock file itself says nothing about its holder.
 
 import (
 	"fmt"
@@ -13,9 +13,9 @@ import (
 	"syscall"
 )
 
-// holderDescription names the process currently holding the flock on path, for a waiter's progress
-// report and timeout error. Never returns an empty string.
-func holderDescription(path string) string {
+// Holder names the process that holds the flock on path right now: for the report of a waiter, and for a caller that
+// does not wait and was told ErrLockBusy. It is never empty.
+func Holder(path string) string {
 	pids := flockHolderPIDs(path)
 	if len(pids) == 0 {
 		return "another process (holder not identifiable on this platform)"
