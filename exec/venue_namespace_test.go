@@ -110,8 +110,8 @@ func TestNothingOfAVenueIsShell(t *testing.T) {
 
 // TestNothingRunsInAContainerThatIsNotThere (D-LAW-5), and the error has what the engine says.
 func TestNothingRunsInAContainerThatIsNotThere(t *testing.T) {
-	for engine, status := range map[string]string{"podman": "125", "docker": "1"} {
-		anEngine(t, engine, "echo no such object: web >&2; exit "+status)
+	for engine, c := range map[string]struct{ status, called string }{"podman": {"125", "exit-125"}, "docker": {"1", "the engine does not answer for it"}} {
+		anEngine(t, engine, "echo no such object: web >&2; exit "+c.status)
 		v, err := climodel.DecodeVenueOutputJSON([]byte(`{"container":{"driver":"` + engine + `","name":"web"},"access":["exec"]}`))
 		if err != nil {
 			t.Fatal(err)
@@ -131,7 +131,7 @@ func TestNothingRunsInAContainerThatIsNotThere(t *testing.T) {
 			"PutFile": func() error { return ex.PutFile(ctx, os.DevNull, "/x", 0o600, false, spec.EmitOpts{}) },
 			"GetFile": func() error { _, err := ex.GetFile(ctx, "/x", false, spec.EmitOpts{}); return err },
 		} {
-			if err := run(); err == nil || !IsContainerInfraResult(err.Error()) || !strings.Contains(err.Error(), "ask "+engine+" for the container web: ") || !strings.Contains(err.Error(), "exit="+status+" (stderr: no such object: web)") {
+			if err := run(); err == nil || !IsContainerInfraResult(err.Error()) || !strings.Contains(err.Error(), "ask "+engine+" for the container web: ") || !strings.Contains(err.Error(), "["+c.called) || !strings.Contains(err.Error(), "exit="+c.status+" (stderr: no such object: web)") {
 				t.Errorf("%s, %s: %v", engine, name, err)
 			}
 		}

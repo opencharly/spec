@@ -309,6 +309,13 @@ func TestWhatIsLeftBehindIsNoOutputOfTheCommand(t *testing.T) {
 	}
 }
 
+// TestACommandThatASignalEndedHasNoStatus: a check must not take it for one that failed.
+func TestACommandThatASignalEndedHasNoStatus(t *testing.T) {
+	if out, _, exit, err := (ShellExecutor{}).RunCapture(within(t), "echo a; kill -KILL $$"); out != "a\n" || exit != -1 || err == nil || !strings.Contains(err.Error(), SignalKillErrMarker) {
+		t.Errorf("%q, %d, %v", out, exit, err)
+	}
+}
+
 // TestTheGraceBeginsWithTheCut: a command that ignores the signal, and what it leaves behind, have one grace together.
 func TestTheGraceBeginsWithTheCut(t *testing.T) {
 	defer func(grace time.Duration) { captureGrace = grace }(captureGrace)
