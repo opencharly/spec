@@ -67,7 +67,7 @@ func Bind(cmd *exec.Cmd, grace time.Duration) *Stop {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
 	}
 	cmd.SysProcAttr.Setpgid = true
-	if tty, ok := cmd.Stdin.(*os.File); ok && isForegroundTerminal(tty) {
+	if tty, ok := cmd.Stdin.(*os.File); ok && IsForegroundTerminal(tty) {
 		cmd.SysProcAttr.Foreground = true
 		cmd.SysProcAttr.Ctty = 0 // the child's stdin
 		s.tty = tty
@@ -266,9 +266,9 @@ func (s *Stop) signal(sig syscall.Signal) error {
 	return killGroup(s.cmd.Process.Pid, sig)
 }
 
-// isForegroundTerminal reports whether f is this process's controlling terminal and this
-// process's group is its foreground group: only then may a child be handed the terminal.
-func isForegroundTerminal(f *os.File) bool {
+// IsForegroundTerminal reports whether f is this process's controlling terminal and this
+// process's group is its foreground group: only then may it change the terminal, or hand it to a child.
+func IsForegroundTerminal(f *os.File) bool {
 	var pgrp int32
 	_, _, errno := syscall.Syscall(syscall.SYS_IOCTL, f.Fd(), syscall.TIOCGPGRP, uintptr(unsafe.Pointer(&pgrp)))
 	return errno == 0 && int(pgrp) == syscall.Getpgrp()
