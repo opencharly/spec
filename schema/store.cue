@@ -6,7 +6,8 @@ import "list"
 // Each row here has the name, the key and the value that DESIGN.cue gives it.
 //
 // M8: ONE `get` and ONE `put` reach every store a plugin may use. A store is a row: the key that
-// names an entry, the value it holds, whether its key is the digest of its value (`addressed`),
+// names an entry, the value it holds, whether its key is a digest core gives (`addressed`: that of the
+// value, and for `artifact` what D-PROTO-22 says),
 // whether a plugin writes it (`put`), and whether a plugin may `list` its keys and `delete` an entry
 // (`list`, D-PROTO-20).
 
@@ -24,6 +25,7 @@ import "list"
 _store: [#Word]: #StoreRow
 _store: {
 	content: {key: #Digest, value: #Base64, addressed: true, permit: ["always"]} // the content-addressed store (§4.6)
+	artifact: {key: #Digest, value: #Directory, addressed: true, permit: ["always"]} // D-PROTO-22: a built image or disk, as the directory that holds it
 	state:   {key: #StateKey, value: #Opaque, permit: ["own_deployment"]}                // S10: the record the calling kind's module defines (D-DEP-5)
 	secret:  {key: #Name, value: #Base64, list: true, permit: ["own_deployment", "served_command"]}
 	record:  {key: #Name, value: #Opaque, list: true, permit: ["always"]}                    // S10: the calling plugin's own records (D-PROTO-14)
@@ -49,8 +51,8 @@ _storeWord: [for w, _ in _store {w}]
 #StoreValue: or([for _, a in #StoreValueAlt {a}]) @go(StoreValue,type=StoreValueWire)
 
 // #PutInput — a put names its store by the value it writes, and its key unless the store is
-// addressed; every put returns the digest of its value, `local_document` that of its `content`
-// (D-PROTO-13).
+// addressed; every put returns the digest of its value, `local_document` that of its `content` and `artifact` its key
+// (D-PROTO-13, D-PROTO-19, D-PROTO-22).
 #PutInputAlt: {for s, r in _store if r.put {(s): {(s)!: r.value, if !r.addressed {key!: r.key}}}} @go(-)
 #PutInput: or([for _, a in #PutInputAlt {a}]) @go(PutInput,type=PutInputWire)
 
@@ -77,7 +79,8 @@ _listStoreWord: [for w, r in _store if r.list {w}]
 #PluginPackageSet: {[#Repo]: #PluginPackage}
 #PluginPackage: {package!: [...#OsPackage] & list.UniqueItems()}
 
-// #PutOutput — every put returns the digest of the value it wrote, `local_document` that of its `content`.
+// #PutOutput — every put returns the digest of the value it wrote, `local_document` that of its `content` and
+// `artifact` its key.
 #PutOutput: {digest!: #Digest}
 
 // #CommitInput — the transaction `put` cannot be: a deployment's records replaced together,

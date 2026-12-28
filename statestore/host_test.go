@@ -100,6 +100,8 @@ func TestAnUnservedRowIsRefusedByItsName(t *testing.T) {
 	for name, key := range map[string]spec.StoreKeyWire{
 		"content": {Content: spec.Digest("sha256:" + strings.Repeat("a", 64))},
 		"secret":  {Secret: "comfy-api-token"},
+		// D-PROTO-22
+		"artifact": {Artifact: spec.Digest("sha256:" + strings.Repeat("a", 64))},
 		// D-VAL-31
 		"grant": {Grant: &spec.GrantKey{Identity: "web.db"}},
 		// D-PUB-4
@@ -123,7 +125,8 @@ func TestAnUnservedRowIsRefusedByItsName(t *testing.T) {
 		}
 	}
 	for name, put := range map[string]spec.PutInputWire{
-		"secret": {Secret: "aGVsbG8=", Key: "x"},
+		"secret":   {Secret: "aGVsbG8=", Key: "x"},
+		"artifact": {Artifact: "/var/tmp/build/image"},
 		"local_document": {LocalDocument: &spec.LocalDocument{
 			Content: "e30=", Read: spec.Digest("sha256:" + strings.Repeat("a", 64)),
 		}, Key: struct{}{}},
