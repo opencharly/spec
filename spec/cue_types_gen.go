@@ -7915,6 +7915,10 @@ type LoadNode struct {
 	Image_registry ImageRegistry `yaml:"image_registry,omitempty" json:"image_registry,omitempty"`
 
 	File map[string]Digest `yaml:"file,omitempty" json:"file"`
+
+	Repo Repo `yaml:"repo,omitempty" json:"repo"`
+
+	Rev Rev `yaml:"rev,omitempty" json:"rev,omitempty"`
 }
 
 // #LoadedDoc — one parsed document of a namespace's flattened file tree (root file OR a flat
