@@ -30,6 +30,7 @@ const stateKeyDoc = `{identity: "comfyui", name: "binding"}`
 func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 	keys := map[string]string{
 		"content":        `{content: "sha256:` + strings.Repeat("a", 64) + `"}`,
+		"artifact":       `{artifact: "sha256:` + strings.Repeat("a", 64) + `"}`,
 		"state":          `{state: ` + stateKeyDoc + `}`,
 		"secret":         `{secret: "comfy-api-token"}`,
 		"config":         `{config: {}}`,
@@ -51,6 +52,7 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 	}
 	for name, doc := range map[string]string{
 		"a foreign store word":                     `{cache: "x"}`,
+		"an artifact by its directory":             `{artifact: "/var/tmp/build/image"}`,
 		"two stores at once":                       `{secret: "a", config: {}}`,
 		"a state key without its name":             `{state: {identity: "comfyui"}}`,
 		"a grant key without its deployment":       `{grant: {}}`,
@@ -79,8 +81,9 @@ func TestStoreKeyAcceptsEveryRowAndRefusesOthers(t *testing.T) {
 
 func TestPutInputArms(t *testing.T) {
 	digest := "sha256:" + strings.Repeat("a", 64)
-	writable := map[string]string{ // content is addressed by its digest and has no key
+	writable := map[string]string{ // core gives an entry of content and of artifact its key
 		"content":        `{content: "aGVsbG8="}`,
+		"artifact":       `{artifact: "/var/tmp/build/image"}`,
 		"state":          `{state: {port: 8189}, key: ` + stateKeyDoc + `}`,
 		"secret":         `{secret: "aGVsbG8=", key: "comfy-api-token"}`,
 		"record":         `{record: {at: 3}, key: "cursor"}`,
@@ -118,6 +121,8 @@ func TestPutInputArms(t *testing.T) {
 		"a state put without its key":                                     `{state: {port: 8189}}`,
 		"a secret put without its key":                                    `{secret: "aGVsbG8="}`,
 		"a content put carrying a key":                                    `{content: "aGVsbG8=", key: "x"}`,
+		"an artifact put carrying a key (D-PROTO-22)":                     `{artifact: "/var/tmp/build/image", key: "` + digest + `"}`,
+		"an artifact in a relative directory (D-PROTO-22)":                `{artifact: "build/image"}`,
 		"a secret value that is not base64":                               `{secret: "not base64!", key: "x"}`,
 		"a local document without the digest it was read at (D-PROTO-19)": `{local_document: {content: "e30="}, key: {}}`,
 		"a local document put without its key":                            `{local_document: {content: "e30=", read: "sha256:` + strings.Repeat("a", 64) + `"}}`,

@@ -94,6 +94,7 @@ var MethodPermits = map[string][]string{
 
 // StorePermits is who may `get`, `put`, `list` and `delete` in each store that has the method (`permit` of the store table, D-ROLE-7).
 var StorePermits = map[string][]string{
+	"artifact":       {"always"},
 	"command":        {"served_command"},
 	"config":         {"always"},
 	"content":        {"always"},
