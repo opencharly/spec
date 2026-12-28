@@ -48,6 +48,7 @@ import (
 	"os"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"cuelang.org/go/cue"
@@ -175,6 +176,10 @@ func writeVocab(dir, out string) error {
 	if err != nil {
 		return err
 	}
+	drivers, err := driverTable(schema)
+	if err != nil {
+		return err
+	}
 	pipelineClassRoutes, err := strMapDef(schema, "#PipelineClassRoutes")
 	if err != nil {
 		return err
@@ -287,6 +292,7 @@ func writeVocab(dir, out string) error {
 		capabilityTypes:     capabilityTypes,
 		methodPermits:       methodPermits,
 		storePermits:        storePermits,
+		drivers:             drivers,
 		pipelineClassRoutes: pipelineClassRoutes,
 		distroIDs:           distroIDs,
 		distroFormats:       distroFormats,
@@ -539,6 +545,87 @@ func permitTable(schema cue.Value, table string) (map[string][]string, error) {
 	return out, nil
 }
 
+// driverTable returns every row of the driver table as the Go literal of its DriverRow, by driver word. It
+// reads the fields a row states, so a field that leaves #DriverRow leaves the literals without an edit here.
+func driverTable(schema cue.Value) (map[string]string, error) {
+	it, err := schema.LookupPath(tablePath("_driver")).Fields()
+	if err != nil {
+		return nil, fmt.Errorf("_driver is not a table: %w", err)
+	}
+	out := map[string]string{}
+	for it.Next() {
+		word := it.Selector().Unquoted()
+		row, err := driverRow(it.Value(), "_driver."+word)
+		if err != nil {
+			return nil, err
+		}
+		out[word] = row
+	}
+	return out, nil
+}
+
+// driverRow is one row as a Go composite literal of its stated fields, in the order the row states them.
+func driverRow(row cue.Value, at string) (string, error) {
+	fields, err := row.Fields()
+	if err != nil {
+		return "", fmt.Errorf("%s is not a row: %w", at, err)
+	}
+	var parts []string
+	for fields.Next() {
+		label := fields.Selector().Unquoted()
+		literal, err := rowValue(fields.Value(), label, at+"."+label)
+		if err != nil {
+			return "", err
+		}
+		parts = append(parts, goFieldName(label)+": "+literal)
+	}
+	return "{" + strings.Join(parts, ", ") + "}", nil
+}
+
+// rowValue is the literal of one field: a string, a list of strings or a map of strings.
+func rowValue(v cue.Value, label, at string) (string, error) {
+	switch v.IncompleteKind() {
+	case cue.StringKind:
+		s, err := v.String()
+		if err != nil {
+			return "", fmt.Errorf("%s is not a string: %w", at, err)
+		}
+		return strconv.Quote(s), nil
+	case cue.ListKind:
+		words, err := stringList(v, at)
+		if err != nil {
+			return "", err
+		}
+		for i := range words {
+			words[i] = strconv.Quote(words[i])
+		}
+		elem := "string"
+		if label == "outbound" {
+			elem = "OutboundWord"
+		}
+		return "[]" + elem + "{" + strings.Join(words, ", ") + "}", nil
+	case cue.StructKind:
+		pairs, err := v.Fields()
+		if err != nil {
+			return "", fmt.Errorf("%s is not a map: %w", at, err)
+		}
+		var entries []string
+		for pairs.Next() {
+			s, err := pairs.Value().String()
+			if err != nil {
+				return "", fmt.Errorf("%s holds no string: %w", at, err)
+			}
+			entries = append(entries, strconv.Quote(pairs.Selector().Unquoted())+": "+strconv.Quote(s))
+		}
+		return "map[string]string{" + strings.Join(entries, ", ") + "}", nil
+	}
+	return "", fmt.Errorf("%s has the kind %v, which the driver table does not use", at, v.IncompleteKind())
+}
+
+// goFieldName is the Go name of a schema field label as the generated types spell it: `network_share` is
+// `Network_share`.
+func goFieldName(label string) string { return strings.ToUpper(label[:1]) + label[1:] }
+
 // stringList returns the elements of a CUE list of string literals, in source order.
 func stringList(v cue.Value, def string) ([]string, error) {
 	it, err := v.List()
@@ -599,6 +686,7 @@ type vocabSets struct {
 	resourceKinds       []string
 	providerClasses     []string
 	pipelineClassRoutes map[string]string
+	drivers             map[string]string
 	distroIDs           []string
 	distroFormats       map[string]string
 	distroSSHUnits      map[string]string
@@ -659,6 +747,7 @@ func renderVocab(s vocabSets) string {
 	writeStrSlice(&b, "EngineUnitRunModeWords", "the SUBSET of EngineRunModes supervised by a generated unit file (#EngineUnitRunModes) — quadlet/systemd-unit, not direct. container.IsUnitRunMode reads it, so the unit-capability question is a data fact, never a hand-listed pair.", s.engineUnitRunModes)
 	writeStrSlice(&b, "RootfulModes", "the CLOSED rootful-launch vocabulary (#RootfulMode) — auto/machine/sudo/native, shared by engine.rootful, CHARLY_ENGINE_ROOTFUL and the per-deploy rootful: selector. A resolver validates a flag/env/settings value against it instead of carrying literals.", s.rootfulModes)
 	writeStrSlice(&b, "VmBackends", "the CLOSED VM-backend PROVIDER vocabulary (#VmBackendName) — libvirt/qemu/krun, excluding the auto resolution selector that #VmBackend adds as its default. A resolver validates --backend / CHARLY_VM_BACKEND / vm.backend against it instead of carrying literals.", s.vmBackends)
+	writeDrivers(&b, s.drivers)
 	writeFieldCovers(&b, s.fieldCovers)
 	writeStrMap(&b, "FieldDefaults", "the schema's own step of the defaults chain (DESIGN §14.5, D-DEF-3): each #NodeDefault field's CUE default, keyed by field label, its value the default as JSON. The one resolver merges it under every other step, so the default is schema data and core names no field word (D-CORE-2).", s.fieldDefaults)
 	return b.String()
@@ -714,6 +803,21 @@ func writeFieldCovers(b *bytes.Buffer, covers map[string]fieldCover) {
 	sort.Strings(keys)
 	for _, k := range keys {
 		fmt.Fprintf(b, "\t%q: {Kind: %q, Name: %q},\n", k, covers[k].kind, covers[k].name)
+	}
+	b.WriteString("}\n\n")
+}
+
+// writeDrivers emits `spec.Drivers`, the driver table (§17.6, D-DRV-3), one `DriverRow` per driver word.
+func writeDrivers(b *bytes.Buffer, rows map[string]string) {
+	b.WriteString("// Drivers is the driver table (DESIGN §17.6, D-DRV-3): each driver word's row. A driver plugin reads its row\n// here.\n")
+	b.WriteString("var Drivers = map[string]DriverRow{\n")
+	words := make([]string, 0, len(rows))
+	for word := range rows {
+		words = append(words, word)
+	}
+	sort.Strings(words)
+	for _, word := range words {
+		fmt.Fprintf(b, "\t%q: %s,\n", word, rows[word])
 	}
 	b.WriteString("}\n\n")
 }
