@@ -53,10 +53,17 @@ var statusOf = map[string]codes.Code{
 	"cancelled": codes.Canceled, "deadline": codes.DeadlineExceeded, "internal": codes.Internal,
 }
 
-// GRPCStatus is the status a call that fails with e ends with.
+// GRPCStatus is the status a call that fails with e ends with. An error whose code is no word of `_errorCode` is
+// `internal`, and says which code it had: the call must not end as if it had not failed.
 func (e *Error) GRPCStatus() *status.Status {
-	st := status.New(statusOf[e.Said.Code], string(e.Said.Message))
-	raw, err := json.Marshal(e.Said)
+	said := e.Said
+	code, known := statusOf[said.Code]
+	if !known {
+		said.Code, said.Message = "internal", spec.Text(fmt.Sprintf("%s (%q is no code of an error)", said.Message, said.Code))
+		code = codes.Internal
+	}
+	st := status.New(code, string(said.Message))
+	raw, err := json.Marshal(said)
 	if err != nil {
 		return status.New(codes.Internal, err.Error())
 	}

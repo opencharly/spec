@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 
 	"google.golang.org/grpc"
@@ -126,5 +127,14 @@ func TestTheTextOfAnError(t *testing.T) {
 	}}
 	if want := "charly.yml:7: web.db: invalid: two owners\n  file.0.owner: is no user\n  see the os"; err.Error() != want {
 		t.Errorf("got  %s\nwant %s", err, want)
+	}
+}
+
+// TestAnUnknownCodeKeepsTheMessage: an error whose code is no word of #Error still ends its call as an error, and says
+// what it said (D-PROTO-7).
+func TestAnUnknownCodeKeepsTheMessage(t *testing.T) {
+	got := callerror.Received(callerror.Answer(callerror.Errorf("denied", "no node is named %q", "web")), nil)
+	if got == nil || !strings.HasPrefix(got.Error(), "internal: ") || !strings.Contains(got.Error(), `no node is named "web"`) || !strings.Contains(got.Error(), "denied") {
+		t.Errorf("received %v", got)
 	}
 }
