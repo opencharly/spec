@@ -44,10 +44,9 @@ import (
 	"flag"
 	"fmt"
 	"go/format"
-	"maps"
 	"os"
-	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"cuelang.org/go/cue"
@@ -167,11 +166,7 @@ func writeVocab(dir, out string) error {
 	if err != nil {
 		return err
 	}
-	methodPermits, err := permitTable(schema, "method")
-	if err != nil {
-		return err
-	}
-	storePermits, err := permitTable(schema, "_store")
+	drivers, err := driverTable(schema)
 	if err != nil {
 		return err
 	}
@@ -285,8 +280,7 @@ func writeVocab(dir, out string) error {
 		resourceKinds:       resourceKinds,
 		providerClasses:     providerClasses,
 		capabilityTypes:     capabilityTypes,
-		methodPermits:       methodPermits,
-		storePermits:        storePermits,
+		drivers:             drivers,
 		pipelineClassRoutes: pipelineClassRoutes,
 		distroIDs:           distroIDs,
 		distroFormats:       distroFormats,
@@ -517,27 +511,82 @@ func tablePath(name string) cue.Path {
 	return cue.ParsePath(name)
 }
 
-// permitTable returns who may ask core for each row of a table that states it (`permit`, D-ROLE-7).
-// A row that states nobody is absent: core alone calls it.
-func permitTable(schema cue.Value, table string) (map[string][]string, error) {
-	v := schema.LookupPath(tablePath(table))
-	it, err := v.Fields()
+// driverTable returns every row of the driver table as the Go literal of its DriverRow, by driver word. It
+// reads the fields a row states, so a field that leaves #DriverRow leaves the literals without an edit here.
+func driverTable(schema cue.Value) (map[string]string, error) {
+	it, err := schema.LookupPath(tablePath("_driver")).Fields()
 	if err != nil {
-		return nil, fmt.Errorf("%s is not a table: %w", table, err)
+		return nil, fmt.Errorf("_driver is not a table: %w", err)
 	}
-	out := map[string][]string{}
+	out := map[string]string{}
 	for it.Next() {
-		row := it.Selector().Unquoted()
-		words, err := stringList(it.Value().LookupPath(cue.ParsePath("permit")), table+"."+row+".permit")
+		word := it.Selector().Unquoted()
+		row, err := driverRow(it.Value(), "_driver."+word)
 		if err != nil {
 			return nil, err
 		}
-		if len(words) > 0 {
-			out[row] = words
-		}
+		out[word] = row
 	}
 	return out, nil
 }
+
+// driverRow is one row as a Go composite literal of its stated fields, in the order the row states them.
+func driverRow(row cue.Value, at string) (string, error) {
+	fields, err := row.Fields()
+	if err != nil {
+		return "", fmt.Errorf("%s is not a row: %w", at, err)
+	}
+	var parts []string
+	for fields.Next() {
+		label := fields.Selector().Unquoted()
+		literal, err := rowValue(fields.Value(), at+"."+label)
+		if err != nil {
+			return "", err
+		}
+		parts = append(parts, goFieldName(label)+": "+literal)
+	}
+	return "{" + strings.Join(parts, ", ") + "}", nil
+}
+
+// rowValue is the literal of one field: a string, a list of strings or a map of strings.
+func rowValue(v cue.Value, at string) (string, error) {
+	switch v.IncompleteKind() {
+	case cue.StringKind:
+		s, err := v.String()
+		if err != nil {
+			return "", fmt.Errorf("%s is not a string: %w", at, err)
+		}
+		return strconv.Quote(s), nil
+	case cue.ListKind:
+		words, err := stringList(v, at)
+		if err != nil {
+			return "", err
+		}
+		for i := range words {
+			words[i] = strconv.Quote(words[i])
+		}
+		return "[]string{" + strings.Join(words, ", ") + "}", nil
+	case cue.StructKind:
+		pairs, err := v.Fields()
+		if err != nil {
+			return "", fmt.Errorf("%s is not a map: %w", at, err)
+		}
+		var entries []string
+		for pairs.Next() {
+			s, err := pairs.Value().String()
+			if err != nil {
+				return "", fmt.Errorf("%s holds no string: %w", at, err)
+			}
+			entries = append(entries, strconv.Quote(pairs.Selector().Unquoted())+": "+strconv.Quote(s))
+		}
+		return "map[string]string{" + strings.Join(entries, ", ") + "}", nil
+	}
+	return "", fmt.Errorf("%s has the kind %v, which the driver table does not use", at, v.IncompleteKind())
+}
+
+// goFieldName is the Go name of a schema field label as the generated types spell it: `network_share` is
+// `Network_share`.
+func goFieldName(label string) string { return strings.ToUpper(label[:1]) + label[1:] }
 
 // stringList returns the elements of a CUE list of string literals, in source order.
 func stringList(v cue.Value, def string) ([]string, error) {
@@ -599,6 +648,7 @@ type vocabSets struct {
 	resourceKinds       []string
 	providerClasses     []string
 	pipelineClassRoutes map[string]string
+	drivers             map[string]string
 	distroIDs           []string
 	distroFormats       map[string]string
 	distroSSHUnits      map[string]string
@@ -615,8 +665,6 @@ type vocabSets struct {
 	rootfulModes        []string
 	vmBackends          []string
 	capabilityTypes     []string
-	methodPermits       map[string][]string
-	storePermits        map[string][]string
 	fieldCovers         map[string]fieldCover
 	fieldDefaults       map[string]string
 }
@@ -642,8 +690,6 @@ func renderVocab(s vocabSets) string {
 	writeStrMap(&b, "PipelineClassRoutes", "the class→route table (#PipelineClassRoutes) — how EVERY provider class is reached from inside a workflow. spec's own TestPipelineClassCoverage (spec/pipeline_test.go) iterates ProviderClasses and fails when a class has no row here — and when a row names a class that is not in the vocabulary — so adding a provider class forces the workflow route to be decided. DERIVED from the CUE def, never a hand-maintained copy.", s.pipelineClassRoutes)
 	writeStrSlice(&b, "ProviderClasses", "the CLOSED provider-class vocabulary (#ProviderClassNames) — the classes a `plugin.providers:` capability may name. The consumers of this contract (charly core, plugin-box) derive their class sets from it. The #ProviderClassPattern regex owns only the class SYNTAX and does not derive from this list.", s.providerClasses)
 	writeStrSlice(&b, "CapabilityTypes", "the CLOSED capability-type vocabulary (_capabilityWord) — the types a need, a use or a provide may name; derived from the schema's one capability table.", s.capabilityTypes)
-	writeStrListMap(&b, "MethodPermits", "who may ask core for each method (`permit` of the method table, D-ROLE-7). A method with no entry core alone calls; `get`, `put`, `list` and `delete` have none here, because StorePermits has theirs.", s.methodPermits)
-	writeStrListMap(&b, "StorePermits", "who may `get`, `put`, `list` and `delete` in each store that has the method (`permit` of the store table, D-ROLE-7).", s.storePermits)
 	writeStrSlice(&b, "DocDirectives", "the reserved document directives (#NodeDoc top-level keys).", s.directives)
 	writeStrSlice(&b, "DistroIDs", "the CLOSED guest-distro id vocabulary, derived from #Distros' own keys (schema/distro_vocab.cue).", s.distroIDs)
 	writeStrMap(&b, "DistroFormats", "each distro id's native package format (#Distros[id].format). The SINGLE table — hostenv.FormatForDistroID reads it; there is no hand-written Go copy.", s.distroFormats)
@@ -659,6 +705,7 @@ func renderVocab(s vocabSets) string {
 	writeStrSlice(&b, "EngineUnitRunModeWords", "the SUBSET of EngineRunModes supervised by a generated unit file (#EngineUnitRunModes) — quadlet/systemd-unit, not direct. container.IsUnitRunMode reads it, so the unit-capability question is a data fact, never a hand-listed pair.", s.engineUnitRunModes)
 	writeStrSlice(&b, "RootfulModes", "the CLOSED rootful-launch vocabulary (#RootfulMode) — auto/machine/sudo/native, shared by engine.rootful, CHARLY_ENGINE_ROOTFUL and the per-deploy rootful: selector. A resolver validates a flag/env/settings value against it instead of carrying literals.", s.rootfulModes)
 	writeStrSlice(&b, "VmBackends", "the CLOSED VM-backend PROVIDER vocabulary (#VmBackendName) — libvirt/qemu/krun, excluding the auto resolution selector that #VmBackend adds as its default. A resolver validates --backend / CHARLY_VM_BACKEND / vm.backend against it instead of carrying literals.", s.vmBackends)
+	writeDrivers(&b, s.drivers)
 	writeFieldCovers(&b, s.fieldCovers)
 	writeStrMap(&b, "FieldDefaults", "the schema's own step of the defaults chain (DESIGN §14.5, D-DEF-3): each #NodeDefault field's CUE default, keyed by field label, its value the default as JSON. The one resolver merges it under every other step, so the default is schema data and core names no field word (D-CORE-2).", s.fieldDefaults)
 	return b.String()
@@ -687,19 +734,6 @@ func writeStrMap(b *bytes.Buffer, name, doc string, m map[string]string) {
 	b.WriteString("}\n\n")
 }
 
-func writeStrListMap(b *bytes.Buffer, name, doc string, m map[string][]string) {
-	fmt.Fprintf(b, "// %s is %s\n", name, doc)
-	fmt.Fprintf(b, "var %s = map[string][]string{\n", name)
-	for _, k := range slices.Sorted(maps.Keys(m)) {
-		fmt.Fprintf(b, "\t%q: {", k)
-		for _, v := range m[k] {
-			fmt.Fprintf(b, "%q, ", v)
-		}
-		b.WriteString("},\n")
-	}
-	b.WriteString("}\n\n")
-}
-
 // writeFieldCovers emits the cover table (S9, D-DEF-6): each named-entry map's field
 // label to the declaration kind and name its entry default expands over. The resolver
 // reads it as DATA, so core names no capability word (D-CORE-2).
@@ -714,6 +748,21 @@ func writeFieldCovers(b *bytes.Buffer, covers map[string]fieldCover) {
 	sort.Strings(keys)
 	for _, k := range keys {
 		fmt.Fprintf(b, "\t%q: {Kind: %q, Name: %q},\n", k, covers[k].kind, covers[k].name)
+	}
+	b.WriteString("}\n\n")
+}
+
+// writeDrivers emits `spec.Drivers`, the driver table (§17.6, D-DRV-3), one `DriverRow` per driver word.
+func writeDrivers(b *bytes.Buffer, rows map[string]string) {
+	b.WriteString("// Drivers is the driver table (DESIGN §17.6, D-DRV-3): each driver word's row. A driver plugin reads its row\n// here.\n")
+	b.WriteString("var Drivers = map[string]DriverRow{\n")
+	words := make([]string, 0, len(rows))
+	for word := range rows {
+		words = append(words, word)
+	}
+	sort.Strings(words)
+	for _, word := range words {
+		fmt.Fprintf(b, "\t%q: %s,\n", word, rows[word])
 	}
 	b.WriteString("}\n\n")
 }

@@ -19,7 +19,7 @@ func TestDriverSelector(t *testing.T) {
 		name, input, pod, vm string
 	}{
 		{"defaults", "{}", "podman", "libvirt"},
-		{"pod override", `{pod: "bubblewrap"}`, "bubblewrap", "libvirt"},
+		{"pod override", `{pod: "docker"}`, "docker", "libvirt"},
 		{"independent overrides", `{pod: "containerd", vm: "qemu"}`, "containerd", "qemu"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -36,11 +36,11 @@ func TestDriverSelector(t *testing.T) {
 		})
 	}
 	for _, tc := range []struct{ name, input string }{
-		{"cross-subsystem", `{vm: "bubblewrap"}`},
+		{"cross-subsystem", `{vm: "docker"}`},
 		{"unregistered driver", `{pod: "imaginary"}`},
 		{"unregistered subsystem", `{frob: "podman"}`},
-		{"non-map selector", `"bubblewrap"`},
-		{"non-scalar entry", `{pod: ["bubblewrap"]}`},
+		{"non-map selector", `"docker"`},
+		{"non-scalar entry", `{pod: ["docker"]}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if err := def.Unify(ctx.CompileString(tc.input)).Validate(cue.Concrete(true)); err == nil {

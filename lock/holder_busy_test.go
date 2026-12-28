@@ -1,10 +1,12 @@
 package lock
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"syscall"
 	"testing"
 )
@@ -55,6 +57,31 @@ func TestTheHolderIsNamedWhileOtherLocksComeAndGo(t *testing.T) {
 	if missed > 0 {
 		t.Errorf("the holder was not named %d times of 1000", missed)
 	}
+}
+
+// A caller that does not wait learns the holder without becoming a waiter: nothing of its try is left to take the lock.
+func TestACallerThatDoesNotWaitLearnsTheHolder(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "held.lock")
+	release, err := AcquireFileLock(path, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(flockHolderPIDs(path)) == 0 {
+		t.Skip("the kernel names no holder here")
+	}
+	for range 100 {
+		if _, err := AcquireFileLock(path, false); !errors.Is(err, ErrLockBusy) {
+			t.Fatalf("a second lock: %v", err)
+		}
+		if got, want := Holder(path), fmt.Sprintf("pid %d (", os.Getpid()); !strings.HasPrefix(got, want) {
+			t.Fatalf("the holder is %q, want %q", got, want)
+		}
+		_ = release()
+		if release, err = AcquireFileLock(path, false); err != nil {
+			t.Fatalf("the released lock: %v", err)
+		}
+	}
+	_ = release()
 }
 
 func TestAnOpenFileNamesItsHolder(t *testing.T) {

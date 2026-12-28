@@ -13,6 +13,11 @@ import "list"
 // not carry that prefix; sorting first keeps the concatenation's body order —
 // and therefore the generated Go — byte-identical to the pre-package one.
 
+// The primitives every shape uses.
+#Word:   =~"^[a-z][a-z0-9]*(_[a-z0-9]+)*$" // D-NAME-2: a schema word
+#Ref:    =~"^[a-z][a-z0-9]*(-[a-z0-9]+)*(\\.[a-z][a-z0-9]*(-[a-z0-9]+)*)*$"
+#Digest: =~"^sha256:[0-9a-f]{64}$"
+
 // Execution context for a plan step.
 #Context: or(_contextWord) @go(-)
 

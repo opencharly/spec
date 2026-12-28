@@ -8,6 +8,7 @@ import (
 	pb "github.com/opencharly/spec/proto"
 	"github.com/opencharly/spec/spec"
 	"google.golang.org/protobuf/proto"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -21,7 +22,7 @@ func TestBuildSignedActionWire(t *testing.T) {
 		t.Fatal("signed Build input or output missing")
 	}
 	digest := "sha256:" + strings.Repeat("a", 64)
-	payload := `{"identity":"fixture.build","start":{"form":"image","digest":"` + digest + `"},"ir":[{"file":{"path":"/opt/fixture","content":"inert"}},{"command":{"command":"fixture","guard":{"creates":"/opt/fixture"}}}],"form":"image"}`
+	payload := `{"identity":"fixture.build","start":{"form":"image","digest":"` + digest + `"},"ir":[{"file":{"path":"/opt/fixture","content":"inert"}},{"command":{"command":"fixture","guard":{"creates":"/opt/fixture"}}}],"os":{"package_manager":"apt"},"init":{"unit_dir":"/etc/units"},"entrypoint":["/serve","--all"],"label":{"box":"fixture","os":"debian"},"form":"image"}`
 	cases := []struct {
 		name, src string
 		ok        bool
@@ -30,6 +31,12 @@ func TestBuildSignedActionWire(t *testing.T) {
 		{"volume", strings.Replace(payload, `"form":"image"}`, `"form":"volume"}`, 1), true},
 		{"missing guard", strings.Replace(payload, `,"guard":{"creates":"/opt/fixture"}`, "", 1), false},
 		{"mutable parent", strings.Replace(payload, digest, "latest", 1), false},
+		{"no entrypoint", strings.Replace(payload, `"entrypoint":["/serve","--all"],`, "", 1), true},
+		{"missing os", strings.Replace(payload, `"os":{"package_manager":"apt"},`, "", 1), false},
+		{"missing init", strings.Replace(payload, `"init":{"unit_dir":"/etc/units"},`, "", 1), false},
+		{"missing label", strings.Replace(payload, `"label":{"box":"fixture","os":"debian"},`, "", 1), false},
+		{"label without its os", strings.Replace(payload, `"box":"fixture","os":"debian"`, `"box":"fixture"`, 1), false},
+		{"unknown label", strings.Replace(payload, `"box":"fixture"`, `"box":"fixture","port":"80"`, 1), false},
 		{"unknown form", strings.Replace(payload, `"form":"image"}`, `"form":"engine"}`, 1), false},
 	}
 	for _, tc := range cases {
@@ -56,6 +63,16 @@ func TestBuildSignedActionWire(t *testing.T) {
 			}
 			if string(got.Start.Digest) != digest || got.Start.Form != "image" {
 				t.Fatalf("start identity lost: %+v", got.Start)
+			}
+			if got.Os["package_manager"] != "apt" || got.Init["unit_dir"] != "/etc/units" || got.Label.Box != "fixture" || got.Label.Os != "debian" {
+				t.Fatalf("what the artifact is made of was lost: %+v", got)
+			}
+			want := []spec.Text{"/serve", "--all"}
+			if tc.name == "no entrypoint" {
+				want = nil
+			}
+			if !slices.Equal(got.Entrypoint, want) {
+				t.Fatalf("entrypoint=%q, want %q", got.Entrypoint, want)
 			}
 			bytes, err := json.Marshal(got)
 			if err != nil {

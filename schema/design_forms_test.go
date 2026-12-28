@@ -85,6 +85,8 @@ func TestDefinitionsTakeWhatDesignTakes(t *testing.T) {
 		{"D-CLI-8: one command", "#Command", `{deadline: "60s", argument: {deep?: bool}}`, true},
 		{"D-CLI-8: subcommands", "#Command", `{build: {deadline: "6h", mutates: true, argument: {box?: string}, place: ["box"]}, "new project": {deadline: "60s", argument: {}}}`, true},
 		{"D-CLI-8: the rest of the line", "#CommandRow", `{deadline: "60s", argument: {tool: [...string]}, rest: "tool"}`, true},
+		{"D-CLI-8: a command that takes the keys of its terminal", "#CommandRow", `{deadline: "60s", interactive: true, argument: {}}`, true},
+		{"D-CLI-8: interactive is yes or no", "#CommandRow", `{deadline: "60s", interactive: "yes", argument: {}}`, false},
 		{"D-CLI-8: a subcommand in capitals", "#CommandTable", `{Build: {deadline: "60s", argument: {}}}`, false},
 		{"D-CLI-8: a row without a deadline", "#CommandRow", `{argument: {}}`, false},
 		{"D-CLI-8: a row without arguments", "#CommandRow", `{deadline: "60s"}`, false},
@@ -110,9 +112,7 @@ func TestDefinitionsTakeWhatDesignTakes(t *testing.T) {
 		{"D-PROTO-15: a stage's variables", "#StepInput", `{node: "web", step: [` + check + `}], env: {RUN: "1"}}`, true},
 		{"D-PROTO-15: env holds text", "#StepInput", `{node: "web", step: [], env: {RUN: 1}}`, false},
 
-		{"D-SCH-5: the release the entry gave", "#MigrateInput", `{identity: "web", body: {}, tag: "v2026.351.1835", referrer: []}`, true},
-		{"D-SCH-5: a built-in plugin", "#MigrateInput", `{identity: "web", body: {}, referrer: []}`, true},
-		{"D-SCH-5: a tag that is none", "#MigrateInput", `{identity: "web", body: {}, tag: "a b", referrer: []}`, false},
+		{"D-SCH-5: a body to migrate", "#MigrateInput", `{identity: "web", body: {}, referrer: []}`, true},
 		{"D-SCH-5: the referrers taken over", "#MigrateOutput", `{body: {}, change: ["took web-check over"], absorb: ["web-check"]}`, true},
 		{"D-SCH-5: absorb names nodes", "#MigrateOutput", `{body: {}, change: [], absorb: ["Web Check"]}`, false},
 	} {

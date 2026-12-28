@@ -111,15 +111,15 @@ func TestFlockHolderPIDs_NamesThisProcess(t *testing.T) {
 	t.Fatalf("flockHolderPIDs(%s) = %v; want it to contain this pid %d", lockPath, pids, want)
 }
 
-// TestHolderDescription_FallsBackWhenUnheld: an UNHELD lock file has no kernel lock to resolve, so
+// TestTheHolderOfAFreeLockIsNotEmpty: an UNHELD lock file has no kernel lock to resolve, so
 // the description must degrade to plain text rather than an empty string (an empty holder in the
 // message is worse than none: it reads like the report is broken).
-func TestHolderDescription_FallsBackWhenUnheld(t *testing.T) {
+func TestTheHolderOfAFreeLockIsNotEmpty(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "unheld.lock")
 	if err := os.WriteFile(path, nil, 0o644); err != nil {
 		t.Fatalf("create lock file: %v", err)
 	}
-	if got := holderDescription(path); got == "" {
-		t.Fatal("holderDescription(an unheld lock) = \"\"; want non-empty fallback text")
+	if got := Holder(path); got == "" {
+		t.Fatal("Holder(an unheld lock) = \"\"; want non-empty fallback text")
 	}
 }

@@ -11,9 +11,8 @@ import (
 )
 
 // #NodeDefault (DESIGN D-DEF-2) is a partial of the fields a pod or vm writes: the §14.5 example's
-// `default:` validates, the entry default (D-DEF-4) is an ordinary entry of the map's own type, an
-// explicit null clears an inherited mount name (D-DEF-5), and identity or authorization is never a
-// field of it.
+// `default:` validates, the entry default (D-DEF-4) is an ordinary entry of the map's own type, no
+// shape takes a `null` (D-DEF-5), and identity or authorization is never a field of it.
 func TestNodeDefaultShape(t *testing.T) {
 	v := compileShipped(t)
 	ctx := cuecontext.New()
@@ -26,7 +25,7 @@ func TestNodeDefaultShape(t *testing.T) {
 	}
 	for _, ok := range []string{
 		`publish: {page: {}}, mount: {default: {type: "bind"}}`, // DESIGN §14.5's example
-		`mount: {cache: {path: "/var/cache/web", name: null}}`,  // D-DEF-5: null clears an inherited name
+		`mount: {site: {path: "/srv", name: "machine.site"}}`,   // D-VOL-2: an inner volume, by its dotted path
 		`mount: {data: {host: "$CHARLY_DATA_HOME/web", writable: true}}`,
 		`placement: {namespace: "web", pull_policy: "if_missing", node_selector: {zone: "a"}}`,
 		`placement: {pull_policy: "always"}`,
@@ -41,7 +40,6 @@ func TestNodeDefaultShape(t *testing.T) {
 	}
 	for _, bad := range []string{
 		`disposable: true`, // D-DEF-2: never authorization (design/negative/default-disposable.yaml)
-		`preemptible: true`,
 		`ephemeral: {ttl: "1h"}`,
 		`from: "web-box"`, // D-DEF-2: never identity
 		`connect: "x"`,
@@ -50,12 +48,21 @@ func TestNodeDefaultShape(t *testing.T) {
 		`placement: {pull_policy: "sometimes"}`,    // a closed pull policy
 		`placement: {pull_policy: "IfNotPresent"}`, // D-NAME-3: the cluster's own name is a row's native, never a word
 		`placement: {pull_policy: "Always"}`,
-		`concurrency: 0`,                      // a count is positive
+		`concurrency: 0`,               // a count is positive
+		`mount: {cache: {name: null}}`, // D-DEF-5: core takes a null out before the schema sees the node
+		`mount: {cache: null}`,
+		`publish: null`,
+		`mount: {cache: {name: "Not a ref"}}`, // D-VOL-2: a reference
 		`mount: {"Not_A_Name": {path: "/x"}}`, // entry keys are #Name
 	} {
 		if check(bad) == nil {
 			t.Errorf("#NodeDefault {%s} accepted", bad)
 		}
+	}
+	// D-VOL-2: the name of a mount references a node of the kind `volume`, and core reads the kind here.
+	name := v.LookupPath(cue.MakePath(cue.Def("#Mount"), cue.Str("name").Optional()))
+	if got := name.Attribute("ref"); got.Contents() != "volume" {
+		t.Errorf("#Mount.name references %q, want a volume", got.Contents())
 	}
 }
 

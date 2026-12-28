@@ -606,10 +606,12 @@ type CopyInput struct {
 
 // StoreKeyWire is the Go shape of #StoreKey: the `get` input, naming one store by its key.
 type StoreKeyWire struct {
-	Record  Name      `yaml:"record,omitempty" json:"record,omitempty"`
-	Content Digest    `yaml:"content,omitempty" json:"content,omitempty"`
-	State   *StateKey `yaml:"state,omitempty" json:"state,omitempty"`
-	Secret  Name      `yaml:"secret,omitempty" json:"secret,omitempty"`
+	Record  Name   `yaml:"record,omitempty" json:"record,omitempty"`
+	Content Digest `yaml:"content,omitempty" json:"content,omitempty"`
+	// Artifact is the digest of an #ArtifactRef (D-PROTO-22).
+	Artifact Digest    `yaml:"artifact,omitempty" json:"artifact,omitempty"`
+	State    *StateKey `yaml:"state,omitempty" json:"state,omitempty"`
+	Secret   Name      `yaml:"secret,omitempty" json:"secret,omitempty"`
 	// Config is the caller's own configuration section; its key is the empty struct,
 	// so presence is the whole key.
 	Config *struct{} `yaml:"config,omitempty" json:"config,omitempty"`
@@ -637,6 +639,8 @@ type StoreKeyWire struct {
 type StoreValueWire struct {
 	Record  *Opaque `yaml:"record,omitempty" json:"record,omitempty"`
 	Content *Base64 `yaml:"content,omitempty" json:"content,omitempty"`
+	// Artifact is the directory that holds a built image or disk (D-PROTO-22).
+	Artifact Directory `yaml:"artifact,omitempty" json:"artifact,omitempty"`
 	// State and Config are POINTERS so an empty record (`{}`) is still a present arm: a plain map
 	// with omitempty drops an empty value on encode, and the decoder then sees no arm at all.
 	State  *Opaque `yaml:"state,omitempty" json:"state,omitempty"`
@@ -691,6 +695,8 @@ type ReferencePlace struct {
 type PutInputWire struct {
 	Record  *Opaque `yaml:"record,omitempty" json:"record,omitempty"`
 	Content *Base64 `yaml:"content,omitempty" json:"content,omitempty"`
+	// Artifact is the directory that holds a built image or disk (D-PROTO-22).
+	Artifact Directory `yaml:"artifact,omitempty" json:"artifact,omitempty"`
 	// State is a POINTER so an empty record (`{}`) is still a present arm (see StoreValueWire).
 	State  *Opaque `yaml:"state,omitempty" json:"state,omitempty"`
 	Secret Base64  `yaml:"secret,omitempty" json:"secret,omitempty"`

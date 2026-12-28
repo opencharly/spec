@@ -15,7 +15,7 @@ import (
 // pluginRecordStore binds the record namespace before creating its directory.
 func (s *Store) pluginRecordStore(scope *Scope) (*Store, spec.Ref, error) {
 	if scope == nil || strings.TrimSpace(scope.RecordPlugin) == "" {
-		return nil, "", callerror.Errorf("denied", "record requires the host's calling plugin")
+		return nil, "", callerror.Errorf("internal", "record requires the host's calling plugin")
 	}
 	digest := sha256.Sum256([]byte(scope.RecordPlugin))
 	owner := spec.Ref(hex.EncodeToString(digest[:]))
