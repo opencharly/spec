@@ -222,6 +222,26 @@ var VmBackends = []string{
 	"krun",
 }
 
+// Drivers is the driver table (DESIGN §17.6, D-DRV-3): each driver word's row. A driver plugin reads its row
+// here.
+var Drivers = map[string]DriverRow{
+	"containerd":     {Subsystem: "pod", Form: []string{"image"}, Access: []string{"exec", "copy", "log", "console", "forward"}, Capture: []string{"filesystem"}, Grant: map[string]string{"gpu": "shared", "device": "shared"}, Bind: []string{"env", "secret", "network"}, Network_share: []string{"pod"}},
+	"docker":         {Subsystem: "pod", Form: []string{"image"}, Access: []string{"exec", "copy", "log", "console", "forward"}, Capture: []string{"filesystem"}, Grant: map[string]string{"gpu": "shared", "device": "shared"}, Bind: []string{"env", "secret", "network"}, Network_share: []string{"pod"}, Tool: "docker"},
+	"file":           {Subsystem: "secret"},
+	"gpg":            {Subsystem: "secret", Tool: "gpg"},
+	"k3s":            {Subsystem: "kubernetes", Access: []string{"exec", "copy", "log", "forward"}, Capture: []string{"filesystem"}, Bind: []string{"env", "secret", "network"}, Network_share: []string{"kubernetes"}, Tool: "k3s"},
+	"kind":           {Subsystem: "kubernetes", Access: []string{"exec", "copy", "log", "forward"}, Capture: []string{"filesystem"}, Bind: []string{"env", "secret", "network"}, Network_share: []string{"kubernetes"}, Tool: "kind"},
+	"krun":           {Subsystem: "vm", Form: []string{"image"}, Access: []string{"copy", "log", "console", "forward"}, Capture: []string{"filesystem"}, Grant: map[string]string{"gpu": "shared"}, Bind: []string{"env", "secret"}},
+	"libvirt":        {Subsystem: "vm", Form: []string{"disk"}, Access: []string{"exec", "copy", "log", "console", "display", "forward"}, Capture: []string{"filesystem", "process"}, Grant: map[string]string{"gpu": "exclusive", "device": "exclusive"}, Bind: []string{"env", "secret", "network"}, Network_share: []string{"vm"}, Tool: "virsh"},
+	"local":          {Subsystem: "local", Bind: []string{"env", "secret"}},
+	"pi":             {Subsystem: "agent", Form: []string{"image"}, Access: []string{"exec", "console"}, Bind: []string{"env", "secret"}, Tool: "pi"},
+	"podman":         {Subsystem: "pod", Form: []string{"image"}, Access: []string{"exec", "copy", "log", "console", "forward"}, Capture: []string{"filesystem", "process"}, Grant: map[string]string{"gpu": "shared", "device": "shared"}, Bind: []string{"env", "secret", "network"}, Network_share: []string{"pod"}, Tool: "podman"},
+	"qemu":           {Subsystem: "vm", Form: []string{"disk"}, Access: []string{"exec", "copy", "log", "console", "display", "forward"}, Capture: []string{"filesystem"}, Grant: map[string]string{"gpu": "exclusive", "device": "exclusive"}, Bind: []string{"env", "secret", "network"}, Network_share: []string{"vm"}},
+	"secret_service": {Subsystem: "secret"},
+	"tmux":           {Subsystem: "agent", Form: []string{"image"}, Access: []string{"exec", "console"}, Bind: []string{"env", "secret"}, Tool: "tmux"},
+	"volume":         {Subsystem: "volume"},
+}
+
 // FieldCovers is the schema's @covers markings (S9, D-DEF-6): each named-entry map's field label and the declaration kind and name its entry default expands over. The one resolver reads this table, so the expansion is schema data and core names no capability word (D-CORE-2).
 var FieldCovers = map[string]FieldCover{
 	"mount":   {Kind: "declare", Name: "mount"},

@@ -1667,6 +1667,7 @@ type WireArtifactRef struct {
 	Digest Digest `yaml:"digest,omitempty" json:"digest"`
 }
 
+// D-FORM-2; os, init: the values of the box's os and of the init it has for this form.
 type BuildInput struct {
 	Identity Ref `yaml:"identity,omitempty" json:"identity"`
 
@@ -1675,6 +1676,125 @@ type BuildInput struct {
 	Ir []Action `yaml:"ir,omitempty" json:"ir"`
 
 	Form string `yaml:"form,omitempty" json:"form"`
+
+	Os Opaque `yaml:"os,omitempty" json:"os"`
+
+	Init Opaque `yaml:"init,omitempty" json:"init"`
+
+	Entrypoint []Text `yaml:"entrypoint,omitempty" json:"entrypoint,omitempty"`
+
+	Label Labels `yaml:"label,omitempty" json:"label"`
+}
+
+// #Labels — the artifact's OCI label contract (§16.6): one label per concern, `ai.opencharly.<field>`,
+// each the JSON encoding of that concern's authoring definition.
+type Labels struct {
+	Box Ref `yaml:"box,omitempty" json:"box"`
+
+	Rev Rev `yaml:"rev,omitempty" json:"rev,omitempty"`
+
+	Tag RepositoryTag `yaml:"tag,omitempty" json:"tag,omitempty"`
+
+	Os Ref `yaml:"os,omitempty" json:"os"`
+
+	Service map[string]Service `yaml:"service,omitempty" json:"service,omitempty"`
+
+	Need Need `yaml:"need,omitempty" json:"need,omitempty"`
+
+	Use Use `yaml:"use,omitempty" json:"use,omitempty"`
+
+	Provide Provide `yaml:"provide,omitempty" json:"provide,omitempty"`
+
+	Step []LabelStep `yaml:"step,omitempty" json:"step,omitempty"`
+
+	Mount []LabelMount `yaml:"mount,omitempty" json:"mount,omitempty"`
+
+	Alias map[string]Alias `yaml:"alias,omitempty" json:"alias,omitempty"`
+
+	Skill []LabelSkillSpec `yaml:"skill,omitempty" json:"skill,omitempty"`
+}
+
+// D-REF-11: a commit of a repository, and a tag that is not one.
+type Rev string
+
+type RepositoryTag string
+
+// #Service — one service a candy runs, as DESIGN.cue writes it: init-neutral (D-CANDY-3), so it
+// names no init system and no unit; the `os`'s init renders it.
+type Service struct {
+	Exec InitNeutral `yaml:"exec,omitempty" json:"exec,omitempty"`
+
+	User Name `yaml:"user,omitempty" json:"user,omitempty"`
+
+	Restart string `yaml:"restart,omitempty" json:"restart,omitempty"`
+
+	After NameSet `yaml:"after,omitempty" json:"after,omitempty"`
+
+	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
+
+	WorkingDir AbsPath `yaml:"working_dir,omitempty" json:"working_dir,omitempty"`
+
+	SkillDir AbsPath `yaml:"skill_dir,omitempty" json:"skill_dir,omitempty"`
+
+	AgentDir AbsPath `yaml:"agent_dir,omitempty" json:"agent_dir,omitempty"`
+
+	Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
+
+	StopTimeout Duration `yaml:"stop_timeout,omitempty" json:"stop_timeout,omitempty"`
+}
+
+// The declared mount points the artifact carries, read from labels alone (D-CANDY-4).
+type LabelMount struct {
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Path GuestPath `yaml:"path,omitempty" json:"path"`
+
+	Lease string `yaml:"lease,omitempty" json:"lease,omitempty"`
+
+	Writable bool `yaml:"writable,omitempty" json:"writable,omitempty"`
+}
+
+// #GuestPath — where a mount lands in the box (DESIGN D-SCH-7): a literal absolute path, or one
+// relative to the home of the box's user (`~/`), which its os decides (`base_user`).
+type GuestPath string
+
+// #Alias — the command a host alias runs inside the deployment; absent, the alias's own name (D-CANDY-12).
+type Alias struct {
+	Command Name `yaml:"command,omitempty" json:"command,omitempty"`
+}
+
+// A skill the stack's composed chain carries: `name` is the `skill:` node's key, its identity in the
+// project, and the rest is that node's `#Skill` value.
+type LabelSkillSpec struct {
+	Name Name `yaml:"name,omitempty" json:"name"`
+
+	Description Text `yaml:"description,omitempty" json:"description"`
+
+	Location RelPath `yaml:"location,omitempty" json:"location"`
+
+	Family Name `yaml:"family,omitempty" json:"family"`
+
+	Category SkillCategoryWord `yaml:"category,omitempty" json:"category,omitempty"`
+
+	Trigger TextSet `yaml:"trigger,omitempty" json:"trigger,omitempty"`
+
+	Agent *SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
+
+	Owner Ref `yaml:"owner,omitempty" json:"owner,omitempty"`
+}
+
+// A path below a root names no variable and never leaves the root (D-SCH-7). The type says which root, so core
+// finds the files a node names by their type alone.
+type RelPath string
+
+type SkillCategoryWord string
+
+type TextSet []Text
+
+type SkillAgent struct {
+	Model Text `yaml:"model,omitempty" json:"model,omitempty"`
+
+	Tool TextSet `yaml:"tool,omitempty" json:"tool,omitempty"`
 }
 
 type BuildOutput struct {
@@ -3874,30 +3994,6 @@ type PackagingVariant struct {
 	Depend []string `yaml:"depend,omitempty" json:"depend,omitempty"`
 }
 
-// #Service — one service a candy runs, as DESIGN.cue writes it: init-neutral (D-CANDY-3), so it
-// names no init system and no unit; the `os`'s init renders it.
-type Service struct {
-	Exec InitNeutral `yaml:"exec,omitempty" json:"exec,omitempty"`
-
-	User Name `yaml:"user,omitempty" json:"user,omitempty"`
-
-	Restart string `yaml:"restart,omitempty" json:"restart,omitempty"`
-
-	After NameSet `yaml:"after,omitempty" json:"after,omitempty"`
-
-	Env map[string]string `yaml:"env,omitempty" json:"env,omitempty"`
-
-	WorkingDir AbsPath `yaml:"working_dir,omitempty" json:"working_dir,omitempty"`
-
-	SkillDir AbsPath `yaml:"skill_dir,omitempty" json:"skill_dir,omitempty"`
-
-	AgentDir AbsPath `yaml:"agent_dir,omitempty" json:"agent_dir,omitempty"`
-
-	Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
-
-	StopTimeout Duration `yaml:"stop_timeout,omitempty" json:"stop_timeout,omitempty"`
-}
-
 // MountYAML — a mount point a candy declares (DESIGN D-VOL-1): the guest path, the lease mode
 // a writer takes (D-VOL-6), whether this box writes it, and how a volume mounted here is filled
 // (D-PULL-1). Which volume it mounts, and where that volume is stored, is the deployment's
@@ -3911,10 +4007,6 @@ type MountPoint struct {
 
 	Pull []Pull `yaml:"pull,omitempty" json:"pull,omitempty"`
 }
-
-// #GuestPath — where a mount lands in the box (DESIGN D-SCH-7): a literal absolute path, or one
-// relative to the home of the box's user (`~/`), which its os decides (`base_user`).
-type GuestPath string
 
 type Pull map[string]any
 
@@ -4007,8 +4099,6 @@ type Port int64
 
 type Hostname string
 
-type TextSet []Text
-
 type Repo string
 
 // #AccountNumber is the number of a user or a group in a check (D-VERB-11). `root` has 0.
@@ -4016,11 +4106,6 @@ type AccountNumber int64
 
 // #Release — the CalVer form of a tag (D-REF-11).
 type Release string
-
-// D-REF-11: a commit of a repository, and a tag that is not one.
-type Rev string
-
-type RepositoryTag string
 
 // D-REF-3: the one written form of a repository reference, for every host and every document.
 type RepositoryRef string
@@ -4794,10 +4879,6 @@ type KeyWord string
 
 // A literal host path, or one relative to `~/` or to a root token (D-STORE-13).
 type HostPath string
-
-// A path below a root names no variable and never leaves the root (D-SCH-7). The type says which root, so core
-// finds the files a node names by their type alone.
-type RelPath string
 
 type VolumePath string
 
@@ -7937,8 +8018,6 @@ type MarketplaceFamily struct {
 	Profile []string `yaml:"profile,omitempty" json:"profile,omitempty"`
 }
 
-type SkillCategoryWord string
-
 type McpServer map[string]any
 
 type MarketplaceSettings struct {
@@ -8641,11 +8720,6 @@ type Export struct {
 	Path AbsPath `yaml:"path,omitempty" json:"path"`
 
 	Mode FileMode `yaml:"mode,omitempty" json:"mode,omitempty"`
-}
-
-// #Alias — the command a host alias runs inside the deployment; absent, the alias's own name (D-CANDY-12).
-type Alias struct {
-	Command Name `yaml:"command,omitempty" json:"command,omitempty"`
 }
 
 // #DriverWord is the word of a driver.
@@ -11078,12 +11152,6 @@ type SkillFields struct {
 	Owner Ref `yaml:"owner,omitempty" json:"owner,omitempty"`
 }
 
-type SkillAgent struct {
-	Model Text `yaml:"model,omitempty" json:"model,omitempty"`
-
-	Tool TextSet `yaml:"tool,omitempty" json:"tool,omitempty"`
-}
-
 type Skill struct {
 	Description Text `yaml:"description,omitempty" json:"description"`
 
@@ -11465,65 +11533,6 @@ type ResolvedCheck struct {
 	Node Ref `yaml:"node,omitempty" json:"node"`
 
 	Step LabelStep `yaml:"step,omitempty" json:"step"`
-}
-
-// The declared mount points the artifact carries, read from labels alone (D-CANDY-4).
-type LabelMount struct {
-	Name Name `yaml:"name,omitempty" json:"name"`
-
-	Path GuestPath `yaml:"path,omitempty" json:"path"`
-
-	Lease string `yaml:"lease,omitempty" json:"lease,omitempty"`
-
-	Writable bool `yaml:"writable,omitempty" json:"writable,omitempty"`
-}
-
-// A skill the stack's composed chain carries: `name` is the `skill:` node's key, its identity in the
-// project, and the rest is that node's `#Skill` value.
-type LabelSkillSpec struct {
-	Name Name `yaml:"name,omitempty" json:"name"`
-
-	Description Text `yaml:"description,omitempty" json:"description"`
-
-	Location RelPath `yaml:"location,omitempty" json:"location"`
-
-	Family Name `yaml:"family,omitempty" json:"family"`
-
-	Category SkillCategoryWord `yaml:"category,omitempty" json:"category,omitempty"`
-
-	Trigger TextSet `yaml:"trigger,omitempty" json:"trigger,omitempty"`
-
-	Agent *SkillAgent `yaml:"agent,omitempty" json:"agent,omitempty"`
-
-	Owner Ref `yaml:"owner,omitempty" json:"owner,omitempty"`
-}
-
-// #Labels — the artifact's OCI label contract (§16.6): one label per concern, `ai.opencharly.<field>`,
-// each the JSON encoding of that concern's authoring definition.
-type Labels struct {
-	Box Ref `yaml:"box,omitempty" json:"box"`
-
-	Rev Rev `yaml:"rev,omitempty" json:"rev,omitempty"`
-
-	Tag RepositoryTag `yaml:"tag,omitempty" json:"tag,omitempty"`
-
-	Os Ref `yaml:"os,omitempty" json:"os"`
-
-	Service map[string]Service `yaml:"service,omitempty" json:"service,omitempty"`
-
-	Need Need `yaml:"need,omitempty" json:"need,omitempty"`
-
-	Use Use `yaml:"use,omitempty" json:"use,omitempty"`
-
-	Provide Provide `yaml:"provide,omitempty" json:"provide,omitempty"`
-
-	Step []LabelStep `yaml:"step,omitempty" json:"step,omitempty"`
-
-	Mount []LabelMount `yaml:"mount,omitempty" json:"mount,omitempty"`
-
-	Alias map[string]Alias `yaml:"alias,omitempty" json:"alias,omitempty"`
-
-	Skill []LabelSkillSpec `yaml:"skill,omitempty" json:"skill,omitempty"`
 }
 
 // #StepInput — a node of the call, the authored steps to run against it, and the variables a stage
