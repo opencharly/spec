@@ -42,7 +42,6 @@ func TestDeploymentFields(t *testing.T) {
 		`{description: "a web server", ephemeral: ttl: "5m", concurrency: 2}`: true,
 		`{description: "a web server", ephemeral: true}`:                      false,
 		`{description: "a web server", ephemeral: {}}`:                        false,
-		`{description: "a web server", resume: "never"}`:                      false,
 		`{description: "a web server", update_gate: "restart_only"}`:          true,
 		`{description: "a web server", update_gate: "restart-only"}`:          false,
 		`{description: "a web server", driver: "podman"}`:                     false,
@@ -60,7 +59,7 @@ func TestDeploymentFields(t *testing.T) {
 func TestDeploymentDefaults(t *testing.T) {
 	root := schematest.Shipped(t)
 	for _, c := range []struct{ def, body, want string }{
-		{"#DeploymentFields", `{description: "d"}`, `{"description":"d","disposable":false,"preemptible":false,"resume":"always","update_gate":"full","concurrency":1}`},
+		{"#DeploymentFields", `{description: "d"}`, `{"description":"d","disposable":false,"update_gate":"full","concurrency":1}`},
 		{"#MachineFields", `{from: "web-box"}`, `{"from":"web-box","mount":{"default":{}}}`},
 		{"#DeploymentKindRow", `{create: {}}`, `{"create":{},"connect":[],"top":[],"admit":[],"beside":[],"drive":[],"content":false,"connect_create":false}`},
 		{"#Publication", `{}`, `{"address":"127.0.0.1"}`},

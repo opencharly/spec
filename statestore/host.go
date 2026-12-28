@@ -14,14 +14,13 @@ import (
 // `record` and host-supplied content on the one method-table service (D-PROTO-1). Charly's
 // server delegates these rows here, so the serving logic lives once, beside the store.
 //
-// PERMISSION (D-PROTO-12, the §4.6 "Permitted when" column): a `state` get, put or commit is allowed
-// only when "the caller's plugin owns that deployment's kind". The host derives that from the call it
-// serves — never from anything the plugin asserts — and hands it here as a Scope. A request with no
-// Scope, or one naming a deployment the scope does not cover, is answered PermissionDenied: the
-// table's `denied`.
+// STATE (D-ROLE-7): a `state` get, put or commit is for a deployment whose kind or driver the calling
+// plugin serves. The host derives that from the call it serves — never from anything the plugin
+// asserts (D-PROTO-12) — and hands it here as a Scope. A request with no Scope, or one naming a
+// deployment the scope does not cover, is `invalid`.
 //
 // CONFIG (the §4.6 `config` row, D-STORE-2): a `get` with the `config` key answers the caller's own
-// section of the local document, always permitted and read only. The host resolves that section from
+// section of the local document, read only. The host resolves that section from
 // the plugin the request's socket belongs to and hands it here in the Scope; a caller with no section
 // gets the empty record `{}`, a present arm.
 //
@@ -47,7 +46,7 @@ func (sc *Scope) section() spec.Opaque {
 	return sc.Config
 }
 
-func (sc *Scope) permits(identity spec.Ref) bool {
+func (sc *Scope) owns(identity spec.Ref) bool {
 	return sc != nil && sc.OwnsKind != nil && sc.OwnsKind(identity)
 }
 
@@ -77,8 +76,8 @@ func (s *Store) ServeGet(scope *Scope, in *pb.GetInput) (*pb.GetOutput, error) {
 	if key.State == nil {
 		return nil, unserved(unservedKey(key))
 	}
-	if !scope.permits(key.State.Identity) {
-		return nil, denied(key.State.Identity)
+	if !scope.owns(key.State.Identity) {
+		return nil, notOwned(key.State.Identity)
 	}
 	v, err := s.Get(*key.State)
 	if err != nil {
@@ -121,8 +120,8 @@ func (s *Store) ServePut(scope *Scope, in *pb.PutInput) (*pb.PutOutput, error) {
 	if err := json.Unmarshal(raw, &key); err != nil {
 		return nil, callerror.Errorf("invalid", "decode the state key: %v", err)
 	}
-	if !scope.permits(key.Identity) {
-		return nil, denied(key.Identity)
+	if !scope.owns(key.Identity) {
+		return nil, notOwned(key.Identity)
 	}
 	digest, err := s.Put(key, *put.State)
 	if err != nil {
@@ -165,8 +164,8 @@ func (s *Store) ServeCommit(scope *Scope, in *pb.CommitInput) (*pb.CommitOutput,
 	if err := json.Unmarshal(in.GetCommit(), &c); err != nil {
 		return nil, callerror.Errorf("invalid", "decode #CommitInput: %v", err)
 	}
-	if !scope.permits(c.Identity) {
-		return nil, denied(c.Identity)
+	if !scope.owns(c.Identity) {
+		return nil, notOwned(c.Identity)
 	}
 	if err := s.Commit(c); err != nil {
 		return nil, grpcError(err)
@@ -174,8 +173,8 @@ func (s *Store) ServeCommit(scope *Scope, in *pb.CommitInput) (*pb.CommitOutput,
 	return &pb.CommitOutput{}, nil
 }
 
-func denied(identity spec.Ref) error {
-	return callerror.Errorf("denied", "the calling plugin does not own the kind of deployment %q (D-PROTO-12)", identity)
+func notOwned(identity spec.Ref) error {
+	return callerror.Errorf("invalid", "the calling plugin serves neither the kind nor the driver of deployment %q (D-ROLE-7)", identity)
 }
 
 // unservedKey names the row of a key no store here answers; it is empty when the key names none.

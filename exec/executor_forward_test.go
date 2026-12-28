@@ -52,8 +52,8 @@ func TestForwardSendsAValidRequestAndReadsTheAddress(t *testing.T) {
 			t.Errorf("the request is no #ForwardInput: %v", err)
 		}
 	}
-	c.reply, c.err = nil, callerror.Errorf("denied", "no check")
-	if got, err := NewInProcExecutor(c, "").Forward(t.Context(), "", 1); err == nil || err.Error() != "denied: no check" {
+	c.reply, c.err = nil, callerror.Errorf("invalid", "no check")
+	if got, err := NewInProcExecutor(c, "").Forward(t.Context(), "", 1); err == nil || err.Error() != "invalid: no check" {
 		t.Errorf("a refusal was read as the address %q and %v", got, err)
 	}
 }

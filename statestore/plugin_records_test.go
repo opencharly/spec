@@ -24,10 +24,10 @@ func TestServePluginRecords(t *testing.T) {
 	a := &Scope{RecordPlugin: "github.com/example/plugin-a"}
 	b := &Scope{RecordPlugin: "github.com/example/plugin-b"}
 	in := &pb.PutInput{Put: []byte(`{"key":"cursor","record":{}}`)}
-	if _, err := s.ServeGet(nil, get); status.Code(err) != codes.PermissionDenied {
+	if _, err := s.ServeGet(nil, get); status.Code(err) != codes.Internal {
 		t.Fatal(err)
 	}
-	if _, err := s.ServePut(nil, in); status.Code(err) != codes.PermissionDenied {
+	if _, err := s.ServePut(nil, in); status.Code(err) != codes.Internal {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(s.recordDir); !errors.Is(err, os.ErrNotExist) {
@@ -143,7 +143,7 @@ func TestAPluginListsAndDeletesItsOwnRecords(t *testing.T) {
 	if err := s.deleteValue("owner", "../one"); err == nil || errors.Is(err, ErrNotFound) {
 		t.Errorf("a delete of a name that leaves the directory: %v", err)
 	}
-	if got := remove(nil, `{"record":"one-more"}`); got != codes.PermissionDenied {
+	if got := remove(nil, `{"record":"one-more"}`); got != codes.Internal {
 		t.Errorf("a delete by no plugin: %v", got)
 	}
 	for store, want := range map[string]codes.Code{"secret": codes.Unavailable, "state": codes.InvalidArgument} {
@@ -151,7 +151,7 @@ func TestAPluginListsAndDeletesItsOwnRecords(t *testing.T) {
 			t.Errorf("a list of %s: %v, want %v", store, err, want)
 		}
 	}
-	if _, err := s.ServeList(nil, &pb.ListInput{List: []byte(`{"store":"record"}`)}); status.Code(err) != codes.PermissionDenied {
+	if _, err := s.ServeList(nil, &pb.ListInput{List: []byte(`{"store":"record"}`)}); status.Code(err) != codes.Internal {
 		t.Errorf("a list by no plugin: %v", err)
 	}
 }

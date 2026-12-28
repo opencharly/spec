@@ -241,22 +241,50 @@ func TestEveryCheckMatchesDesignCue(t *testing.T) {
 	}
 }
 
-// storeRows returns the form of every row a CUE file gives the table of the stores, by its word.
-func storeRows(t *testing.T, where, src string) map[string]string {
+// rowForms returns the form of every row a CUE file gives a table, by its word. known is a word the table has, which
+// tells its rows from the constraint on them.
+func rowForms(t *testing.T, where, src, table, known string) map[string]string {
 	t.Helper()
 	file, err := parser.ParseFile(where, src)
 	if err != nil {
 		t.Fatalf("%s: %v", where, err)
 	}
 	for _, decl := range file.Decls {
-		if field, ok := decl.(*ast.Field); ok && fieldName(field.Label) == "_store" {
-			if table, ok := field.Value.(*ast.StructLit); ok && fieldForms(t, where, table.Elts)["content"] != "" {
-				return fieldForms(t, where, table.Elts)
+		if field, ok := decl.(*ast.Field); ok && fieldName(field.Label) == table {
+			if rows, ok := field.Value.(*ast.StructLit); ok && fieldForms(t, where, rows.Elts)[known] != "" {
+				return fieldForms(t, where, rows.Elts)
 			}
 		}
 	}
-	t.Fatalf("%s has no table of the stores with a row for `content`", where)
+	t.Fatalf("%s has no table %s with a row for `%s`", where, table, known)
 	return nil
+}
+
+// storeRows returns the form of every row a CUE file gives the table of the stores, by its word.
+func storeRows(t *testing.T, where, src string) map[string]string {
+	t.Helper()
+	return rowForms(t, where, src, "_store", "content")
+}
+
+// TestEveryMethodRowMatchesDesignCue holds the method table, which the service is rendered from, to the one of
+// DESIGN.cue: the same words, and for each its role, its input, its output and whether it streams (D-PROTO-1).
+func TestEveryMethodRowMatchesDesignCue(t *testing.T) {
+	src, err := os.ReadFile("method_table.cue")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := rowForms(t, "method_table.cue", string(src), "method", "validate")
+	want := rowForms(t, "DESIGN.cue", designCue(t), "_method", "validate")
+	for word, form := range want {
+		if got[word] != form {
+			t.Errorf("the method %s is %q, and DESIGN.cue has %s", word, got[word], form)
+		}
+	}
+	for word := range got {
+		if want[word] == "" {
+			t.Errorf("the method %s is no row of DESIGN.cue", word)
+		}
+	}
 }
 
 // servedStores returns the rows of store.cue.

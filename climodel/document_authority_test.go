@@ -18,7 +18,7 @@ func TestRepositoryDirectiveAdmission(t *testing.T) {
 		{name: "driver label inside opaque node", source: project},
 		{name: "project defaults are not keeper directive", source: project + "default: {image_registry: ghcr.io/example}\n"},
 		{name: "ordinary import", source: project + "import: {base: {path: ../base}}\n"},
-		{name: "keeper selector", source: "driver: {pod: bubblewrap}\n", rejected: "driver"},
+		{name: "keeper selector", source: "driver: {pod: docker}\n", rejected: "driver"},
 		{name: "explicit empty selector", source: "driver: {}\n", rejected: "driver"},
 		{name: "null selector", source: "driver: null\n", rejected: "driver"},
 		{name: "resource", source: "resource: {worker: {cpu: core}}\n", rejected: "resource"},
@@ -53,7 +53,7 @@ func TestRepositoryDirectiveAdmission(t *testing.T) {
 }
 
 func TestRepositoryDirectiveRejectsDocumentStream(t *testing.T) {
-	file, err := yaml.Extract("charly.yml", []byte("example: {}\n---\ndriver: {pod: bubblewrap}\n"))
+	file, err := yaml.Extract("charly.yml", []byte("example: {}\n---\ndriver: {pod: docker}\n"))
 	if err != nil {
 		t.Fatal(err)
 	}

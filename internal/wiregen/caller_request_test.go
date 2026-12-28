@@ -64,7 +64,7 @@ func TestSignedCallerRequest(t *testing.T) {
 		"missing-form":     {"header": header, "build": map[string]any{"identity": "pod.web"}},
 		"missing-identity": {"header": header, "build": map[string]any{"form": "image"}},
 		"unknown-form":     {"header": header, "build": map[string]any{"identity": "pod.web", "form": "tarball"}},
-		"provider-only":    {"header": header, "build": map[string]any{"identity": "pod.web", "form": "image", "provider": "bubblewrap"}},
+		"provider-only":    {"header": header, "build": map[string]any{"identity": "pod.web", "form": "image", "provider": "docker"}},
 		"provider-ir":      {"header": header, "build": map[string]any{"identity": "pod.web", "form": "image", "ir": []any{}}},
 		"legacy-envelope":  {"header": header, "build": map[string]any{"boxes": []string{"web"}}},
 		"nontarget-state":  {"header": header, "transition": map[string]any{"identity": "pod.web", "to": "paused"}},

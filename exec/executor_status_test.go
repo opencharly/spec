@@ -20,7 +20,7 @@ type host struct {
 	err error
 }
 
-var fromAnExistingPlugin = []byte(`{"code":"denied","message":"from the reply"}`)
+var fromAnExistingPlugin = []byte(`{"code":"invalid","message":"from the reply"}`)
 
 func (h host) Forward(context.Context, *pb.ForwardInput, ...grpc.CallOption) (*pb.ForwardOutput, error) {
 	return &pb.ForwardOutput{Forward: []byte(`{"address":"127.0.0.1:1"}`), ErrorJson: fromAnExistingPlugin}, h.err

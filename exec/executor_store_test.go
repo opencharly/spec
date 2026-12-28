@@ -168,13 +168,13 @@ func TestGetReturnsTheCallersOwnConfigSection(t *testing.T) {
 	}
 }
 
-// TestGetReturnsTheHostsRefusal: a `get` the host denies comes back as the host's status, never as
+// TestGetReturnsTheHostsRefusal: a `get` the host refuses comes back as the host's status, never as
 // an empty value (D-PROTO-12).
 func TestGetReturnsTheHostsRefusal(t *testing.T) {
 	e := newHostStore(t, nil)
 	_, err := e.Get(context.Background(), spec.StoreKeyWire{State: &spec.StateKey{Identity: "comfyui", Name: "binding"}})
-	if status.Code(err) != codes.PermissionDenied {
-		t.Fatalf("Get state with no scope: %v, want PermissionDenied", err)
+	if status.Code(err) != codes.InvalidArgument {
+		t.Fatalf("Get state with no scope: %v, want InvalidArgument", err)
 	}
 }
 
@@ -251,7 +251,7 @@ func TestPutReturnsTheHostsRefusal(t *testing.T) {
 	e := newHostStore(t, nil)
 	record := spec.Opaque{}
 	_, err := e.Put(context.Background(), spec.PutInputWire{State: &record, Key: spec.StateKey{Identity: "web", Name: "ephemeral"}})
-	if status.Code(err) != codes.PermissionDenied {
-		t.Fatalf("Put state with no scope: %v, want PermissionDenied", err)
+	if status.Code(err) != codes.InvalidArgument {
+		t.Fatalf("Put state with no scope: %v, want InvalidArgument", err)
 	}
 }

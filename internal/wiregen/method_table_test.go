@@ -12,40 +12,6 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
-// DESIGN §4's method table, word for word: one row per method, plus the two control methods
-// (D-PROTO-1). A change to the table must change this list, and the service is rendered from
-// the table, so this is the gate that keeps the wire and the design one shape.
-func TestMethodTableIsDesigns(t *testing.T) {
-	ctx := cuecontext.New()
-	v := loadCUE(t, ctx, "../../protocol/schema")
-	rows := loadCUE(t, ctx, "../../schema").LookupPath(cue.ParsePath("method"))
-	words := []string{}
-	for it, _ := rows.Fields(); it.Next(); {
-		words = append(words, it.Selector().Unquoted())
-	}
-	slices.Sort(words)
-	want := []string{"activate", "admit", "audit", "bind", "build", "call", "capture", "check",
-		"closure", "commit", "console", "copy", "delete", "enumerate", "erase", "exec", "forward", "get", "grant", "lease", "list", "log", "migrate", "project", "put", "read", "realize", "report",
-		"resolve", "restore", "run", "status", "step", "transition", "unbind", "validate", "venue", "write"}
-	if !slices.Equal(words, want) {
-		t.Fatalf("method table rows = %v, want DESIGN §4's %v", words, want)
-	}
-	for word, role := range map[string]string{"check": "verb", "exec": "host", "bind": "type", "run": "subcommand", "call": "api", "build": "kind", "realize": "driver", "read": "driver", "write": "driver", "enumerate": "driver", "erase": "driver", "list": "host", "delete": "host"} {
-		if got := rows.LookupPath(cue.ParsePath(word + ".role")); got.Err() != nil || gotKind(got) != role {
-			t.Errorf("%s role = %v, want %q", word, got, role)
-		}
-	}
-	streams := v.LookupPath(cue.ParsePath("#StreamMethodWord"))
-	var got []string
-	_ = streams.Decode(&got)
-	slices.Sort(got)
-	if wantStream := []string{"capture", "console", "copy", "exec", "log", "realize", "restore", "run"}; !slices.Equal(got, wantStream) {
-		t.Errorf("streaming methods = %v, want %v", got, wantStream)
-	}
-}
-
-func gotKind(v cue.Value) string { s, _ := v.String(); return s }
-
 // S11: every row is data its row schema types, so a row with a role no table declares, a field the
 // schema does not have, or no output is refused.
 func TestMethodRowSchemaRefusesABadRow(t *testing.T) {

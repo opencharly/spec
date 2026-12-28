@@ -85,8 +85,8 @@ func TestACallFailsWithItsError(t *testing.T) {
 // TestAnErrorInTheReplyIsRead: an existing plugin answers with the status OK and its #Error in the reply.
 func TestAnErrorInTheReplyIsRead(t *testing.T) {
 	for reply, want := range map[string]spec.Error{
-		`{"code":"denied","message":"no check","identity":"web"}`: {Code: "denied", Message: "no check", Identity: "web"},
-		`{"message":"no code"}`:                                   {Code: "internal"},
+		`{"code":"conflict","message":"no check","identity":"web"}`: {Code: "conflict", Message: "no check", Identity: "web"},
+		`{"message":"no code"}`: {Code: "internal"},
 	} {
 		var got *callerror.Error
 		if !errors.As(callerror.Received(nil, []byte(reply)), &got) || got.Said.Code != want.Code || want.Message != "" && !reflect.DeepEqual(got.Said, want) {

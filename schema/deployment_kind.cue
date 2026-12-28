@@ -89,8 +89,6 @@ _targetStateWord: [for w, r in _state if r.target {w}]
 	description!: #Text
 	step?:        [...#DeploymentStep]
 	disposable:   *false | bool
-	preemptible:  *false | bool
-	resume:       *"always" | "on_success" // D-HW-4: when a preemptible holder a lease stopped is started again
 	update_gate:  *"full" | or(_updateGateWord)
 	concurrency:  *1 | #Count // how many alongside nodes realize at once (D-NEST-5)
 	instrument?:  {[#Name]: #Instrument} // recordings attached to the run
