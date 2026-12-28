@@ -19,8 +19,6 @@ _fileTypeWord: [for w, _ in _fileType {w}]
 _requestMethod: [#Word]: #NativeRow
 _requestMethod: {get: {native: "GET"}, post: {native: "POST"}, put: {native: "PUT"}, delete: {native: "DELETE"}, head: {native: "HEAD"}} @vocab(spec)
 _requestMethodWord: [for w, _ in _requestMethod {w}]
-_bus: {session: {}, system: {}} @vocab(spec)
-_busWord: [for w, _ in _bus {w}]
 // D-VERB-7: each verb arm declares the phases it can observe, and the first is a check's phase
 // unless the check writes another. Every fact verb observes the built artifact as well as a
 // deployment, because the artifact's instance starts the init and services it declares; only a
@@ -46,10 +44,10 @@ _busWord: [for w, _ in _bus {w}]
 #ProtocolVerbAlt: {
 	http:    {http!: #HttpCheck, #DeploymentPhase...}
 	kube:    {kube!: #KubeCheck, #DeploymentPhase...}
-	cdp:     {cdp!: #CdpCheck, #DeploymentPhase...}
-	dbus:    {dbus!: #DbusCheck, #DeploymentPhase...}
+	cdp:     {cdp!: #Opaque, #DeploymentPhase...} // S10: the input is a definition of plugin-cdp (D-SCH-11)
+	dbus:    {dbus!: #Opaque, #DeploymentPhase...} // S10: the input is a definition of plugin-dbus (D-SCH-11)
 	mcp:     {mcp!: #McpCheck, #DeploymentPhase...}
-	display: {display!: #DisplayCheck, #DeploymentPhase...}
+	display: {display!: #Opaque, #DeploymentPhase...} // S10: the input is a definition of plugin-display (D-SCH-11)
 }
 #VerbAlt: {#FactVerbAlt..., #ProtocolVerbAlt...} // D-VERB-6: a verb is a fact or a protocol, nothing else
 #Verb: or([for _, a in #VerbAlt {a}])
@@ -105,26 +103,6 @@ _busWord: [for w, _ in _bus {w}]
 #KubeCheckResource: {kind!: #Text, name!: #Text, namespace?: #Label, ready: *true | bool, value?: #Matcher}
 #KubeCheckRaw:      {path!: #Text, value?: #Matcher}
 #KubeCheckPod:      {namespace?: #Label}
-#CdpCheckAlt: {
-	status:     {status!: #CdpCheckEndpoint}
-	tab:        {tab!: #CdpCheckEndpoint}
-	text:       {text!: #CdpCheckText}
-	screenshot: {screenshot!: #CdpCheckScreenshot}
-}
-#CdpCheck: or([for _, a in #CdpCheckAlt {a}])
-// D-CAP-8: the browser is reached by the name of the endpoint the stack provides for it. D-VERB-1: a
-// `url` is loaded in a page of the check's own, which is gone when the check ends; no open tab changes.
-#CdpCheckEndpoint:   {endpoint!: #Name}
-#CdpCheckText:       {endpoint!: #Name, url!: #Url}
-#CdpCheckScreenshot: {endpoint!: #Name, url?: #Url}
-#DbusCheckAlt: {
-	name:     {name!: #DbusCheckName}
-	property: {property!: #DbusCheckProperty}
-}
-#DbusCheck: or([for _, a in #DbusCheckAlt {a}])
-// `name` absent lists the bus's names; present asserts that name owns the bus (D-NAME-1).
-#DbusCheckName:     {bus: *"session" | or(_busWord), name?: #Text}
-#DbusCheckProperty: {bus: *"session" | or(_busWord), service!: #Text, path!: #AbsPath, interface!: #Text, name!: #Text}
 #McpCheckAlt: {
 	ping: {ping!: #McpCheckEndpoint}
 	tool: {tool!: #McpCheckTool}
@@ -136,31 +114,3 @@ _busWord: [for w, _ in _bus {w}]
 // observation keeps its singular key).
 #McpCheckTool: {endpoint!: #Name, name?: #Text}
 #McpCheckCall: {endpoint!: #Name, tool!: #Text, config?: #Opaque} // S10: the tool's own input
-// One observation of a screen, over whatever display transport the venue serves (VNC, SPICE, a
-// compositor, an IP-KVM): what it shows or holds. A recording is `instrument`; a judgement about a
-// screen is a `harness_check` whose `evidence` includes `display`. D-VERB-1: no operation presses a key,
-// moves a window or starts a program; an action on a screen is the command of a `run:` step.
-// D-VERB-4: one operation key per arm. These are the operations authored documents dispatch
-// through the display check; a compositor-specific operation stays with the compositor that owns it.
-#DisplayCheckAlt: {
-	status:     {status!: {}}
-	screenshot: {screenshot!: #DisplayScreenshot}
-	window:     {window!: #DisplayWindow}
-	clipboard:  {clipboard!: {}}
-	surface:    {surface!: #DisplaySurface}
-	screen:     {screen!: #DisplayScreen}
-}
-#DisplayCheck: or([for _, a in #DisplayCheckAlt {a}])
-#DisplayWindow:  {app_id?: #Text, title?: #Text}
-#DisplayScreenshot: {
-	artifact?:            #AbsPath
-	artifact_min_bytes?:  #Count
-	artifact_min_dimensions?: #Text
-	artifact_not_uniform?:    bool
-	artifact_contains_text?:  #Text
-}
-// The compositor's own surfaces, named as CONCEPTS rather than as one compositor's operations: a
-// layer-shell surface (a bar, a background, an overlay, a launcher) and an output. The operation
-// that lists them is the compositor's; what the design asserts is the surface itself.
-#DisplaySurface:  {name?: #Text, #PresenceFields..., width?: #Count, height?: #Count}
-#DisplayScreen:   {name?: #Text, #PresenceFields..., width?: #Count, height?: #Count}
