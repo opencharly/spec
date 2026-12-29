@@ -88,7 +88,8 @@ func overSSH(ex spec.DeployExecutor) bool {
 	return guest
 }
 
-// afterFirstByte calls seen at the first byte that is written to it, and hands on what comes after that byte.
+// afterFirstByte calls seen at the first byte that is written to it, and hands on what comes after that byte. No write to
+// it is empty.
 type afterFirstByte struct {
 	io.Writer
 	seen    func()
@@ -96,7 +97,7 @@ type afterFirstByte struct {
 }
 
 func (a *afterFirstByte) Write(p []byte) (int, error) {
-	if a.skipped || len(p) == 0 {
+	if a.skipped {
 		return a.Writer.Write(p)
 	}
 	a.skipped = true

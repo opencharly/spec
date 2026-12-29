@@ -198,6 +198,25 @@ func TestForwardSaysWhatIsMissing(t *testing.T) {
 	}
 }
 
+// endedCall is a venue whose answer comes when the call has ended.
+type endedCall struct {
+	ShellExecutor
+	end func()
+}
+
+func (e endedCall) RunCapture(context.Context, string) (string, string, int, error) {
+	e.end()
+	return "", "", 0, nil
+}
+
+// TestACallThatEndedGetsNoAddress, although the venue has the program for it.
+func TestACallThatEndedGetsNoAddress(t *testing.T) {
+	ctx, end := context.WithCancel(within(t))
+	if address, err := Forward(ctx, endedCall{end: end}, "127.0.0.1", 1); err == nil || address != "" {
+		t.Errorf("%q, %v", address, err)
+	}
+}
+
 // TestAConnectionToAVenueThatWentAwayCloses, and the next one does not wait for it.
 func TestAConnectionToAVenueThatWentAwayCloses(t *testing.T) {
 	host, port := anEcho(t)
