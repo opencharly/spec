@@ -373,7 +373,7 @@ func TestTheErrorOfTheConnectionIsKept(t *testing.T) {
 func TestTheLastOfTheOutputIsHandedOn(t *testing.T) {
 	shell := aFarShell("77", func(_ context.Context, word string, stdio spec.Stdio) (int, error) {
 		_, _ = io.Copy(io.Discard, stdio.In)
-		_, _ = io.WriteString(stdio.Err, word+" runs\nbasic")
+		_, _ = io.WriteString(stdio.Err, "basic")
 		return 255, nil
 	})
 	var says strings.Builder
@@ -422,6 +422,8 @@ func TestTheWordsOfTheShellAreNoOutput(t *testing.T) {
 	}{
 		"each word":             {"before\n" + word + " started 12\n" + word + " runs\nof charly\nch" + word + " ended 3\nafter " + word + " runs\n", "before\nof charly\nchafter " + word + " runs\n", "before\n", true, false},
 		"one that speaks":       {word + " started 12\n" + word + " runs\nout" + word + " ended 3\nafter\n", "out", "", true, true},
+		"started again":         {word + " started 12\n" + word + " runs\n" + word + " started 13\nout\n", "out\n", "", true, false},
+		"runs again":            {word + " started 12\n" + word + " runs\n" + word + " runs\nout\n", "out\n", "", true, false},
 		"no word":               {"refused ch", "refused ch", "refused ch", false, false},
 		"the end of one":        {word + " started 12\nout " + word + " en", "out " + word + " en", "", false, false},
 		"a beginning in itself": {word + " started 12\nchchcharly-charly-" + word + " ended 0\n", "chchcharly-charly-", "", true, false},

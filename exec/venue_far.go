@@ -223,11 +223,11 @@ func (w *farWords) Write(p []byte) (int, error) {
 		w.held = w.held[len(line)+1:]
 		says, number, _ := strings.Cut(strings.TrimPrefix(string(line), w.word+" "), " ")
 		n, _ := strconv.Atoi(number)
-		switch says {
-		case "started":
+		switch { // in their order only: a command can find the words out, and write one itself
+		case !w.there:
 			w.there = true
 			w.started <- n
-		case "runs":
+		case says == "runs" && !w.runs:
 			w.runs = true
 		default:
 			w.over = true
