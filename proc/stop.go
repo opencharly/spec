@@ -267,11 +267,28 @@ func (s *Stop) signal(sig syscall.Signal) error {
 }
 
 // IsForegroundTerminal reports whether f is this process's controlling terminal and this
-// process's group is its foreground group: only then may it change the terminal, or hand it to a child.
+// process's group is its foreground group, so that it may hand the terminal to a child.
 func IsForegroundTerminal(f *os.File) bool {
+	group, controls := foregroundGroup(f)
+	return controls && group == syscall.Getpgrp()
+}
+
+// IsBackgroundTerminal reports whether f is this process's controlling terminal and another
+// group is its foreground group. The kernel stops a process that changes a terminal from there.
+// It is false for a terminal that does not control this process, as under `su -c`: any process
+// that has one open may change it.
+func IsBackgroundTerminal(f *os.File) bool {
+	group, controls := foregroundGroup(f)
+	return controls && group != syscall.Getpgrp()
+}
+
+// foregroundGroup is the process group in the foreground of f, when f is this process's
+// controlling terminal. The kernel tells the group to no other process: one of another session that
+// has the terminal open gets ENOTTY.
+func foregroundGroup(f *os.File) (group int, controls bool) {
 	var pgrp int32
 	_, _, errno := syscall.Syscall(syscall.SYS_IOCTL, f.Fd(), syscall.TIOCGPGRP, uintptr(unsafe.Pointer(&pgrp)))
-	return errno == 0 && int(pgrp) == syscall.Getpgrp()
+	return int(pgrp), errno == 0
 }
 
 // takeForeground makes this process's group the foreground group of terminal f again. A

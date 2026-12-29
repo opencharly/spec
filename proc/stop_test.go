@@ -264,7 +264,7 @@ func TestStopEveryCallLeadsItsOwnGroup(t *testing.T) {
 // A terminal that is not the caller's controlling terminal is not handed to the child: the child
 // runs in its own group with that terminal as an ordinary stdin.
 func TestStopDoesNotHandOverATerminalTheCallerDoesNotControl(t *testing.T) {
-	_, replica := openPty(t)
+	replica := openPty(t)
 	cmd := exec.CommandContext(context.Background(), "sh", "-c", "exit 0")
 	cmd.Stdin = replica
 	s := Bind(cmd, time.Second)
@@ -306,6 +306,61 @@ func TestStopHandsTheForegroundTerminalToTheChild(t *testing.T) {
 	}
 }
 
+// A terminal has a foreground and a background only for a process that it controls. The helper is
+// the leader of a session of its own whose controlling terminal is its stdin. What it starts in one more session has
+// that terminal open, and is not controlled by it.
+func TestWhoHasTheTerminal(t *testing.T) {
+	who := func(f *os.File) string {
+		return fmt.Sprintf("foreground=%v background=%v", IsForegroundTerminal(f), IsBackgroundTerminal(f))
+	}
+	helper := func(role string, stdin *os.File, how syscall.SysProcAttr) (string, error) {
+		cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run", "^TestWhoHasTheTerminal$")
+		cmd.Env, cmd.Stdin, cmd.SysProcAttr = append(os.Environ(), "SPEC_PROC_TERMINAL_HELPER="+role), stdin, &how
+		out, err := cmd.CombinedOutput()
+		return string(out), err
+	}
+	switch os.Getenv("SPEC_PROC_TERMINAL_HELPER") {
+	case "another session":
+		fmt.Println("in a session of its own:", who(os.Stdin))
+		return
+	case "leader":
+		fmt.Println("at first:", who(os.Stdin))
+		out, err := helper("another session", os.Stdin, syscall.SysProcAttr{Setsid: true}) // as under setsid(1) and su -c
+		if err != nil {
+			t.Fatal(err)
+		}
+		fmt.Print(out)
+		other := exec.CommandContext(t.Context(), "sleep", "60")
+		other.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Foreground: true, Ctty: 0}
+		if err := other.Start(); err != nil {
+			t.Fatal(err)
+		}
+		fmt.Println("after another took it:", who(os.Stdin))
+		_ = other.Process.Kill()
+		_ = other.Wait()
+		return
+	}
+	replica := openPty(t)
+	const neither = "foreground=false background=false"
+	if got := who(replica); got != neither {
+		t.Errorf("a terminal that does not control this process: %s", got)
+	}
+	file, err := os.Open(os.Args[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = file.Close() }()
+	if got := who(file); got != neither {
+		t.Errorf("a file: %s", got)
+	}
+	out, err := helper("leader", replica, syscall.SysProcAttr{Setsid: true, Setctty: true})
+	for _, says := range []string{"at first: foreground=true background=false\n", "in a session of its own: " + neither + "\n", "after another took it: foreground=false background=true\n"} {
+		if err != nil || !strings.Contains(out, says) {
+			t.Errorf("a terminal that controls a process: %v, want %q in\n%s", err, says, out)
+		}
+	}
+}
+
 // The close ladder (ShutdownProcessGroup) keeps its order on the shared sequence: after the stdin
 // stage, the group gets SIGTERM, then, after the grace, SIGKILL.
 func TestShutdownProcessGroupSignalsTermThenKill(t *testing.T) {
@@ -335,9 +390,9 @@ func TestShutdownProcessGroupSignalsTermThenKill(t *testing.T) {
 	}
 }
 
-// openPty returns a pseudo-terminal pair; the replica side is a real terminal device that is not
+// openPty is the replica side of a pseudo-terminal: a real terminal device that is not
 // this process's controlling terminal.
-func openPty(t *testing.T) (*os.File, *os.File) {
+func openPty(t *testing.T) *os.File {
 	t.Helper()
 	master, err := os.OpenFile("/dev/ptmx", os.O_RDWR|unix.O_NOCTTY, 0)
 	if err != nil {
@@ -356,7 +411,7 @@ func openPty(t *testing.T) (*os.File, *os.File) {
 		t.Fatalf("open pty replica: %v", err)
 	}
 	t.Cleanup(func() { _ = replica.Close() })
-	return master, replica
+	return replica
 }
 
 // A dead group member nobody has collected yet can no longer run, so the stop does not wait out
