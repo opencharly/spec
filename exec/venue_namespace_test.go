@@ -198,7 +198,7 @@ func TestAVenueWithoutAParentRunsNothing(t *testing.T) {
 // its name.
 func TestAContainerIsAskedForItsUserWhereItIs(t *testing.T) {
 	calls := filepath.Join(t.TempDir(), "calls")
-	anEngine(t, "podman", `echo "$GUEST $*" >> `+calls+`
+	anEngine(t, "podman", `printf '%s\n' "$GUEST $*" >> `+calls+`
 case "$*" in
 "inspect --type container "*web) echo '1000:1000|HOME=/home/user' ;;
 *) `+runsInWeb+` ;;
@@ -244,7 +244,7 @@ esac`)
 // account runs the command.
 func TestACommandAsAnotherAccountAsksForNoUser(t *testing.T) {
 	calls := filepath.Join(t.TempDir(), "calls")
-	anEngine(t, "podman", `echo "$*" >> `+calls+`
+	anEngine(t, "podman", `printf '%s\n' "$*" >> `+calls+`
 case "$1" in inspect) echo '1000:1000|HOME=/home/user' ;; *) `+runsInWeb+` ;; esac`)
 	for name, run := range map[string]func(spec.DeployExecutor) (int, error){
 		"a run": func(ex spec.DeployExecutor) (int, error) {

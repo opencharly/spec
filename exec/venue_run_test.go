@@ -30,7 +30,7 @@ func inputVenues(t *testing.T) map[string]spec.DeployExecutor {
 	t.Helper()
 	dir := t.TempDir()
 	for tool, script := range map[string]string{
-		"ssh":    "while [ \"$1\" != guest ] && [ \"$1\" != test@guest ]; do [ \"$1\" != -p ] || export GUEST_PORT=\"$2\"; shift; done\nshift\ntrap 'exit 255' TERM\nexec 3<&0\nsetsid -w sh -c \"$*\" <&3 3<&- &\nwait $!\n",
+		"ssh":    "while [ \"$1\" != guest ] && [ \"$1\" != test@guest ]; do [ \"$1\" != -p ] || export GUEST_PORT=\"$2\"; shift; done\nshift\ntrap 'exit 255' TERM\nexec 3<&0\nsetsid -w sh -c \"$*\" <&3 3<&- &\nexec 2>/dev/null\nwait $!\n",
 		"podman": "while [ \"$1\" != web ]; do shift; done\nshift\nexec setsid -w \"$@\"\n",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, tool), []byte("#!/bin/sh\n"+script), 0o700); err != nil {
