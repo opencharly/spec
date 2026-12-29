@@ -55,6 +55,9 @@ func (ShellExecutor) RunStream(_ context.Context, script string) (int, error) {
 
 // --- SSHExecutor (over ssh) ---
 func (e *SSHExecutor) RunInteractive(_ context.Context, script string) (int, error) {
+	if err := noLiveVariables(e.Env); err != nil {
+		return -1, err
+	}
 	args := e.SSHBaseArgs()
 	args = append(args, "-t") // -t forces a remote PTY
 	if script != "" {
@@ -68,6 +71,9 @@ func (e *SSHExecutor) RunInteractive(_ context.Context, script string) (int, err
 }
 
 func (e *SSHExecutor) RunStream(_ context.Context, script string) (int, error) {
+	if err := noLiveVariables(e.Env); err != nil {
+		return -1, err
+	}
 	args := e.SSHBaseArgs()
 	args = append(args, script) // no -t: streamed output, no remote PTY
 	cmd := exec.Command("ssh", args...)
@@ -78,6 +84,9 @@ func (e *SSHExecutor) RunStream(_ context.Context, script string) (int, error) {
 
 // --- NestedExecutor (through a jump: container-in-vm etc.) ---
 func (n *NestedExecutor) RunInteractive(ctx context.Context, script string) (int, error) {
+	if err := noLiveVariables(n.Env); err != nil {
+		return -1, err
+	}
 	if n.Parent == nil {
 		return -1, fmt.Errorf("NestedExecutor: nil Parent")
 	}
@@ -89,6 +98,9 @@ func (n *NestedExecutor) RunInteractive(ctx context.Context, script string) (int
 }
 
 func (n *NestedExecutor) RunStream(ctx context.Context, script string) (int, error) {
+	if err := noLiveVariables(n.Env); err != nil {
+		return -1, err
+	}
 	if n.Parent == nil {
 		return -1, fmt.Errorf("NestedExecutor: nil Parent")
 	}

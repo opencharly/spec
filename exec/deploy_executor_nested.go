@@ -249,6 +249,8 @@ func (j NestedJump) String() string {
 type NestedExecutor struct {
 	Parent spec.DeployExecutor
 	Jump   NestedJump
+	// Env is the variables of every command, sent to the shell of the venue on its stdin.
+	Env map[string]string
 }
 
 // Venue returns "nested:<Jump>/<parentVenue>". The parent venue is
@@ -352,7 +354,7 @@ func (n *NestedExecutor) classified(stdout, stderr string, exit int, rerr error)
 // already comes from the image's ENV directives, and the container has no candy
 // env.d of its own to source.
 func (n *NestedExecutor) prepareJump(script string, asRoot bool) (string, error) {
-	return wrapWithJump(n.Jump, n.withPreamble(script), asRoot)
+	return wrapWithJump(n.Jump, n.withPreamble(exports(n.Env)+script), asRoot)
 }
 
 // withPreamble is script as the far side of the jump runs it.

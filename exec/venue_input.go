@@ -38,6 +38,7 @@ func (s ShellExecutor) runCaptureInput(ctx context.Context, script string, input
 
 // The guest's shell gets the script as an argument, because the input has its stdin.
 func (e *SSHExecutor) runCaptureInput(ctx context.Context, script string, input io.Reader) (string, string, int, error) {
+	script, input = exportsFirst(e.Env, script, input)
 	args := append(e.SSHBaseArgs(), "bash -c "+deployShellQuote(WithMachineVenuePreamble(script)))
 	return captureInput(ctx, input, func(ctx context.Context) *exec.Cmd { return exec.CommandContext(ctx, "ssh", args...) })
 }
@@ -50,6 +51,7 @@ func (n *NestedExecutor) runCaptureInput(ctx context.Context, script string, inp
 	if !ok {
 		return "", "", -1, fmt.Errorf("a venue of the type %T gives a command no input: %w", n.Parent, errors.ErrUnsupported)
 	}
+	script, input = exportsFirst(n.Env, script, input)
 	line, err := jumpCommand(n.Jump, nestedShellArgument+deployShellQuote(n.withPreamble(script)), false)
 	if err != nil {
 		return "", "", -1, err

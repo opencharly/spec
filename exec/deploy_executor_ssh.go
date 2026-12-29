@@ -55,6 +55,9 @@ type SSHExecutor struct {
 	// ConnectTimeout caps the `-o ConnectTimeout=<N>` used in every
 	// ssh invocation. Defaults to 10 seconds when zero.
 	ConnectTimeout int
+
+	// Env is the variables of every command, sent to the shell on its stdin.
+	Env map[string]string
 }
 
 // Venue returns a stable "ssh://<user>@<host>:<port>" identifier so
@@ -86,8 +89,11 @@ func (e *SSHExecutor) Venue() string {
 // user's own env.d is the source. The `sudo` (root) leg is deliberately NOT prefixed:
 // a candy's `env:` is the guest USER's, while `sudo` resets HOME to root's.
 func (e *SSHExecutor) run(ctx context.Context, script string, asRoot bool, opts spec.EmitOpts) error {
+	// The variables stand after the preamble, which they override, and never in the echo of a dry run.
+	sent := exports(e.Env) + script
 	if !asRoot {
 		script = WithMachineVenuePreamble(script)
+		sent = WithMachineVenuePreamble(sent)
 	}
 	if opts.DryRun {
 		echo, label := "[dry-run] ssh vm bash -s <<CHARLY_USER", "CHARLY_USER"
@@ -106,7 +112,7 @@ func (e *SSHExecutor) run(ctx context.Context, script string, asRoot bool, opts 
 		args = append(args, "bash", "-s")
 	}
 	cmd := exec.CommandContext(ctx, "ssh", args...)
-	cmd.Stdin = strings.NewReader(script)
+	cmd.Stdin = strings.NewReader(sent)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	return cmd.Run()
@@ -238,7 +244,7 @@ func (e *SSHExecutor) RunCapture(ctx context.Context, script string) (string, st
 	args := e.SSHBaseArgs()
 	args = append(args, "bash", "-s")
 	cmd := exec.CommandContext(ctx, "ssh", args...)
-	cmd.Stdin = strings.NewReader(WithMachineVenuePreamble(script))
+	cmd.Stdin = strings.NewReader(WithMachineVenuePreamble(exports(e.Env) + script))
 	return runCaptureBound(cmd)
 }
 

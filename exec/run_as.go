@@ -14,7 +14,7 @@ import (
 // RunCaptureAs is ex.RunCapture as the venue's user name; an empty name is the user the venue runs
 // commands as (D-VERB-3). A container's engine runs the command as that user itself, so the image
 // needs no sudo. Everywhere else the session changes to it with `sudo -n`, and a venue that does not
-// allow that fails the command. The variables of a ShellExecutor go along: sudo is told their names, and has their
+// allow that fails the command. The variables of the venue go along: sudo is told their names, and has their
 // values from the environment.
 func RunCaptureAs(ctx context.Context, ex spec.CheckExecutor, script string, name spec.Account) (stdout, stderr string, exit int, err error) {
 	ex, script = asUser(ex, script, name, proc.SudoScriptLine)
@@ -32,8 +32,8 @@ func asUser(ex spec.CheckExecutor, script string, name spec.Account, sudoLine fu
 		return &as, script
 	}
 	sudo := []string{"sudo", "-n", "-u", string(name)}
-	if shell, ok := ex.(ShellExecutor); ok && len(shell.Env) > 0 {
-		sudo = append(sudo, "--preserve-env="+strings.Join(slices.Sorted(maps.Keys(shell.Env)), ","))
+	if env := variablesOf(ex); len(env) > 0 {
+		sudo = append(sudo, "--preserve-env="+strings.Join(slices.Sorted(maps.Keys(env)), ","))
 	}
 	return ex, sudoAs(script, string(name), sudoLine(sudo, "sh", script))
 }
