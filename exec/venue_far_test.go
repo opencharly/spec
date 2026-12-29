@@ -48,7 +48,7 @@ func TestACommandIsEndedWhereItRuns(t *testing.T) {
 		{"a silent command", "echo; exec %s", "\n", time.Hour, nil},
 		{"one that says goodbye", "trap 'echo bye; exit 0' TERM; echo; %s & wait", "\nbye\n", time.Hour, nil},
 		{"one that ignores the signal", "trap '' TERM; echo; %s", "\n", time.Second, nil},
-		{"what it started ignores the signal", "(trap '' TERM; exec %s) >/dev/null 2>&1 & sleep 0.1; echo; wait", "\n", time.Second, nil},
+		{"what it started ignores the signal", "(trap '' TERM; echo; exec %s >/dev/null 2>&1) & wait", "\n", time.Second, nil},
 		{"one that does not read", "echo; exec %s", "\n", time.Hour, neverEnds{}},
 	} {
 		graceOf(t, c.grace)
@@ -207,8 +207,8 @@ func TestACutBeforeTheStartLeavesNothing(t *testing.T) {
 	graceOf(t, time.Hour)
 	dir := t.TempDir()
 	reached, goOn, ran, ended := filepath.Join(dir, "reached"), filepath.Join(dir, "go-on"), filepath.Join(dir, "ran"), filepath.Join(dir, "ended")
-	anEngine(t, "podman", "touch "+reached+`; while [ "$1" != web ]; do shift; done; shift
-setsid sh -c 'while ! [ -e `+goOn+` ]; do sleep 0.02; done; "$@"; touch `+ended+`' sh "$@" >/dev/null 2>&1 & wait`)
+	anEngine(t, "podman", `while [ "$1" != web ]; do shift; done; shift
+setsid sh -c 'touch `+reached+`; while ! [ -e `+goOn+` ]; do sleep 0.02; done; "$@"; touch `+ended+`' sh "$@" >/dev/null 2>&1 & wait`)
 	ctx, cancel := context.WithCancel(within(t))
 	defer cancel()
 	go func() {
@@ -293,6 +293,15 @@ func TestACommandThatMayGoOnIsSaid(t *testing.T) {
 	}
 }
 
+// TestWhyACommandMayGoOnIsSaid: the error of the program that should have reached it.
+func TestWhyACommandMayGoOnIsSaid(t *testing.T) {
+	gone := errors.New("the program did not start")
+	shell := farShell{carry: func(context.Context, string, spec.Stdio) (int, error) { return -1, gone }}
+	if err := shell.end(t.Context(), 77, nil); !errors.Is(err, gone) || !strings.Contains(err.Error(), "the command may go on") {
+		t.Error(err)
+	}
+}
+
 // TestAShellWithoutAGroupOfItsOwnRunsNothing: a signal to the group 1 or 0 would reach more than the command.
 func TestAShellWithoutAGroupOfItsOwnRunsNothing(t *testing.T) {
 	for _, group := range []string{"0", "1", "?"} {
@@ -328,6 +337,19 @@ func TestACallMayEndAfterItsCommand(t *testing.T) {
 	}
 }
 
+// notEmpty is a writer to which nobody writes nothing: a stream would send that.
+type notEmpty struct {
+	io.Writer
+	t *testing.T
+}
+
+func (w notEmpty) Write(p []byte) (int, error) {
+	if len(p) == 0 {
+		w.t.Error("nothing is written")
+	}
+	return w.Writer.Write(p)
+}
+
 // TestTheWordsOfTheShellAreNoOutput: whatever the pieces are in which they come, and also when the output ends like one.
 func TestTheWordsOfTheShellAreNoOutput(t *testing.T) {
 	const word = "charly-W"
@@ -342,7 +364,7 @@ func TestTheWordsOfTheShellAreNoOutput(t *testing.T) {
 	} {
 		for size := 1; size <= len(c.text); size++ {
 			var out bytes.Buffer
-			w := &farWords{word: word, to: &out, started: make(chan int, 1), ended: make(chan int, 1)}
+			w := &farWords{word: word, to: notEmpty{&out, t}, started: make(chan int, 1), ended: make(chan int, 1)}
 			for text := []byte(c.text); len(text) > 0; text = text[min(size, len(text)):] {
 				if n, err := w.Write(text[:min(size, len(text))]); err != nil || n != min(size, len(text)) {
 					t.Fatalf("%s: %d, %v", name, n, err)

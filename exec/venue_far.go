@@ -116,11 +116,11 @@ func (f farShell) run(call context.Context, script string, stdio spec.Stdio) (in
 // giveScript sends the script, the word to run it, and then the input of the command. An input that breaks has no end
 // here: the command would take what it has for the whole.
 func giveScript(to io.WriteCloser, script string, input io.Reader, fail func(error)) {
-	script += "\n" // so there is a byte of it
-	_, err := fmt.Fprintf(to, "%d\n%srun\n", len(script), script)
-	if err == nil && input != nil {
+	script += "\n"                                             // so there is a byte of it
+	_, _ = fmt.Fprintf(to, "%d\n%srun\n", len(script), script) // a shell that ends before its input does has said so
+	if input != nil {
 		read := &readError{Reader: input}
-		_, _ = io.Copy(to, read) // a command that ends before its input does has said so with its status
+		_, _ = io.Copy(to, read)
 		if read.err != nil {
 			fail(fmt.Errorf("read the input of the command: %w", read.err))
 			return
