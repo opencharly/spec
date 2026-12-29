@@ -208,10 +208,6 @@ type farWords struct {
 }
 
 func (w *farWords) Write(p []byte) (int, error) {
-	if w.over {
-		w.afterwards(p)
-		return len(p), nil
-	}
 	w.held = append(w.held, p...)
 	for !w.over {
 		at := bytes.Index(w.held, []byte(w.word))

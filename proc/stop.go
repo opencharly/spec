@@ -175,7 +175,7 @@ func (s *Stop) begin() error {
 	if s.ended {
 		return os.ErrProcessDone
 	}
-	if s.timer != nil || s.cmd.Process == nil {
+	if s.timer != nil {
 		return nil
 	}
 	if s.onStop != nil {

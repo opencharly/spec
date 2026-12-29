@@ -277,16 +277,18 @@ func TestACommandThatMayGoOnIsSaid(t *testing.T) {
 		"nobody can say what it left there": {[]string{"asked"}, true, true},
 	} {
 		graceOf(t, 50*time.Millisecond)
-		if c.ends && !c.goesOn && len(c.answers) == 2 { // so it is asked about before the grace is over
+		if c.ends && !c.goesOn && len(c.answers) == 2 || c.answers == nil { // so nobody waits until the grace is over
 			graceOf(t, time.Hour)
 		}
 		ctx, cancel := context.WithCancel(within(t))
 		asked := make(chan struct{})
+		var cut time.Time
 		shell := aFarShell("77", func(line context.Context, _ string, stdio spec.Stdio) (int, error) {
 			got, err := io.ReadAll(stdio.In)
 			if string(got) != "5\ntrue\nrun\n" || err != nil {
 				t.Errorf("%s: it got %q, %v", name, got, err)
 			}
+			cut = time.Now()
 			cancel()
 			if c.ends {
 				<-asked
@@ -299,6 +301,9 @@ func TestACommandThatMayGoOnIsSaid(t *testing.T) {
 		shell.carry = func(ctx context.Context, line string, stdio spec.Stdio) (int, error) {
 			if line == "kill -TERM -77; echo asked" {
 				defer close(asked)
+			}
+			if strings.HasPrefix(line, "kill -KILL") && time.Since(cut) < captureGrace {
+				t.Errorf("%s: it is ended before the grace is over", name)
 			}
 			return reach(ctx, line, stdio)
 		}
@@ -393,6 +398,10 @@ func TestTheWordsOfTheShellAreNoOutput(t *testing.T) {
 				t.Errorf("%s, in pieces of %d: %q, %q, over %t, held %q", name, size, out.String(), w.said, w.over, w.held)
 			}
 		}
+	}
+	nobody := &farWords{word: word, started: make(chan int, 1), ended: make(chan farEnd, 1)} // wants its output
+	if _, err := nobody.Write([]byte("a" + word + " started 12\n" + word + " ended 3\nafter")); err != nil || !nobody.over {
+		t.Errorf("without a writer: %v, over %t", err, nobody.over)
 	}
 	w := &farWords{word: word}
 	for range 3 {

@@ -210,6 +210,40 @@ func TestAChildThatHasEndedIsNotStopped(t *testing.T) {
 	}
 }
 
+// A child whose context has ended is asked to stop once, also when a signal to this process comes then. It says nothing
+// when nobody is left to ask, and why when it cannot ask.
+func TestAChildIsAskedToStopOnce(t *testing.T) {
+	for refused, says := range map[error]string{nil: "", syscall.ESRCH: "", syscall.EPERM: "operation not permitted\n"} {
+		t.Run(fmt.Sprint(refused), func(t *testing.T) {
+			_, s := boundShell(t.Context(), "exec sleep 30", time.Hour)
+			if err := s.Start(); err != nil {
+				t.Fatal(err)
+			}
+			signals := countGroupSignals(t)
+			stopped := 0
+			s.OnStop(func(int) { stopped++ })
+			ask := killGroup
+			killGroup = func(pgid int, sig syscall.Signal) error { return errors.Join(ask(pgid, sig), refused) }
+			said, err := os.Create(filepath.Join(t.TempDir(), "stderr"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			stderr := os.Stderr
+			os.Stderr = said
+			s.stop()
+			s.stop()
+			os.Stderr = stderr
+			_ = s.Wait()
+			if got := signals(); stopped != 1 || len(got) != 1 {
+				t.Errorf("it was asked %d times, with %v", stopped, got)
+			}
+			if text, err := os.ReadFile(said.Name()); err != nil || !strings.HasSuffix(string(text), says) || (len(text) == 0) != (says == "") {
+				t.Errorf("it says %q, %v", text, err)
+			}
+		})
+	}
+}
+
 // Output returns the child's stdout and carries its stderr on the exit error, as
 // exec.Cmd.Output does.
 func TestStopOutput(t *testing.T) {
