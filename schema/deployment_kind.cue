@@ -69,7 +69,8 @@ _targetStateWord: [for w, r in _state if r.target {w}]
 // imposes (its driver row's `grant`); core leases it at the stricter of that mode and the need's
 // request (D-HW-8).
 #GrantItem: {
-	need!:  #Text
+	type!:  #Word
+	name?:  #Text // absent for a type that is written without one
 	grant!: #Opaque // S10: the driver's own grant record
 	lease?: #Lease @go(Lease,optional=nillable)
 } @owner(core)
@@ -78,7 +79,7 @@ _targetStateWord: [for w, r in _state if r.target {w}]
 // node that wrote the need or use (D-HW-2).
 #GrantKey:      {identity!: #Ref} @owner(core)
 #GrantReported: {#GrantItem..., node!: #Ref} @owner(core)
-#GrantNamed:    {need!: #Text, node!: #Ref} @owner(core) // `need` names a need or a use, as in a `#GrantItem`
+#GrantNamed:    {type!: #Word, name?: #Text, node!: #Ref} @owner(core) // a need or a use, named as in a `#GrantItem`
 #GrantReport:   {item: [...#GrantReported], unbound: [...#GrantNamed], unmet: [...#GrantNamed]} @owner(core)
 // #PublicationSet is the value of the `publication` store: the address each published endpoint of a deployment is
 // reached at, by the name of the endpoint (D-PUB-4).
