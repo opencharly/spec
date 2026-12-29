@@ -204,9 +204,9 @@ var errSignal = errors.New("a signal ends this process")
 
 // UntilSignal is for a command that no signal of this process reaches. The context ends with ctx, and when a signal ends
 // this process: whoever runs the command then ends it where it runs, which takes the children of this process that reach
-// it. So those are stopped after done was called, which may be called more than once. Once a signal is ending this process no more of these commands starts,
-// and done never returns, so nothing the caller would do after the command happens. A call within another one is part of
-// that.
+// it. So those are stopped after done was called, which may be called more than once. Once a signal is ending this process
+// no more of these commands starts, and done never returns, so nothing the caller would do after the command happens. A
+// call within another one is part of that.
 func UntilSignal(ctx context.Context) (until context.Context, done func()) {
 	if ctx.Value(withinCall{}) != nil {
 		return ctx, func() {}
@@ -218,14 +218,12 @@ func (c *commands) until(ctx context.Context) (context.Context, func()) {
 	ctx, cut := context.WithCancelCause(context.WithValue(ctx, withinCall{}, true))
 	this := &call{cut: cut}
 	c.mu.Lock()
-	leaving := c.leaving
-	if !leaving {
-		c.calls[this] = struct{}{}
-	}
-	c.mu.Unlock()
-	if leaving {
+	if c.leaving {
+		c.mu.Unlock()
 		select {}
 	}
+	c.calls[this] = struct{}{}
+	c.mu.Unlock()
 	return ctx, func() {
 		cut(nil)
 		c.mu.Lock()
