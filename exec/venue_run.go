@@ -19,8 +19,8 @@ import (
 
 // RunAs is ex.RunWith as the venue's user name; an empty name is the user the venue runs commands as (D-VERB-3). A
 // container's engine runs the command as that user itself, so the image needs no sudo. Everywhere else the session
-// changes to it with `sudo -n`, and a venue that does not allow that fails the command. The variables of a ShellExecutor
-// go along: sudo is told their names, and has their values from the environment.
+// changes to it with `sudo -n`, and a venue that does not allow that fails the command. The variables of the venue go
+// along: sudo is told their names, and has their values from the environment.
 func RunAs(ctx context.Context, ex spec.DeployExecutor, script string, name spec.Account, stdio spec.Stdio) (exit int, err error) {
 	sudoLine := proc.SudoScriptLine
 	if stdio.In != nil {
@@ -52,7 +52,7 @@ func (e *SSHExecutor) RunWith(ctx context.Context, script string, stdio spec.Std
 		},
 		failure: guestNotReached,
 	}
-	return shell.run(ctx, WithMachineVenuePreamble(script), stdio)
+	return shell.run(ctx, WithMachineVenuePreamble(exports(e.Env)+script), stdio)
 }
 
 // guestNotReached is the error of a command for which ssh did not get a shell.
@@ -91,7 +91,7 @@ func (n *NestedExecutor) RunWith(ctx context.Context, script string, stdio spec.
 		}
 		shell.speaks = true
 	}
-	return shell.run(ctx, n.withPreamble(script), stdio)
+	return shell.run(ctx, n.withPreamble(exports(n.Env)+script), stdio)
 }
 
 // captured is the output of run as text.

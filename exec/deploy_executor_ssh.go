@@ -55,6 +55,9 @@ type SSHExecutor struct {
 	// ConnectTimeout caps the `-o ConnectTimeout=<N>` used in every
 	// ssh invocation. Defaults to 10 seconds when zero.
 	ConnectTimeout int
+
+	// Env are the variables of every command, sent to the shell of the guest on its stdin.
+	Env map[string]string
 }
 
 // Venue returns a stable "ssh://<user>@<host>:<port>" identifier so
@@ -86,6 +89,9 @@ func (e *SSHExecutor) Venue() string {
 // user's own env.d is the source. The `sudo` (root) leg is deliberately NOT prefixed:
 // a candy's `env:` is the guest USER's, while `sudo` resets HOME to root's.
 func (e *SSHExecutor) run(ctx context.Context, script string, asRoot bool, opts spec.EmitOpts) error {
+	if !opts.DryRun { // a dry run prints its script, and a value may be a secret
+		script = exports(e.Env) + script // after the preamble below, whose values they override
+	}
 	if !asRoot {
 		script = WithMachineVenuePreamble(script)
 	}

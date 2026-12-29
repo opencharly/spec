@@ -264,6 +264,9 @@ type NestedExecutor struct {
 	Jump   NestedJump
 
 	own *atomic.Pointer[containerUser] // what the engine said of the container; nil where nobody asks it
+
+	// Env are the variables of every command, sent to the shell of the venue on its stdin.
+	Env map[string]string
 }
 
 // containerUser is the user of a container and its HOME, as the container is configured.
@@ -319,6 +322,9 @@ func (n *NestedExecutor) run(ctx context.Context, script string, asRoot bool, op
 	jump, err := n.jump(ctx, opts.DryRun)
 	if err != nil {
 		return err
+	}
+	if !opts.DryRun { // a dry run prints its script, and a value may be a secret
+		script = exports(n.Env) + script
 	}
 	wrapped, err := n.prepareJump(jump, script, asRoot)
 	if err != nil {
