@@ -168,10 +168,14 @@ func (s *Stop) wait() error {
 	return err
 }
 
-// begin asks the child to stop and arms the grace, at whose end kill ends what is left.
-// Callers hold s.mu.
+// begin asks the child to stop and arms the grace, at whose end kill ends what is left. It answers
+// os.ErrProcessDone for a child that has ended: os/exec takes any other answer for a child that the
+// context ended. Callers hold s.mu.
 func (s *Stop) begin() error {
-	if s.ended || s.timer != nil || s.cmd.Process == nil {
+	if s.ended {
+		return os.ErrProcessDone
+	}
+	if s.timer != nil || s.cmd.Process == nil {
 		return nil
 	}
 	if s.onStop != nil {
@@ -306,7 +310,7 @@ func (c *commands) stopAll() {
 func (s *Stop) stop() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err := s.begin(); err != nil && !errors.Is(err, syscall.ESRCH) {
+	if err := s.begin(); err != nil && !errors.Is(err, os.ErrProcessDone) && !errors.Is(err, syscall.ESRCH) {
 		fmt.Fprintf(os.Stderr, "stop the process group of child %d: %v\n", s.cmd.Process.Pid, err)
 	}
 }

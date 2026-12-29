@@ -170,14 +170,14 @@ func TestASignalToThisProcessEndsTheFarCommand(t *testing.T) {
 	inputVenues(t)
 	sleep := boundtest.LongSleep(t, 3600)
 	owner, said := signalled(t, sleep)
-	if err := owner.Process.Signal(syscall.SIGINT); err != nil {
+	if err := owner.Process.Signal(syscall.SIGTERM); err != nil {
 		t.Fatal(err)
 	}
 	rest, err := io.ReadAll(said)
 	if err != nil || strings.Contains(string(rest), "went on") {
 		t.Errorf("%q, %v", rest, err)
 	}
-	if err := owner.Wait(); err == nil || err.Error() != "signal: interrupt" {
+	if err := owner.Wait(); err == nil || err.Error() != "signal: terminated" {
 		t.Errorf("the process ended with %v", err)
 	}
 	if boundtest.CommandRunning(t, sleep) {
@@ -341,6 +341,7 @@ func TestACallMayEndAfterItsCommand(t *testing.T) {
 	for status, want := range map[string]error{"0": exec.ErrWaitDelay, "3": nil} {
 		ctx, cancel := context.WithCancel(within(t))
 		shell := aFarShell("77", func(ctx context.Context, word string, stdio spec.Stdio) (int, error) {
+			_, _ = io.Copy(io.Discard, stdio.In) // the script: a command that has none has not ended
 			_, _ = io.WriteString(stdio.Err, word+" ended "+status+"\n")
 			cancel()
 			<-ctx.Done()

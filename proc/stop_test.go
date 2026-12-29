@@ -185,6 +185,31 @@ func TestStopOnStopSeesTheLiveChild(t *testing.T) {
 	}
 }
 
+// A child that ended by itself was not ended by its context, and a signal to this process has nothing
+// to stop.
+func TestAChildThatHasEndedIsNotStopped(t *testing.T) {
+	cmd, s := boundShell(t.Context(), "exit 0", time.Second)
+	stopped := false
+	s.OnStop(func(int) { stopped = true })
+	if err := s.Run(); err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Cancel(); !errors.Is(err, os.ErrProcessDone) || stopped {
+		t.Errorf("the context ends after the child: %v, it was stopped: %t", err, stopped)
+	}
+	said, err := os.Create(filepath.Join(t.TempDir(), "stderr"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	stderr := os.Stderr
+	os.Stderr = said
+	s.stop()
+	os.Stderr = stderr
+	if size, err := said.Seek(0, io.SeekCurrent); size != 0 || err != nil || stopped {
+		t.Errorf("a signal after the child ended says %d bytes, %v, and stops it: %t", size, err, stopped)
+	}
+}
+
 // Output returns the child's stdout and carries its stderr on the exit error, as
 // exec.Cmd.Output does.
 func TestStopOutput(t *testing.T) {
