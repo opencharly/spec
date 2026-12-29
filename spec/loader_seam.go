@@ -504,12 +504,8 @@ type ProjectLoader interface {
 	// dispatch, post-fetch schema auto-migration) and CollectRemoteRefsOpts (the base/builder/
 	// candy-ref graph walk).
 	//
-	// These took a host-built RefsCollectSeams until cone R1. They now take ctx and the loader plugin
-	// builds those legs ITSELF over the executor the host threads on (sdk.ExecutorFromContext — the
-	// SAME in-proc reverse channel ResolveMergedDeployTree uses). charly core was not defining a
-	// mechanism by assembling them; it was only resolving three peers and reading one env var on the
-	// loader's behalf, which the defines-vs-calls test classifies as an R-item. So charly/refs.go and
-	// charly/refs_threaded.go are gone and every caller reaches this seam directly.
+	// They take ctx, and the loader plugin builds what they need over the executor the host threads on
+	// (sdk.ExecutorFromContext).
 
 	// EnsureRepoDownloaded downloads repoPath@version if not already cached and returns the cache
 	// path, auto-migrating it to the latest schema CalVer.
@@ -545,52 +541,6 @@ type ProjectLoader interface {
 	// CollectRemoteRefsOpts collects all unique remote refs reachable from cfg's build/deploy
 	// targets + layers' manifest depends/candy fields, grouped by (repoPath, version).
 	CollectRemoteRefsOpts(ctx context.Context, cfg *Config, layers map[string]CandyReader, opts ResolveOpts) ([]RemoteDownload, error)
-}
-
-// RefsCollectSeams is the set of host-supplied callbacks EnsureRepoDownloaded/
-// CollectRemoteRefsOpts need for everything registry-coupled — the host builds this value and
-// hands it to the ProjectLoader seam call; the mechanism never touches the provider registry
-// directly (boundary law clause M: the resolve+invoke dispatch stays host-side, reached through
-// these callbacks, exactly like WalkSeams/MaterializeSeams above).
-//
-// K-wave 2 cone R1: the value is no longer built by charly core. candy/plugin-loader assembles it
-// per call from the ctx-threaded executor (refs_seams.go) — core was only resolving three peers and
-// reading one env var on the loader's behalf, which is a CALL, not a mechanism. The struct itself
-// stays: it is still how the kind-blind loaderkit mechanism receives its registry-coupled legs, and
-// keeping it a plain parameter is what lets the mechanism be unit-tested with stubs.
-type RefsCollectSeams struct {
-	// Downloader is the registered remote-repo fetch backend (P7). The loader plugin reaches it as a
-	// peer — InvokeProvider(class:"refs", word:"refs", OpResolve) — and wraps that dispatch in this
-	// interface; a cache-miss download goes through it.
-	Downloader RefsDownloader
-	// MigrateCache brings a remote-repo cache's PROJECT files up to the head schema via the
-	// compiled-in command:migrate plugin — registry-coupled (resolves ClassCommand "migrate" +
-	// Invoke), so it stays a host-supplied callback.
-	MigrateCache func(path string) error
-	// ResolveLocal projects one opaque `kind:local` template body into a *ResolvedLocal via
-	// candy/plugin-substrate's OpResolve leg — registry-coupled (Invoke), so it stays a
-	// host-supplied callback.
-	ResolveLocal func(body json.RawMessage) (*ResolvedLocal, error)
-	// OverrideEnvValue is the raw CHARLY_REPO_OVERRIDE env value (RDD local-overrides) — the host
-	// reads os.Getenv once; this mechanism never touches the env var NAME (spec/proc.RepoOverrideEnv,
-	// #55 W3 B2-full — shared by charly core's plugin_loader.go and candy/plugin-check's
-	// bed_session.go, both of which read/write it independently).
-	OverrideEnvValue string
-}
-
-// RefsDownloader is the swappable remote-repo FETCH BACKEND seam (P7): the host dispatches every
-// cache-miss download through a RefsDownloader; the DEFAULT (candy/plugin-refs, delegating to
-// kit.DownloadRepo) fetches via git, and an alternative refs plugin can serve a different backend
-// (OCI/S3-hosted candies) by registering a different RefsDownloader. Mirrors DocParser/ProjectWalker/
-// CandyScanner above: a typed interface a compiled-in plugin implements alongside its provider, so
-// the host calls it in-proc with no wire envelope. Relocated from sdk/kit (FLOOR-SLIM axis-A
-// mechanical batch) — the interface contract itself is kind-blind and registry-decoupled; the
-// default git-fetch backend (kit.DefaultDownloader) stays in kit, wrapping the spec/refs.DownloadRepo
-// git primitive (relocated to the spec/refs fabric slice, re-exported by kit for existing callers).
-type RefsDownloader interface {
-	// Download fetches repoPath@version into the local repo cache and returns the cache path.
-	// Called only on a cache MISS (the host checks IsRepoCached first).
-	Download(repoPath, version string) (string, error)
 }
 
 // CandyRefs carries the RICH require:/candy:/bake_plugin: refs (CandyRefEntry, with a mutable

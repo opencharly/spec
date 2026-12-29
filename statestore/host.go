@@ -211,7 +211,7 @@ func unservedPut(put spec.PutInputWire) string {
 	switch {
 	case put.Artifact != "":
 		return "artifact"
-	case put.Secret != "":
+	case put.Secret != nil:
 		return "secret"
 	case put.LocalDocument != nil:
 		return "local_document"

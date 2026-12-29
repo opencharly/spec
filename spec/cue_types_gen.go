@@ -3574,40 +3574,6 @@ type BuildEnsureReply struct {
 	Error string `yaml:"error,omitempty" json:"error,omitempty"`
 }
 
-// #CacheConfig is the top-level `cache:` block. `git` holds the git metadata
-// cache; future caches (image layers, check runs) add their own sub-key.
-type CacheConfig struct {
-	Git GitCache `yaml:"git,omitempty" json:"git,omitempty,omitzero"`
-}
-
-// #GitCache is the git metadata cache: latest tags and HEAD branches. Each entry
-// records the value and when it was resolved (RFC3339), so the TTL policy can decide
-// freshness.
-//
-// `resolved_refs` and `downloads` were DELETED with the resolved-ref identity
-// cutover: both persisted an answer to "which commit does this ref name NOW" beside a
-// timestamp, so a MUTABLE pin that had moved upstream was served stale for the whole
-// window without ever asking (opencharly/charly#715, #530). A resolved ref's durable
-// record is its export's own v2 provenance sidecar (`refs.RepoCacheProvenance`), which
-// names the commit it was cloned from — its CONTENT identity — and `GitClient.Download`
-// re-takes the upstream answer once per process. Do not reintroduce a persisted
-// resolution key here: a cache whose validity is a clock, not a content digest, is the
-// defect that cutover removed.
-type GitCache struct {
-	Bypass bool `yaml:"bypass,omitempty" json:"bypass,omitempty"`
-
-	LatestTags map[string]GitCacheEntry `yaml:"latest_tags,omitempty" json:"latest_tags,omitempty"`
-
-	HeadBranch map[string]GitCacheEntry `yaml:"head_branch,omitempty" json:"head_branch,omitempty"`
-}
-
-// #GitCacheEntry is one cached git answer: the value plus the resolution time.
-type GitCacheEntry struct {
-	Value string `yaml:"value,omitempty" json:"value"`
-
-	Resolved string `yaml:"resolved,omitempty" json:"resolved"`
-}
-
 // D-ROLE-6 and D-PROTO-12: the registry key, `<role>:<word>`, the word with the namespace of its plugin where it
 // has one (D-PLUG-7), and the core-issued correlation identity.
 type Key string
@@ -4685,18 +4651,6 @@ type TagInfo struct {
 	InUse bool `yaml:"in_use,omitempty" json:"in_use"`
 }
 
-// #CacheStoreInfo is one named `spec/cache` ArtifactStore's GC outcome (the
-// `cache` category, `charly clean --cache`).
-type CacheStoreInfo struct {
-	Name string `yaml:"name,omitempty" json:"name"`
-
-	Entries int64 `yaml:"entries,omitempty" json:"entries"`
-
-	RemovedBlobs int64 `yaml:"removed_blobs,omitempty" json:"removed_blobs"`
-
-	RemovedBytes int64 `yaml:"removed_bytes,omitempty" json:"removed_bytes"`
-}
-
 // #RetentionReply is the verb:retention reply: the removed (or would-remove,
 // under dry_run) image refs, build-candy dirs, and check-run paths, plus the
 // effective retention counts, for the caller to present.
@@ -4732,8 +4686,6 @@ type RetentionReply struct {
 	DeepIDs []string `yaml:"deep_ids,omitempty" json:"deep_ids,omitempty"`
 
 	DeepBytes int64 `yaml:"deep_bytes,omitempty" json:"deep_bytes,omitempty"`
-
-	CacheStores []CacheStoreInfo `yaml:"cache_stores,omitempty" json:"cache_stores,omitempty"`
 
 	TagGroups []TagInfo `yaml:"tag_groups,omitempty" json:"tag_groups,omitempty"`
 
@@ -5876,7 +5828,7 @@ type VolumeBackingWord string
 // ($XDG_CONFIG_HOME/charly/charly.yml): only runtime/deployment fields, never build-time ones.
 // Every target kind lives under the flat `deploy:` map (D-DOC-2); `provides` carries the resolved
 // provides library, `sidecar` the sidecar-template bodies as opaque payloads (the kernel reads no
-// field of them), `cache`/`ledger`/`system`/`clean` the per-host local state, and `port_range` the
+// field of them), `ledger`/`system`/`clean` the per-host local state, and `port_range` the
 // range derived and `auto` publications are leased from (D-PUB-3).
 type DeployConfig struct {
 	Provides *ProvidesConfig `yaml:"provides,omitempty" json:"provides,omitempty"`
@@ -5884,8 +5836,6 @@ type DeployConfig struct {
 	Deploy map[string]Deploy `yaml:"deploy,omitempty" json:"deploy"`
 
 	Sidecar map[string]RawBody `yaml:"sidecar,omitempty" json:"sidecar,omitempty"`
-
-	Cache *CacheConfig `yaml:"cache,omitempty" json:"cache,omitempty"`
 
 	Ledger *LedgerConfig `yaml:"ledger,omitempty" json:"ledger,omitempty"`
 
@@ -8355,33 +8305,10 @@ type UserInfo struct {
 	Home string `yaml:"home,omitempty" json:"home,omitempty"`
 }
 
-// #CacheTransferRequest — the verb:oci cache-push / cache-pull wire input: a
-// named spec/cache ArtifactStore's OCI Image Layout directory and the registry
-// reference it moves to/from. Single-sourced here (R3) so candy/plugin-oci's
-// transport legs and candy/plugin-cache's `charly cache push/pull` leaves share
-// ONE decoded type instead of two hand-written copies that can drift.
-type CacheTransferRequest struct {
-	Dir string `yaml:"dir,omitempty" json:"dir"`
-
-	Ref string `yaml:"ref,omitempty" json:"ref"`
-
-	Insecure bool `yaml:"insecure,omitempty" json:"insecure,omitempty"`
-}
-
-// #CacheTransferReply — the transport result: the resolved digest and the number
-// of entry manifests (cache keys) moved, plus the canonicalised ref.
-type CacheTransferReply struct {
-	Digest string `yaml:"digest,omitempty" json:"digest,omitempty"`
-
-	Entries int `yaml:"entries,omitempty" json:"entries,omitempty"`
-
-	Ref string `yaml:"ref,omitempty" json:"ref,omitempty"`
-}
-
 // #PluginArtifactTransferRequest — the verb:oci plugin-push / plugin-pull wire
 // input: the OCI Image Layout directory the plugin artifact is emitted to or
 // materialized in, and the registry reference it moves to/from. ONE pair for both
-// legs, exactly the #CacheTransferRequest/#CacheTransferReply precedent (R3):
+// legs:
 // plugin-oci's transport legs and their consumers decode ONE type instead of two
 // hand-written copies that can drift.
 //
@@ -8777,24 +8704,6 @@ type SidecarVolume struct {
 	Name string `yaml:"name,omitempty" json:"name"`
 
 	Path string `yaml:"path,omitempty" json:"path"`
-}
-
-// #RefsDownloadInput is the cache-MISS download request the loader plugin ships to the registered
-// refs backend. The caller has already resolved local overrides and checked the cache, exactly as
-// the pre-move host orchestration did — a backend only ever sees a genuine miss.
-type RefsDownloadInput struct {
-	// repo_path is the bare repo coordinate (e.g. "github.com/opencharly/charly").
-	RepoPath string `yaml:"repo_path,omitempty" json:"repo_path"`
-
-	// version is the git tag / branch / sha to fetch. Never empty at this point: an empty authored
-	// version is resolved to the repo's default branch before the request is built.
-	Version string `yaml:"version,omitempty" json:"version"`
-}
-
-// #RefsDownloadReply carries the populated local cache tree the backend produced.
-type RefsDownloadReply struct {
-	// dir is the absolute path of the populated cache directory.
-	Dir string `yaml:"dir,omitempty" json:"dir,omitempty"`
 }
 
 // #BuilderMap — a map of build type (pixi/npm/cargo/aur) → builder image name.

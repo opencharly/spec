@@ -3,6 +3,7 @@ package exec_test
 import (
 	"context"
 	"io"
+	"strings"
 	"testing"
 
 	"google.golang.org/grpc"
@@ -31,7 +32,7 @@ func (h host) Get(context.Context, *pb.GetInput, ...grpc.CallOption) (*pb.GetOut
 }
 
 func (h host) Put(context.Context, *pb.PutInput, ...grpc.CallOption) (*pb.PutOutput, error) {
-	return &pb.PutOutput{Put: []byte(`{}`), ErrorJson: fromAnExistingPlugin}, h.err
+	return &pb.PutOutput{Put: []byte(`{"digest":"sha256:` + strings.Repeat("a", 64) + `"}`), ErrorJson: fromAnExistingPlugin}, h.err
 }
 
 func (h host) List(context.Context, *pb.ListInput, ...grpc.CallOption) (*pb.ListOutput, error) {

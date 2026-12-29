@@ -125,7 +125,7 @@ func TestAnUnservedRowIsRefusedByItsName(t *testing.T) {
 		}
 	}
 	for name, put := range map[string]spec.PutInputWire{
-		"secret":   {Secret: "aGVsbG8=", Key: "x"},
+		"secret":   {Secret: new(spec.Base64("")), Key: "x"},
 		"artifact": {Artifact: "/var/tmp/build/image"},
 		"local_document": {LocalDocument: &spec.LocalDocument{
 			Content: "e30=", Read: spec.Digest("sha256:" + strings.Repeat("a", 64)),

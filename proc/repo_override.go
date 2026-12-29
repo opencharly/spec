@@ -62,14 +62,9 @@ func canonicalRepoPath(rp string) string {
 // `owner/repo=` entry and vice versa), the `~/` home expansion, and the
 // exists-and-is-a-directory check.
 //
-// It lives HERE, in spec/proc, next to RepoOverrideEnv, so BOTH the loader-side
-// orchestration (sdk/loaderkit.EnsureRepoDownloaded) AND the fetch LEAF
-// (spec/refs.DownloadRepo, used directly by `charly marketplace generate`,
-// `charly docs generate`, and pluginsgen) share ONE parse. Before this move the parse
-// lived only in loaderkit, so every direct DownloadRepo caller silently bypassed the
-// override — an R4 hole (the mechanism exists to verify uncommitted work before
-// pushing; a leaf that ignores it defeats it). A consumer MUST call this rather than
-// re-parse the env value (R3 — one canonical implementation per behavior).
+// It is next to RepoOverrideEnv, and a consumer calls it rather than parse the value again.
+// Work that is not pushed yet is verified through the override, so a reader that has its own
+// parse, or none, would judge another tree.
 func RepoOverrideDir(repoPath, envValue string) (string, bool, error) {
 	envValue = strings.TrimSpace(envValue)
 	if envValue == "" {
