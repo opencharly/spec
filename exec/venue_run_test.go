@@ -600,6 +600,19 @@ func TestAStepOfRootReadsNoInput(t *testing.T) {
 	}
 }
 
+// TestTheOutputOfABuilderKeepsItsOrder, what it says on its stderr included, and no line is lost.
+func TestTheOutputOfABuilderKeepsItsOrder(t *testing.T) {
+	inputVenues(t)
+	script, want := "", ""
+	for n := range 200 {
+		script += fmt.Sprintf("echo out %d\necho problem %d >&2\n", n, n)
+		want += fmt.Sprintf("out %d\nproblem %d\n", n, n)
+	}
+	if out, err := BuilderRun(t.Context(), spec.BuilderRunOpts{Engine: "podman", BuilderImage: "web", ScriptBody: script}); err != nil || string(out) != want {
+		t.Errorf("output %q, error %v", out, err)
+	}
+}
+
 // TestABuilderReadsNoInput: its script runs to the last line.
 func TestABuilderReadsNoInput(t *testing.T) {
 	inputVenues(t)

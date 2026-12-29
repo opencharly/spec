@@ -112,8 +112,9 @@ func BuilderRun(ctx context.Context, opts spec.BuilderRunOpts) ([]byte, error) {
 	// AUR builds appeared frozen and silent yay failures (where
 	// yay returns 0 but installs nothing) had no audit trail.
 	var captured bytes.Buffer
-	cmd.Stdout = io.MultiWriter(os.Stderr, &captured)
-	cmd.Stderr = io.MultiWriter(os.Stderr, &captured)
+	// One writer for both, so the command gets one pipe: its lines keep their order, and one goroutine writes them.
+	both := io.MultiWriter(os.Stderr, &captured)
+	cmd.Stdout, cmd.Stderr = both, both
 	if err := cmd.Run(); err != nil {
 		return captured.Bytes(), fmt.Errorf("BuilderRun: %w\nOutput:\n%s", err, captured.Bytes())
 	}
