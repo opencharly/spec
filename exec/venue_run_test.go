@@ -478,14 +478,14 @@ func TestACommandWithoutAPipeDoesNotRun(t *testing.T) {
 		}
 		return len(entries)
 	}
-	var free []int // the numbers that the next files get
-	var held []*os.File
-	for range 6 {
+	var free [6]int // the numbers that the next files get
+	var held [6]*os.File
+	for i := range held {
 		f, err := os.Open(os.DevNull)
 		if err != nil {
 			t.Fatal(err)
 		}
-		free, held = append(free, int(f.Fd())), append(held, f)
+		free[i], held[i] = int(f.Fd()), f
 	}
 	for _, f := range held {
 		_ = f.Close()
