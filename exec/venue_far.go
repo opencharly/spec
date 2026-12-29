@@ -28,18 +28,19 @@ type farShell struct {
 	speaks bool
 }
 
-// farScript is what the shell runs. It says its process group first, and last the status of the command. The signal that
-// asks the group to stop does not end it before it has said that. The script has a shell of its own, so that is the
-// process that the script means by $$. That shell reads the script, which is in no command line, and runs it when it is
-// told to: a caller that is gone by then leaves nothing behind. When a signal ends it, the shell around it would write the
-// whole of its command line to stderr, so that one speaks through descriptor 3 alone. %[1]s is a word that nothing else says, and %[2]s is what
-// gives the script its stdin. It is one line, so the lines of the script have their own numbers.
+// farScript is what the shell runs. It says its process group first, and last the status of the command. The signal
+// that asks the group to stop does not end it before it has said that. The script has a shell of its own, so that is
+// the process that the script means by $$. That shell reads the script, which is in no command line, and runs it
+// when it is told to: a caller that is gone by then leaves nothing behind. When a signal ends it, the shell around
+// it would write that to stderr, with the whole of its command line, so that one speaks through descriptor 3 alone.
+// %[1]s is a word that nothing else says, and %[2]s is what gives the script its stdin. It is one line, so the lines
+// of the script have their own numbers.
 const farScript = `read -r charly_shell </proc/$$/stat; set -- ${charly_shell##*) }; trap : TERM; ` +
 	`exec 3>&2 2>/dev/null; printf '%[1]s started %%s\n' "$3" >&3 || exit; ` +
-	`"$0" -c 'read -r charly_size && ` +
+	`"$0" -c 'exec 2>&3 3>&-; read -r charly_size && ` +
 	`charly_script=$(dd bs="$charly_size" count=1 iflag=fullblock status=none) && read -r charly_run && ` +
 	`printf "%[1]s runs\n" >&2 || exit; ` +
-	`eval "unset charly_size charly_script charly_run; $charly_script"%[2]s' 2>&3 3>&-; charly_shell=$?; ` +
+	`eval "unset charly_size charly_script charly_run; $charly_script"%[2]s'; charly_shell=$?; ` +
 	`printf '%[1]s ended %%s\n' "$charly_shell" >&3; exit "$charly_shell"`
 
 // farEach does %[2]s for each process $1 of the group %[1]d that can still run. One that has ended, and that nobody has

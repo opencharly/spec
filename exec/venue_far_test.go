@@ -438,16 +438,9 @@ func TestAScriptThatIsNotReadDidNotRun(t *testing.T) {
 // speaks for itself then.
 func TestWhatACommandLeavesBehindIsHeard(t *testing.T) {
 	for name, venue := range farVenues(t) {
-		goOn := filepath.Join(t.TempDir(), "go-on")
-		later := &aSignal{marker: "out\n", seen: make(chan struct{})}
-		go func() {
-			<-later.seen
-			if err := os.WriteFile(goOn, nil, 0o600); err != nil {
-				t.Error(err)
-			}
-		}()
 		var stderr strings.Builder
-		exit, err := venue.RunWith(within(t), "(while ! [ -e "+goOn+" ]; do sleep 0.02; done; echo later >&2) & echo out; exit 3", spec.Stdio{Out: later, Err: &stderr})
+		const later = "(while [ -e /proc/$PPID ]; do sleep 0.02; done; echo later >&2) & exit 3" // after the last word
+		exit, err := venue.RunWith(within(t), later, spec.Stdio{Err: &stderr})
 		want := "later\n"
 		if venue.Kind() == "container" {
 			want = ""
