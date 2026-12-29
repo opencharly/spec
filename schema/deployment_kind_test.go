@@ -58,8 +58,8 @@ func TestDeploymentKindShapes(t *testing.T) {
 		{"#RestoreInput", `{` + node + `,"artifact":{"form":"image","digest":"` + digest + `"}}`, true},
 		{"#RestoreInput", `{` + node + `}`, false},
 		{"#GrantInput", `{` + node + `}`, true},
-		{"#GrantOutput", `{"item":[{"need":"gpu","grant":{"device":"nvidia.com/gpu=0"},"lease":{"resource":"gpu0","mode":"exclusive"}}]}`, true},
-		{"#GrantOutput", `{"item":[{"need":"gpu","grant":{},"lease":{"resource":"gpu0","mode":"forever"}}]}`, false},
+		{"#GrantOutput", `{"item":[{"type":"gpu","grant":{"device":"nvidia.com/gpu=0"},"lease":{"resource":"gpu0","mode":"exclusive"}}]}`, true},
+		{"#GrantOutput", `{"item":[{"type":"gpu","grant":{},"lease":{"resource":"gpu0","mode":"forever"}}]}`, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.def+"/"+tc.body, func(t *testing.T) {
