@@ -3,6 +3,7 @@ package exec
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -198,21 +199,33 @@ func TestForwardSaysWhatIsMissing(t *testing.T) {
 	}
 }
 
-// endedCall is a venue whose answer comes when the call has ended.
-type endedCall struct {
+// lastDescriptor is a venue that answers when this process can open no further file, until the test ends.
+type lastDescriptor struct {
 	ShellExecutor
-	end func()
+	t *testing.T
 }
 
-func (e endedCall) RunCapture(context.Context, string) (string, string, int, error) {
-	e.end()
+func (l lastDescriptor) RunCapture(context.Context, string) (string, string, int, error) {
+	var limit syscall.Rlimit
+	if err := syscall.Getrlimit(syscall.RLIMIT_NOFILE, &limit); err != nil {
+		l.t.Fatal(err)
+	}
+	none := limit
+	none.Cur = 0
+	if err := syscall.Setrlimit(syscall.RLIMIT_NOFILE, &none); err != nil {
+		l.t.Fatal(err)
+	}
+	l.t.Cleanup(func() {
+		if err := syscall.Setrlimit(syscall.RLIMIT_NOFILE, &limit); err != nil {
+			l.t.Error(err)
+		}
+	})
 	return "", "", 0, nil
 }
 
-// TestACallThatEndedGetsNoAddress, although the venue has the program for it.
-func TestACallThatEndedGetsNoAddress(t *testing.T) {
-	ctx, end := context.WithCancel(within(t))
-	if address, err := Forward(ctx, endedCall{end: end}, "127.0.0.1", 1); err == nil || address != "" {
+// TestNoPortOfThisMachineIsNoAddress, and the caller hears why.
+func TestNoPortOfThisMachineIsNoAddress(t *testing.T) {
+	if address, err := Forward(within(t), lastDescriptor{t: t}, "127.0.0.1", 1); !errors.Is(err, syscall.EMFILE) || address != "" {
 		t.Errorf("%q, %v", address, err)
 	}
 }
