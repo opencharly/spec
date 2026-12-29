@@ -181,6 +181,7 @@ func TestACutCommandSaysHowItEnded(t *testing.T) {
 	}{
 		"echo first; sleep 300":                            {-1, SignalKillErrMarker},
 		"trap 'exit 7' TERM; echo first; sleep 300 & wait": {-1, cut},
+		"trap 'exit 0' TERM; echo first; sleep 300 & wait": {-1, context.Canceled.Error()},
 	} {
 		ctx, cancel := context.WithCancelCause(within(t))
 		over := errors.New("the call is over")

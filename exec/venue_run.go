@@ -182,7 +182,7 @@ func runBound(call context.Context, stdio spec.Stdio, build func(context.Context
 		return -1, err
 	default:
 	}
-	if err == nil && exit != 0 && wasCut {
+	if err == nil && wasCut {
 		return -1, fmt.Errorf("the command was cut off: %w", context.Cause(call))
 	}
 	return exit, err
