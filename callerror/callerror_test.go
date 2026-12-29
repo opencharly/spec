@@ -130,7 +130,7 @@ func TestTheTextOfAnError(t *testing.T) {
 	}
 }
 
-// TestAnUnknownCodeKeepsTheMessage: an error whose code is no word of #Error still ends its call as an error, and says
+// TestAnUnknownCodeKeepsTheMessage: an error whose code is no word of `_errorCode` still ends its call as an error, and says
 // what it said (D-PROTO-7).
 func TestAnUnknownCodeKeepsTheMessage(t *testing.T) {
 	got := callerror.Received(callerror.Answer(callerror.Errorf("denied", "no node is named %q", "web")), nil)
