@@ -48,9 +48,9 @@ type ShellExecutor struct {
 	// chain leaves it false (venue_descriptor.go, deploy_chain.go).
 	MachineVenue bool
 
-	// Env are the variables a captured command has beside those of this process. They are handed to the shell as
-	// its environment and never stand in its command line, which every user of the machine can read, so a value may
-	// be a secret. RunAs hands them to the account it changes to as well.
+	// Env are the variables a command has beside those of this process. They never stand in its command line, which
+	// every user of the machine can read, so a value may be a secret. RunAs hands them to the account it changes to as
+	// well.
 	Env map[string]string
 }
 
@@ -75,6 +75,9 @@ func (ShellExecutor) Venue() string { return VenueLocal }
 // intended there. The image/pod path's process-wide `ENV` is not the contract for a
 // root step on a machine venue.
 func (s ShellExecutor) run(_ context.Context, script string, asRoot bool, opts spec.EmitOpts) error {
+	if !opts.DryRun { // a dry run prints its script, and a value may be a secret
+		script = exports(s.Env) + script
+	}
 	if s.MachineVenue && !asRoot {
 		script = WithMachineVenuePreamble(script)
 	}
