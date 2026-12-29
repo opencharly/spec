@@ -129,6 +129,13 @@ type PublicationRecord struct {
 
 	Port int `yaml:"port,omitempty" json:"port"`
 
+	// transport tells a port of tcp from the same number of udp: they are two places.
+	Transport string `yaml:"transport,omitempty" json:"transport"`
+
+	// around is the deployment that this one runs inside of (D-NEST-5), because the address is one of its own then,
+	// and none of this host. It is left out for a deployment on this host.
+	Around Ref `yaml:"around,omitempty" json:"around,omitempty"`
+
 	Mode string `yaml:"mode,omitempty" json:"mode"`
 }
 

@@ -180,7 +180,12 @@ _publicationModeWord: [for w, _ in _publicationMode {w}]
 #PublicationRecord: {
 	address!: string & !=""
 	port!:    #Port @go(,type=int)
-	mode!:    or(_publicationModeWord)
+	// transport tells a port of tcp from the same number of udp: they are two places.
+	transport!: or(_transportWord)
+	// around is the deployment that this one runs inside of (D-NEST-5), because the address is one of its own then,
+	// and none of this host. It is left out for a deployment on this host.
+	around?: #Ref
+	mode!:   or(_publicationModeWord)
 }
 
 // A memory/disk size, e.g. "2G", "8192M", "6.5Gi".
