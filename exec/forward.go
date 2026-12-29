@@ -82,7 +82,7 @@ func joinEach(ctx context.Context, ex spec.DeployExecutor, script string, listen
 // overSSH reports whether the way to the venue goes through ssh.
 func overSSH(ex spec.DeployExecutor) bool {
 	if nested, ok := ex.(*NestedExecutor); ok {
-		return overSSH(nested.Parent)
+		return nested.Jump.Kind == JumpSSH || overSSH(nested.Parent)
 	}
 	_, guest := ex.(*SSHExecutor)
 	return guest

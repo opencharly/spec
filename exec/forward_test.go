@@ -201,14 +201,28 @@ func TestForwardSaysWhatIsMissing(t *testing.T) {
 // TestAConnectionToAVenueThatWentAwayCloses, and the next one does not wait for it.
 func TestAConnectionToAVenueThatWentAwayCloses(t *testing.T) {
 	host, port := anEcho(t)
-	address, err := Forward(within(t), inputVenues(t)["a container"], host, port)
-	if err != nil {
-		t.Fatal(err)
+	venues := inputVenues(t)
+	for name, engine := range map[string]string{"a container": "podman", "a guest": "ssh"} {
+		address, err := Forward(within(t), venues[name], host, port)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		aTool(t, engine, "echo 'Error: it is gone' >&2\nexit 125\n")
+		for range 2 {
+			if err := echoed(address, []byte("ping")); err == nil || os.IsTimeout(err) {
+				t.Errorf("%s: %v, want a connection that ends", name, err)
+			}
+		}
 	}
-	aTool(t, "podman", "echo 'Error: no such container' >&2\nexit 125\n")
-	for range 2 {
-		if err := echoed(address, []byte("ping")); err == nil || os.IsTimeout(err) {
-			t.Errorf("%v, want a connection that ends", err)
+}
+
+// TestWhatIsReachedOverSSH is each guest, and what is inside of it.
+func TestWhatIsReachedOverSSH(t *testing.T) {
+	venues := inputVenues(t)
+	venues["a guest that a shell reaches"] = &NestedExecutor{Parent: ShellExecutor{}, Jump: NestedJump{Kind: JumpSSH, Target: "test@guest"}}
+	for name, venue := range venues {
+		if got, want := overSSH(venue), strings.Contains(name, "guest"); got != want {
+			t.Errorf("%s: %v", name, got)
 		}
 	}
 }
@@ -346,13 +360,13 @@ func TestAConnectionEndsWithTheCall(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		var clients []net.Conn
-		for _, says := range []string{"wait", "more"} {
+		clients := make([]net.Conn, 2)
+		for i, says := range []string{"wait", "more"} {
 			conn, err := net.Dial("tcp", string(address))
 			if err != nil {
 				t.Fatalf("%s: %v", name, err)
 			}
-			clients = append(clients, conn)
+			clients[i] = conn
 			if _, err := io.WriteString(conn, says); err != nil {
 				t.Fatalf("%s: %v", name, err)
 			}
@@ -369,6 +383,10 @@ func TestAConnectionEndsWithTheCall(t *testing.T) {
 				t.Fatalf("%s: the program at the port has a connection after the call", name)
 			}
 		}
+		eventually(t, name+": the connection of the client that does not read is closed", func() bool {
+			_, err := io.WriteString(clients[1], "still here")
+			return err != nil
+		})
 		for i, conn := range clients {
 			if err := conn.SetDeadline(time.Now().Add(20 * time.Second)); err != nil {
 				t.Fatal(err)
