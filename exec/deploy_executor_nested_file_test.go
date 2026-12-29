@@ -237,3 +237,34 @@ func TestNestedFileInAContainer(t *testing.T) {
 		t.Error("a user's write into /etc reported success")
 	}
 }
+
+// A connection that breaks ends the input as the end of the file does. The file that was there stays, and no other one.
+func TestNestedFileThatBreaksIsNotPlaced(t *testing.T) {
+	stubTransports(t)
+	dir := t.TempDir()
+	writeTransportStub(t, dir, "ssh", "#!/bin/sh\nfor last; do :; done\nhead -c 1000 | sh -c \"$last\"\n")
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	folder := t.TempDir()
+	target := filepath.Join(folder, "file")
+	if err := os.WriteFile(target, []byte("the former one"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ex := &NestedExecutor{Parent: ShellExecutor{}, Jump: NestedJump{Kind: JumpSSH, Target: "user@guest"}}
+	content := binaryContent()
+	err := ex.PutFile(t.Context(), sourceFile(t, content), target, 0o600, false, spec.EmitOpts{})
+	if err == nil {
+		t.Error("a part of the file is taken for all of it")
+	}
+	if got, err := os.ReadFile(target); err != nil || string(got) != "the former one" {
+		t.Errorf("the target has %d bytes, %v", len(got), err)
+	}
+	if entries, err := os.ReadDir(folder); err != nil || len(entries) != 1 {
+		t.Errorf("the folder holds %v, %v; want the file alone", entries, err)
+	}
+	if err := ex.PutFile(t.Context(), sourceFile(t, content[:1000]), target, 0o600, false, spec.EmitOpts{}); err != nil {
+		t.Errorf("a file that arrives: %v", err)
+	}
+	if err := ex.PutFile(t.Context(), filepath.Join(folder, "none"), target, 0o600, false, spec.EmitOpts{}); !os.IsNotExist(err) {
+		t.Errorf("a file that is not there: %v", err)
+	}
+}

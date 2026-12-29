@@ -153,6 +153,23 @@ func TestStopSendsNoKillAfterTheChildStopped(t *testing.T) {
 	}
 }
 
+// What OnStart registers runs once, when the child has started or could not, and not at its end.
+func TestStopOnStart(t *testing.T) {
+	for name, starts := range map[string]bool{"sleep": true, "/no/such/program": false} {
+		began := make(chan struct{})
+		s := Bind(exec.CommandContext(t.Context(), name, boundtest.LongSleep(t, 60)[len("sleep "):]), time.Second)
+		s.OnStart(func() { close(began) })
+		if err := s.Start(); (err == nil) != starts {
+			t.Fatalf("%s: %v", name, err)
+		}
+		<-began
+		if starts {
+			s.stop()
+			_ = s.Wait()
+		}
+	}
+}
+
 // OnStop runs when the context ends, before any signal, with the child's pid — while the child
 // is still exactly as the bound found it.
 func TestStopOnStopSeesTheLiveChild(t *testing.T) {
@@ -170,6 +187,65 @@ func TestStopOnStopSeesTheLiveChild(t *testing.T) {
 	_ = s.Wait()
 	if seen == 0 || !alive {
 		t.Fatalf("OnStop saw pid %d alive=%v, want the running child", seen, alive)
+	}
+}
+
+// A child that ended by itself was not ended by its context, and a signal to this process has nothing
+// to stop.
+func TestAChildThatHasEndedIsNotStopped(t *testing.T) {
+	cmd, s := boundShell(t.Context(), "exit 0", time.Second)
+	stopped := false
+	s.OnStop(func(int) { stopped = true })
+	if err := s.Run(); err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Cancel(); !errors.Is(err, os.ErrProcessDone) || stopped {
+		t.Errorf("the context ends after the child: %v, it was stopped: %t", err, stopped)
+	}
+	said, err := os.Create(filepath.Join(t.TempDir(), "stderr"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	stderr := os.Stderr
+	os.Stderr = said
+	s.stop()
+	os.Stderr = stderr
+	if size, err := said.Seek(0, io.SeekCurrent); size != 0 || err != nil || stopped {
+		t.Errorf("a signal after the child ended says %d bytes, %v, and stops it: %t", size, err, stopped)
+	}
+}
+
+// A child whose context has ended is asked to stop once, also when a signal to this process comes then. It says nothing
+// when nobody is left to ask, and why when it cannot ask.
+func TestAChildIsAskedToStopOnce(t *testing.T) {
+	for refused, says := range map[error]string{nil: "", syscall.ESRCH: "", syscall.EPERM: "operation not permitted\n"} {
+		t.Run(fmt.Sprint(refused), func(t *testing.T) {
+			_, s := boundShell(t.Context(), "exec sleep 30", time.Hour)
+			if err := s.Start(); err != nil {
+				t.Fatal(err)
+			}
+			signals := countGroupSignals(t)
+			stopped := 0
+			s.OnStop(func(int) { stopped++ })
+			ask := killGroup
+			killGroup = func(pgid int, sig syscall.Signal) error { return errors.Join(ask(pgid, sig), refused) }
+			said, err := os.Create(filepath.Join(t.TempDir(), "stderr"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			stderr := os.Stderr
+			os.Stderr = said
+			s.stop()
+			s.stop()
+			os.Stderr = stderr
+			_ = s.Wait()
+			if got := signals(); stopped != 1 || len(got) != 1 {
+				t.Errorf("it was asked %d times, with %v", stopped, got)
+			}
+			if text, err := os.ReadFile(said.Name()); err != nil || !strings.HasSuffix(string(text), says) || (len(text) == 0) != (says == "") {
+				t.Errorf("it says %q, %v", text, err)
+			}
+		})
 	}
 }
 

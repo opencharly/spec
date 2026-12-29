@@ -129,10 +129,9 @@ type LifecycleTarget interface {
 	// `charly shell` (a `-it` TTY, with an ephemeral-run fallback for a
 	// stopped pod); tty=false is `charly cmd` (a `-i` inherited-stdin exec
 	// into the running container). cmd is the command argv (empty ⇒ an
-	// interactive login shell). The host resolves the venue-local command;
-	// the owning plugin runs it over the served venue executor via
-	// RunInteractive (stdio stays host-side). A non-zero exit is propagated
-	// as a typed exit-code error.
+	// interactive login shell). The owning plugin resolves the venue-local
+	// command and runs it. A non-zero exit is propagated as a typed
+	// exit-code error.
 	Attach(ctx context.Context, cmd []string, tty bool) error
 
 	// Rebuild is destroy + create + start. Gated on the target's

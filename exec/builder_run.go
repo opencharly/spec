@@ -104,7 +104,7 @@ func BuilderRun(ctx context.Context, opts spec.BuilderRunOpts) ([]byte, error) {
 	}
 
 	cmd := exec.CommandContext(ctx, engine, args...)
-	cmd.Stdin = strings.NewReader(opts.ScriptBody)
+	cmd.Stdin = strings.NewReader(withoutInput(opts.ScriptBody))
 	// Stream stdout+stderr live to the operator's terminal AND
 	// capture into a buffer so the caller has the full output for
 	// post-step diagnostics (e.g. failure detection when an exit-0
@@ -112,8 +112,9 @@ func BuilderRun(ctx context.Context, opts spec.BuilderRunOpts) ([]byte, error) {
 	// AUR builds appeared frozen and silent yay failures (where
 	// yay returns 0 but installs nothing) had no audit trail.
 	var captured bytes.Buffer
-	cmd.Stdout = io.MultiWriter(os.Stderr, &captured)
-	cmd.Stderr = io.MultiWriter(os.Stderr, &captured)
+	// One writer for both, so the command gets one pipe: its lines keep their order, and one goroutine writes them.
+	both := io.MultiWriter(os.Stderr, &captured)
+	cmd.Stdout, cmd.Stderr = both, both
 	if err := cmd.Run(); err != nil {
 		return captured.Bytes(), fmt.Errorf("BuilderRun: %w\nOutput:\n%s", err, captured.Bytes())
 	}
@@ -139,7 +140,7 @@ func BuildBuilderRunArgs(opts spec.BuilderRunOpts) []string {
 	} else {
 		args = append(args, "--user", fmt.Sprintf("%d:%d", uid, gid))
 	}
-	args = append(args, "-i") // bash -c reads the script from stdin
+	args = append(args, "-i") // bash reads the script from stdin
 
 	// Deterministic bind-mount ordering so dry-run output is
 	// reproducible. Sorted by container path.

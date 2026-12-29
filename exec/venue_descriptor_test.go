@@ -108,6 +108,10 @@ func TestDescriptorFromExecutor_Unrecognized(t *testing.T) {
 			Parent: &SSHExecutor{Host: "charly-arch"},
 			Jump:   NestedJump{Kind: JumpContainerExec, Engine: "podman", Target: "child"},
 		},
+		"a namespace": {
+			Parent: ShellExecutor{},
+			Jump:   NestedJump{Kind: JumpContainerExec, Engine: "containerd", Target: "child", Namespace: "k8s"},
+		},
 		"non-empty ExtraArgs": {
 			Parent: ShellExecutor{},
 			Jump:   NestedJump{Kind: JumpContainerExec, Engine: "podman", Target: "child", ExtraArgs: []string{"--env", "FOO=bar"}},

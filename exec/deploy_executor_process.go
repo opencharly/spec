@@ -132,36 +132,44 @@ func (n *NestedExecutor) StartProcess(ctx context.Context, launch spec.ProcessLa
 	if !ok {
 		return nil, fmt.Errorf("NestedExecutor parent %q: %w", n.Parent.Venue(), spec.ErrNotSupported)
 	}
+	jump, err := n.jump(ctx, false)
+	if err != nil {
+		return nil, err
+	}
 	var outer []string
-	switch n.Jump.Kind {
+	switch jump.Kind {
 	case JumpContainerExec:
-		outer = []string{n.Jump.engineBinary(), "exec", "-i"}
+		outer = append(jump.engineCommand(), "exec", "-i")
 		// Deterministic session user/HOME: see jumpCommand.
-		if n.Jump.User != "" {
-			outer = append(outer, "--user", n.Jump.User)
+		if jump.User != "" {
+			outer = append(outer, "--user", jump.User)
 		}
-		if n.Jump.Home != "" {
-			outer = append(outer, "--env", "HOME="+n.Jump.Home)
+		if jump.Home != "" {
+			outer = append(outer, "--env", "HOME="+jump.Home)
 		}
-		outer = append(outer, n.Jump.ExtraArgs...)
+		outer = append(outer, jump.ExtraArgs...)
 		if launch.WorkingDir != "" {
 			outer = append(outer, "--workdir", launch.WorkingDir)
 		}
 		for _, pair := range proc.EnvMapToPairs(launch.Env) {
 			outer = append(outer, "--env", pair)
 		}
-		outer = append(outer, n.Jump.Target)
+		outer = append(outer, jump.Target)
 	case JumpSSH:
+		destination, err := sshDestination(jump.Target)
+		if err != nil {
+			return nil, err
+		}
 		outer = append([]string{"ssh", "-T"}, nestedSSHLogArgs()...)
-		outer = append(outer, n.Jump.ExtraArgs...)
-		outer = append(outer, n.Jump.Target)
+		outer = append(outer, jump.ExtraArgs...)
+		outer = append(outer, destination...)
 		outer = append(outer, proc.RemoteLaunchCommand(launch))
 	case JumpVirshConsole:
 		return nil, fmt.Errorf("NestedExecutor process over virsh console: %w", spec.ErrNotSupported)
 	default:
-		return nil, fmt.Errorf("NestedExecutor process jump %d: %w", n.Jump.Kind, spec.ErrNotSupported)
+		return nil, fmt.Errorf("NestedExecutor process jump %d: %w", jump.Kind, spec.ErrNotSupported)
 	}
-	if isContainerKind(n.Jump.Kind) {
+	if isContainerKind(jump.Kind) {
 		outer = append(outer, launch.Argv...)
 	}
 	return parent.StartProcess(ctx, spec.ProcessLaunch{Argv: outer})

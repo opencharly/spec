@@ -158,31 +158,41 @@ func TestRunUserRunsAsTheDeploymentUser(t *testing.T) {
 	}
 }
 
-func TestRunStreamRelaysToTheTerminal(t *testing.T) {
-	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "out"), arm("stderr", "err"), exitFrame(0)}}
+// TestRunRelaysTheStreams: the input, the output and the status of a command, as the user the caller names.
+func TestRunRelaysTheStreams(t *testing.T) {
+	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "out"), arm("stderr", "err"), exitFrame(7)}, stdinSeen: make(chan struct{}, 1), limit: boundtest.Limit(t)}
 	var out, errOut strings.Builder
-	e := NewInProcExecutor(c, "web")
-	e.stdout, e.stderr = &out, &errOut
-	exit, err := e.RunStream(context.Background(), "logs -f")
-	if err != nil || exit != 0 {
-		t.Fatalf("RunStream = (%d, %v), want (0, nil)", exit, err)
+	exit, err := NewInProcExecutor(c, "web").Run(t.Context(), "sh", "postgres", spec.Stdio{In: strings.NewReader("typed"), Out: &out, Err: &errOut})
+	if err != nil || exit != 7 || out.String() != "out" || errOut.String() != "err" {
+		t.Errorf("exit %d, error %v, stdout %q, stderr %q", exit, err, out.String(), errOut.String())
 	}
-	if out.String() != "out" || errOut.String() != "err" {
-		t.Fatalf("RunStream relayed (%q, %q), want (out, err)", out.String(), errOut.String())
+	if got := inputOf(t, c.sent)["run_as"]; got != "postgres" {
+		t.Errorf("run_as = %v, want postgres", got)
 	}
 }
 
-func TestRunInteractiveRelaysStdinAndTheTerminal(t *testing.T) {
-	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "ok"), exitFrame(7)}, stdinSeen: make(chan struct{}, 1), limit: boundtest.Limit(t)}
-	var out, errOut strings.Builder
-	e := NewInProcExecutor(c, "web")
-	e.stdin, e.stdout, e.stderr = strings.NewReader("typed"), &out, &errOut
-	exit, err := e.RunInteractive(context.Background(), "sh")
-	if err != nil || exit != 7 {
-		t.Fatalf("RunInteractive = (%d, %v), want (7, nil)", exit, err)
+// TestRunEndsTheCommandThatNobodyReads: when its output cannot be written any more, the caller hears why, and the call
+// ends, and the command with it.
+func TestRunEndsTheCommandThatNobodyReads(t *testing.T) {
+	for _, stream := range []string{"stdout", "stderr"} {
+		c := &venueClient{venue: []*pb.TerminalFrame{arm(stream, "out"), exitFrame(0)}}
+		reader, writer := io.Pipe()
+		gone := errors.New("the reader is gone")
+		_ = reader.CloseWithError(gone)
+		if exit, err := NewInProcExecutor(c, "web").Run(t.Context(), "yes", "", spec.Stdio{Out: writer, Err: writer}); !errors.Is(err, gone) || exit != -1 {
+			t.Errorf("%s: exit %d, error %v, want the one of the writer", stream, exit, err)
+		}
+		if c.call.Err() == nil {
+			t.Errorf("%s: the command goes on after its output could not be written", stream)
+		}
 	}
-	if out.String() != "ok" {
-		t.Fatalf("RunInteractive stdout = %q, want ok", out.String())
+}
+
+// TestRunDropsOutputWithoutAWriter, and gives the status.
+func TestRunDropsOutputWithoutAWriter(t *testing.T) {
+	c := &venueClient{venue: []*pb.TerminalFrame{arm("stdout", "out"), arm("stderr", "err"), exitFrame(7)}}
+	if exit, err := NewInProcExecutor(c, "web").Run(t.Context(), "sh", "", spec.Stdio{}); err != nil || exit != 7 {
+		t.Errorf("exit %d, error %v", exit, err)
 	}
 }
 
@@ -221,7 +231,7 @@ func TestExecRefusesWhatIsNoStreamMessage(t *testing.T) {
 
 func TestExecRelaysStdinAsChunks(t *testing.T) {
 	c := &venueClient{venue: []*pb.TerminalFrame{exitFrame(0)}, stdinSeen: make(chan struct{}, 1), limit: boundtest.Limit(t)}
-	if _, err := NewInProcExecutor(c, "web").exec(context.Background(), "cat", "", strings.NewReader("hello"), nil, nil); err != nil {
+	if _, err := NewInProcExecutor(c, "web").Run(t.Context(), "cat", "", spec.Stdio{In: strings.NewReader("hello")}); err != nil {
 		t.Fatalf("exec: %v", err)
 	}
 	found := false

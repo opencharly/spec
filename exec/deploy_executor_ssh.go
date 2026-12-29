@@ -106,7 +106,7 @@ func (e *SSHExecutor) run(ctx context.Context, script string, asRoot bool, opts 
 		args = append(args, "bash", "-s")
 	}
 	cmd := exec.CommandContext(ctx, "ssh", args...)
-	cmd.Stdin = strings.NewReader(script)
+	cmd.Stdin = strings.NewReader(withoutInput(script))
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	return cmd.Run()
@@ -235,11 +235,7 @@ func (e *SSHExecutor) GetFile(ctx context.Context, remotePath string, asRoot boo
 // The env.d preamble is prefixed here too: the check engine's `command:` probe
 // reaches a VM venue through this leg.
 func (e *SSHExecutor) RunCapture(ctx context.Context, script string) (string, string, int, error) {
-	args := e.SSHBaseArgs()
-	args = append(args, "bash", "-s")
-	cmd := exec.CommandContext(ctx, "ssh", args...)
-	cmd.Stdin = strings.NewReader(WithMachineVenuePreamble(script))
-	return runCaptureBound(cmd)
+	return captured(func(stdio spec.Stdio) (int, error) { return e.RunWith(ctx, script, stdio) })
 }
 
 // Kind reports "ssh" — SSHExecutor targets any host reachable over SSH

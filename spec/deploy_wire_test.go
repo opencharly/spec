@@ -24,8 +24,7 @@ func (fakeParentExec) GetFile(context.Context, string, bool, EmitOpts) ([]byte, 
 func (fakeParentExec) RunCapture(context.Context, string) (string, string, int, error) {
 	return "", "", 0, nil
 }
-func (fakeParentExec) RunInteractive(context.Context, string) (int, error) { return 0, nil }
-func (fakeParentExec) RunStream(context.Context, string) (int, error)      { return 0, nil }
+func (fakeParentExec) RunWith(context.Context, string, Stdio) (int, error) { return 0, nil }
 func (fakeParentExec) Kind() string                                        { return "fake" }
 func (fakeParentExec) ResolveHome(context.Context, string) (string, error) { return "", nil }
 

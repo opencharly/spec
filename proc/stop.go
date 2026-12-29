@@ -2,6 +2,7 @@ package proc
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -50,10 +51,11 @@ type Stop struct {
 	killed chan struct{} // closed once the SIGKILL is sent
 	tty    *os.File      // the controlling terminal handed to the child, given back by Wait
 
-	mu     sync.Mutex
-	timer  *time.Timer // the grace, armed by the cancellation or by a signal to this process
-	ended  bool        // no signal is sent once set
-	onStop func(pid int)
+	mu      sync.Mutex
+	timer   *time.Timer // the grace, armed by the cancellation or by a signal to this process
+	ended   bool        // no signal is sent once set
+	onStart func()
+	onStop  func(pid int)
 }
 
 // Bind arms the stop sequence on cmd, which must be built with exec.CommandContext: the
@@ -85,9 +87,19 @@ func Bind(cmd *exec.Cmd, grace time.Duration) *Stop {
 // caller can still observe the child as the bound found it (for kill evidence).
 func (s *Stop) OnStop(fn func(pid int)) { s.onStop = fn }
 
+// OnStart registers fn to run when the child has started, or could not: from then on this process
+// needs nothing that it opened for the child alone.
+func (s *Stop) OnStart(fn func()) { s.onStart = fn }
+
 // Start starts the child. Once a signal is ending this process it starts nothing and never
 // returns.
-func (s *Stop) Start() error { return running.start(s) }
+func (s *Stop) Start() error {
+	err := running.start(s)
+	if s.onStart != nil {
+		s.onStart()
+	}
+	return err
+}
 
 // Run starts the child and waits for it under the stop sequence. Once a signal is ending this
 // process it never returns, so nothing the caller would do after the command happens.
@@ -156,10 +168,14 @@ func (s *Stop) wait() error {
 	return err
 }
 
-// begin asks the child to stop and arms the grace, at whose end kill ends what is left.
-// Callers hold s.mu.
+// begin asks the child to stop and arms the grace, at whose end kill ends what is left. It answers
+// os.ErrProcessDone for a child that has ended: os/exec takes any other answer for a child that the
+// context ended. Callers hold s.mu.
 func (s *Stop) begin() error {
-	if s.ended || s.timer != nil || s.cmd.Process == nil {
+	if s.ended {
+		return os.ErrProcessDone
+	}
+	if s.timer != nil {
 		return nil
 	}
 	if s.onStop != nil {
@@ -173,14 +189,58 @@ func (s *Stop) begin() error {
 type commands struct {
 	mu       sync.Mutex
 	stops    map[*Stop]struct{}
-	none     *sync.Cond // stops became empty
+	none     *sync.Cond // stops became empty, or a call has ended
 	stopping bool       // set for good by stopAll
+	leaving  bool       // set for good before that: the calls are ended first
+	calls    map[*call]struct{}
+}
+
+// call is a command that no signal of this process reaches: it runs on another machine or in a container.
+type call struct{ cut context.CancelCauseFunc }
+
+type withinCall struct{}
+
+var errSignal = errors.New("a signal ends this process")
+
+// UntilSignal is for a command that no signal of this process reaches. The context ends with ctx, and when a signal ends
+// this process: whoever runs the command then ends it where it runs, which takes the children of this process that reach
+// it. So those are stopped after done was called, which may be called more than once. Once a signal is ending this process
+// no more of these commands starts, and done never returns, so nothing the caller would do after the command happens. A
+// call within another one is part of that.
+func UntilSignal(ctx context.Context) (until context.Context, done func()) {
+	if ctx.Value(withinCall{}) != nil {
+		return ctx, func() {}
+	}
+	return running.until(ctx)
+}
+
+func (c *commands) until(ctx context.Context) (context.Context, func()) {
+	ctx, cut := context.WithCancelCause(context.WithValue(ctx, withinCall{}, true))
+	this := &call{cut: cut}
+	c.mu.Lock()
+	if c.leaving {
+		c.mu.Unlock()
+		select {}
+	}
+	c.calls[this] = struct{}{}
+	c.mu.Unlock()
+	return ctx, func() {
+		cut(nil)
+		c.mu.Lock()
+		delete(c.calls, this)
+		leaving := c.leaving
+		c.none.Broadcast()
+		c.mu.Unlock()
+		if leaving {
+			select {}
+		}
+	}
 }
 
 var running = newCommands()
 
 func newCommands() *commands {
-	c := &commands{stops: map[*Stop]struct{}{}}
+	c := &commands{stops: map[*Stop]struct{}{}, calls: map[*call]struct{}{}}
 	c.none = sync.NewCond(&c.mu)
 	return c
 }
@@ -226,10 +286,17 @@ func (c *commands) ending() bool {
 	return c.stopping
 }
 
-// stopAll runs the stop sequence of every child at once and returns when all have ended.
+// stopAll ends the calls, then runs the stop sequence of every child at once, and returns when all have ended.
 func (c *commands) stopAll() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.leaving = true
+	for call := range c.calls {
+		call.cut(errSignal)
+	}
+	for len(c.calls) > 0 {
+		c.none.Wait()
+	}
 	c.stopping = true
 	for s := range c.stops {
 		s.stop()
@@ -241,7 +308,7 @@ func (c *commands) stopAll() {
 func (s *Stop) stop() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err := s.begin(); err != nil && !errors.Is(err, syscall.ESRCH) {
+	if err := s.begin(); err != nil && !errors.Is(err, os.ErrProcessDone) && !errors.Is(err, syscall.ESRCH) {
 		fmt.Fprintf(os.Stderr, "stop the process group of child %d: %v\n", s.cmd.Process.Pid, err)
 	}
 }
