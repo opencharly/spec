@@ -283,7 +283,8 @@ func IsBackgroundTerminal(f *os.File) bool {
 }
 
 // foregroundGroup is the process group in the foreground of f, when f is this process's
-// controlling terminal. The kernel tells the group to no other process.
+// controlling terminal. The kernel tells the group to no other process: one of another session that
+// has the terminal open gets ENOTTY.
 func foregroundGroup(f *os.File) (group int, controls bool) {
 	var pgrp int32
 	_, _, errno := syscall.Syscall(syscall.SYS_IOCTL, f.Fd(), syscall.TIOCGPGRP, uintptr(unsafe.Pointer(&pgrp)))

@@ -302,13 +302,29 @@ func TestStopHandsTheForegroundTerminalToTheChild(t *testing.T) {
 }
 
 // A terminal has a foreground and a background only for a process that it controls. The helper is
-// the leader of a session of its own whose controlling terminal is its stdin.
+// the leader of a session of its own whose controlling terminal is its stdin. What it starts in one more session has
+// that terminal open, and is not controlled by it.
 func TestWhoHasTheTerminal(t *testing.T) {
 	who := func(f *os.File) string {
 		return fmt.Sprintf("foreground=%v background=%v", IsForegroundTerminal(f), IsBackgroundTerminal(f))
 	}
-	if os.Getenv("SPEC_PROC_CONTROLLED_HELPER") == "1" {
+	helper := func(role string, stdin *os.File, how syscall.SysProcAttr) (string, error) {
+		cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run", "^TestWhoHasTheTerminal$")
+		cmd.Env, cmd.Stdin, cmd.SysProcAttr = append(os.Environ(), "SPEC_PROC_TERMINAL_HELPER="+role), stdin, &how
+		out, err := cmd.CombinedOutput()
+		return string(out), err
+	}
+	switch os.Getenv("SPEC_PROC_TERMINAL_HELPER") {
+	case "another session":
+		fmt.Println("in a session of its own:", who(os.Stdin))
+		return
+	case "leader":
 		fmt.Println("at first:", who(os.Stdin))
+		out, err := helper("another session", os.Stdin, syscall.SysProcAttr{Setsid: true}) // as under setsid(1) and su -c
+		if err != nil {
+			t.Fatal(err)
+		}
+		fmt.Print(out)
 		other := exec.CommandContext(t.Context(), "sleep", "60")
 		other.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Foreground: true, Ctty: 0}
 		if err := other.Start(); err != nil {
@@ -332,14 +348,11 @@ func TestWhoHasTheTerminal(t *testing.T) {
 	if got := who(file); got != neither {
 		t.Errorf("a file: %s", got)
 	}
-	helper := exec.CommandContext(t.Context(), os.Args[0], "-test.run", "^TestWhoHasTheTerminal$")
-	helper.Env = append(os.Environ(), "SPEC_PROC_CONTROLLED_HELPER=1")
-	helper.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
-	helper.Stdin = replica
-	out, err := helper.CombinedOutput()
-	if err != nil || !strings.Contains(string(out), "at first: foreground=true background=false\n") ||
-		!strings.Contains(string(out), "after another took it: foreground=false background=true\n") {
-		t.Errorf("a terminal that controls the process: %v\n%s", err, out)
+	out, err := helper("leader", replica, syscall.SysProcAttr{Setsid: true, Setctty: true})
+	for _, says := range []string{"at first: foreground=true background=false\n", "in a session of its own: " + neither + "\n", "after another took it: foreground=false background=true\n"} {
+		if err != nil || !strings.Contains(out, says) {
+			t.Errorf("a terminal that controls a process: %v, want %q in\n%s", err, says, out)
+		}
 	}
 }
 
