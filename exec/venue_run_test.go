@@ -17,6 +17,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
+	"github.com/opencharly/spec/internal/boundtest"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -398,17 +399,17 @@ func TestTheGraceBeginsWithTheCut(t *testing.T) {
 func TestACommandDoesNotWaitForWhatItLeavesBehind(t *testing.T) {
 	defer func(grace time.Duration) { captureGrace = grace }(captureGrace)
 	captureGrace = 500 * time.Millisecond
-	began := time.Now()
+	behind := boundtest.LongSleep(t, 3600)
 	for script, want := range map[string]struct {
 		exit int
 		err  error
-	}{"sleep 60 & echo a": {-1, exec.ErrWaitDelay}, "sleep 60 & echo a; exit 3": {3, nil}, "sleep 0.1 & echo a": {0, nil}} {
+	}{behind + " & echo a": {-1, exec.ErrWaitDelay}, behind + " & echo a; exit 3": {3, nil}, "sleep 0.1 & echo a": {0, nil}} {
 		if out, _, exit, err := (ShellExecutor{}).RunCapture(within(t), script); out != "a\n" || exit != want.exit || !errors.Is(err, want.err) {
 			t.Errorf("%s: %q, %d, %v", script, out, exit, err)
 		}
 	}
-	if took := time.Since(began); took > 30*time.Second {
-		t.Errorf("it waited for %s", took)
+	if out, err := exec.Command("pkill", "-KILL", "-x", "-c", "-f", behind).CombinedOutput(); err != nil || string(out) != "2\n" {
+		t.Errorf("%s of the two that were left behind still run: %v", out, err)
 	}
 }
 

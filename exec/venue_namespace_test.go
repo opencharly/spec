@@ -10,9 +10,9 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"time"
 
 	"github.com/opencharly/spec/climodel"
+	"github.com/opencharly/spec/internal/boundtest"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -293,7 +293,8 @@ func TestAnEngineThatHangsEndsWithTheCall(t *testing.T) {
 	if err := syscall.Mkfifo(started, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	anEngine(t, "podman", "sleep 60 & echo > "+started+"; wait")
+	behind := boundtest.LongSleep(t, 3600)
+	anEngine(t, "podman", behind+" & echo > "+started+"; wait")
 	ctx, end := context.WithCancel(t.Context())
 	go func() {
 		_, _ = os.ReadFile(started) // it waits for the engine
@@ -307,11 +308,8 @@ func TestAnEngineThatHangsEndsWithTheCall(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	began := time.Now()
 	if out, _, exit, err := ex.RunCapture(ctx, "true"); err == nil || exit != -1 {
 		t.Errorf("%q, %d, %v, though the engine did not answer", out, exit, err)
 	}
-	if took := time.Since(began); took > 30*time.Second {
-		t.Errorf("the engine was awaited for %s", took)
-	}
+	boundtest.Until(t, "what the engine started goes on", func() bool { return !boundtest.CommandRunning(t, behind) })
 }
