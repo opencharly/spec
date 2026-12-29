@@ -154,6 +154,9 @@ func TestAProgramThatDoesNotStartHasNoStatus(t *testing.T) {
 	if _, _, exit, err := nowhere.RunCapture(within(t), "true"); exit != -1 || err == nil || !strings.Contains(err.Error(), "test@") {
 		t.Errorf("a guest without a name: exit %d, error %v", exit, err)
 	}
+	if err := nowhere.RunUser(within(t), "true", spec.EmitOpts{}); err == nil || !strings.Contains(err.Error(), "test@") {
+		t.Errorf("a step on a guest without a name: %v", err)
+	}
 }
 
 // TestAStatusOfAGuestIsNoFailureOfAnEngine: 125 is podman's own for a container that it cannot run, and a status like any

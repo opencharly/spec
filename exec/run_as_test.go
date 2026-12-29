@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/opencharly/spec/internal/boundtest"
+	"github.com/opencharly/spec/proc"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -122,6 +123,25 @@ type recordingShell struct {
 func (r *recordingShell) RunWith(_ context.Context, script string, _ spec.Stdio) (int, error) {
 	r.script = script
 	return 0, nil
+}
+
+// TestSudoIsAskedForWhatTheCommandHas: the input when there is one, and the variables of the venue when it has some.
+func TestSudoIsAskedForWhatTheCommandHas(t *testing.T) {
+	host := &recordingShell{}
+	const itsInput = "exec 3<&0"
+	for _, input := range []io.Reader{nil, strings.NewReader("")} {
+		if _, err := RunAs(t.Context(), host, "true", "someone", spec.Stdio{In: input}); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(host.script, itsInput) != (input != nil) {
+			t.Errorf("with input: %t: %s", input != nil, host.script)
+		}
+	}
+	for _, env := range []map[string]string{nil, {"TOKEN": "secret"}} {
+		if _, line := asUser(ShellExecutor{Env: env}, "true", "someone", proc.SudoScriptLine); strings.Contains(line, "--preserve-env=TOKEN") != (env != nil) || strings.Contains(line, "--preserve-env") != (env != nil) {
+			t.Errorf("with the variables %v: %s", env, line)
+		}
+	}
 }
 
 // In a container the engine changes the user; the image's sudo is not asked.

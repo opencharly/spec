@@ -467,6 +467,58 @@ func TestAProgramBehindAGuestIsReachedAtItsPort(t *testing.T) {
 	}
 }
 
+// TestACommandWithoutAPipeDoesNotRun: the process may open no more files, at each of the three pipes of a command. What it
+// had opened is closed again.
+func TestACommandWithoutAPipeDoesNotRun(t *testing.T) {
+	const files = "/proc/self/fd"
+	open := func() int {
+		entries, err := os.ReadDir(files)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(entries)
+	}
+	var free []int // the numbers that the next files get
+	var held []*os.File
+	for range 6 {
+		f, err := os.Open(os.DevNull)
+		if err != nil {
+			t.Fatal(err)
+		}
+		free, held = append(free, int(f.Fd())), append(held, f)
+	}
+	for _, f := range held {
+		_ = f.Close()
+	}
+	var limit unix.Rlimit
+	if err := unix.Getrlimit(unix.RLIMIT_NOFILE, &limit); err != nil {
+		t.Fatal(err)
+	}
+	restore := func() {
+		if err := unix.Setrlimit(unix.RLIMIT_NOFILE, &limit); err != nil {
+			t.Fatal(err)
+		}
+	}
+	defer restore()
+	before := open()
+	for pipe, stdio := range []spec.Stdio{{}, {}, {In: strings.NewReader("")}} {
+		few := limit
+		few.Cur = uint64(free[2*pipe])
+		if err := unix.Setrlimit(unix.RLIMIT_NOFILE, &few); err != nil {
+			t.Fatal(err)
+		}
+		stdio.Out, stdio.Err = io.Discard, io.Discard
+		exit, err := ShellExecutor{}.RunWith(t.Context(), "true", stdio)
+		restore()
+		if exit != -1 || !errors.Is(err, unix.EMFILE) {
+			t.Errorf("without the pipe %d: exit %d, %v", pipe, exit, err)
+		}
+		if after := open(); after != before {
+			t.Errorf("without the pipe %d: %d files are open, %d were", pipe, after, before)
+		}
+	}
+}
+
 // TestTheBeginningOfAnOutputIsKept, and all of it handed on.
 func TestTheBeginningOfAnOutputIsKept(t *testing.T) {
 	var all strings.Builder

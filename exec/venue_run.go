@@ -123,9 +123,9 @@ var captureGrace = proc.CallGrace
 // `podman exec`, which forks conmon + the in-container process; ending only the direct child at the deadline would leave
 // those holding the output pipes, and Wait would block on them for as long as they live. The sequence addresses the
 // whole group, and the grace bounds the wait for output that something it left behind may still write (outputPipe). It
-// copies the input to the command while that runs, and does not wait
-// for input when the command has ended. A stream that breaks ends the command, and its error is the result. So is the end
-// of the call for a command that it cuts: ssh catches the signal, and answers a status of its own.
+// copies the input to the command while that runs, and does not wait for input when the command has ended. A stream that
+// breaks ends the command, and its error is the result. So is the end of the call for a command that it cuts: ssh catches
+// the signal, and answers a status of its own.
 func runBound(call context.Context, stdio spec.Stdio, build func(context.Context) *exec.Cmd) (int, error) {
 	ctx, cancel := context.WithCancel(call)
 	defer cancel()
@@ -193,15 +193,12 @@ type outputPipe struct {
 	*os.File              // our end
 	command  *os.File     // that of the command
 	left     atomic.Int64 // what was in the pipe when the command had ended: more of its output there cannot be
-	late     bool         // that the time of end has passed
 	done     chan error
 }
 
-// outputTo is a pipe whose content goes to w. A write that fails is told to fail. Without w there is no pipe.
+// outputTo is a pipe whose content goes to w. A write that fails is told to fail. A command whose output has no writer
+// does not get the pipe.
 func outputTo(w io.Writer, fail func(error)) (*outputPipe, error) {
-	if w == nil {
-		return nil, nil
-	}
 	ours, command, err := os.Pipe()
 	if err != nil {
 		return nil, err
@@ -217,9 +214,6 @@ func outputTo(w io.Writer, fail func(error)) (*outputPipe, error) {
 // end is called when the command has ended, and waits for the last of its output. It is an error when something still
 // holds the pipe at the time until.
 func (o *outputPipe) end(until time.Time) error {
-	if o == nil {
-		return nil
-	}
 	closed := o.command.Close()
 	o.left.Store(int64(o.waiting()))
 	_ = o.SetReadDeadline(until) // it fails when the copy has ended, and closed the pipe
@@ -235,17 +229,10 @@ func (o *outputPipe) Read(p []byte) (int, error) {
 }
 
 // rest reads what is in the pipe, without waiting for more, and no more than the command can have written: that is what
-// the pipe held when it ended, or what it holds at the first of these reads, where that is less.
+// the pipe held when it ended, or what it holds now, where that is less.
 func (o *outputPipe) rest(p []byte) (n int, err error) {
-	if !o.late {
-		o.late = true
-		o.left.Store(min(o.left.Load(), int64(o.waiting())))
-	}
-	left := int(o.left.Load())
-	raw, err := o.SyscallConn()
-	if err != nil {
-		return 0, err
-	}
+	left := min(int(o.left.Load()), o.waiting())
+	raw, _ := o.SyscallConn() // only a nil file has none
 	if failed := raw.Control(func(fd uintptr) { n, err = unix.Read(int(fd), p[:min(len(p), max(1, left))]) }); failed != nil {
 		return 0, failed
 	}
@@ -255,15 +242,14 @@ func (o *outputPipe) rest(p []byte) (n int, err error) {
 	case err != nil || left <= 0: // a program that the command left behind holds the pipe
 		return 0, exec.ErrWaitDelay
 	}
-	o.left.Add(int64(-n))
+	o.left.Store(int64(left - n))
 	return n, nil
 }
 
 // waiting is how much there is to read in the pipe.
 func (o *outputPipe) waiting() (n int) {
-	if raw, err := o.SyscallConn(); err == nil {
-		_ = raw.Control(func(fd uintptr) { n, _ = unix.IoctlGetInt(int(fd), unix.TIOCINQ) })
-	}
+	raw, _ := o.SyscallConn() // only a nil file has none
+	_ = raw.Control(func(fd uintptr) { n, _ = unix.IoctlGetInt(int(fd), unix.TIOCINQ) })
 	return n
 }
 
