@@ -307,7 +307,18 @@ func TestACommandThatMayGoOnIsSaid(t *testing.T) {
 			}
 			return reach(ctx, line, stdio)
 		}
-		exit, err := shell.run(ctx, "true", spec.Stdio{})
+		var exit int
+		var err error
+		over := make(chan struct{})
+		go func() {
+			defer close(over)
+			exit, err = shell.run(ctx, "true", spec.Stdio{})
+		}()
+		select {
+		case <-over:
+		case <-boundtest.Limit(t):
+			t.Fatalf("%s: it waits for a grace that nobody needs", name)
+		}
 		if exit != -1 || !errors.Is(err, context.Canceled) || strings.Contains(err.Error(), "the command may go on") != c.goesOn {
 			t.Errorf("%s: %d, %v", name, exit, err)
 		}
@@ -338,6 +349,36 @@ func TestAShellWithoutAGroupOfItsOwnRunsNothing(t *testing.T) {
 		if script := <-got; len(script) != 0 {
 			t.Errorf("the group %s: the shell got %q", group, script)
 		}
+	}
+}
+
+// TestTheErrorOfTheConnectionIsKept, whether the command has said its status by then or not.
+func TestTheErrorOfTheConnectionIsKept(t *testing.T) {
+	broken := errors.New("the connection broke")
+	for name, last := range map[string]string{"no status": "", "a status": " ended 3\n"} {
+		shell := aFarShell("77", func(_ context.Context, word string, stdio spec.Stdio) (int, error) {
+			_, _ = io.Copy(io.Discard, stdio.In)
+			if last != "" {
+				_, _ = io.WriteString(stdio.Err, word+last)
+			}
+			return -1, broken
+		})
+		if exit, err := shell.run(within(t), "true", spec.Stdio{}); exit != -1 || !errors.Is(err, broken) {
+			t.Errorf("%s: %d, %v", name, exit, err)
+		}
+	}
+}
+
+// TestTheLastOfTheOutputIsHandedOn, although it could be the beginning of a word of the shell.
+func TestTheLastOfTheOutputIsHandedOn(t *testing.T) {
+	shell := aFarShell("77", func(_ context.Context, word string, stdio spec.Stdio) (int, error) {
+		_, _ = io.Copy(io.Discard, stdio.In)
+		_, _ = io.WriteString(stdio.Err, word+" runs\nbasic")
+		return 255, nil
+	})
+	var says strings.Builder
+	if exit, err := shell.run(within(t), "true", spec.Stdio{Err: &says}); exit != -1 || err == nil || !strings.HasSuffix(says.String(), "basic") {
+		t.Errorf("%d, %v, %q", exit, err, says.String())
 	}
 }
 

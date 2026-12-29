@@ -252,9 +252,7 @@ func (w *farWords) afterwards(p []byte) {
 
 // finish hands on what is held when nothing more comes.
 func (w *farWords) finish() {
-	if !w.over {
-		w.handOn(len(w.held))
-	}
+	w.handOn(len(w.held))
 }
 
 // handOn hands on the first n bytes that are held.
