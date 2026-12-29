@@ -128,8 +128,10 @@ type DeployExecutor interface {
 	// until then. The input may still be read when the call returns, so the caller ends it then. A stream that breaks
 	// ends the command, and its error is the result: a command must not take a part of its input for the whole, and
 	// nobody reads the output any more. The call waits for a write, however slow the writer is, so a writer has to end
-	// with ctx. A command that is cut is ended where it runs, on a guest and in a container too. A command that did not
-	// start is an error, and so is one whose connection was lost: it may go on, and nobody knows its status.
+	// with ctx. A command that is cut is ended with its process group where it runs, on a guest and in a container too.
+	// Where that is not certain, because its venue does not answer or its user may not end it, the error says that it
+	// may go on. A command that did not start is an error, and so is one whose connection was lost: it may go on, and
+	// nobody knows its status.
 	// RunCapture is RunWith without an input, and keeps the output.
 	RunWith(ctx context.Context, script string, stdio Stdio) (exit int, err error)
 

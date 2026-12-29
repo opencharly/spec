@@ -89,6 +89,7 @@ func (n *NestedExecutor) RunWith(ctx context.Context, script string, stdio spec.
 		shell.failure = func(exit int, said string) error {
 			return containerInfraError("the command did not run", exit, said)
 		}
+		shell.speaks = true
 	}
 	return shell.run(ctx, n.withPreamble(script), stdio)
 }

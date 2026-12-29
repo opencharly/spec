@@ -144,6 +144,7 @@ func TestSignalEndsTheCallsFirst(t *testing.T) {
 
 	over, done := UntilSignal(t.Context())
 	done()
+	done()
 	if over.Err() == nil {
 		t.Error("a call that is done has a context that goes on")
 	}

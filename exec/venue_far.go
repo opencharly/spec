@@ -23,29 +23,42 @@ type farShell struct {
 	carry func(ctx context.Context, line string, stdio spec.Stdio) (int, error)
 	// failure is the error of the program when it did not get as far as the shell.
 	failure func(exit int, said string) error
+	// speaks is whether the program writes a line of its own after the command has ended, as nerdctl does. What comes
+	// then from ssh is of a program that the command left behind.
+	speaks bool
 }
 
-// farScript is what the shell runs. It says its process group first. It reads the script then, which is in no command
-// line, and runs it when it is told to: a caller that is gone by then leaves nothing behind. Last it says the status.
-// %[1]s is a word that nothing else says, and %[2]s is what gives the script its stdin. It is one line, so the lines of
-// the script have their own numbers.
-const farScript = `read -r charly_shell </proc/$$/stat; set -- ${charly_shell##*) }; ` +
-	`printf '%[1]s started %%s\n' "$3" >&2 && read -r charly_size && ` +
-	`charly_script=$(dd bs="$charly_size" count=1 iflag=fullblock status=none) && read -r charly_shell || exit; ` +
-	`set --; trap : TERM; (eval "$charly_script"%[2]s); charly_shell=$?; ` +
-	`printf '%[1]s ended %%s\n' "$charly_shell" >&2; exit "$charly_shell"`
+// farScript is what the shell runs. It says its process group first, and last the status of the command. The signal that
+// asks the group to stop does not end it before it has said that. The script has a shell of its own, so that is the
+// process that the script means by $$. That shell reads the script, which is in no command line, and runs it when it is
+// told to: a caller that is gone by then leaves nothing behind. When a signal ends it, the shell around it would write the
+// whole of its command line to stderr, so that one speaks through descriptor 3 alone. %[1]s is a word that nothing else says, and %[2]s is what
+// gives the script its stdin. It is one line, so the lines of the script have their own numbers.
+const farScript = `read -r charly_shell </proc/$$/stat; set -- ${charly_shell##*) }; trap : TERM; ` +
+	`exec 3>&2 2>/dev/null; printf '%[1]s started %%s\n' "$3" >&3 || exit; ` +
+	`"$0" -c 'read -r charly_size && ` +
+	`charly_script=$(dd bs="$charly_size" count=1 iflag=fullblock status=none) && read -r charly_run && ` +
+	`printf "%[1]s runs\n" >&2 || exit; ` +
+	`eval "unset charly_size charly_script charly_run; $charly_script"%[2]s' 2>&3 3>&-; charly_shell=$?; ` +
+	`printf '%[1]s ended %%s\n' "$charly_shell" >&3; exit "$charly_shell"`
 
-// farLeft says whether a process of a group can still run. One that has ended, and that nobody has asked about, cannot.
-const farLeft = `for f in /proc/[0-9]*/stat; do
+// farEach does %[2]s for each process $1 of the group %[1]d that can still run. One that has ended, and that nobody has
+// asked about, cannot.
+const farEach = `for f in /proc/[0-9]*/stat; do
 	read -r s <"$f" || continue
 	set -- ${s##*) }
-	case "$3 $1" in "%[1]d Z" | "%[1]d X") ;; "%[1]d "*) echo some; exit ;; esac
+	p=${f#/proc/}
+	case "$3 $1" in "%[1]d Z" | "%[1]d X") ;; "%[1]d "*) set -- "${p%%/stat}"; %[2]s ;; esac
 done; echo none`
+
+// farGoesOn finds a process that a signal of this user does not reach, such as one that sudo started. The others get the
+// signal, however long they need to end.
+const farGoesOn = `kill -0 "$1" || [ ! -e "$f" ] || { echo some; exit; }`
 
 // farSaid is how much is kept of what the program says before the shell does.
 const farSaid = 64 << 10
 
-// farEnd is how the program that reaches the shell ended.
+// farEnd is how the program that reaches the shell ended, or the command.
 type farEnd struct {
 	exit int
 	err  error
@@ -53,13 +66,13 @@ type farEnd struct {
 
 // run is RunWith in the shell.
 func (f farShell) run(call context.Context, script string, stdio spec.Stdio) (int, error) {
-	call, ended := proc.UntilSignal(call)
-	defer ended()
+	call, done := proc.UntilSignal(call)
+	defer done()
 	ctx, hangUp := context.WithCancel(context.WithoutCancel(call)) // it reaches the command until that has ended
 	defer hangUp()
 	broken := make(chan error, 3) // one for each stream
 	fail := func(err error) { broken <- err }
-	words := &farWords{word: "charly-" + rand.Text(), to: untilBroken(stdio.Err, fail), started: make(chan int, 1), ended: make(chan int, 1)}
+	words := &farWords{word: "charly-" + rand.Text(), to: untilBroken(stdio.Err, fail), speaks: f.speaks, started: make(chan int, 1), ended: make(chan farEnd, 1)}
 	input, send := io.Pipe()
 	noInput := " </dev/null"
 	if stdio.In != nil {
@@ -74,19 +87,24 @@ func (f farShell) run(call context.Context, script string, stdio spec.Stdio) (in
 		words.finish()
 		close(gone)
 	}()
+	// Nobody can end this process while it waits for a writer that does not take the output, so a signal waits no longer
+	// than for the command.
+	leave := func() {
+		hangUp()
+		done()
+		<-gone
+	}
 	group := 0
 	select {
 	case group = <-words.started:
 	case <-gone:
 		return f.neverRan(end, words)
 	case <-call.Done():
-		hangUp()
-		<-gone
+		leave()
 		return -1, cutOff(call)
 	}
 	if group <= 1 { // a signal to it would reach more than the command
-		hangUp()
-		<-gone
+		leave()
 		return -1, fmt.Errorf("the shell of the command is in the process group %d, which is not its own", group)
 	}
 	go giveScript(send, script, stdio.In, fail)
@@ -97,19 +115,17 @@ func (f farShell) run(call context.Context, script string, stdio spec.Stdio) (in
 		return words.status(end)
 	case why = <-broken:
 	case <-call.Done():
-		if exit, ended := words.hasEnded(); ended { // something that it left behind holds its output
-			hangUp()
-			<-gone
-			if exit == 0 {
+		if command, ended := words.hasEnded(); ended { // something that it left behind holds its output
+			leave()
+			if command.exit == 0 {
 				return -1, exec.ErrWaitDelay
 			}
-			return exit, nil
+			return command.exit, command.err
 		}
 		why = cutOff(call)
 	}
 	left := f.end(ctx, group, gone)
-	hangUp()
-	<-gone
+	leave()
 	return -1, errors.Join(why, left)
 }
 
@@ -140,7 +156,7 @@ func (f farShell) end(ctx context.Context, group int, gone <-chan struct{}) erro
 	}
 	select {
 	case <-gone:
-		if err := f.tell(grace, fmt.Sprintf(farLeft, group), "none"); err == nil {
+		if err := f.tell(grace, fmt.Sprintf(farEach, group, "echo some; exit"), "none"); err == nil {
 			return nil
 		}
 		<-grace.Done()
@@ -148,7 +164,7 @@ func (f farShell) end(ctx context.Context, group int, gone <-chan struct{}) erro
 	}
 	last, cancel := context.WithTimeout(ctx, captureGrace)
 	defer cancel()
-	if err := f.tell(last, fmt.Sprintf("kill -KILL -%d; echo ended", group), "ended"); err != nil {
+	if err := f.tell(last, fmt.Sprintf("kill -KILL -%[1]d; "+farEach, group, farGoesOn), "none"); err != nil {
 		return fmt.Errorf("the command may go on: %w", err)
 	}
 	return nil
@@ -180,16 +196,19 @@ func cutOff(call context.Context) error {
 type farWords struct {
 	word    string
 	to      io.Writer
-	started chan int // the process group
-	ended   chan int // the status
-	ran     bool     // the first word was there
-	over    bool     // and the last one
-	held    []byte   // the end of what was written, which may be the beginning of a word
-	said    []byte   // what stood before the first word
+	speaks  bool        // that of farShell
+	started chan int    // the process group
+	ended   chan farEnd // that of the command
+	there   bool        // the first word was there
+	runs    bool        // the one that the script says when it has been read
+	over    bool        // and the last one
+	held    []byte      // the end of what was written, which may be the beginning of a word
+	said    []byte      // what stood before the first word
 }
 
 func (w *farWords) Write(p []byte) (int, error) {
 	if w.over {
+		w.afterwards(p)
 		return len(p), nil
 	}
 	w.held = append(w.held, p...)
@@ -205,17 +224,33 @@ func (w *farWords) Write(p []byte) (int, error) {
 			return len(p), nil
 		}
 		w.held = w.held[len(line)+1:]
-		_, number, _ := strings.Cut(strings.TrimPrefix(string(line), w.word+" "), " ")
+		says, number, _ := strings.Cut(strings.TrimPrefix(string(line), w.word+" "), " ")
 		n, _ := strconv.Atoi(number)
-		if w.over = w.ran; w.over {
-			w.held = nil // what follows is not of the command
-			w.ended <- n
-		} else {
-			w.ran = true
+		switch says {
+		case "started":
+			w.there = true
 			w.started <- n
+		case "runs":
+			w.runs = true
+		default:
+			w.over = true
+			command := farEnd{exit: n}
+			if !w.runs {
+				command = farEnd{-1, fmt.Errorf("the command did not run: the shell that reads its script ended with the status %d", n)}
+			}
+			w.ended <- command
 		}
 	}
+	w.afterwards(w.held)
+	w.held = nil
 	return len(p), nil
+}
+
+// afterwards hands on what comes after the last word.
+func (w *farWords) afterwards(p []byte) {
+	if w.to != nil && !w.speaks && len(p) > 0 {
+		_, _ = w.to.Write(p)
+	}
 }
 
 // finish hands on what is held when nothing more comes.
@@ -227,7 +262,7 @@ func (w *farWords) finish() {
 
 // handOn hands on the first n bytes that are held.
 func (w *farWords) handOn(n int) {
-	if !w.ran {
+	if !w.there {
 		w.said = append(w.said, w.held[:min(n, farSaid-len(w.said))]...)
 	}
 	if w.to != nil && n > 0 {
@@ -245,24 +280,24 @@ func beginningOf(word string, text []byte) int {
 	return n
 }
 
-func (w *farWords) hasEnded() (exit int, ended bool) {
+func (w *farWords) hasEnded() (command farEnd, ended bool) {
 	select {
-	case exit = <-w.ended:
-		return exit, true
+	case command = <-w.ended:
+		return command, true
 	default:
-		return 0, false
+		return farEnd{}, false
 	}
 }
 
 // status is the one that the shell said, whatever that of the program is that reached it: `nerdctl` has 1 for each
 // command that fails.
 func (w *farWords) status(end farEnd) (int, error) {
-	exit, ended := w.hasEnded()
+	command, ended := w.hasEnded()
 	switch {
 	case end.err != nil:
 		return -1, end.err
 	case !ended:
 		return -1, fmt.Errorf("the connection to the command ended with the status %d before the command said its own", end.exit)
 	}
-	return exit, nil
+	return command.exit, command.err
 }

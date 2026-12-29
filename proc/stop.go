@@ -200,7 +200,7 @@ var errSignal = errors.New("a signal ends this process")
 
 // UntilSignal is for a command that no signal of this process reaches. The context ends with ctx, and when a signal ends
 // this process: whoever runs the command then ends it where it runs, which takes the children of this process that reach
-// it. So those are stopped after done was called. Once a signal is ending this process no more of these commands starts,
+// it. So those are stopped after done was called, which may be called more than once. Once a signal is ending this process no more of these commands starts,
 // and done never returns, so nothing the caller would do after the command happens. A call within another one is part of
 // that.
 func UntilSignal(ctx context.Context) (until context.Context, done func()) {

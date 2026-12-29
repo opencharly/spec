@@ -429,10 +429,15 @@ func (n *NestedExecutor) Kind() string {
 // PutFile places a file on the nested venue. The parent holds a copy only its own user can read,
 // under a name no other call uses, and streams it through the jump. The script on the far side makes
 // the folder, writes a temporary file beside the target and moves it into place, so a reader sees the
-// old content or the new one. Its exit status is the result.
+// old content or the new one. An input that breaks ends there as a whole one does, so a file of another
+// size is not moved. The exit status of the script is the result.
 func (n *NestedExecutor) PutFile(ctx context.Context, localPath, remotePath string, mode uint32, ownerRoot bool, opts spec.EmitOpts) error {
 	if n.Parent == nil {
 		return fmt.Errorf("NestedExecutor: nil Parent")
+	}
+	info, err := os.Stat(localPath)
+	if err != nil {
+		return err
 	}
 	target := deployShellQuote(remotePath)
 	cmd, err := n.fileCommand(ctx, `set -e
@@ -443,6 +448,8 @@ umask 077
 tmp=$(mktemp "$dir/.charly.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
 cat > "$tmp"
+size=$(($(wc -c < "$tmp")))
+if [ "$size" -ne `+strconv.FormatInt(info.Size(), 10)+` ]; then echo "$size of `+strconv.FormatInt(info.Size(), 10)+` bytes arrived" >&2; exit 1; fi
 chmod `+permOctal(mode)+` "$tmp"
 mv -f "$tmp" `+target, ownerRoot, opts)
 	if err != nil {
