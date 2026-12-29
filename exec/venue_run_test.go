@@ -308,6 +308,21 @@ func readLate(t *testing.T, leftBehind bool) (got int, err error) {
 	return got, err
 }
 
+// TestAnOutputEndsAfterItsCopy: the copy may have closed the pipe before end looks at what is in it.
+func TestAnOutputEndsAfterItsCopy(t *testing.T) {
+	o, err := outputTo(io.Discard, func(error) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := o.command.Close(); err != nil {
+		t.Fatal(err)
+	}
+	o.done <- <-o.done // the copy has ended
+	if err := o.end(time.Now()); !errors.Is(err, os.ErrClosed) || o.left.Load() != 0 {
+		t.Errorf("%v, with %d bytes left", err, o.left.Load())
+	}
+}
+
 // TestWhatIsLeftBehindIsNoOutputOfTheCommand: a reader that has all of the output when the grace ends gets no more of
 // a program that goes on in small pieces, however much the command had written.
 func TestWhatIsLeftBehindIsNoOutputOfTheCommand(t *testing.T) {

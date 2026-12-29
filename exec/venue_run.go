@@ -233,7 +233,7 @@ func (o *outputPipe) Read(p []byte) (int, error) {
 func (o *outputPipe) rest(p []byte) (int, error) {
 	left := min(int(o.left.Load()), o.waiting())
 	n := -1                   // so it stays when there is nothing to read
-	raw, _ := o.SyscallConn() // only a nil file has none
+	raw, _ := o.SyscallConn() // only a nil file has none, and Control fails for a closed one
 	_ = raw.Control(func(fd uintptr) { n, _ = unix.Read(int(fd), p[:min(len(p), max(1, left))]) })
 	switch {
 	case n == 0:
@@ -247,7 +247,7 @@ func (o *outputPipe) rest(p []byte) (int, error) {
 
 // waiting is how much there is to read in the pipe.
 func (o *outputPipe) waiting() (n int) {
-	raw, _ := o.SyscallConn() // only a nil file has none
+	raw, _ := o.SyscallConn() // only a nil file has none, and Control fails for a closed one
 	_ = raw.Control(func(fd uintptr) { n, _ = unix.IoctlGetInt(int(fd), unix.TIOCINQ) })
 	return n
 }
