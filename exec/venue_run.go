@@ -230,16 +230,15 @@ func (o *outputPipe) Read(p []byte) (int, error) {
 
 // rest reads what is in the pipe, without waiting for more, and no more than the command can have written: that is what
 // the pipe held when it ended, or what it holds now, where that is less.
-func (o *outputPipe) rest(p []byte) (n int, err error) {
+func (o *outputPipe) rest(p []byte) (int, error) {
 	left := min(int(o.left.Load()), o.waiting())
+	n := -1                   // so it stays when there is nothing to read
 	raw, _ := o.SyscallConn() // only a nil file has none
-	if failed := raw.Control(func(fd uintptr) { n, err = unix.Read(int(fd), p[:min(len(p), max(1, left))]) }); failed != nil {
-		return 0, failed
-	}
+	_ = raw.Control(func(fd uintptr) { n, _ = unix.Read(int(fd), p[:min(len(p), max(1, left))]) })
 	switch {
 	case n == 0:
 		return 0, io.EOF
-	case err != nil || left <= 0: // a program that the command left behind holds the pipe
+	case min(n, left) <= 0: // a program that the command left behind holds the pipe
 		return 0, exec.ErrWaitDelay
 	}
 	o.left.Store(int64(left - n))
@@ -275,7 +274,7 @@ type readError struct {
 
 func (r *readError) Read(p []byte) (int, error) {
 	n, err := r.Reader.Read(p)
-	if err != nil && !errors.Is(err, io.EOF) {
+	if !errors.Is(err, io.EOF) {
 		r.err = err
 	}
 	return n, err
