@@ -2,9 +2,11 @@ package climodel
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"math/big"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -143,6 +145,31 @@ func TestANumberArrivesAsItWasSent(t *testing.T) {
 	for i := range want {
 		if fmt.Sprintf("%T %v", list[i], list[i]) != fmt.Sprintf("%T %v", want[i], want[i]) {
 			t.Errorf("%d: %T %v, want %T %v", i, list[i], list[i], want[i], want[i])
+		}
+	}
+}
+
+// An empty value names its store as any other does: the Go type of a message keeps its arm. No arm is no message.
+func TestAnEmptyValueKeepsItsStore(t *testing.T) {
+	for definition, messages := range map[string][]string{
+		"#StoreValue": {`{"secret":""}`, `{"secret":"eA=="}`, `{"content":""}`, `{"record":{}}`, `{"state":{}}`, `{"config":{}}`,
+			`{"publication":{}}`, `{"document":[]}`, `{"node":{}}`, `{"command":[]}`, `{"plugin_package":{}}`},
+		"#PutInput": {`{"key":"db","secret":""}`, `{"key":"db","secret":"eA=="}`, `{"content":""}`, `{"key":"cursor","record":{}}`},
+	} {
+		for _, sent := range append(messages, `{}`) {
+			var message any = &spec.StoreValueWire{}
+			if definition == "#PutInput" {
+				message = &spec.PutInputWire{}
+			}
+			err := DecodeReceivedJSON(definition, []byte(sent), message)
+			if (err != nil) != (sent == `{}`) {
+				t.Errorf("%s %s: %v", definition, sent, err)
+			}
+			written, err := json.Marshal(message)
+			var got, want map[string]any
+			if err := errors.Join(err, json.Unmarshal(written, &got), json.Unmarshal([]byte(sent), &want)); err != nil || !reflect.DeepEqual(got, want) {
+				t.Errorf("%s %s is written as %s, %v", definition, sent, written, err)
+			}
 		}
 	}
 }

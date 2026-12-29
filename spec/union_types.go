@@ -643,8 +643,9 @@ type StoreValueWire struct {
 	Artifact Directory `yaml:"artifact,omitempty" json:"artifact,omitempty"`
 	// State and Config are POINTERS so an empty record (`{}`) is still a present arm: a plain map
 	// with omitempty drops an empty value on encode, and the decoder then sees no arm at all.
-	State  *Opaque `yaml:"state,omitempty" json:"state,omitempty"`
-	Secret Base64  `yaml:"secret,omitempty" json:"secret,omitempty"`
+	State *Opaque `yaml:"state,omitempty" json:"state,omitempty"`
+	// Secret is a POINTER so an empty secret is still a present arm.
+	Secret *Base64 `yaml:"secret,omitempty" json:"secret,omitempty"`
 	Config *Opaque `yaml:"config,omitempty" json:"config,omitempty"`
 	// Grant is what the driver of the deployment grants of its host needs and uses, and what it cannot (D-VAL-31).
 	Grant *GrantReport `yaml:"grant,omitempty" json:"grant,omitempty"`
@@ -698,8 +699,9 @@ type PutInputWire struct {
 	// Artifact is the directory that holds a built image or disk (D-PROTO-22).
 	Artifact Directory `yaml:"artifact,omitempty" json:"artifact,omitempty"`
 	// State is a POINTER so an empty record (`{}`) is still a present arm (see StoreValueWire).
-	State  *Opaque `yaml:"state,omitempty" json:"state,omitempty"`
-	Secret Base64  `yaml:"secret,omitempty" json:"secret,omitempty"`
+	State *Opaque `yaml:"state,omitempty" json:"state,omitempty"`
+	// Secret is a POINTER so an empty secret is still a present arm.
+	Secret *Base64 `yaml:"secret,omitempty" json:"secret,omitempty"`
 	// LocalDocument replaces the whole local document; its Read is the digest a `get` returned (D-PROTO-19).
 	LocalDocument *LocalDocument `yaml:"local_document,omitempty" json:"local_document,omitempty"`
 	// Key is the entry's key for a non-addressed store: a #StateKey (an object) for `state`, a #Name
