@@ -172,7 +172,7 @@ func runBound(call context.Context, stdio spec.Stdio, build func(context.Context
 		cut = time.Now()
 	}
 	until := cut.Add(captureGrace)
-	if held := errors.Join(out.end(until), errw.end(until)); err == nil && exit == 0 && held != nil {
+	if held := errors.Join(out.end(until), errw.end(until)); exit == 0 && held != nil {
 		exit, err = -1, held
 	}
 	select {
@@ -237,7 +237,7 @@ func (o *outputPipe) rest(p []byte) (n int, err error) {
 		return 0, failed
 	}
 	switch {
-	case err == nil && n == 0:
+	case n == 0:
 		return 0, io.EOF
 	case err != nil || left <= 0: // a program that the command left behind holds the pipe
 		return 0, exec.ErrWaitDelay

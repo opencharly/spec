@@ -145,6 +145,15 @@ func TestNothingRunsInAContainerThatIsNotThere(t *testing.T) {
 	}
 }
 
+// TestAnEngineThatIsKilledHasNotAnswered: that is said, and not that the container has a failure.
+func TestAnEngineThatIsKilledHasNotAnswered(t *testing.T) {
+	anEngine(t, "podman", "kill -9 $$")
+	ex := newContainerVenue(ShellExecutor{}, NestedJump{Kind: JumpContainerExec, Engine: "podman", Target: "web"})
+	if _, _, exit, err := ex.RunCapture(within(t), "true"); exit != -1 || err == nil || !strings.Contains(err.Error(), "ask podman for the container web: ") || !strings.Contains(err.Error(), SignalKillErrMarker) || IsContainerInfraResult(err.Error()) {
+		t.Errorf("exit %d, error %v", exit, err)
+	}
+}
+
 // TestAProgramThatDoesNotStartHasNoStatus: the error names it, so that a check does not take it for one that failed.
 func TestAProgramThatDoesNotStartHasNoStatus(t *testing.T) {
 	if _, _, exit, err := RunCaptureCmd(exec.CommandContext(within(t), "/no/such/program")); exit != -1 || !errors.Is(err, os.ErrNotExist) {

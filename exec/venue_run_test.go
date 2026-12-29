@@ -168,6 +168,52 @@ func TestACommandThatIsCutLeavesWhatItWrote(t *testing.T) {
 	}
 }
 
+// TestACutCommandSaysHowItEnded: with the signal that ended it, and with the end of the call when it has a status of its
+// own then. One that was done before the call ended is no command that was cut.
+func TestACutCommandSaysHowItEnded(t *testing.T) {
+	const cut = "the command was cut off: "
+	for script, c := range map[string]struct {
+		exit int
+		says string
+	}{
+		"echo first; sleep 300":                            {-1, SignalKillErrMarker},
+		"trap 'exit 7' TERM; echo first; sleep 300 & wait": {-1, cut},
+	} {
+		ctx, cancel := context.WithCancel(within(t))
+		line := &aSignal{marker: "first\n", seen: make(chan struct{})}
+		go func() {
+			<-line.seen
+			cancel()
+		}()
+		exit, err := ShellExecutor{}.RunWith(ctx, script, spec.Stdio{Out: line})
+		if exit != c.exit || err == nil || !strings.Contains(err.Error(), c.says) || (c.says == cut) != errors.Is(err, context.Canceled) {
+			t.Errorf("%s: exit %d, error %v, want %q", script, exit, err, c.says)
+		}
+	}
+	ctx, cancel := context.WithCancel(within(t))
+	if exit, err := (ShellExecutor{}).RunWith(ctx, "echo $$", spec.Stdio{Out: &aReaderOfTheEnd{t: t, then: cancel}}); exit != 0 || err != nil || ctx.Err() == nil {
+		t.Errorf("one that was done: exit %d, error %v, the call %v", exit, err, ctx.Err())
+	}
+}
+
+// aReaderOfTheEnd gets the number of a process, and does something when that one has ended and was waited for.
+type aReaderOfTheEnd struct {
+	t    *testing.T
+	then func()
+}
+
+func (r *aReaderOfTheEnd) Write(p []byte) (int, error) {
+	pid, err := strconv.Atoi(strings.TrimSpace(string(p)))
+	if err != nil {
+		r.t.Error(err)
+	}
+	for ctx := within(r.t); ctx.Err() == nil && !errors.Is(unix.Kill(pid, 0), unix.ESRCH); {
+		time.Sleep(time.Millisecond)
+	}
+	r.then()
+	return len(p), nil
+}
+
 // aSlowReader takes its time for the first write, and counts.
 type aSlowReader struct {
 	takes time.Duration

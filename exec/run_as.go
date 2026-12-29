@@ -28,7 +28,7 @@ func asUser[V spec.CheckExecutor](ex V, script string, name spec.Account, sudoLi
 		return any(&as).(V), script
 	}
 	sudo := []string{"sudo", "-n", "-u", string(name)}
-	if shell, ok := any(ex).(ShellExecutor); ok && len(shell.Env) > 0 {
+	if shell, _ := any(ex).(ShellExecutor); len(shell.Env) > 0 {
 		sudo = append(sudo, "--preserve-env="+strings.Join(slices.Sorted(maps.Keys(shell.Env)), ","))
 	}
 	return ex, sudoAs(script, string(name), sudoLine(sudo, "sh", script))
