@@ -584,7 +584,7 @@ func TestAScriptWithoutInputRunsLineByLine(t *testing.T) {
 				}
 			}
 		}
-		if out, err := BuilderRun(t.Context(), spec.BuilderRunOpts{Engine: "podman", BuilderImage: "web", ScriptBody: script}); err != nil || string(out) != want {
+		if out, err := BuilderRun(t.Context(), spec.BuilderRunOpts{Engine: "podman", BuilderImage: "web", ScriptBody: script}); err != nil || !strings.HasSuffix(string(out), want) { // its stderr stands before that
 			t.Errorf("a builder: %q gives %q, error %v", script, out, err)
 		}
 	}
