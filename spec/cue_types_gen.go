@@ -5967,7 +5967,9 @@ type GrantOutput struct {
 // imposes (its driver row's `grant`); core leases it at the stricter of that mode and the need's
 // request (D-HW-8).
 type GrantItem struct {
-	Need Text `yaml:"need,omitempty" json:"need"`
+	Type Word `yaml:"type,omitempty" json:"type"`
+
+	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
 
 	Grant Opaque `yaml:"grant,omitempty" json:"grant"`
 
@@ -5987,7 +5989,9 @@ type GrantKey struct {
 }
 
 type GrantReported struct {
-	Need Text `yaml:"need,omitempty" json:"need"`
+	Type Word `yaml:"type,omitempty" json:"type"`
+
+	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
 
 	Grant Opaque `yaml:"grant,omitempty" json:"grant"`
 
@@ -5997,7 +6001,9 @@ type GrantReported struct {
 }
 
 type GrantNamed struct {
-	Need Text `yaml:"need,omitempty" json:"need"`
+	Type Word `yaml:"type,omitempty" json:"type"`
+
+	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
 
 	Node Ref `yaml:"node,omitempty" json:"node"`
 }

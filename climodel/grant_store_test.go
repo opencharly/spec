@@ -13,10 +13,10 @@ import (
 func TestAGrantReportCrossesTheWireAsItWas(t *testing.T) {
 	want := spec.StoreValueWire{Grant: &spec.GrantReport{
 		Item: []spec.GrantReported{
-			{Need: "cpu.core", Grant: spec.Opaque{}, Node: "web"},
-			{Need: "gpu.nvidia", Grant: spec.Opaque{"device": "gpu0"}, Lease: &spec.Lease{Resource: "gpu0", Mode: "shared"}, Node: "web.db"},
+			{Type: "cpu", Name: "core", Grant: spec.Opaque{}, Node: "web"},
+			{Type: "gpu", Name: "nvidia", Grant: spec.Opaque{"device": "gpu0"}, Lease: &spec.Lease{Resource: "gpu0", Mode: "shared"}, Node: "web.db"},
 		},
-		Unbound: []spec.GrantNamed{{Need: "device.kvm", Node: "web"}},
+		Unbound: []spec.GrantNamed{{Type: "device", Name: "kvm", Node: "web"}},
 		Unmet:   []spec.GrantNamed{},
 	}}
 	wire, err := json.Marshal(want)
