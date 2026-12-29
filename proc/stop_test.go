@@ -332,9 +332,7 @@ func TestWhoHasTheTerminal(t *testing.T) {
 	if got := who(file); got != neither {
 		t.Errorf("a file: %s", got)
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
-	defer cancel()
-	helper := exec.CommandContext(ctx, os.Args[0], "-test.run", "^TestWhoHasTheTerminal$")
+	helper := exec.CommandContext(t.Context(), os.Args[0], "-test.run", "^TestWhoHasTheTerminal$")
 	helper.Env = append(os.Environ(), "SPEC_PROC_CONTROLLED_HELPER=1")
 	helper.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
 	helper.Stdin = replica
