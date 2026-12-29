@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -233,7 +234,7 @@ func imagesThatForward(t *testing.T) map[string]spec.DeployExecutor {
 		if err := os.Mkdir(filepath.Join(images, image), 0o700); err != nil {
 			t.Fatal(err)
 		}
-		for _, tool := range []string{"sh", "dd", "cat"} {
+		for _, tool := range []string{"sh", "dd"} {
 			link(image, tool)
 		}
 		venues["an image with "+image] = &NestedExecutor{Parent: ShellExecutor{}, Jump: NestedJump{Kind: JumpContainerExec, Engine: "docker", Target: image}}
@@ -306,6 +307,157 @@ func TestAConnectionThatTheFarSideClosesCloses(t *testing.T) {
 			t.Errorf("%s: %q, %v", name, got, err)
 		}
 		_ = conn.Close()
+	}
+}
+
+// TestAConnectionEndsWithTheCall (D-PROTO-8) at both of its ends: one that waits, and one whose client does not read what
+// the far side sends all the time.
+func TestAConnectionEndsWithTheCall(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = listener.Close() })
+	ended := make(chan struct{})
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				first := make([]byte, 4)
+				_, err := io.ReadFull(conn, first)
+				for ; err == nil && string(first) == "more"; _, err = conn.Write(make([]byte, 1<<16)) {
+				}
+				_, _ = io.Copy(io.Discard, conn)
+				_ = conn.Close()
+				ended <- struct{}{}
+			}()
+		}
+	}()
+	host, port := hostAndPort(t, listener.Addr().String())
+	venues := imagesThatForward(t)
+	maps.Copy(venues, inputVenues(t))
+	delete(venues, "this machine")
+	for name, venue := range venues {
+		ctx, end := context.WithCancel(within(t))
+		address, err := Forward(ctx, venue, host, port)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		var clients []net.Conn
+		for _, says := range []string{"wait", "more"} {
+			conn, err := net.Dial("tcp", string(address))
+			if err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+			clients = append(clients, conn)
+			if _, err := io.WriteString(conn, says); err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+		}
+		if _, err := io.ReadFull(clients[1], make([]byte, 1<<16)); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+		time.Sleep(300 * time.Millisecond) // so that nothing takes any more what is sent
+		end()
+		for range clients {
+			select {
+			case <-ended:
+			case <-time.After(20 * time.Second):
+				t.Fatalf("%s: the program at the port has a connection after the call", name)
+			}
+		}
+		for i, conn := range clients {
+			if err := conn.SetDeadline(time.Now().Add(20 * time.Second)); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := io.Copy(io.Discard, conn); os.IsTimeout(err) {
+				t.Errorf("%s: client %d has a connection after the call", name, i)
+			}
+			_ = conn.Close()
+		}
+	}
+}
+
+// TestAJoinThatIsAskedToStopEndsByItself, after its two programs: in a container nothing else may ask how they ended.
+func TestAJoinThatIsAskedToStopEndsByItself(t *testing.T) {
+	host, port := anEcho(t)
+	for name := range imagesThatForward(t) {
+		image := strings.TrimPrefix(name, "an image with ")
+		join := exec.CommandContext(within(t), "docker", "exec", image, "sh", "-c", joinScript, string(host), strconv.Itoa(int(port)))
+		join.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+		in, err := join.StdinPipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := join.StdoutPipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := join.Start(); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := io.WriteString(in, "ping"); err != nil {
+			t.Error(err)
+		}
+		got := make([]byte, 5)
+		if _, err := io.ReadFull(out, got); err != nil || string(got) != "\nping" {
+			t.Errorf("%s: %q, %v", name, got, err)
+		}
+		if err := syscall.Kill(-join.Process.Pid, syscall.SIGTERM); err != nil {
+			t.Error(err)
+		}
+		_, _ = io.Copy(io.Discard, out)
+		_ = join.Wait()
+		if !join.ProcessState.Exited() {
+			t.Errorf("%s: it ended with %v", name, join.ProcessState)
+		}
+	}
+}
+
+// TestAConnectionThatDoesNotStartHoldsUpNoOther in a container, whose engine may hang for one command.
+func TestAConnectionThatDoesNotStartHoldsUpNoOther(t *testing.T) {
+	host, port := anEcho(t)
+	address, err := Forward(within(t), inputVenues(t)["a container"], host, port)
+	if err != nil {
+		t.Fatal(err)
+	}
+	engine, err := exec.LookPath("podman")
+	if err != nil {
+		t.Fatal(err)
+	}
+	hangs := filepath.Join(t.TempDir(), "hangs")
+	aTool(t, "podman", "if mkdir '"+hangs+"' 2>/dev/null; then exec sleep 60; fi\nexec '"+engine+"' \"$@\"\n")
+	first, err := net.Dial("tcp", string(address))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = first.Close() }()
+	eventually(t, "the first one hangs", func() bool {
+		_, err := os.Stat(hangs)
+		return err == nil
+	})
+	if err := echoed(address, []byte("ping")); err != nil {
+		t.Error(err)
+	}
+}
+
+// brokenListener accepts nothing, as when this process has no file descriptor left.
+type brokenListener struct {
+	net.Listener
+	closed bool
+}
+
+func (*brokenListener) Accept() (net.Conn, error) { return nil, syscall.EMFILE }
+func (l *brokenListener) Close() error            { l.closed = true; return nil }
+
+// TestAClientIsRefusedWhenNoneIsAccepted, and does not wait at a port that nobody serves any more.
+func TestAClientIsRefusedWhenNoneIsAccepted(t *testing.T) {
+	listener := &brokenListener{}
+	if joinEach(t.Context(), ShellExecutor{}, "", listener); !listener.closed {
+		t.Error("the port is still open")
 	}
 }
 
