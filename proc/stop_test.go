@@ -156,13 +156,18 @@ func TestStopSendsNoKillAfterTheChildStopped(t *testing.T) {
 // OnStop runs when the context ends, before any signal, with the child's pid — while the child
 // is still exactly as the bound found it.
 func TestStopOnStopSeesTheLiveChild(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	// The context ends only once the child runs: a deadline that also covers the start can pass before it.
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	_, s := boundShell(ctx, "exec sleep 30", time.Second)
 	var alive bool
 	var seen int
 	s.OnStop(func(pid int) { seen, alive = pid, syscall.Kill(pid, 0) == nil })
-	_ = s.Run()
+	if err := s.Start(); err != nil {
+		t.Fatalf("start child: %v", err)
+	}
+	cancel()
+	_ = s.Wait()
 	if seen == 0 || !alive {
 		t.Fatalf("OnStop saw pid %d alive=%v, want the running child", seen, alive)
 	}
