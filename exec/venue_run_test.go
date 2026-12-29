@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"testing/iotest"
 	"time"
@@ -311,6 +312,35 @@ func readLate(t *testing.T, leftBehind bool) (got int, err error) {
 	}()
 	err = o.end(time.Now().Add(-time.Second))
 	return got, err
+}
+
+// TestAProgramThatIsBeingStartedHoldsNoOutput: it has a copy of each pipe of this process until it runs, and that is no
+// program that the command left behind.
+func TestAProgramThatIsBeingStartedHoldsNoOutput(t *testing.T) {
+	o, err := outputTo(io.Discard, func(err error) { t.Error(err) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	fd, err := unix.Dup(int(o.command.Fd()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	syscall.ForkLock.Lock() // as while one is started
+	ended := make(chan error, 1)
+	go func() { ended <- o.end(time.Now().Add(-time.Second)) }()
+	select {
+	case err := <-ended:
+		t.Errorf("the output ended before the program ran: %v", err)
+		ended <- nil
+	case <-time.After(100 * time.Millisecond): // it waits
+	}
+	if err := unix.Close(fd); err != nil {
+		t.Error(err)
+	}
+	syscall.ForkLock.Unlock()
+	if err := <-ended; err != nil {
+		t.Error(err)
+	}
 }
 
 // TestAnOutputEndsAfterItsCopy: the copy may have closed the pipe before end looks at what is in it.

@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -230,8 +231,11 @@ func (o *outputPipe) Read(p []byte) (int, error) {
 }
 
 // rest reads what is in the pipe, without waiting for more, and no more than the command can have written: that is what
-// the pipe held when it ended, or what it holds now, where that is less.
+// the pipe held when it ended, or what it holds now, where that is less. A program that this process starts has a copy of
+// the pipe until it runs, so rest looks when none is being started.
 func (o *outputPipe) rest(p []byte) (int, error) {
+	syscall.ForkLock.RLock()
+	defer syscall.ForkLock.RUnlock()
 	left := min(int(o.left.Load()), o.waiting())
 	n := -1                   // so it stays when there is nothing to read
 	raw, _ := o.SyscallConn() // only a nil file has none, and Control fails for a closed one
