@@ -129,8 +129,9 @@ const nestedShellProbe = `sh -c 'if command -v bash >/dev/null 2>&1; then exec b
 
 // scriptOnStdin is the script of a shell that runs what its stdin holds, and whose commands get none of it: one that
 // did would take the lines after it. Unlike withoutInput it adds nothing to the length of the script, which on this
-// machine is part of one argument, and grows with each jump.
-const scriptOnStdin = `eval "$(cat)" </dev/null`
+// machine is part of one argument, and grows with each jump. A script that could not be read does not run, and the
+// status says so.
+const scriptOnStdin = `charly_script=$(cat) || exit; eval "$charly_script" </dev/null`
 
 // jumpCommand is the parent-shell command that runs command on the far side of jump, with the
 // caller's stdin. command is one POSIX shell command line; asRoot puts sudo in front of it.

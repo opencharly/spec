@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -180,20 +181,23 @@ func TestACutCommandSaysHowItEnded(t *testing.T) {
 		"echo first; sleep 300":                            {-1, SignalKillErrMarker},
 		"trap 'exit 7' TERM; echo first; sleep 300 & wait": {-1, cut},
 	} {
-		ctx, cancel := context.WithCancel(within(t))
+		ctx, cancel := context.WithCancelCause(within(t))
+		over := errors.New("the call is over")
 		line := &aSignal{marker: "first\n", seen: make(chan struct{})}
 		go func() {
 			<-line.seen
-			cancel()
+			cancel(over)
 		}()
 		exit, err := ShellExecutor{}.RunWith(ctx, script, spec.Stdio{Out: line})
-		if exit != c.exit || err == nil || !strings.Contains(err.Error(), c.says) || (c.says == cut) != errors.Is(err, context.Canceled) {
+		if exit != c.exit || err == nil || !strings.Contains(err.Error(), c.says) || (c.says == cut) != errors.Is(err, over) {
 			t.Errorf("%s: exit %d, error %v, want %q", script, exit, err, c.says)
 		}
 	}
-	ctx, cancel := context.WithCancel(within(t))
-	if exit, err := (ShellExecutor{}).RunWith(ctx, "echo $$", spec.Stdio{Out: &aReaderOfTheEnd{t: t, then: cancel}}); exit != 0 || err != nil || ctx.Err() == nil {
-		t.Errorf("one that was done: exit %d, error %v, the call %v", exit, err, ctx.Err())
+	for script, want := range map[string]int{"echo $$": 0, "echo $$; exit 3": 3} {
+		ctx, cancel := context.WithCancel(within(t))
+		if exit, err := (ShellExecutor{}).RunWith(ctx, script, spec.Stdio{Out: &aReaderOfTheEnd{t: t, then: cancel}}); exit != want || err != nil || ctx.Err() == nil {
+			t.Errorf("%s, which was done: exit %d, error %v, the call %v", script, exit, err, ctx.Err())
+		}
 	}
 }
 
@@ -378,19 +382,46 @@ func TestACommandThatASignalEndedHasNoStatus(t *testing.T) {
 	}
 }
 
-// TestTheGraceBeginsWithTheCut: a command that ignores the signal, and what it leaves behind, have one grace together.
+// TestTheGraceBeginsWithTheCut: a command that ignores the signal, and what it leaves behind, have one grace together. So
+// it takes no longer than commands that leave nothing behind, run at the same time on the same host. That holds also
+// where each of them takes longer than two graces, because of who reads it.
 func TestTheGraceBeginsWithTheCut(t *testing.T) {
 	defer func(grace time.Duration) { captureGrace = grace }(captureGrace)
 	captureGrace = 4 * time.Second
-	ctx, cut := context.WithCancel(t.Context())
-	defer cut()
-	var began time.Time
-	_, err := ShellExecutor{}.RunWith(ctx, "trap '' TERM; setsid sleep 20 & echo a; while :; do sleep 0.1; done", spec.Stdio{Out: writes(func([]byte) {
-		began = time.Now()
-		cut()
-	})})
-	if took := time.Since(began); err == nil || took >= 2*captureGrace { // as long as two of them, one after the other
-		t.Errorf("it took %s, %v", took, err)
+	behind := boundtest.LongSleep(t, 3700)
+	t.Cleanup(func() {
+		if out, err := exec.Command("pkill", "-KILL", "-x", "-c", "-f", behind).CombinedOutput(); err != nil {
+			t.Errorf("%s of those that were left behind still run: %v", out, err)
+		}
+	})
+	margin := captureGrace / 2 // two graces, one after the other, are a whole one more
+	for _, reads := range []time.Duration{0, 5 * captureGrace / 2} {
+		t.Run("a reader that takes "+reads.String(), func(t *testing.T) {
+			took := func(leaves string) time.Duration {
+				ctx, cut := context.WithCancel(within(t))
+				defer cut()
+				var began time.Time
+				_, err := ShellExecutor{}.RunWith(ctx, "trap '' TERM; "+leaves+"echo a; while :; do sleep 0.1; done", spec.Stdio{Out: writes(func([]byte) {
+					began = time.Now()
+					cut()
+					time.Sleep(reads)
+				})})
+				if err == nil {
+					t.Error("a command that was cut has no error")
+				}
+				return time.Since(began)
+			}
+			var healthy [4]time.Duration
+			var runs sync.WaitGroup
+			for i := range healthy {
+				runs.Go(func() { healthy[i] = took("") })
+			}
+			got := took("setsid " + behind + " & ")
+			runs.Wait()
+			if limit := slices.Max(healthy[:]) + margin; got > limit {
+				t.Errorf("it took %s, longer than %s", got, limit)
+			}
+		})
 	}
 }
 
@@ -398,18 +429,26 @@ func TestTheGraceBeginsWithTheCut(t *testing.T) {
 // what holds its output may still have something to say.
 func TestACommandDoesNotWaitForWhatItLeavesBehind(t *testing.T) {
 	defer func(grace time.Duration) { captureGrace = grace }(captureGrace)
-	captureGrace = 500 * time.Millisecond
 	behind := boundtest.LongSleep(t, 3600)
+	const short, none = 100 * time.Millisecond, 24 * time.Hour // what is left behind outlives the first, and ends before the second
 	for script, want := range map[string]struct {
-		exit int
-		err  error
-	}{behind + " & echo a": {-1, exec.ErrWaitDelay}, behind + " & echo a; exit 3": {3, nil}, "sleep 0.1 & echo a": {0, nil}} {
+		grace time.Duration
+		exit  int
+		err   error
+	}{
+		behind + " & echo a":             {short, -1, exec.ErrWaitDelay},
+		behind + " >/dev/null & echo a":  {short, -1, exec.ErrWaitDelay}, // it holds stderr alone
+		behind + " 2>/dev/null & echo a": {short, -1, exec.ErrWaitDelay}, // and stdout alone
+		behind + " & echo a; exit 3":     {short, 3, nil},
+		"sleep 0.1 & echo a":             {none, 0, nil},
+	} {
+		captureGrace = want.grace
 		if out, _, exit, err := (ShellExecutor{}).RunCapture(within(t), script); out != "a\n" || exit != want.exit || !errors.Is(err, want.err) {
 			t.Errorf("%s: %q, %d, %v", script, out, exit, err)
 		}
 	}
-	if out, err := exec.Command("pkill", "-KILL", "-x", "-c", "-f", behind).CombinedOutput(); err != nil || string(out) != "2\n" {
-		t.Errorf("%s of the two that were left behind still run: %v", out, err)
+	if out, err := exec.Command("pkill", "-KILL", "-x", "-c", "-f", behind).CombinedOutput(); err != nil || string(out) != "4\n" {
+		t.Errorf("%s of the four that were left behind still run: %v", out, err)
 	}
 }
 
@@ -459,6 +498,30 @@ func TestACommandWithoutInputReadsNone(t *testing.T) {
 		}
 		if _, err := os.Stat(done); err != nil {
 			t.Errorf("%s: a step ended before its last line: %v", name, err)
+		}
+	}
+}
+
+// TestAScriptThatCannotBeReadIsNoSuccess: a container of this machine gets its script on stdin, and may have no program
+// that reads it.
+func TestAScriptThatCannotBeReadIsNoSuccess(t *testing.T) {
+	has := t.TempDir()
+	for _, shell := range []string{"sh", "bash"} {
+		at, err := exec.LookPath(shell)
+		if err != nil {
+			t.Skip(err)
+		}
+		if err := os.Symlink(at, filepath.Join(has, shell)); err != nil {
+			t.Fatal(err)
+		}
+		anEngine(t, "podman", "while [ \"$1\" != web ]; do shift; done; shift; PATH="+has+" exec \"$@\"")
+		venue := &NestedExecutor{Parent: ShellExecutor{}, Jump: NestedJump{Kind: JumpContainerExec, Target: "web"}}
+		out, said, exit, err := venue.RunCapture(within(t), "echo ran; exit 3")
+		if out != "" || exit != 127 || err != nil || !strings.Contains(said, "cat") {
+			t.Errorf("%s: %q, %q, exit %d, %v", shell, out, said, exit, err)
+		}
+		if err := venue.RunUser(within(t), "echo ran", spec.EmitOpts{}); err == nil {
+			t.Errorf("%s: a step that did not run is done", shell)
 		}
 	}
 }

@@ -165,10 +165,11 @@ func runBound(call context.Context, stdio spec.Stdio, build func(context.Context
 		}()
 	}
 	stop := proc.Bind(cmd, captureGrace)
-	var cut time.Time
+	var cut time.Time // when the command was asked to stop
 	stop.OnStop(func(int) { cut = time.Now() })
 	exit, err := exitOf(stop.Run())
-	if cut.IsZero() {
+	wasCut := !cut.IsZero()
+	if !wasCut {
 		cut = time.Now()
 	}
 	until := cut.Add(captureGrace)
@@ -180,7 +181,7 @@ func runBound(call context.Context, stdio spec.Stdio, build func(context.Context
 		return -1, err
 	default:
 	}
-	if err == nil && exit != 0 && call.Err() != nil {
+	if err == nil && exit != 0 && wasCut {
 		return -1, fmt.Errorf("the command was cut off: %w", context.Cause(call))
 	}
 	return exit, err
@@ -238,7 +239,7 @@ func (o *outputPipe) rest(p []byte) (int, error) {
 	switch {
 	case n == 0:
 		return 0, io.EOF
-	case min(n, left) <= 0: // a program that the command left behind holds the pipe
+	case left <= 0: // a program that the command left behind holds the pipe
 		return 0, exec.ErrWaitDelay
 	}
 	o.left.Store(int64(left - n))
