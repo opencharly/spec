@@ -128,9 +128,9 @@ type DeployExecutor interface {
 	// until then. The input may still be read when the call returns, so the caller ends it then. A stream that breaks
 	// ends the command, and its error is the result: a command must not take a part of its input for the whole, and
 	// nobody reads the output any more. The call waits for a write, however slow the writer is, so a writer has to end
-	// with ctx. On a guest it is the connection that ends: a command that writes nothing goes on there, and one that
-	// reads its input sees the end of it. In a container, a command that ignores the signal goes on. RunCapture is
-	// RunWith without an input, and keeps the output.
+	// with ctx. A command that is cut is ended where it runs, on a guest and in a container too. A command that did not
+	// start is an error, and so is one whose connection was lost: it may go on, and nobody knows its status.
+	// RunCapture is RunWith without an input, and keeps the output.
 	RunWith(ctx context.Context, script string, stdio Stdio) (exit int, err error)
 
 	// Kind returns a coarse classification of the venue used by the test

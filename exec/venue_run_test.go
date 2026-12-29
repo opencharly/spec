@@ -23,14 +23,15 @@ import (
 )
 
 // inputVenues are the venues of this package, with stand-ins for `ssh` and `podman` that hand the command to the shell
-// of this machine the way each of them does: ssh joins its arguments to a line, and podman takes them as they are. A
-// signal ends ssh with a status of its own. The command finds in GUEST_PORT the port that ssh got.
+// of this machine the way each of them does: ssh joins its arguments to a line, and podman takes them as they are. The
+// shell is in a session of its own, where no signal to the stand-in reaches it, and a signal ends ssh with a status of
+// its own. The command finds in GUEST_PORT the port that ssh got.
 func inputVenues(t *testing.T) map[string]spec.DeployExecutor {
 	t.Helper()
 	dir := t.TempDir()
 	for tool, script := range map[string]string{
-		"ssh":    "while [ \"$1\" != guest ] && [ \"$1\" != test@guest ]; do [ \"$1\" != -p ] || export GUEST_PORT=\"$2\"; shift; done\nshift\ntrap 'exit 255' TERM\nexec 3<&0\nsh -c \"$*\" <&3 3<&- &\nwait $!\n",
-		"podman": "while [ \"$1\" != web ]; do shift; done\nshift\nexec \"$@\"\n",
+		"ssh":    "while [ \"$1\" != guest ] && [ \"$1\" != test@guest ]; do [ \"$1\" != -p ] || export GUEST_PORT=\"$2\"; shift; done\nshift\ntrap 'exit 255' TERM\nexec 3<&0\nsetsid -w sh -c \"$*\" <&3 3<&- &\nwait $!\n",
+		"podman": "while [ \"$1\" != web ]; do shift; done\nshift\nexec setsid -w \"$@\"\n",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, tool), []byte("#!/bin/sh\n"+script), 0o700); err != nil {
 			t.Fatal(err)
@@ -541,8 +542,7 @@ func TestACommandWithoutInputReadsNone(t *testing.T) {
 	}
 }
 
-// TestAScriptThatCannotBeReadIsNoSuccess: a container of this machine gets its script on stdin, and may have no program
-// that reads it.
+// TestAScriptThatCannotBeReadIsNoSuccess: a container gets its script on stdin, and may have no program that reads it.
 func TestAScriptThatCannotBeReadIsNoSuccess(t *testing.T) {
 	has := t.TempDir()
 	for _, shell := range []string{"sh", "bash"} {
@@ -556,7 +556,7 @@ func TestAScriptThatCannotBeReadIsNoSuccess(t *testing.T) {
 		anEngine(t, "podman", "while [ \"$1\" != web ]; do shift; done; shift; PATH="+has+" exec \"$@\"")
 		venue := &NestedExecutor{Parent: ShellExecutor{}, Jump: NestedJump{Kind: JumpContainerExec, Target: "web"}}
 		out, said, exit, err := venue.RunCapture(within(t), "echo ran; exit 3")
-		if out != "" || exit != 127 || err != nil || !strings.Contains(said, "cat") {
+		if out != "" || exit != -1 || err == nil || !strings.Contains(said, "dd") {
 			t.Errorf("%s: %q, %q, exit %d, %v", shell, out, said, exit, err)
 		}
 		if err := venue.RunUser(within(t), "echo ran", spec.EmitOpts{}); err == nil {
@@ -680,20 +680,6 @@ func TestACommandWithoutAPipeDoesNotRun(t *testing.T) {
 		if after := open(); after != before {
 			t.Errorf("without the pipe %d: %d files are open, %d were", pipe, after, before)
 		}
-	}
-}
-
-// TestTheBeginningOfAnOutputIsKept, and all of it handed on.
-func TestTheBeginningOfAnOutputIsKept(t *testing.T) {
-	var all strings.Builder
-	b := &beginning{Writer: &all}
-	for range 3 {
-		if _, err := io.WriteString(b, strings.Repeat("x", beginningSize/2+1)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if len(b.kept) != beginningSize || all.Len() != 3*(beginningSize/2+1) {
-		t.Errorf("kept %d, handed on %d", len(b.kept), all.Len())
 	}
 }
 

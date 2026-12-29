@@ -3,6 +3,7 @@ package proc
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -132,4 +133,53 @@ func TestSignalStopsACommandNobodyWaitsForYet(t *testing.T) {
 		t.Error("the command ended by itself, want it stopped")
 	}
 	<-stopped
+}
+
+// A command that no signal of this process reaches is ended first. Whoever does that starts commands for it, and the ones
+// that reach it run until then.
+func TestSignalEndsTheCallsFirst(t *testing.T) {
+	orig := running
+	running = newCommands()
+	t.Cleanup(func() { running = orig })
+
+	over, done := UntilSignal(t.Context())
+	done()
+	if over.Err() == nil {
+		t.Error("a call that is done has a context that goes on")
+	}
+	call, done := UntilSignal(t.Context())
+	if within, ended := UntilSignal(call); within != call {
+		t.Error("a call within another one is one of its own")
+	} else {
+		ended()
+	}
+	_, reaches := boundShell(context.Background(), "exec sleep 300", time.Hour)
+	if err := reaches.Start(); err != nil {
+		t.Fatal(err)
+	}
+	stopped := make(chan struct{})
+	go func() { running.stopAll(); close(stopped) }()
+	<-call.Done()
+	if !errors.Is(context.Cause(call), errSignal) || t.Context().Err() != nil {
+		t.Errorf("the call ended with %v", context.Cause(call))
+	}
+	_, ends := boundShell(context.Background(), "exit 0", time.Hour)
+	if err := ends.Run(); err != nil {
+		t.Errorf("no command can be started to end the call: %v", err)
+	}
+	if err := syscall.Kill(reaches.cmd.Process.Pid, 0); err != nil || reaches.timer != nil {
+		t.Errorf("the command that reaches the call was stopped before the call was done: %v", err)
+	}
+	after := make(chan string, 2)
+	go func() { done(); after <- "the caller went on after its call" }()
+	if err := reaches.Wait(); err == nil {
+		t.Error("the command ended by itself, want it stopped")
+	}
+	<-stopped
+	go func() { UntilSignal(t.Context()); after <- "a call began while the process ends" }()
+	select {
+	case wrong := <-after:
+		t.Error(wrong)
+	case <-time.After(50 * time.Millisecond):
+	}
 }

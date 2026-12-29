@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"strings"
 	"sync/atomic"
 	"time"
 
@@ -43,25 +42,29 @@ func (s ShellExecutor) RunWith(ctx context.Context, script string, stdio spec.St
 	})
 }
 
-// RunWith runs script on the guest. The guest's shell gets the script as an argument when the input has its stdin, and
-// on its stdin otherwise, where it may be longer than an argument.
+// RunWith runs script on the guest.
 func (e *SSHExecutor) RunWith(ctx context.Context, script string, stdio spec.Stdio) (int, error) {
-	script = WithMachineVenuePreamble(script)
-	return runBound(ctx, stdio, func(ctx context.Context) *exec.Cmd {
-		if stdio.In != nil {
-			return exec.CommandContext(ctx, "ssh", append(e.SSHBaseArgs(), "bash -c "+deployShellQuote(script))...)
-		}
-		cmd := exec.CommandContext(ctx, "ssh", append(e.SSHBaseArgs(), "bash", "-s")...)
-		cmd.Stdin = strings.NewReader(withoutInput(script))
-		return cmd
-	})
+	shell := farShell{
+		carry: func(ctx context.Context, line string, stdio spec.Stdio) (int, error) {
+			return runBound(ctx, stdio, func(ctx context.Context) *exec.Cmd {
+				return exec.CommandContext(ctx, "ssh", append(e.SSHBaseArgs(), nestedShellProbe+deployShellQuote(line))...)
+			})
+		},
+		failure: guestNotReached,
+	}
+	return shell.run(ctx, WithMachineVenuePreamble(script), stdio)
+}
+
+// guestNotReached is the error of a command for which ssh did not get a shell.
+func guestNotReached(exit int, said string) error {
+	return fmt.Errorf("the command did not run: ssh ended with the status %d: %s", exit, said)
 }
 
 // withoutInput is a script for a shell that reads it on its stdin, and whose commands must not: one that did would take
 // the lines after it. The shell reads the whole of it as one word, and then runs it line by line, as it does a file.
 func withoutInput(script string) string { return "eval " + deployShellQuote(script) + " </dev/null\n" }
 
-// RunWith runs script behind the jump. A failure of the container engine itself is an error.
+// RunWith runs script behind the jump.
 func (n *NestedExecutor) RunWith(ctx context.Context, script string, stdio spec.Stdio) (int, error) {
 	if n.Parent == nil {
 		return -1, errors.New("NestedExecutor: nil Parent")
@@ -70,40 +73,24 @@ func (n *NestedExecutor) RunWith(ctx context.Context, script string, stdio spec.
 	if err != nil {
 		return -1, err
 	}
-	var line string
-	if stdio.In != nil {
-		line, err = jumpCommand(jump, nestedShellProbe+deployShellQuote(n.withPreamble(script)), false)
-	} else {
-		line, err = n.prepareJump(jump, script, false /*root*/)
+	shell := farShell{
+		carry: func(ctx context.Context, line string, stdio spec.Stdio) (int, error) {
+			line, err := jumpCommand(jump, nestedShellProbe+deployShellQuote(line), false)
+			if err != nil {
+				return -1, err
+			}
+			return n.Parent.RunWith(ctx, line, stdio)
+		},
+		failure: guestNotReached,
 	}
-	if err != nil {
-		return -1, err
+	if isContainerKind(jump.Kind) {
+		// The engine failed instead of running it: the container is not there, or its mount or its passwd file raced a
+		// build. A check must not take that for its verdict, so the error has the marker that has it run again.
+		shell.failure = func(exit int, said string) error {
+			return containerInfraError("the command did not run", exit, said)
+		}
 	}
-	said := &beginning{Writer: stdio.Err}
-	stdio.Err = said
-	exit, err := n.Parent.RunWith(ctx, line, stdio)
-	if err != nil {
-		return exit, err
-	}
-	return exit, n.engineFailure(exit, string(said.kept))
-}
-
-// beginning hands on what is written to it and keeps the first of it, where a container engine that could not start the
-// command says so.
-type beginning struct {
-	io.Writer
-	kept []byte
-}
-
-// beginningSize is how much of it that is: an engine says it in a few lines, and a command may say anything for hours.
-const beginningSize = 64 << 10
-
-func (b *beginning) Write(p []byte) (int, error) {
-	b.kept = append(b.kept, p[:min(len(p), beginningSize-len(b.kept))]...)
-	if b.Writer == nil {
-		return len(p), nil
-	}
-	return b.Writer.Write(p)
+	return shell.run(ctx, n.withPreamble(script), stdio)
 }
 
 // captured is the output of run as text.
@@ -251,6 +238,28 @@ func (o *outputPipe) waiting() (n int) {
 	raw, _ := o.SyscallConn() // only a nil file has none, and Control fails for a closed one
 	_ = raw.Control(func(fd uintptr) { n, _ = unix.IoctlGetInt(int(fd), unix.TIOCINQ) })
 	return n
+}
+
+// untilBroken is an output that goes to w until a write fails, which fail is told of. What comes then is dropped, so the
+// command can still be reached and ended.
+func untilBroken(w io.Writer, fail func(error)) io.Writer {
+	if w == nil {
+		return nil
+	}
+	return &brokenOnce{to: handedOn{Writer: w, fail: fail}}
+}
+
+type brokenOnce struct {
+	to     handedOn
+	broken bool
+}
+
+func (b *brokenOnce) Write(p []byte) (int, error) {
+	if !b.broken {
+		_, err := b.to.Write(p)
+		b.broken = err != nil
+	}
+	return len(p), nil
 }
 
 // handedOn is an output of a command. The first write that fails is the last one: the copy to it ends there.

@@ -148,18 +148,14 @@ func TestSudoIsAskedForWhatTheCommandHas(t *testing.T) {
 func TestRunAsInAContainerAsksTheEngine(t *testing.T) {
 	host := &recordingShell{}
 	venue := &NestedExecutor{Parent: host, Jump: NestedJump{Kind: JumpContainerExec, Target: "web", User: "1000:1000", Home: "/home/user"}}
-	if _, _, _, err := captureAs(t.Context(), venue, "id -un", "postgres", nil); err != nil {
-		t.Fatal(err)
-	}
+	_, _, _, _ = captureAs(t.Context(), venue, "id -un", "postgres", nil) // the host only records it
 	if !strings.Contains(host.script, "podman exec -i --user 'postgres' ") || strings.Contains(host.script, "sudo") || strings.Contains(host.script, "HOME=") {
 		t.Errorf("the host was handed %q", host.script)
 	}
 	if venue.Jump.User != "1000:1000" || venue.Jump.Home != "/home/user" {
 		t.Errorf("the venue itself changed: %+v", venue.Jump)
 	}
-	if _, _, _, err := captureAs(t.Context(), venue, "id -un", "", nil); err != nil {
-		t.Fatal(err)
-	}
+	_, _, _, _ = captureAs(t.Context(), venue, "id -un", "", nil)
 	if !strings.Contains(host.script, "--user '1000:1000'") {
 		t.Errorf("without a name the container's own user is lost: %q", host.script)
 	}

@@ -28,10 +28,13 @@ func anEngine(t *testing.T, name, does string) string {
 	return asked
 }
 
+// runsInWeb is what a stand-in for an engine does with a command for the container web: it runs it here.
+const runsInWeb = `while [ "$1" != web ] && [ "$1" != charly-web ]; do shift; done; shift; exec "$@"`
+
 // TestAContainerIsTheOneOfItsNamespace (D-VENUE-5): every call of the engine names it, on this machine and behind another
 // venue. Another container of the same name may be in another namespace.
 func TestAContainerIsTheOneOfItsNamespace(t *testing.T) {
-	asked := anEngine(t, "nerdctl", `case "$3" in inspect) echo "1000|HOME=/home/web";; esac`)
+	asked := anEngine(t, "nerdctl", `case "$3" in inspect) echo "1000|HOME=/home/web";; *) `+runsInWeb+`;; esac`)
 	for name, c := range map[string]struct{ namespace, via, want string }{
 		"on this machine": {`,"namespace":"k8s"`, ``, "k8s"},
 		"behind another":  {`,"namespace":"k8s"`, `,"via":{"shell":{},"access":["exec"]}`, "k8s"},
@@ -198,7 +201,7 @@ func TestAContainerIsAskedForItsUserWhereItIs(t *testing.T) {
 	anEngine(t, "podman", `echo "$GUEST $*" >> `+calls+`
 case "$*" in
 "inspect --type container "*web) echo '1000:1000|HOME=/home/user' ;;
-*) echo ran ;;
+*) `+runsInWeb+` ;;
 esac`)
 	guest := t.TempDir()
 	if err := os.WriteFile(filepath.Join(guest, "ssh"), []byte("#!/bin/sh\nwhile [ \"$1\" != test@guest ]; do shift; done\nshift\nexport GUEST=guest\nexec sh -c \"$*\"\n"), 0o700); err != nil {
@@ -217,7 +220,7 @@ esac`)
 			t.Fatal(err)
 		}
 		for range 2 {
-			if out, says, exit, err := ex.RunCapture(within(t), "true"); out != "ran\n" || exit != 0 || err != nil {
+			if out, says, exit, err := ex.RunCapture(within(t), "echo ran"); out != "ran\n" || exit != 0 || err != nil {
 				t.Fatalf("%q: %q, %q, %d, %v", name, out, says, exit, err)
 			}
 		}
@@ -242,7 +245,7 @@ esac`)
 func TestACommandAsAnotherAccountAsksForNoUser(t *testing.T) {
 	calls := filepath.Join(t.TempDir(), "calls")
 	anEngine(t, "podman", `echo "$*" >> `+calls+`
-case "$1" in inspect) echo '1000:1000|HOME=/home/user' ;; esac`)
+case "$1" in inspect) echo '1000:1000|HOME=/home/user' ;; *) `+runsInWeb+` ;; esac`)
 	for name, run := range map[string]func(spec.DeployExecutor) (int, error){
 		"a run": func(ex spec.DeployExecutor) (int, error) {
 			return RunAs(within(t), ex, "true", "nobody", spec.Stdio{})
@@ -279,9 +282,10 @@ func TestAProgramInAContainerRunsAsItsUser(t *testing.T) {
 
 // TestAnotherAccountBehindAGuestIsOneOfTheMachine (D-VERB-3): ssh keeps its own, and sudo changes to it there.
 func TestAnotherAccountBehindAGuestIsOneOfTheMachine(t *testing.T) {
-	anEngine(t, "ssh", `cat; echo "$*"`)
+	anEngine(t, "sudo", `echo "$*"`)
+	anEngine(t, "ssh", `while [ "$1" != test@guest ]; do shift; done; shift; echo "a guest"; exec sh -c "$*"`)
 	venue := &NestedExecutor{Parent: ShellExecutor{}, Jump: NestedJump{Kind: JumpSSH, Target: "test@guest"}}
-	if ran, _, exit, err := RunCaptureAs(within(t), venue, "true", "nobody"); exit != 0 || err != nil || !strings.Contains(ran, "nobody") || !strings.Contains(ran, "test@guest") {
+	if ran, _, exit, err := RunCaptureAs(within(t), venue, "true", "nobody"); exit != 0 || err != nil || !strings.HasPrefix(ran, "a guest\n-n -u nobody ") {
 		t.Errorf("%q, %d, %v", ran, exit, err)
 	}
 }

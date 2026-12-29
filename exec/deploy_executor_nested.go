@@ -366,20 +366,6 @@ func (n *NestedExecutor) RunCapture(ctx context.Context, script string) (string,
 	return captured(func(stdio spec.Stdio) (int, error) { return n.RunWith(ctx, script, stdio) })
 }
 
-// engineFailure is the error of a command that exited so and said this first, when its container engine failed
-// instead of running it: the image's mount or its passwd file raced another build. A check must not take that for its
-// verdict, so the error carries the marker that has the check run again. Only a container jump has an engine; a command
-// that the container lacks is an ordinary status. See infra_classify.go.
-func (n *NestedExecutor) engineFailure(exit int, said string) error {
-	if !isContainerKind(n.Jump.Kind) {
-		return nil
-	}
-	if sig, ok := ClassifyContainerInfraFailure(exit, said); ok {
-		return containerInfraError(sig, exit, spec.TrimPreview(said))
-	}
-	return nil
-}
-
 // prepareJump wraps a script for this executor's jump.
 //
 // A jump INTO a guest over SSH reaches a MACHINE venue whose non-interactive shell
