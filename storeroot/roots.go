@@ -52,9 +52,7 @@
 // # This package resolves paths; it does not own the store
 //
 // The content-addressed store, its entries, views and garbage collection are the sdk
-// mechanism layer's (`sdk/storekit`, which re-exports the symbols below). The legacy
-// config-root store that `spec/cache` still carries resolves a DIFFERENT root
-// (`opencharly/spec#233`) and is not served by this package.
+// mechanism layer's (`sdk/storekit`, which re-exports the symbols below).
 package storeroot
 
 import (
