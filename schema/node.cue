@@ -150,13 +150,6 @@ package schema
 	// plugin that owns a section validates it against its own schema.
 	section?: {[#Name]: #Opaque} // S10: each plugin's own section, under its own schema
 	provides?: _
-	// cache — the per-host LOCAL cache status (git metadata cache: latest tags,
-	// default branches, resolved refs, downloads). Lives in the per-host charly.yml
-	// ($XDG_CONFIG_HOME/charly/charly.yml) — the single home for local system state — NOT
-	// in ad-hoc JSON files under $XDG_CACHE_HOME/charly/repos. Recognized here so a
-	// document carrying it is not mis-read as a node named "cache". Shape:
-	// schema/cache.cue #CacheConfig.
-	cache?: _
 	// ledger — the per-host INSTALL LEDGER (deploy/candy/step records). The
 	// unified home for what is installed on this host, replacing the per-deploy
 	// JSON files under ~/.config/charly/installed/deploys/. Recognized here so
@@ -206,7 +199,7 @@ package schema
 	// charly.yml (project or box) ever. candy/plugin-gpu and candy/plugin-doctor now carry
 	// their own independent copies as plain (non-#NodeDoc) embedded YAML — see
 	// candy/plugin-gpu/data.yml and candy/plugin-doctor/data.yml.
-	{[!~"^(repo|import|discover|default|defaults|section|provides|cache|ledger|system|providers|compiled_plugins|context_ignore_baseline|ovmf_paths|ovmf_distro_aliases)$"]: #Node}
+	{[!~"^(repo|import|discover|default|defaults|section|provides|ledger|system|providers|compiled_plugins|context_ignore_baseline|ovmf_paths|ovmf_distro_aliases)$"]: #Node}
 }
 
 // --- vocabulary tables (S3) --------------------------------------------------

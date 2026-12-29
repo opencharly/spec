@@ -25,7 +25,7 @@ program so core depends only on the contract, never on a mechanism kit.
 | `http/` | HTTP check helpers over the `spec.CheckHTTP*` wire types — sliced out of `spec/` |
 | `shellquote/` | The canonical POSIX single-quoter (`ShellQuote`) — sliced out of `spec/` |
 | `exec/`, `proc/`, `transport/`, `sshx/`, `exitcode/` | Executor / process / transport / ssh / exit-code helpers |
-| `refs/`, `lock/`, `ops/`, `phase/`, `container/`, `checkhost/`, `checkstep/` | Ref resolution, lock, op, phase, container, check-host/step helpers |
+| `lock/`, `ops/`, `phase/`, `container/`, `checkhost/`, `checkstep/` | Lock, op, phase, container, check-host/step helpers |
 | `climodel/`, `clireflect/`, `hostenv/`, `report/`, `testkit/` | CLI model/reflection, host-env, report, test-kit helpers |
 | `internal/` | `schemagen` (the gen pipeline) + `wiregen` (the proto renderer) — not importable |
 

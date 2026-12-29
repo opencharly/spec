@@ -18,14 +18,14 @@ func scalar(v string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Valu
 
 func TestUpdatePreservesEveryOtherSection(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "charly.yml")
-	seed := "ollama-cdi:\n  pod:\n    image: ollama-cdi\nledger:\n  deploys:\n    x: applied\nsystem:\n  hostname: h\ncache:\n  git:\n    bypass: false\n"
+	seed := "ollama-cdi:\n  pod:\n    image: ollama-cdi\nledger:\n  deploys:\n    x: applied\nsystem:\n  hostname: h\ntool:\n  part:\n    flag: false\n"
 	if err := os.WriteFile(path, []byte(seed), 0o600); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 
-	// The ref cache writes ITS section through the shared writer.
+	// A command writes its own section through the shared writer.
 	if err := Update(path, func(root *yaml.Node) (bool, error) {
-		return Set(root, scalar("true"), "cache", "git", "bypass"), nil
+		return Set(root, scalar("true"), "tool", "part", "flag"), nil
 	}); err != nil {
 		t.Fatalf("Update: %v", err)
 	}
@@ -35,12 +35,12 @@ func TestUpdatePreservesEveryOtherSection(t *testing.T) {
 		t.Fatalf("the file must still exist: %v", err)
 	}
 	s := string(data)
-	for _, want := range []string{"ollama-cdi:", "ledger:", "deploys:", "system:", "hostname:", "cache:"} {
+	for _, want := range []string{"ollama-cdi:", "ledger:", "deploys:", "system:", "hostname:", "tool:"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("Update dropped the %q section:\n%s", want, s)
 		}
 	}
-	if !strings.Contains(s, "bypass: true") {
+	if !strings.Contains(s, "flag: true") {
 		t.Errorf("the caller's own key was not written:\n%s", s)
 	}
 }
@@ -126,11 +126,11 @@ func TestConcurrentUpdatesPreserveEachOthersKeys(t *testing.T) {
 // a latent path while the package is being installed as THE writer for every config section.
 func TestSetReplacesANonMappingIntermediateInsteadOfDuplicatingTheKey(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "charly.yml")
-	if err := os.WriteFile(path, []byte("cache: not-a-mapping\n"), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte("tool: not-a-mapping\n"), 0o600); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 	if err := Update(path, func(root *yaml.Node) (bool, error) {
-		return Set(root, scalar("true"), "cache", "git", "bypass"), nil
+		return Set(root, scalar("true"), "tool", "part", "flag"), nil
 	}); err != nil {
 		t.Fatalf("Update: %v", err)
 	}
@@ -138,32 +138,32 @@ func TestSetReplacesANonMappingIntermediateInsteadOfDuplicatingTheKey(t *testing
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
-	if n := strings.Count(string(data), "cache:"); n != 1 {
-		t.Fatalf("Set emitted %d `cache:` keys, want 1 — a duplicate key is the bug:\n%s", n, data)
+	if n := strings.Count(string(data), "tool:"); n != 1 {
+		t.Fatalf("Set emitted %d `tool:` keys, want 1 — a duplicate key is the bug:\n%s", n, data)
 	}
 	var doc map[string]any
 	if uerr := yaml.Unmarshal(data, &doc); uerr != nil {
 		t.Fatalf("the file must parse: %v\n%s", uerr, data)
 	}
-	cache, ok := doc["cache"].(map[string]any)
+	tool, ok := doc["tool"].(map[string]any)
 	if !ok {
-		t.Fatalf("cache must now be a mapping, got %T:\n%s", doc["cache"], data)
+		t.Fatalf("tool must now be a mapping, got %T:\n%s", doc["tool"], data)
 	}
-	git, ok := cache["git"].(map[string]any)
+	part, ok := tool["part"].(map[string]any)
 	if !ok {
 		t.Fatalf("the nested mapping was not written:\n%s", data)
 	}
 	// The scalar node is written verbatim, so YAML decodes an unquoted `true` as a bool.
-	switch v := git["bypass"].(type) {
+	switch v := part["flag"].(type) {
 	case bool:
 		if !v {
-			t.Fatalf("bypass must be true, got false:\n%s", data)
+			t.Fatalf("flag must be true, got false:\n%s", data)
 		}
 	case string:
 		if v != "true" {
-			t.Fatalf("bypass must be true, got %q:\n%s", v, data)
+			t.Fatalf("flag must be true, got %q:\n%s", v, data)
 		}
 	default:
-		t.Fatalf("bypass has an unexpected type %T:\n%s", git["bypass"], data)
+		t.Fatalf("flag has an unexpected type %T:\n%s", part["flag"], data)
 	}
 }
