@@ -193,7 +193,7 @@ func runBound(call context.Context, stdio spec.Stdio, build func(context.Context
 // time that end has: a program that the command left behind may hold it for as long as it lives.
 type outputPipe struct {
 	*os.File              // our end
-	command  *os.File     // that of the command, which this process closes when it has started: each later program would get a copy
+	command  *os.File     // that of the command, which this process closes when it has started: a later program would get a copy
 	left     atomic.Int64 // what was in the pipe when the command had ended: more of its output there cannot be
 	done     chan error
 }

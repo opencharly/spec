@@ -318,22 +318,36 @@ func readLate(t *testing.T, leftBehind bool) (got int, err error) {
 // TestOnlyTheCommandWritesItsOutput: this process has the reading end of each pipe alone while the command runs. Each
 // program that it starts then would get a copy of what else it had, and look like one that the command left behind.
 func TestOnlyTheCommandWritesItsOutput(t *testing.T) {
-	var pipes []string
-	ends := map[string]int{}
-	_, err := ShellExecutor{}.RunWith(within(t), "readlink /proc/$$/fd/1 /proc/$$/fd/2; read -r _", spec.Stdio{Err: io.Discard, In: strings.NewReader("\n"), Out: writes(func(p []byte) {
-		pipes = strings.Fields(string(p))
+	ends := func(pipe string) (n int) {
 		files, err := os.ReadDir("/proc/self/fd")
 		if err != nil {
-			t.Error(err)
+			t.Fatal(err)
 		}
 		for _, file := range files {
-			if at, err := os.Readlink("/proc/self/fd/" + file.Name()); err == nil {
-				ends[at]++
+			if at, err := os.Readlink("/proc/self/fd/" + file.Name()); err == nil && at == pipe {
+				n++
 			}
 		}
-	})})
-	if err != nil || len(pipes) != 2 || ends[pipes[0]] != 1 || ends[pipes[1]] != 1 {
-		t.Errorf("of the pipes %q this process has %v, %v", pipes, ends, err)
+		return n
+	}
+	said, ended := make(chan string, 1), make(chan error, 1)
+	goesOn, end := io.Pipe()
+	go func() {
+		_, err := ShellExecutor{}.RunWith(within(t), "readlink /proc/$$/fd/1 /proc/$$/fd/2; read -r _", spec.Stdio{Err: io.Discard, In: goesOn, Out: writes(func(p []byte) { said <- string(p) })})
+		ended <- err
+	}()
+	pipes := strings.Fields(<-said)
+	if len(pipes) != 2 {
+		t.Fatalf("the outputs of the command are %q", pipes)
+	}
+	for _, pipe := range pipes {
+		boundtest.Until(t, "this process lets go of the command's end of "+pipe, func() bool { return ends(pipe) == 1 })
+	}
+	if _, err := io.WriteString(end, "\n"); err != nil {
+		t.Error(err)
+	}
+	if err := <-ended; err != nil {
+		t.Error(err)
 	}
 }
 
