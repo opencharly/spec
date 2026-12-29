@@ -125,6 +125,8 @@ func runRegisteredCleanups() {
 // cleanups AND the registered shutdown hooks (plugin-client reaping, etc.),
 // then re-raises the signal so the process exits with the conventional
 // 128+signum status code.
+// A SIGINT or SIGHUP the process was started with ignored (nohup, a shell's
+// background job) is left ignored: it ends neither the process nor its commands.
 //
 // SIGKILL is not catchable (kernel-level). Leftover temps from a
 // SIGKILL'd charly are caught by the next invocation's SweepStaleTemps;
@@ -133,7 +135,11 @@ func runRegisteredCleanups() {
 func InstallSignalHandler() {
 	signalOnce.Do(func() {
 		ch := make(chan os.Signal, 1)
-		signal.Notify(ch, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
+		for _, sig := range []os.Signal{syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP} {
+			if !signal.Ignored(sig) {
+				signal.Notify(ch, sig)
+			}
+		}
 		go func() {
 			sig := <-ch
 			running.stopAll()
