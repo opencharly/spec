@@ -12,7 +12,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
 	"testing/iotest"
 	"time"
@@ -311,36 +310,30 @@ func readLate(t *testing.T, leftBehind bool) (got int, err error) {
 		}
 		close(ended)
 	}()
+	_ = o.command.Close()
 	err = o.end(time.Now().Add(-time.Second))
 	return got, err
 }
 
-// TestAProgramThatIsBeingStartedHoldsNoOutput: it has a copy of each pipe of this process until it runs, and that is no
-// program that the command left behind.
-func TestAProgramThatIsBeingStartedHoldsNoOutput(t *testing.T) {
-	o, err := outputTo(io.Discard, func(err error) { t.Error(err) })
-	if err != nil {
-		t.Fatal(err)
-	}
-	fd, err := unix.Dup(int(o.command.Fd()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	syscall.ForkLock.Lock() // as while one is started
-	ended := make(chan error, 1)
-	go func() { ended <- o.end(time.Now().Add(-time.Second)) }()
-	select {
-	case err := <-ended:
-		t.Errorf("the output ended before the program ran: %v", err)
-		ended <- nil
-	case <-time.After(100 * time.Millisecond): // it waits
-	}
-	if err := unix.Close(fd); err != nil {
-		t.Error(err)
-	}
-	syscall.ForkLock.Unlock()
-	if err := <-ended; err != nil {
-		t.Error(err)
+// TestOnlyTheCommandWritesItsOutput: this process has the reading end of each pipe alone while the command runs. Each
+// program that it starts then would get a copy of what else it had, and look like one that the command left behind.
+func TestOnlyTheCommandWritesItsOutput(t *testing.T) {
+	var pipes []string
+	ends := map[string]int{}
+	_, err := ShellExecutor{}.RunWith(within(t), "readlink /proc/$$/fd/1 /proc/$$/fd/2; read -r _", spec.Stdio{Err: io.Discard, In: strings.NewReader("\n"), Out: writes(func(p []byte) {
+		pipes = strings.Fields(string(p))
+		files, err := os.ReadDir("/proc/self/fd")
+		if err != nil {
+			t.Error(err)
+		}
+		for _, file := range files {
+			if at, err := os.Readlink("/proc/self/fd/" + file.Name()); err == nil {
+				ends[at]++
+			}
+		}
+	})})
+	if err != nil || len(pipes) != 2 || ends[pipes[0]] != 1 || ends[pipes[1]] != 1 {
+		t.Errorf("of the pipes %q this process has %v, %v", pipes, ends, err)
 	}
 }
 
@@ -354,7 +347,7 @@ func TestAnOutputEndsAfterItsCopy(t *testing.T) {
 		t.Fatal(err)
 	}
 	o.done <- <-o.done // the copy has ended
-	if err := o.end(time.Now()); !errors.Is(err, os.ErrClosed) || o.left.Load() != 0 {
+	if err := o.end(time.Now()); err != nil || o.left.Load() != 0 {
 		t.Errorf("%v, with %d bytes left", err, o.left.Load())
 	}
 }
@@ -401,6 +394,7 @@ func TestWhatIsLeftBehindIsNoOutputOfTheCommand(t *testing.T) {
 		}
 		close(ended)
 	}()
+	_ = o.command.Close()
 	if err := o.end(until); !errors.Is(err, exec.ErrWaitDelay) || got < wrote || after > 2 {
 		t.Errorf("%d bytes, %d writes after the output, %v", got, after, err)
 	}
@@ -519,8 +513,8 @@ func TestACommandThatNobodyReadsEnds(t *testing.T) {
 // TestACommandWithoutInputReadsNone: a venue that gets its script on stdin does not let a command take the rest of it.
 func TestACommandWithoutInputReadsNone(t *testing.T) {
 	for name, venue := range inputVenues(t) {
-		stdout, stderr, exit, err := captureAs(t.Context(), venue, "cat\ncat <<'E'\nits own\nE\necho last; exit 3 # the end", "", nil)
-		if err != nil || exit != 3 || stdout != "its own\nlast\n" {
+		stdout, stderr, exit, err := captureAs(t.Context(), venue, "cat\n[ -c /dev/stdin ] && echo no pipe\ncat <<'E'\nits own\nE\necho last; exit 3 # the end", "", nil)
+		if err != nil || exit != 3 || stdout != "no pipe\nits own\nlast\n" { // a program that searches a pipe would search nothing
 			t.Errorf("%s: stdout %q, stderr %q, exit %d, error %v", name, stdout, stderr, exit, err)
 		}
 		done := filepath.Join(t.TempDir(), "done")

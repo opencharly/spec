@@ -10,7 +10,6 @@ import (
 	"os/exec"
 	"strings"
 	"sync/atomic"
-	"syscall"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -142,7 +141,7 @@ func runBound(call context.Context, stdio spec.Stdio, build func(context.Context
 	}
 	errw, err := outputTo(stdio.Err, fail)
 	if err != nil {
-		return -1, errors.Join(err, out.end(time.Now()))
+		return -1, errors.Join(err, out.command.Close(), out.end(time.Now()))
 	}
 	if stdio.Out != nil {
 		cmd.Stdout = out.command
@@ -153,7 +152,7 @@ func runBound(call context.Context, stdio spec.Stdio, build func(context.Context
 	if stdio.In != nil {
 		stdin, err := cmd.StdinPipe()
 		if err != nil {
-			return -1, errors.Join(err, out.end(time.Now()), errw.end(time.Now()))
+			return -1, errors.Join(err, out.command.Close(), errw.command.Close(), out.end(time.Now()), errw.end(time.Now()))
 		}
 		go func() {
 			read := &readError{Reader: stdio.In}
@@ -166,6 +165,7 @@ func runBound(call context.Context, stdio spec.Stdio, build func(context.Context
 		}()
 	}
 	stop := proc.Bind(cmd, captureGrace)
+	stop.OnStart(func() { _, _ = out.command.Close(), errw.command.Close() })
 	var cut time.Time // when the command was asked to stop
 	stop.OnStop(func(int) { cut = time.Now() })
 	exit, err := exitOf(stop.Run())
@@ -193,7 +193,7 @@ func runBound(call context.Context, stdio spec.Stdio, build func(context.Context
 // time that end has: a program that the command left behind may hold it for as long as it lives.
 type outputPipe struct {
 	*os.File              // our end
-	command  *os.File     // that of the command
+	command  *os.File     // that of the command, which this process closes when it has started: each later program would get a copy
 	left     atomic.Int64 // what was in the pipe when the command had ended: more of its output there cannot be
 	done     chan error
 }
@@ -216,10 +216,9 @@ func outputTo(w io.Writer, fail func(error)) (*outputPipe, error) {
 // end is called when the command has ended, and waits for the last of its output. It is an error when something still
 // holds the pipe at the time until.
 func (o *outputPipe) end(until time.Time) error {
-	closed := o.command.Close()
 	o.left.Store(int64(o.waiting()))
 	_ = o.SetReadDeadline(until) // it fails when the copy has ended, and closed the pipe
-	return errors.Join(<-o.done, closed)
+	return <-o.done
 }
 
 func (o *outputPipe) Read(p []byte) (int, error) {
@@ -231,11 +230,8 @@ func (o *outputPipe) Read(p []byte) (int, error) {
 }
 
 // rest reads what is in the pipe, without waiting for more, and no more than the command can have written: that is what
-// the pipe held when it ended, or what it holds now, where that is less. A program that this process starts has a copy of
-// the pipe until it runs, so rest looks when none is being started.
+// the pipe held when it ended, or what it holds now, where that is less.
 func (o *outputPipe) rest(p []byte) (int, error) {
-	syscall.ForkLock.RLock()
-	defer syscall.ForkLock.RUnlock()
 	left := min(int(o.left.Load()), o.waiting())
 	n := -1                   // so it stays when there is nothing to read
 	raw, _ := o.SyscallConn() // only a nil file has none, and Control fails for a closed one

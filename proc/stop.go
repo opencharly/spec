@@ -50,10 +50,11 @@ type Stop struct {
 	killed chan struct{} // closed once the SIGKILL is sent
 	tty    *os.File      // the controlling terminal handed to the child, given back by Wait
 
-	mu     sync.Mutex
-	timer  *time.Timer // the grace, armed by the cancellation or by a signal to this process
-	ended  bool        // no signal is sent once set
-	onStop func(pid int)
+	mu      sync.Mutex
+	timer   *time.Timer // the grace, armed by the cancellation or by a signal to this process
+	ended   bool        // no signal is sent once set
+	onStart func()
+	onStop  func(pid int)
 }
 
 // Bind arms the stop sequence on cmd, which must be built with exec.CommandContext: the
@@ -85,9 +86,19 @@ func Bind(cmd *exec.Cmd, grace time.Duration) *Stop {
 // caller can still observe the child as the bound found it (for kill evidence).
 func (s *Stop) OnStop(fn func(pid int)) { s.onStop = fn }
 
+// OnStart registers fn to run when the child has started, or could not: from then on this process
+// needs nothing that it opened for the child alone.
+func (s *Stop) OnStart(fn func()) { s.onStart = fn }
+
 // Start starts the child. Once a signal is ending this process it starts nothing and never
 // returns.
-func (s *Stop) Start() error { return running.start(s) }
+func (s *Stop) Start() error {
+	err := running.start(s)
+	if s.onStart != nil {
+		s.onStart()
+	}
+	return err
+}
 
 // Run starts the child and waits for it under the stop sequence. Once a signal is ending this
 // process it never returns, so nothing the caller would do after the command happens.

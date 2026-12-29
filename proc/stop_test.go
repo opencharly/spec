@@ -153,6 +153,23 @@ func TestStopSendsNoKillAfterTheChildStopped(t *testing.T) {
 	}
 }
 
+// What OnStart registers runs once, when the child has started or could not, and not at its end.
+func TestStopOnStart(t *testing.T) {
+	for name, starts := range map[string]bool{"sleep": true, "/no/such/program": false} {
+		began := make(chan struct{})
+		s := Bind(exec.CommandContext(t.Context(), name, boundtest.LongSleep(t, 60)[len("sleep "):]), time.Second)
+		s.OnStart(func() { close(began) })
+		if err := s.Start(); (err == nil) != starts {
+			t.Fatalf("%s: %v", name, err)
+		}
+		<-began
+		if starts {
+			s.stop()
+			_ = s.Wait()
+		}
+	}
+}
+
 // OnStop runs when the context ends, before any signal, with the child's pid — while the child
 // is still exactly as the bound found it.
 func TestStopOnStopSeesTheLiveChild(t *testing.T) {
