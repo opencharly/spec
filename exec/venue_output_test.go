@@ -68,6 +68,7 @@ func TestVenueFromOutputSSHDefaultPort(t *testing.T) {
 }
 
 func TestVenueFromOutputContainer(t *testing.T) {
+	anEngine(t, "podman", "")
 	ex := venueFromWire(t, `{"container":{"driver":"podman","name":"web"},"access":["exec"]}`)
 	ne, ok := ex.(*NestedExecutor)
 	if !ok {

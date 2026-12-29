@@ -11,7 +11,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/opencharly/spec/proc"
 	"github.com/opencharly/spec/shellquote"
 	"github.com/opencharly/spec/spec"
 )
@@ -49,9 +48,9 @@ type ShellExecutor struct {
 	// chain leaves it false (venue_descriptor.go, deploy_chain.go).
 	MachineVenue bool
 
-	// Env are the variables a captured command has beside those of this process. They are handed to the shell as
-	// its environment and never stand in its command line, which every user of the machine can read, so a value may
-	// be a secret. RunCaptureAs hands them to the account it changes to as well.
+	// Env are the variables a command has beside those of this process. They never stand in its command line, which
+	// every user of the machine can read, so a value may be a secret. RunAs hands them to the account it changes to as
+	// well.
 	Env map[string]string
 }
 
@@ -76,6 +75,9 @@ func (ShellExecutor) Venue() string { return VenueLocal }
 // intended there. The image/pod path's process-wide `ENV` is not the contract for a
 // root step on a machine venue.
 func (s ShellExecutor) run(_ context.Context, script string, asRoot bool, opts spec.EmitOpts) error {
+	if !opts.DryRun { // a dry run prints its script, and a value may be a secret
+		script = exports(s.Env) + script
+	}
 	if s.MachineVenue && !asRoot {
 		script = WithMachineVenuePreamble(script)
 	}
@@ -145,7 +147,7 @@ func (ShellExecutor) GetFile(ctx context.Context, remotePath string, asRoot bool
 // env.d preamble — this is how a candy's own `check: command: printenv FOO`
 // sees the env its `env:` block declared (charly#814).
 func (s ShellExecutor) RunCapture(ctx context.Context, script string) (string, string, int, error) {
-	return runCaptureBound(s.captureCmd(ctx, script))
+	return captured(func(stdio spec.Stdio) (int, error) { return s.RunWith(ctx, script, stdio) })
 }
 
 // withPreamble is script after the venue user's env.d files, none of which changes a variable of Env.
@@ -207,61 +209,33 @@ func parseGetentHome(line, user string) (string, error) {
 	return home, nil
 }
 
-// RunCaptureCmd is the shared output-capture helper. Identical behaviour
-// to the pre-cutover testrun.go's runCapture (which lived on the now-
-// deleted Executor interface): exit codes are NOT errors, only spawn
-// failures are. Lives here so SSHExecutor / NestedExecutor implementations
-// can share it without circular imports.
-// SignalKillErrMarker is the stable substring every RunCaptureCmd caller stamps into a
-// signal-kill error (see below). The check runner's probeWasKilled matches it to tell a
-// probe that was KILLED before completing (infra interruption → re-attempt) from a probe
-// that RAN and returned a failure (authoritative → never retried). One shared literal (R3).
+// SignalKillErrMarker is the stable substring of the error of a command that a signal ended. The check runner's
+// probeWasKilled matches it to tell a probe that was KILLED before completing (infra interruption → re-attempt) from a
+// probe that RAN and returned a failure (authoritative → never retried).
 const SignalKillErrMarker = "terminated by signal"
 
-// captureGrace is the D-PROTO-8 grace a ctx-bound RunCapture gives its command: at the
-// deadline the command's process group is asked to stop, and whatever is left (or still holds
-// the output pipes) is ended once the grace has passed (proc.Bind). A var (not const) only so
-// tests can shrink it to exercise the escape path without a 10s wall wait.
-var captureGrace = proc.CallGrace
-
-// runCaptureBound runs a ctx-bound command (exec.CommandContext) under the D-PROTO-8 stop
-// sequence and captures it like RunCaptureCmd. A check `command:` probe execs `podman exec`,
-// which forks conmon + the in-container process; ending only the direct child at the deadline
-// would leave those holding the output pipes, and Wait would block on them for as long as they
-// live. The sequence addresses the whole group, and the grace bounds the drain.
-func runCaptureBound(cmd *exec.Cmd) (string, string, int, error) {
-	return runCapture(cmd, proc.Bind(cmd, captureGrace).Run)
-}
-
+// RunCaptureCmd runs cmd and returns its output and its status.
 func RunCaptureCmd(cmd *exec.Cmd) (string, string, int, error) {
-	return runCapture(cmd, cmd.Run)
+	return captured(func(stdio spec.Stdio) (int, error) {
+		cmd.Stdout, cmd.Stderr = stdio.Out, stdio.Err
+		return exitOf(cmd.Run())
+	})
 }
 
-func runCapture(cmd *exec.Cmd, run func() error) (string, string, int, error) {
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-	err := run()
-	if err != nil {
-		var ee *exec.ExitError
-		if asExitErrorDeploy(err, &ee) {
-			// A NEGATIVE exit code means the process was TERMINATED BY A SIGNAL
-			// (a ctx-deadline SIGKILL, the OOM-killer, an operator kill) — it never
-			// ran to a real exit, so it is an EXECUTION ERROR, not a probe "exit code".
-			// The old path returned (-1, nil), collapsing a KILL into a silent "exit -1"
-			// that a check verb reported as an ordinary failure — masking a probe that
-			// was starved/killed as a spurious check failure (the 2026-07 check-box
-			// "exit -1" mystery). Surface the signal + ProcessState so it is diagnosable
-			// AND so callers treat a killed probe as an error, never a completed result.
-			if ee.ExitCode() < 0 {
-				return stdout.String(), stderr.String(), ee.ExitCode(),
-					fmt.Errorf("process %s (%s): %w", SignalKillErrMarker, ee.String(), err)
-			}
-			return stdout.String(), stderr.String(), ee.ExitCode(), nil
-		}
-		return stdout.String(), stderr.String(), -1, err
+// exitOf is the status of a command whose run returned err. A status that is not zero is a result, not an error. A
+// command that a signal ended (a deadline, the OOM killer, an operator) never ran to a status, so that is an error: a
+// check must not take it for a failed one.
+func exitOf(err error) (int, error) {
+	var ee *exec.ExitError
+	switch {
+	case err == nil:
+		return 0, nil
+	case !asExitErrorDeploy(err, &ee):
+		return -1, err
+	case ee.ExitCode() < 0:
+		return ee.ExitCode(), fmt.Errorf("process %s (%s): %w", SignalKillErrMarker, ee.String(), err)
 	}
-	return stdout.String(), stderr.String(), 0, nil
+	return ee.ExitCode(), nil
 }
 
 // asExitErrorDeploy unwraps to *exec.ExitError. Local copy of the helper

@@ -139,11 +139,12 @@ func TestDeliverPluginsToARealExecutor(t *testing.T) {
 		t.Skip("no bash available for ShellExecutor")
 	}
 
-	// A tree that is genuinely a plugin tree: provider binaries beside their manifests.
+	// A tree that is genuinely a plugin tree: provider binaries beside their manifests. Its content is of this run
+	// alone, because the replica is named by it and lies where every run on this machine has its own.
 	src := t.TempDir()
 	for _, name := range []string{"plugin-deploy-kubevirt", "plugin-kubevirt"} {
 		bin := filepath.Join(src, name)
-		if err := os.WriteFile(bin, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+		if err := os.WriteFile(bin, []byte("#!/bin/sh\n# "+src+"\nexit 0\n"), 0o755); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(bin+ManifestSuffix, []byte("deploy:kubevirt\n"), 0o644); err != nil {

@@ -5967,7 +5967,9 @@ type GrantOutput struct {
 // imposes (its driver row's `grant`); core leases it at the stricter of that mode and the need's
 // request (D-HW-8).
 type GrantItem struct {
-	Need Text `yaml:"need,omitempty" json:"need"`
+	Type Word `yaml:"type,omitempty" json:"type"`
+
+	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
 
 	Grant Opaque `yaml:"grant,omitempty" json:"grant"`
 
@@ -5987,7 +5989,9 @@ type GrantKey struct {
 }
 
 type GrantReported struct {
-	Need Text `yaml:"need,omitempty" json:"need"`
+	Type Word `yaml:"type,omitempty" json:"type"`
+
+	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
 
 	Grant Opaque `yaml:"grant,omitempty" json:"grant"`
 
@@ -5997,7 +6001,9 @@ type GrantReported struct {
 }
 
 type GrantNamed struct {
-	Need Text `yaml:"need,omitempty" json:"need"`
+	Type Word `yaml:"type,omitempty" json:"type"`
+
+	Name Text `yaml:"name,omitempty" json:"name,omitempty"`
 
 	Node Ref `yaml:"node,omitempty" json:"node"`
 }
@@ -9468,19 +9474,9 @@ type PodStopOpts struct {
 	Unmount bool `yaml:"unmount,omitempty" json:"unmount,omitempty"`
 }
 
-// #PodLiveStdioPlan is the F12 LIVE-STDIO carrier — ONE carrier for shell + cmd + logs (identical
-// shape, R3; the op + the executor method distinguish them). Formerly host-resolved and threaded on
-// OpAttach/OpLogs op.Params; candy/plugin-deploy-pod now SELF-RESOLVES it (resolve_f12.go's
-// resolveAttachPlan/resolveShellPlan/resolveCmdPlan/resolveLogsPlan) from the deploy key +
-// #PodAttachOpts/#PodLogsOpts, so this type is now built AND consumed entirely within the plugin
-// process — no wire crossing for the plan itself, only for the opts that drive it. The plugin
-// EXECUTES it over the served host executor via exec.RunInteractive (OpAttach — inherited LIVE
-// stdin/stdout/stderr; the child `podman exec -it`/`-i` owns the PTY + resize + Ctrl-C) /
-// exec.RunStream (OpLogs — inherited LIVE stdout/stderr, no stdin). UNARY: the host reverse-server
-// runs IN the charly process, so os.Stdin/os.Stdout = the operator's terminal — stdio NEVER crosses
-// the wire, only the session exit code (the hostBuildCli doctrine). This takes the F12 exit for the
-// shell/cmd/logs-follow rows of the #57 M-core register: the former inline `charly shell`/`cmd`
-// bodies + the podCli("logs") reentry are DELETED (bodies, not shells).
+// #PodLiveStdioPlan is the command that a pod's shell, cmd or logs runs on the host. The plugin that owns the pod
+// resolves it from the deploy key and #PodAttachOpts or #PodLogsOpts, and runs it with the terminal of the command it
+// serves; only the options that drive it cross the wire.
 type PodLiveStdioPlan struct {
 	// resolved venue command:
 	//
@@ -10116,9 +10112,8 @@ type PodRemovePayload struct {
 	Env []string `yaml:"env,omitempty" json:"env,omitempty"`
 }
 
-// #PodShellPayload — see #PodLifecycleRequest's header; op="shell". The former ShellCmd's
-// authored fields (F12 — the host resolves the venue command, the owning plugin runs it over the
-// served venue executor via RunInteractive, stdio host-held).
+// #PodShellPayload — see #PodLifecycleRequest's header; op="shell". The plugin that owns the pod resolves the
+// venue command and runs it.
 type PodShellPayload struct {
 	Tag string `yaml:"tag,omitempty" json:"tag,omitempty"`
 
@@ -10152,9 +10147,8 @@ type PodServicePayload struct {
 
 // #PodCmdPayload — see #PodLifecycleRequest's header; op="cmd". Carries `charly cmd <box>
 // <command>`'s per-invocation fields: the host does ONLY the irreducible
-// dispatchLifecycleTarget("cmd") + LifecycleTarget.Attach step, mirroring op="shell" exactly —
-// the interactive `-i` exec runs over the SAME host-held exec.RunInteractive leg (stdio never
-// crosses the wire). The plugin owns the CLI grammar + the completion notification itself.
+// dispatchLifecycleTarget("cmd") + LifecycleTarget.Attach step, as for op="shell". The plugin owns the
+// CLI grammar + the completion notification itself.
 type PodCmdPayload struct {
 	Command string `yaml:"command,omitempty" json:"command,omitempty"`
 

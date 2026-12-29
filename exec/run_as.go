@@ -11,25 +11,21 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
-// RunCaptureAs is ex.RunCapture as the venue's user name; an empty name is the user the venue runs
-// commands as (D-VERB-3). A container's engine runs the command as that user itself, so the image
-// needs no sudo. Everywhere else the session changes to it with `sudo -n`, and a venue that does not
-// allow that fails the command. The variables of the venue go along: sudo is told their names, and has their
-// values from the environment.
+// RunCaptureAs is ex.RunCapture as the venue's user name, as RunAs is ex.RunWith.
 func RunCaptureAs(ctx context.Context, ex spec.CheckExecutor, script string, name spec.Account) (stdout, stderr string, exit int, err error) {
 	ex, script = asUser(ex, script, name, proc.SudoScriptLine)
 	return ex.RunCapture(ctx, script)
 }
 
 // asUser is the venue and the script that run script as name; sudoLine writes the line that asks sudo.
-func asUser(ex spec.CheckExecutor, script string, name spec.Account, sudoLine func(sudo []string, shell, script string) string) (spec.CheckExecutor, string) {
+func asUser[V spec.CheckExecutor](ex V, script string, name spec.Account, sudoLine func(sudo []string, shell, script string) string) (V, string) {
 	if name == "" {
 		return ex, script
 	}
-	if n, ok := ex.(*NestedExecutor); ok && isContainerKind(n.Jump.Kind) {
+	if n, ok := any(ex).(*NestedExecutor); ok && isContainerKind(n.Jump.Kind) {
 		as := *n
 		as.Jump.User, as.Jump.Home = string(name), "" // the engine sets the user's own HOME
-		return &as, script
+		return any(&as).(V), script
 	}
 	sudo := []string{"sudo", "-n", "-u", string(name)}
 	if env := variablesOf(ex); len(env) > 0 {

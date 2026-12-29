@@ -1,6 +1,7 @@
 package proc
 
 import (
+	"bufio"
 	"fmt"
 	"io"
 	"os"
@@ -218,16 +219,24 @@ func TestSweep_RunningImageKept(t *testing.T) {
 		t.Fatalf("chtimes %s: %v", p, err)
 	}
 
-	// The copy re-executes this test binary as the helper test, which blocks on stdin: the image
-	// runs from the moment Start returns until the pipe is closed below.
+	// The copy re-executes this test binary as the helper test, which says that it runs and then blocks on
+	// stdin. Start returns before /proc/<pid>/exe names the new program, so the sweep waits for the helper's
+	// line: from then until the pipe is closed below the image runs.
 	cmd := exec.Command(p, "-test.run=^TestSweepImageHelper$")
 	cmd.Env = append(os.Environ(), imageHelperEnv+"=1")
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		t.Fatalf("stdin pipe: %v", err)
 	}
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatalf("stdout pipe: %v", err)
+	}
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("start %s: %v", p, err)
+	}
+	if said, err := bufio.NewReader(stdout).ReadString('\n'); err != nil || said != imageRuns {
+		t.Fatalf("the helper said %q before it ran: %v", said, err)
 	}
 	exePath := filepath.Join("/proc", strconv.Itoa(cmd.Process.Pid), "exe")
 
@@ -252,11 +261,17 @@ func TestSweep_RunningImageKept(t *testing.T) {
 // imageHelperEnv marks the re-executed child of TestSweep_RunningImageKept.
 const imageHelperEnv = "CHARLY_SPEC_SWEEP_IMAGE_HELPER"
 
-// TestSweepImageHelper is the re-executed child: it blocks on stdin so the image stays running
-// while its parent sweeps, and returns when the parent closes the pipe. It skips in an ordinary run.
+// imageRuns is the line the helper writes once its own program runs.
+const imageRuns = "the image runs\n"
+
+// TestSweepImageHelper is the re-executed child: it says that it runs, blocks on stdin so the image stays
+// running while its parent sweeps, and returns when the parent closes the pipe. It skips in an ordinary run.
 func TestSweepImageHelper(t *testing.T) {
 	if os.Getenv(imageHelperEnv) != "1" {
 		t.Skip("helper process only")
+	}
+	if _, err := os.Stdout.WriteString(imageRuns); err != nil {
+		t.Fatal(err)
 	}
 	_, _ = io.Copy(io.Discard, os.Stdin)
 }

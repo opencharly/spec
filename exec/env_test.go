@@ -3,7 +3,6 @@ package exec
 import (
 	"context"
 	"errors"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -20,7 +19,7 @@ func fakeVenues(t *testing.T) (log string) {
 	// ssh: the words after the alias are one command line of the guest's shell. podman: `exec -i [flags] box words…`.
 	for name, body := range map[string]string{
 		"ssh":    "echo \"ssh $*\" >> " + log + "\nwhile [ \"$1\" != guest ]; do shift; done; shift\nexec sh -c \"$*\"\n",
-		"sudo":   "exec \"$@\"\n",
+		"sudo":   "[ \"$1\" != -n ] || shift\nexec \"$@\"\n",
 		"podman": "echo \"podman $*\" >> " + log + "\nwhile [ \"$1\" != box ]; do shift; done; shift\nexec \"$@\"\n",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"+body), 0o755); err != nil {
@@ -35,6 +34,7 @@ func fakeVenues(t *testing.T) (log string) {
 func venuesWithInput() map[string]spec.DeployExecutor {
 	container := NestedJump{Kind: JumpContainerExec, Target: "box"}
 	return map[string]spec.DeployExecutor{
+		"this machine":       ShellExecutor{},
 		"ssh":                &SSHExecutor{Host: "guest"},
 		"container":          &NestedExecutor{Parent: ShellExecutor{}, Jump: container},
 		"container over ssh": &NestedExecutor{Parent: &SSHExecutor{Host: "guest"}, Jump: container},
@@ -56,9 +56,10 @@ func TestWithEnvReachesTheShellAndNoCommandLine(t *testing.T) {
 			if err != nil || exit != 0 || out != "<"+value+">" {
 				t.Fatalf("RunCapture: %q %q %d %v", out, errOut, exit, err)
 			}
-			out, errOut, exit, err = RunCaptureInputAs(ctx, ex, `printf '<%s>' "$SECRET"; cat`, "", strings.NewReader("the input\n"))
-			if err != nil || exit != 0 || out != "<"+value+">the input\n" {
-				t.Fatalf("with input: %q %q %d %v", out, errOut, exit, err)
+			var piped, said strings.Builder
+			exit, err = ex.RunWith(ctx, `printf '<%s>' "$SECRET"; cat`, spec.Stdio{In: strings.NewReader("the input\n"), Out: &piped, Err: &said})
+			if err != nil || exit != 0 || piped.String() != "<"+value+">the input\n" {
+				t.Fatalf("with input: %q %q %d %v", piped.String(), said.String(), exit, err)
 			}
 			to := filepath.Join(t.TempDir(), "out")
 			if err := ex.RunUser(ctx, `printf '<%s>' "$SECRET" > `+to, spec.EmitOpts{}); err != nil {
@@ -73,12 +74,6 @@ func TestWithEnvReachesTheShellAndNoCommandLine(t *testing.T) {
 			}
 			if got, _ := os.ReadFile(root); string(got) != "<"+value+">" {
 				t.Fatalf("RunSystem: %q", got)
-			}
-			if _, err := ex.RunStream(ctx, "true"); !errors.Is(err, errors.ErrUnsupported) {
-				t.Fatalf("RunStream: %v", err)
-			}
-			if _, err := ex.RunInteractive(ctx, "true"); !errors.Is(err, errors.ErrUnsupported) {
-				t.Fatalf("RunInteractive: %v", err)
 			}
 		})
 	}
@@ -104,6 +99,15 @@ func TestWithEnvRefuses(t *testing.T) {
 	if _, err := WithEnv(plain, map[string]string{"A": "x"}); err != nil || plain.Env != nil {
 		t.Errorf("the executor given was changed: %v %v", plain.Env, err)
 	}
+	given := map[string]string{"A": "x"}
+	with, err := WithEnv(ShellExecutor{}, given)
+	if err != nil {
+		t.Fatal(err)
+	}
+	given["A"] = "y"
+	if out, _, _, err := with.RunCapture(context.Background(), `printf %s "$A"`); err != nil || out != "x" {
+		t.Errorf("a later change of the map reached the command: %q %v", out, err)
+	}
 }
 
 // sudo resets the environment, so it is told the names to keep.
@@ -123,31 +127,28 @@ func TestRunAsKeepsTheNamesOfTheVariables(t *testing.T) {
 }
 
 func TestADryRunEchoesNoValue(t *testing.T) {
-	ex, err := WithEnv(&SSHExecutor{Host: "guest"}, map[string]string{"SECRET": "s3cr3t"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	echo := filepath.Join(t.TempDir(), "echo")
-	file, err := os.Create(echo)
-	if err != nil {
-		t.Fatal(err)
-	}
-	stderr := os.Stderr
-	os.Stderr = file
-	defer func() { os.Stderr = stderr }()
-	if err := ex.RunUser(context.Background(), "true", spec.EmitOpts{DryRun: true}); err != nil {
-		t.Fatal(err)
-	}
-	got, _ := os.ReadFile(echo)
-	if !strings.Contains(string(got), "true") || strings.Contains(string(got), "s3cr3t") {
-		t.Fatalf("the echo: %s", got)
-	}
-}
-
-// Without variables a command is the one it was: nothing is put in front of its script or its input.
-func TestWithoutVariablesTheScriptIsUnchanged(t *testing.T) {
-	input := strings.NewReader("in")
-	if script, to := exportsFirst(nil, "true", input); script != "true" || to != io.Reader(input) {
-		t.Fatalf("%q %T", script, to)
+	for name, plain := range venuesWithInput() {
+		t.Run(name, func(t *testing.T) {
+			ex, err := WithEnv(plain, map[string]string{"SECRET": "s3cr3t"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			echo := filepath.Join(t.TempDir(), "echo")
+			file, err := os.Create(echo)
+			if err != nil {
+				t.Fatal(err)
+			}
+			stderr := os.Stderr
+			os.Stderr = file
+			defer func() { os.Stderr = stderr }()
+			dry := spec.EmitOpts{DryRun: true}
+			if err := errors.Join(ex.RunUser(context.Background(), "a-step", dry), ex.RunSystem(context.Background(), "a-root-step", dry)); err != nil {
+				t.Fatal(err)
+			}
+			got, _ := os.ReadFile(echo)
+			if !strings.Contains(string(got), "a-step") || !strings.Contains(string(got), "a-root-step") || strings.Contains(string(got), "s3cr3t") {
+				t.Fatalf("the echo: %s", got)
+			}
+		})
 	}
 }

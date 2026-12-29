@@ -228,9 +228,71 @@ func hold(schemaValue cue.Value, definition string, input cue.Value) (cue.Value,
 	}
 	held := input.Unify(def)
 	if err := held.Validate(cue.Concrete(true)); err != nil {
-		return held, refused(definition, err)
+		return held, refused(definition, chosen(def, input, err))
 	}
 	return held, nil
+}
+
+// chosen is what the form the input's own keys choose says of it, where the definition as a whole says only that no
+// form takes it: CUE names no place for a wrong field inside a field of a form (D-PROTO-6). The keys choose the forms
+// that require the most of the fields the input has; of several, the one that says least. Where none names a place,
+// refusal stands.
+func chosen(def, input cue.Value, refusal error) error {
+	if places(refusal) {
+		return refusal
+	}
+	best := refusal
+	most, fewest := 0, 0
+	for _, form := range forms(def) {
+		has := required(form, input)
+		if has == 0 || has < most {
+			continue
+		}
+		err := input.Unify(form).Validate(cue.Concrete(true))
+		if !places(err) {
+			continue
+		}
+		if said := len(cueerrors.Errors(err)); has > most || said < fewest {
+			best, most, fewest = err, has, said
+		}
+	}
+	return best
+}
+
+// places says that CUE names a place in one of its errors.
+func places(refusal error) bool {
+	return slices.ContainsFunc(cueerrors.Errors(refusal), func(e cueerrors.Error) bool { return len(e.Path()) > 0 })
+}
+
+// forms are the forms of a definition that is one of several, each taken apart in turn; a definition of one form is
+// that form.
+func forms(def cue.Value) []cue.Value {
+	// Evaluated, a definition that names other definitions shows the forms they name.
+	op, args := def.Eval().Expr()
+	if op != cue.OrOp {
+		return []cue.Value{def}
+	}
+	var out []cue.Value
+	for _, arm := range args {
+		out = append(out, forms(arm)...)
+	}
+	return out
+}
+
+// required is how many of the fields the form requires the input has.
+func required(form, input cue.Value) int {
+	fields, err := form.Fields(cue.Optional(true))
+	if err != nil {
+		return 0
+	}
+	n := 0
+	for fields.Next() {
+		if fields.Selector().ConstraintType() == cue.RequiredConstraint &&
+			input.LookupPath(cue.MakePath(cue.Str(fields.Selector().Unquoted()))).Exists() {
+			n++
+		}
+	}
+	return n
 }
 
 // refusedValue says that a value is wrong and not which it is.

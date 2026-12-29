@@ -1,6 +1,7 @@
 package exec
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -14,7 +15,8 @@ import (
 // DESIGN D-VENUE-5): the live DeployExecutor a verb's Exec runs through for its venue output.
 // It follows `via` for a nested venue (parent first, then the arm's jump) and refuses an
 // access the venue's `access` list lacks, naming the venue (D-VENUE-2). An arm that runs no
-// command through this executor is refused by name rather than emulated.
+// command through this executor is refused by name rather than emulated, and so is a namespace
+// or a secret that nothing here can use.
 func VenueFromOutput(v spec.VenueOutput) (spec.DeployExecutor, error) {
 	if len(v) == 0 {
 		return nil, fmt.Errorf("venue output: no venue")
@@ -106,6 +108,9 @@ func venueSSH(raw any, parent spec.DeployExecutor) (spec.DeployExecutor, error) 
 	if host == "" {
 		return nil, fmt.Errorf("venue ssh: host is missing")
 	}
+	if secret, ok := fields["secret"]; ok {
+		return nil, fmt.Errorf("venue ssh: secret %v: this connection takes its key from the ssh agent and the ssh configuration alone", secret)
+	}
 	port := 22
 	if p, ok := fields["port"]; ok {
 		n, err := venuePort(p)
@@ -182,13 +187,18 @@ func venueContainer(raw any, parent spec.DeployExecutor) (spec.DeployExecutor, e
 	if name == "" {
 		return nil, fmt.Errorf("venue container: name is missing")
 	}
-	if parent == nil {
-		return ContainerChainFromDescriptor(driver, name), nil
+	jump := NestedJump{Kind: JumpContainerExec, Engine: driver, Target: name}
+	namespace, _ := fields["namespace"].(string)
+	switch namespace = cmp.Or(namespace, "default"); {
+	case driver == "containerd":
+		jump.Namespace = namespace
+	case namespace != "default":
+		return nil, fmt.Errorf("venue container: namespace %s: the engine %s has none", namespace, driver)
 	}
-	return &NestedExecutor{
-		Parent: parent,
-		Jump:   NestedJump{Kind: JumpContainerExec, Engine: driver, Target: name},
-	}, nil
+	if parent == nil {
+		parent = ShellExecutor{}
+	}
+	return newContainerVenue(parent, jump), nil
 }
 
 func venuePort(raw any) (int, error) {

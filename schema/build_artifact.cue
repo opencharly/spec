@@ -9,8 +9,8 @@ package schema
 	start!:      #ArtifactRef
 	ir!:         [...#Action]
 	form!:       or(_formWord)
-	os!:         #Opaque
-	init!:       #Opaque
+	os!:         #Opaque // S10
+	init!:       #Opaque // S10
 	entrypoint?: [...#Text]
 	label!:      #Labels
 } @owner(core)

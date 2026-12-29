@@ -20,7 +20,7 @@ func runSudoShell(script string, opts spec.EmitOpts) error {
 		return nil
 	}
 	cmd := exec.Command("sudo", "-n", "bash", "-s")
-	cmd.Stdin = strings.NewReader(script)
+	cmd.Stdin = strings.NewReader(withoutInput(script))
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	return cmd.Run()
@@ -36,7 +36,7 @@ func runUserShell(script string, opts spec.EmitOpts) error {
 		return nil
 	}
 	cmd := exec.Command("bash", "-s")
-	cmd.Stdin = strings.NewReader(script)
+	cmd.Stdin = strings.NewReader(withoutInput(script))
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	return cmd.Run()

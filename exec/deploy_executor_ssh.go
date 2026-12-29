@@ -56,7 +56,7 @@ type SSHExecutor struct {
 	// ssh invocation. Defaults to 10 seconds when zero.
 	ConnectTimeout int
 
-	// Env is the variables of every command, sent to the shell on its stdin.
+	// Env are the variables of every command, sent to the shell of the guest on its stdin.
 	Env map[string]string
 }
 
@@ -89,11 +89,11 @@ func (e *SSHExecutor) Venue() string {
 // user's own env.d is the source. The `sudo` (root) leg is deliberately NOT prefixed:
 // a candy's `env:` is the guest USER's, while `sudo` resets HOME to root's.
 func (e *SSHExecutor) run(ctx context.Context, script string, asRoot bool, opts spec.EmitOpts) error {
-	// The variables stand after the preamble, which they override, and never in the echo of a dry run.
-	sent := exports(e.Env) + script
+	if !opts.DryRun { // a dry run prints its script, and a value may be a secret
+		script = exports(e.Env) + script // after the preamble below, whose values they override
+	}
 	if !asRoot {
 		script = WithMachineVenuePreamble(script)
-		sent = WithMachineVenuePreamble(sent)
 	}
 	if opts.DryRun {
 		echo, label := "[dry-run] ssh vm bash -s <<CHARLY_USER", "CHARLY_USER"
@@ -112,7 +112,7 @@ func (e *SSHExecutor) run(ctx context.Context, script string, asRoot bool, opts 
 		args = append(args, "bash", "-s")
 	}
 	cmd := exec.CommandContext(ctx, "ssh", args...)
-	cmd.Stdin = strings.NewReader(sent)
+	cmd.Stdin = strings.NewReader(withoutInput(script))
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	return cmd.Run()
@@ -241,11 +241,7 @@ func (e *SSHExecutor) GetFile(ctx context.Context, remotePath string, asRoot boo
 // The env.d preamble is prefixed here too: the check engine's `command:` probe
 // reaches a VM venue through this leg.
 func (e *SSHExecutor) RunCapture(ctx context.Context, script string) (string, string, int, error) {
-	args := e.SSHBaseArgs()
-	args = append(args, "bash", "-s")
-	cmd := exec.CommandContext(ctx, "ssh", args...)
-	cmd.Stdin = strings.NewReader(WithMachineVenuePreamble(exports(e.Env) + script))
-	return runCaptureBound(cmd)
+	return captured(func(stdio spec.Stdio) (int, error) { return e.RunWith(ctx, script, stdio) })
 }
 
 // Kind reports "ssh" — SSHExecutor targets any host reachable over SSH

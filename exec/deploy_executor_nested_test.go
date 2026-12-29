@@ -124,7 +124,7 @@ func TestWrapWithJump_SSH(t *testing.T) {
 	if !strings.Contains(out, "arch@guest.invalid") {
 		t.Errorf("missing target: %s", out)
 	}
-	if !strings.Contains(out, "-p 2224") {
+	if !strings.Contains(out, "'-p' '2224'") {
 		t.Errorf("missing port flag: %s", out)
 	}
 	// Identity and host-key policy remain config-owned; the fixed LogLevel
