@@ -518,7 +518,7 @@ func TestAConnectionThatDoesNotStartHoldsUpNoOther(t *testing.T) {
 		t.Fatal(err)
 	}
 	hangs := filepath.Join(t.TempDir(), "hangs")
-	aTool(t, "podman", "if mkdir '"+hangs+"' 2>/dev/null; then exec sleep 60; fi\nexec '"+engine+"' \"$@\"\n")
+	aTool(t, "podman", "if mkdir '"+hangs+"' 2>/dev/null; then exec sleep infinity; fi\nexec '"+engine+"' \"$@\"\n")
 	first, err := net.Dial("tcp", string(address))
 	if err != nil {
 		t.Fatal(err)
