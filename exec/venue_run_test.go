@@ -317,7 +317,8 @@ func readLate(t *testing.T, leftBehind bool) (got int, err error) {
 }
 
 // TestOnlyTheCommandWritesItsOutput: this process has the reading end of each pipe alone while the command runs. Each
-// program that it starts then would get a copy of what else it had, and look like one that the command left behind.
+// program that it starts then would get a copy of what else it had, and look like one that the command left behind. The
+// shell writes both names at once, and readlink might write one after the other.
 func TestOnlyTheCommandWritesItsOutput(t *testing.T) {
 	ends := func(pipe string) (n int) {
 		files, err := os.ReadDir("/proc/self/fd")
@@ -334,7 +335,7 @@ func TestOnlyTheCommandWritesItsOutput(t *testing.T) {
 	said, ended := make(chan string, 1), make(chan error, 1)
 	goesOn, end := io.Pipe()
 	go func() {
-		_, err := ShellExecutor{}.RunWith(within(t), "readlink /proc/$$/fd/1 /proc/$$/fd/2; read -r _", spec.Stdio{Err: io.Discard, In: goesOn, Out: writes(func(p []byte) { said <- string(p) })})
+		_, err := ShellExecutor{}.RunWith(within(t), "echo $(readlink /proc/$$/fd/1 /proc/$$/fd/2); read -r _", spec.Stdio{Err: io.Discard, In: goesOn, Out: writes(func(p []byte) { said <- string(p) })})
 		ended <- err
 	}()
 	pipes := strings.Fields(<-said)
