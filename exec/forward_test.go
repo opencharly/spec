@@ -394,7 +394,7 @@ func TestAConnectionEndsWithTheCall(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = listener.Close() })
-	ended := make(chan struct{})
+	began, ended := make(chan struct{}, 2), make(chan struct{}, 2) // the connections of the two clients, at the port
 	go func() {
 		for {
 			conn, err := listener.Accept()
@@ -404,6 +404,7 @@ func TestAConnectionEndsWithTheCall(t *testing.T) {
 			go func() {
 				first := make([]byte, 4)
 				_, err := io.ReadFull(conn, first)
+				began <- struct{}{}
 				for ; err == nil && string(first) == "more"; _, err = conn.Write(make([]byte, 1<<16)) {
 				}
 				_, _ = io.Copy(io.Discard, conn)
@@ -438,18 +439,21 @@ func TestAConnectionEndsWithTheCall(t *testing.T) {
 		if _, err := io.ReadFull(clients[1], make([]byte, 1<<16)); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
-		select {
-		case <-full:
-		case <-boundtest.Limit(t):
-			t.Fatalf("%s: the client that does not read is sent no more than it has read", name)
+		soon := func(signal <-chan struct{}, never string) {
+			t.Helper()
+			select {
+			case <-signal:
+			case <-boundtest.Limit(t):
+				t.Fatalf("%s: %s", name, never)
+			}
 		}
+		for range clients {
+			soon(began, "a client does not reach the port")
+		}
+		soon(full, "the client that does not read is sent no more than it has read")
 		end()
 		for range clients {
-			select {
-			case <-ended:
-			case <-boundtest.Limit(t):
-				t.Fatalf("%s: the program at the port has a connection after the call", name)
-			}
+			soon(ended, "the program at the port has a connection after the call")
 		}
 		boundtest.Until(t, name+": the client that does not read has a connection after the call", func() bool {
 			_, err := io.WriteString(clients[1], "still here")
