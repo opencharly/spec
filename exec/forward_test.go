@@ -86,7 +86,7 @@ func TestForwardReachesAPortOfAVenue(t *testing.T) {
 	host, port := anEcho(t)
 	big := bytes.Repeat([]byte("0123456789abcdef\x00\xff"), 1<<16)
 	for name, venue := range inputVenues(t) {
-		ctx, end := context.WithCancel(within(t))
+		ctx, end := context.WithCancel(t.Context())
 		address, err := Forward(ctx, venue, host, port)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
@@ -118,7 +118,8 @@ func TestForwardReachesAPortOfAVenue(t *testing.T) {
 	}
 }
 
-// bounded ends each read and write of conn at the limit of the test, with a timeout.
+// bounded ends each read and write of conn at the limit of the test, with a timeout. The call that forwards has no limit
+// of its own in these tests: it would close the connection first, as if all were well.
 func bounded(t *testing.T, conn net.Conn) {
 	t.Helper()
 	context.AfterFunc(within(t), func() { _ = conn.SetDeadline(time.Unix(1, 0)) })
@@ -138,7 +139,7 @@ func TestAConnectionToAClosedPortCloses(t *testing.T) {
 		if name == "this machine" {
 			continue
 		}
-		address, err := Forward(within(t), venue, host, port)
+		address, err := Forward(t.Context(), venue, host, port)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -180,16 +181,16 @@ func aSmallContainer(t *testing.T) string {
 func TestForwardSaysWhatIsMissing(t *testing.T) {
 	venues := inputVenues(t)
 	aSmallContainer(t)
-	if address, err := Forward(within(t), venues["a container"], "127.0.0.1", 1); err == nil || !strings.Contains(err.Error(), "neither bash nor the nc of busybox is there") {
+	if address, err := Forward(t.Context(), venues["a container"], "127.0.0.1", 1); err == nil || !strings.Contains(err.Error(), "neither bash nor the nc of busybox is there") {
 		t.Errorf("a container with no program: %q, %v", address, err)
 	}
 	aTool(t, "podman", "echo 'Error: no such container' >&2\nexit 125\n")
-	if address, err := Forward(within(t), venues["a container"], "127.0.0.1", 1); err == nil || !strings.Contains(err.Error(), "no such container") || strings.Contains(err.Error(), "no program") {
+	if address, err := Forward(t.Context(), venues["a container"], "127.0.0.1", 1); err == nil || !strings.Contains(err.Error(), "no such container") || strings.Contains(err.Error(), "no program") {
 		t.Errorf("a container that is gone: %q, %v", address, err)
 	}
 	aTool(t, "ssh", "echo 'no route to host' >&2\nexit 255\n")
 	for _, name := range []string{"a guest", "a container in a guest"} {
-		if address, err := Forward(within(t), venues[name], "127.0.0.1", 1); err == nil || !strings.Contains(err.Error(), "no route to host") {
+		if address, err := Forward(t.Context(), venues[name], "127.0.0.1", 1); err == nil || !strings.Contains(err.Error(), "no route to host") {
 			t.Errorf("%s that is not there: %q, %v", name, address, err)
 		}
 	}
@@ -221,7 +222,7 @@ func (l lastDescriptor) RunCapture(context.Context, string) (string, string, int
 
 // TestNoPortOfThisMachineIsNoAddress, and the caller hears why.
 func TestNoPortOfThisMachineIsNoAddress(t *testing.T) {
-	if address, err := Forward(within(t), lastDescriptor{t: t}, "127.0.0.1", 1); !errors.Is(err, syscall.EMFILE) || address != "" {
+	if address, err := Forward(t.Context(), lastDescriptor{t: t}, "127.0.0.1", 1); !errors.Is(err, syscall.EMFILE) || address != "" {
 		t.Errorf("%q, %v", address, err)
 	}
 }
@@ -231,7 +232,7 @@ func TestAConnectionToAVenueThatWentAwayCloses(t *testing.T) {
 	host, port := anEcho(t)
 	venues := inputVenues(t)
 	for name, engine := range map[string]string{"a container": "podman", "a guest": "ssh"} {
-		address, err := Forward(within(t), venues[name], host, port)
+		address, err := Forward(t.Context(), venues[name], host, port)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -303,7 +304,7 @@ func TestAnImageForwardsWithTheProgramItHas(t *testing.T) {
 	host, port := anEcho(t)
 	big := bytes.Repeat([]byte("0123456789abcdef\x00\xff"), 1<<16)
 	for name, image := range imagesThatForward(t) {
-		address, err := Forward(within(t), image, host, port)
+		address, err := Forward(t.Context(), image, host, port)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -334,7 +335,7 @@ func TestAConnectionThatTheFarSideClosesCloses(t *testing.T) {
 	venues := imagesThatForward(t)
 	maps.Copy(venues, inputVenues(t))
 	for name, venue := range venues {
-		address, err := Forward(within(t), venue, host, port)
+		address, err := Forward(t.Context(), venue, host, port)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -418,7 +419,7 @@ func TestAConnectionEndsWithTheCall(t *testing.T) {
 	maps.Copy(venues, inputVenues(t))
 	delete(venues, "this machine")
 	for name, venue := range venues {
-		ctx, end := context.WithCancel(within(t))
+		ctx, end := context.WithCancel(t.Context())
 		near, err := net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
 			t.Fatal(err)
@@ -508,7 +509,7 @@ func TestAJoinThatIsAskedToStopEndsByItself(t *testing.T) {
 // TestAConnectionThatDoesNotStartHoldsUpNoOther in a container, whose engine may hang for one command.
 func TestAConnectionThatDoesNotStartHoldsUpNoOther(t *testing.T) {
 	host, port := anEcho(t)
-	address, err := Forward(within(t), inputVenues(t)["a container"], host, port)
+	address, err := Forward(t.Context(), inputVenues(t)["a container"], host, port)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -553,7 +554,7 @@ func TestAClientIsRefusedWhenNoneIsAccepted(t *testing.T) {
 func TestAForwardTakesTheConnectionsThatAServerWouldRefuse(t *testing.T) {
 	guest := aRealGuest(t)
 	host, port := anEcho(t)
-	address, err := Forward(within(t), guest, host, port)
+	address, err := Forward(t.Context(), guest, host, port)
 	if err != nil {
 		t.Fatal(err)
 	}
