@@ -33,9 +33,8 @@ const canJoin = `command -v bash >/dev/null 2>&1 || busybox nc --help >/dev/null
 // port of this machine's loopback, and each connection to it is one command in the venue: so a connection to a port
 // where nothing listens opens, and closes at once.
 func Forward(ctx context.Context, ex spec.DeployExecutor, host spec.Hostname, port spec.Port) (spec.Address, error) {
-	to := strconv.Itoa(int(port))
 	if _, here := ex.(ShellExecutor); here {
-		return spec.Address(net.JoinHostPort(string(host), to)), nil
+		return spec.Address(net.JoinHostPort(string(host), strconv.Itoa(int(port)))), nil
 	}
 	_, said, exit, err := ex.RunCapture(ctx, canJoin)
 	if err != nil {
@@ -49,9 +48,13 @@ func Forward(ctx context.Context, ex spec.DeployExecutor, host spec.Hostname, po
 		return "", err
 	}
 	context.AfterFunc(ctx, func() { _ = listener.Close() })
-	script := "exec sh -c " + deployShellQuote(joinScript) + " " + deployShellQuote(string(host)) + " " + to
-	go joinEach(ctx, ex, script, listener)
+	go joinEach(ctx, ex, joinCommand(host, port), listener)
 	return spec.Address(listener.Addr().String()), nil
+}
+
+// joinCommand joins its input and its output to the port.
+func joinCommand(host spec.Hostname, port spec.Port) string {
+	return "exec sh -c " + deployShellQuote(joinScript) + " " + deployShellQuote(string(host)) + " " + strconv.Itoa(int(port))
 }
 
 // joinEach runs script in the venue for each connection, until ctx ends or no more can be accepted: a client is refused

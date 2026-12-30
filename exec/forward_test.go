@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/opencharly/spec/internal/boundtest"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -60,15 +61,14 @@ func hostAndPort(t *testing.T, address string) (spec.Hostname, spec.Port) {
 }
 
 // echoed fails unless the program at address sends back what it is sent.
-func echoed(address spec.Address, sent []byte) error {
+func echoed(t *testing.T, address spec.Address, sent []byte) error {
+	t.Helper()
 	conn, err := net.Dial("tcp", string(address))
 	if err != nil {
 		return err
 	}
 	defer func() { _ = conn.Close() }()
-	if err := conn.SetDeadline(time.Now().Add(time.Minute)); err != nil {
-		return err
-	}
+	bounded(t, conn)
 	go func() { _, _ = conn.Write(sent) }()
 	got := make([]byte, len(sent))
 	if _, err := io.ReadFull(conn, got); err != nil {
@@ -91,13 +91,13 @@ func TestForwardReachesAPortOfAVenue(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		if err := echoed(address, big); err != nil {
+		if err := echoed(t, address, big); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
 		var clients sync.WaitGroup
 		for range 10 {
 			clients.Go(func() {
-				if err := echoed(address, []byte("ping")); err != nil {
+				if err := echoed(t, address, []byte("ping")); err != nil {
 					t.Errorf("%s, one of ten at once: %v", name, err)
 				}
 			})
@@ -107,7 +107,7 @@ func TestForwardReachesAPortOfAVenue(t *testing.T) {
 		if direct := address == theAddress(host, port); direct != (name == "this machine") {
 			t.Errorf("%s: the address is %s, and the port is %s:%d", name, address, host, port)
 		} else if !direct {
-			eventually(t, name+": the port is closed after the call", func() bool {
+			boundtest.Until(t, name+": the port is open after the call", func() bool {
 				conn, err := net.Dial("tcp", string(address))
 				if err == nil {
 					_ = conn.Close()
@@ -118,14 +118,10 @@ func TestForwardReachesAPortOfAVenue(t *testing.T) {
 	}
 }
 
-// eventually waits for ok, and fails the test when it does not come.
-func eventually(t *testing.T, what string, ok func() bool) {
+// bounded ends each read and write of conn at the limit of the test, with a timeout.
+func bounded(t *testing.T, conn net.Conn) {
 	t.Helper()
-	for end := time.Now().Add(20 * time.Second); !ok(); time.Sleep(10 * time.Millisecond) {
-		if time.Now().After(end) {
-			t.Fatalf("not so: %s", what)
-		}
-	}
+	context.AfterFunc(within(t), func() { _ = conn.SetDeadline(time.Unix(1, 0)) })
 }
 
 // TestAConnectionToAClosedPortCloses, by which a client tells that nothing listens there.
@@ -146,7 +142,7 @@ func TestAConnectionToAClosedPortCloses(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		if err := echoed(address, []byte("ping")); err == nil || os.IsTimeout(err) {
+		if err := echoed(t, address, []byte("ping")); err == nil || os.IsTimeout(err) {
 			t.Errorf("%s: %v, want a connection that ends", name, err)
 		}
 	}
@@ -241,7 +237,7 @@ func TestAConnectionToAVenueThatWentAwayCloses(t *testing.T) {
 		}
 		aTool(t, engine, "echo 'Error: it is gone' >&2\nexit 125\n")
 		for range 2 {
-			if err := echoed(address, []byte("ping")); err == nil || os.IsTimeout(err) {
+			if err := echoed(t, address, []byte("ping")); err == nil || os.IsTimeout(err) {
 				t.Errorf("%s: %v, want a connection that ends", name, err)
 			}
 		}
@@ -311,7 +307,7 @@ func TestAnImageForwardsWithTheProgramItHas(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		if err := echoed(address, big); err != nil {
+		if err := echoed(t, address, big); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
@@ -346,14 +342,48 @@ func TestAConnectionThatTheFarSideClosesCloses(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		if err := conn.SetDeadline(time.Now().Add(20 * time.Second)); err != nil {
-			t.Fatal(err)
-		}
+		bounded(t, conn)
 		if got, err := io.ReadAll(conn); string(got) != "hello" || err != nil {
 			t.Errorf("%s: %q, %v", name, got, err)
 		}
 		_ = conn.Close()
 	}
+}
+
+// fullClients accepts clients that take 64 KiB and then nothing more: full is called when one is sent more.
+type fullClients struct {
+	net.Listener
+	full func()
+}
+
+func (l fullClients) Accept() (net.Conn, error) {
+	conn, err := l.Listener.Accept()
+	closed := make(chan struct{})
+	return &fullClient{Conn: conn, full: l.full, closed: closed, end: sync.OnceFunc(func() { close(closed) })}, err
+}
+
+type fullClient struct {
+	net.Conn
+	taken     int
+	full, end func()
+	closed    chan struct{}
+}
+
+// Write waits, as one to a client that does not read does, until the connection is closed.
+func (c *fullClient) Write(p []byte) (int, error) {
+	if c.taken >= 1<<16 {
+		c.full()
+		<-c.closed
+		return 0, net.ErrClosed
+	}
+	n, err := c.Conn.Write(p)
+	c.taken += n
+	return n, err
+}
+
+func (c *fullClient) Close() error {
+	c.end()
+	return c.Conn.Close()
 }
 
 // TestAConnectionEndsWithTheCall (D-PROTO-8) at both of its ends: one that waits, and one whose client does not read what
@@ -388,13 +418,15 @@ func TestAConnectionEndsWithTheCall(t *testing.T) {
 	delete(venues, "this machine")
 	for name, venue := range venues {
 		ctx, end := context.WithCancel(within(t))
-		address, err := Forward(ctx, venue, host, port)
+		near, err := net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
-			t.Fatalf("%s: %v", name, err)
+			t.Fatal(err)
 		}
+		full := make(chan struct{})
+		go joinEach(ctx, venue, joinCommand(host, port), fullClients{near, sync.OnceFunc(func() { close(full) })})
 		clients := make([]net.Conn, 2)
 		for i, says := range []string{"wait", "more"} {
-			conn, err := net.Dial("tcp", string(address))
+			conn, err := net.Dial("tcp", near.Addr().String())
 			if err != nil {
 				t.Fatalf("%s: %v", name, err)
 			}
@@ -406,23 +438,25 @@ func TestAConnectionEndsWithTheCall(t *testing.T) {
 		if _, err := io.ReadFull(clients[1], make([]byte, 1<<16)); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
-		time.Sleep(300 * time.Millisecond) // so that nothing takes any more what is sent
+		select {
+		case <-full:
+		case <-boundtest.Limit(t):
+			t.Fatalf("%s: the client that does not read is sent no more than it has read", name)
+		}
 		end()
 		for range clients {
 			select {
 			case <-ended:
-			case <-time.After(20 * time.Second):
+			case <-boundtest.Limit(t):
 				t.Fatalf("%s: the program at the port has a connection after the call", name)
 			}
 		}
-		eventually(t, name+": the connection of the client that does not read is closed", func() bool {
+		boundtest.Until(t, name+": the client that does not read has a connection after the call", func() bool {
 			_, err := io.WriteString(clients[1], "still here")
 			return err != nil
 		})
 		for i, conn := range clients {
-			if err := conn.SetDeadline(time.Now().Add(20 * time.Second)); err != nil {
-				t.Fatal(err)
-			}
+			bounded(t, conn)
 			if _, err := io.Copy(io.Discard, conn); os.IsTimeout(err) {
 				t.Errorf("%s: client %d has a connection after the call", name, i)
 			}
@@ -485,11 +519,11 @@ func TestAConnectionThatDoesNotStartHoldsUpNoOther(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = first.Close() }()
-	eventually(t, "the first one hangs", func() bool {
+	boundtest.Until(t, "the first one never began", func() bool {
 		_, err := os.Stat(hangs)
 		return err == nil
 	})
-	if err := echoed(address, []byte("ping")); err != nil {
+	if err := echoed(t, address, []byte("ping")); err != nil {
 		t.Error(err)
 	}
 }
@@ -522,7 +556,7 @@ func TestAForwardTakesTheConnectionsThatAServerWouldRefuse(t *testing.T) {
 	var clients sync.WaitGroup
 	for range 40 {
 		clients.Go(func() {
-			if err := echoed(address, []byte("ping")); err != nil {
+			if err := echoed(t, address, []byte("ping")); err != nil {
 				t.Error(err)
 			}
 		})
@@ -565,7 +599,7 @@ func aRealGuest(t *testing.T) *SSHExecutor {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = server.Wait() })
-	eventually(t, "sshd listens", func() bool {
+	boundtest.Until(t, "sshd does not listen", func() bool {
 		said, err := os.ReadFile(log)
 		return err == nil && strings.Contains(string(said), "Server listening")
 	})
