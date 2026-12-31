@@ -37,7 +37,7 @@ import (
 
 // Version is the pinned release tag of the `cue` CLI: the release of the
 // cuelang.org/go this module links (TestVersionIsTheLinkedLibrary holds them equal).
-const Version = "v0.18.0"
+const Version = "v0.18.1"
 
 // Member is the path of the CLI inside the release tarball.
 const Member = "cue"

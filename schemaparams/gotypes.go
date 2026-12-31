@@ -4,7 +4,7 @@ package schemaparams
 //
 // The mapping of definitions, docs, optional fields, @go annotations, nillability, the
 // generated-file banner and the final gofmt is a faithful port of
-// cuelang.org/go v0.18.0's internal/encoding/gotypes (Copyright 2024 CUE Authors, Apache
+// cuelang.org/go v0.18.1's internal/encoding/gotypes (Copyright 2024 CUE Authors, Apache
 // License 2.0), reproduced here because that package is INTERNAL to cuelang.org/go and no
 // other module can import it — which is why the pipeline used to shell out to the `cue`
 // CLI. In-process, the projection can use schemacompose's offline module resolution, so a

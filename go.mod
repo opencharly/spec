@@ -3,7 +3,7 @@ module github.com/opencharly/spec
 go 1.27.5
 
 require (
-	cuelang.org/go v0.18.0
+	cuelang.org/go v0.18.1
 	github.com/alecthomas/kong v1.17.0
 	github.com/emicklei/proto v1.14.3
 	go.yaml.in/yaml/v4 v4.0.0

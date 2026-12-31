@@ -9,5 +9,5 @@
 module: "github.com/opencharly/spec"
 
 language: {
-	version: "v0.18.0"
+	version: "v0.18.1"
 }
