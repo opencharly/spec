@@ -70,7 +70,7 @@ func TestBoxInitDocumentsItsInvariant(t *testing.T) {
 // returns the verdict. THE ONE implementation — the wrappers below differ only in the option they
 // pass, because the mode IS the test's meaning.
 //
-// How strictly INCOMPLETENESS is judged is the point of the modes, on the pinned cue (v0.18.0):
+// How strictly INCOMPLETENESS is judged is the point of the modes, on the pinned cue (v0.18.1):
 //
 //   - cue.Concrete(false) — STRUCTURAL (unifyDef): the corpus check. It ACCEPTS an incomplete value,
 //     so it proves a shape is authorable without asserting that anything is required.

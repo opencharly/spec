@@ -241,7 +241,7 @@ func TestServedSchemaUsesThePluginsOwnModule(t *testing.T) {
 		"cue.mod/module.cue": &fstest.MapFile{Data: []byte(`module: "github.com/opencharly/plugin-tunnel"
 
 language: {
-	version: "v0.18.0"
+	version: "v0.18.1"
 }
 
 deps: {
@@ -287,7 +287,7 @@ language: {
 	if err == nil {
 		t.Fatal("a plugin module declaring a different language.version than the spec module must be refused")
 	}
-	for _, want := range []string{"v0.17.1", "v0.18.0"} {
+	for _, want := range []string{"v0.17.1", "v0.18.1"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Fatalf("the refusal must name both versions (%q); got: %v", want, err)
 		}
@@ -326,7 +326,7 @@ func TestServedSchemaRefusesAnUnservableDependency(t *testing.T) {
 		"cue.mod/module.cue": &fstest.MapFile{Data: []byte(`module: "github.com/opencharly/plugin-tunnel"
 
 language: {
-	version: "v0.18.0"
+	version: "v0.18.1"
 }
 
 deps: {

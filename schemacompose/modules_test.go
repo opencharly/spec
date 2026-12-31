@@ -46,7 +46,7 @@ _drivers: list.Concat([["podman"], ["crun"]])
 // use for.
 func pluginTree(name, specVersion, body string) fstest.MapFS {
 	return fstest.MapFS{
-		"cue.mod/module.cue": {Data: []byte("module: \"" + name + "\"\nlanguage: version: \"v0.18.0\"\ndeps: \"github.com/opencharly/spec@v0\": v: \"" + specVersion + "\"\n")},
+		"cue.mod/module.cue": {Data: []byte("module: \"" + name + "\"\nlanguage: version: \"v0.18.1\"\ndeps: \"github.com/opencharly/spec@v0\": v: \"" + specVersion + "\"\n")},
 		"schema/body.cue":    {Data: []byte("package schema\n\nimport \"github.com/opencharly/spec/schema\"\n\n" + body)},
 		"schema/notes.txt":   {Data: []byte("not a schema")},
 	}
